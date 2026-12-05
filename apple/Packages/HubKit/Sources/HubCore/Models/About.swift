@@ -17,6 +17,11 @@ public struct HubAbout: Codable, Hashable, Sendable {
         self.features = features
     }
 
+    enum CodingKeys: String, CodingKey {
+        case assistantName = "assistant_name"
+        case languages, features
+    }
+
     public static let defaultAssistantName = "Assistant"
 
     /// The name to show: the hub's, trimmed and at most 40 characters, else "Assistant".

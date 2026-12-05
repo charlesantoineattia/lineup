@@ -12,7 +12,7 @@ public enum APIError: Error, Sendable, Hashable {
     case notFound
     /// 409: editing a handoff that has `run`.
     case runsByItself
-    /// 409: a host action on an Azure DevOps (Azure DevOps) item.
+    /// 409: a host action on an Azure DevOps item.
     case hostUnreachable
     /// 409: GitHub answered no to a host action; `detail` is GitHub's reason, shown as is.
     case hostRefused(detail: String)
