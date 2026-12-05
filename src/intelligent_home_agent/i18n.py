@@ -734,6 +734,7 @@ LANGUAGES: dict[str, Strings] = {
                 "Standing approvals",
                 "the writes I do without asking you, with your agreement",
             ),
+            "hub": ("Lineup app", "pair an iPhone or a Mac with the Lineup app"),
             "assistant": (
                 "{name} itself",
                 "date and time, actions waiting for your go, what I can do",
@@ -1236,6 +1237,7 @@ LANGUAGES: dict[str, Strings] = {
                 "Autorisations permanentes",
                 "les écritures que je fais sans te demander, sur ton accord",
             ),
+            "hub": ("App Lineup", "associer un iPhone ou un Mac à l'app Lineup"),
             "assistant": (
                 "{name}, l'assistant",
                 "date et heure, actions qui attendent ton accord, ce que je sais faire",
