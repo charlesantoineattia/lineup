@@ -1,14 +1,3 @@
 Nouveautés
 
-5 déc.
-• l’assistant et Lieux ont leur propre onglet.
-• Réglages > l’assistant : Relances (délai, mails suivis), Sentinelle (règles, appareils du Wi-Fi, alertes), Autorisations (règles permanentes, seuil).
-• Handoffs : relancer une exécution dans un autre dépôt ou une autre branche.
-
-4 déc.
-• Lieux surveillés : tâches liées à plusieurs lieux, interrupteur, et le contrôle de départ quand tu quittes la maison.
-• Lineup indique au hub où se trouve l'iPhone (pour l’assistant et les tâches de lieu).
-
-3 déc.
-• Le Duo déplié ne fige plus.
-• Une revue de PR suivie n'apparaît plus qu'une fois dans À traiter.
+• Première version de Lineup : l’adresse de ton hub, l’appairage par code, puis tes listes.
