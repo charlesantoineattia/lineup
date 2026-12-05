@@ -115,6 +115,10 @@ ALL_TOOLS = {
     "get_home_security_status",
     "get_pet_devices_status",
     "get_body_measurements",
+    "get_daily_activity",
+    "get_sleep",
+    "get_health_measures",
+    "data_gouv",
     "note_delivery",
     "list_deliveries",
 }

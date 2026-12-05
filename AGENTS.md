@@ -62,7 +62,10 @@ src/intelligent_home_agent/
   progress.py       news of work running in the background, said in the chat
   jobs.py           coding jobs handed to a subagent (docs/jobs.md): JobStore, JobRunner,
                     the Backend protocol; jobs_claude_code.py (the coder container) and
-                    jobs_managed.py (Anthropic Managed Agents) are its two runners
+                    jobs_managed.py (Anthropic Managed Agents) are its two runners;
+                    job_reports.py rewrites what a coder said into the user's report
+  github_limits.py  GitHub's rate limits, shared by every client of the server's token
+  browser_signals.py  what a bot check sees of the remote browser (scripts/browser-signals.sh)
   coder_approvals.py  Claude Code's permission prompts in the coder, asked to the user
   coder_sessions.py   every Claude Code session of the coder (coder/sessions.py reads
                     their transcripts): listed, answered, their news told to the user

@@ -12,6 +12,7 @@ from intelligent_home_agent.tools.calendar import (
 )
 from intelligent_home_agent.tools.code_runner import build_code_tools
 from intelligent_home_agent.tools.contacts import CardDavBirthdays, MergedCalendar
+from intelligent_home_agent.tools.data_gouv import DataGouv, build_data_gouv_tools, data_gouv_client
 from intelligent_home_agent.tools.deliveries import Deliveries, build_delivery_tools
 from intelligent_home_agent.tools.documents import build_document_tools
 from intelligent_home_agent.tools.drive_trash import LocalTrash
@@ -58,8 +59,13 @@ from intelligent_home_agent.tools.web_pages import (
 )
 from intelligent_home_agent.tools.whatsapp_chats import build_whatsapp_chat_tools
 from intelligent_home_agent.tools.withings import Withings, WithingsAuth, build_withings_tools
+from intelligent_home_agent.tools.withings_health import build_withings_health_tools
 
 __all__ = [
+    "DataGouv",
+    "build_data_gouv_tools",
+    "build_withings_health_tools",
+    "data_gouv_client",
     "Deliveries",
     "Netatmo",
     "NetatmoAuth",

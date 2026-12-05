@@ -36,6 +36,8 @@ class Strings:
     plan_summary: str
     search_summary: str
     open_page_summary: str
+    # A data.gouv.fr read waiting for the user's go (tools/data_gouv.py).
+    data_gouv_summary: str
     connector_write_summary: str
     may_destroy: str
     # A write that ran without a go, noted under the reply so it never goes unseen.
@@ -377,6 +379,7 @@ LANGUAGES: dict[str, Strings] = {
         plan_summary="Plan: {plan}",
         search_summary='Search the web for "{query}" and carry on',
         open_page_summary="Open the page {url} and carry on with what it says",
+        data_gouv_summary="Ask data.gouv.fr: {tool} {arguments} and carry on",
         connector_write_summary="{label}{warning}: {tool} {arguments}",
         may_destroy=" (may delete or overwrite)",
         written_line="Written: {summary}",
@@ -835,6 +838,7 @@ LANGUAGES: dict[str, Strings] = {
         plan_summary="Plan : {plan}",
         search_summary="Chercher sur le web « {query} » et reprendre",
         open_page_summary="Ouvrir la page {url} et reprendre avec ce qu'elle dit",
+        data_gouv_summary="Interroger data.gouv.fr : {tool} {arguments} et reprendre",
         connector_write_summary="{label}{warning} : {tool} {arguments}",
         may_destroy=" (peut supprimer ou écraser)",
         written_line="Écrit : {summary}",

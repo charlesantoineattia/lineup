@@ -35,7 +35,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     "sentinel": ("sentinel",),
     "pets": ("tools.petkit",),
     "car": ("tools.car",),
-    "health": ("tools.withings",),
+    "health": ("tools.withings", "tools.withings_health"),
     "location": ("tools.find_my",),
     "outdoor": (
         "tools.weather",
@@ -55,7 +55,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     "connectors": ("tools.connectors",),
     "parcels": ("tools.deliveries",),
     "travel": ("tools.travel",),
-    "web": ("tools.web", "tools.web_pages"),
+    "web": ("tools.web", "tools.web_pages", "tools.data_gouv"),
     "browser": ("tools.browser",),
     "investigations": ("tools.osint",),
     "calculations": ("tools.code_runner",),

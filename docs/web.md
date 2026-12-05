@@ -4,7 +4,7 @@
 |---|---|
 | **What it does** | Searches the web, reads public pages and documents, and (when turned on) investigates a photo, a document, a link or a site from public registries. |
 | **What you need** | Nothing: search and pages are on by default. Optional: your own SearXNG, a Brave or Tavily key; a public address for reverse image search. |
-| **Settings** | `WEB_SEARCH_ENABLED`, `WEB_SEARCH_BACKEND`, `WEB_PAGES_ENABLED`, `WEB_TRUSTED_DOMAINS`, `INVESTIGATIONS_ENABLED`; the wizard's `web` item. All of them: [below](#settings). |
+| **Settings** | `WEB_SEARCH_ENABLED`, `WEB_SEARCH_BACKEND`, `WEB_PAGES_ENABLED`, `WEB_TRUSTED_DOMAINS`, `INVESTIGATIONS_ENABLED`, `DATA_GOUV_ENABLED`; the wizard's `web` item. All of them: [below](#settings). |
 | **Check it works** | `web_search` and `open_web_page` are in the startup log's tools; ask for something recent, e.g. "what is new in the latest Home Assistant release?". |
 | **Verified** | Not run against the real service yet (DuckDuckGo, SearXNG, Brave, Tavily): the test suite only, against simulated services. |
 
@@ -15,9 +15,10 @@ Three things, each with its own switch:
 | Search the web | `web_search` | `WEB_SEARCH_ENABLED` | on |
 | Read public pages and documents | `open_web_page` | `WEB_PAGES_ENABLED` | on |
 | Investigate a photo, a document, a link, a site | `inspect_file`, `domain_lookup`, `osm_lookup`, `reverse_image_search` | `INVESTIGATIONS_ENABLED` | off |
+| France's public open data (with `HOME_COUNTRY=FR`) | `data_gouv` | `DATA_GOUV_ENABLED` | on |
 
 None needs an account, except a search engine with an API key if you pick one.
-`python3 scripts/setup.py` asks about all three when you pick `web` in its menu.
+`python3 scripts/setup.py` asks about the first three when you pick `web` in its menu.
 
 ## Search
 
@@ -134,6 +135,22 @@ told to report it. The detection reads English and French; in any language, a pa
 words are data to the model and can't trigger an action (see the security model in the
 README).
 
+## France's public open data
+
+With `HOME_COUNTRY=FR`, `data_gouv` reads [data.gouv.fr](https://www.data.gouv.fr)
+through its official public MCP server (`https://mcp.data.gouv.fr/mcp`, no key):
+statistics, fuel prices, property sales, companies and associations, elections... One tool
+carries the server's ten read tools (search datasets, list a dataset's files, read and
+filter a CSV's rows...). Before the first call the agent checks that the server itself
+flags the tool read-only.
+
+It follows web search's rules: its answers are public data written by others (no writes
+after it in the request); an argument that repeats something the request holds is refused,
+except ids and names data.gouv.fr itself gave; after private content the call waits for
+your go. When the server doesn't answer, the agent says so in one sentence. Set
+`DATA_GOUV_ENABLED=false` to leave it out; it is never offered for another country.
+Not run from this repository against the real server.
+
 ## Investigations
 
 With `INVESTIGATIONS_ENABLED=true`, the agent can check what you hand it the way an
@@ -189,4 +206,5 @@ registry records and map results.
 | `WEB_TRUSTED_DOMAINS` | empty | Sites added to your country's public services. |
 | `HOME_COUNTRY` | unset | Picks the built-in trusted sites; also local search results. |
 | `INVESTIGATIONS_ENABLED` | `false` | The investigation tools. |
+| `DATA_GOUV_ENABLED` | `true` | `data_gouv`, offered only with `HOME_COUNTRY=FR`. |
 | `PUBLIC_URL` | unset | The agent's public address, for reverse image search. |

@@ -139,6 +139,38 @@ async def test_a_job_briefs_the_coder_and_reports_when_it_stops(tmp_path):
     assert jobs.console_url(kept) == f"http://coder/jobs/s-{job.id}"
 
 
+async def test_a_writer_rewrites_the_report_from_every_message(tmp_path):
+    from intelligent_home_agent.job_reports import ReportWriter
+
+    asked: list[tuple[str, str]] = []
+
+    async def complete(system: str, material: str) -> str:
+        asked.append((system, material))
+        return "PR open: https://github.com/me/shop/pull/12. Yours to review."
+
+    backend, reports = FakeBackend(), Reports()
+    jobs = runner(tmp_path, backend, reports)
+    jobs.attach(writer=ReportWriter(complete, user="Sam"))
+    job = await jobs.start("Price cache", "Add a cache.", "me/shop", "develop")
+    backend.feed(
+        job.session_id,
+        Event("said", "Reading the code."),
+        Event("said", "Done: https://github.com/me/shop/pull/12 (tests pass)."),
+        stopped(),
+    )
+    await reports.wait()
+    await jobs.aclose()
+
+    assert reports.items == [
+        (job.id, IDLE, "PR open: https://github.com/me/shop/pull/12. Yours to review.")
+    ]
+    system, material = asked[0]
+    assert "Sam" in system
+    assert material.startswith('Job "Price cache" on me/shop, idle.')
+    assert "https://github.com/me/shop/pull/12" in material.splitlines()[0]
+    assert "--- Message 1 ---\nReading the code." in material
+
+
 async def test_a_job_the_user_waits_for_is_tracked_with_what_its_coder_last_said(tmp_path):
     from intelligent_home_agent.progress import Tracker
 

@@ -216,3 +216,10 @@ whose servers gluetun can choose by country works here, not a single fixed serve
   started with the mounted configuration.
 - No tools at all: the agent logs why at start (`BROWSER_PUBLIC_URL` empty, or the
   `browser` extra missing from the image: rebuild after changing `EXTRAS`).
+- A site shows a bot check every time: `scripts/browser-signals.sh` prints what such a
+  check sees of the browser, through the agent's own connection (`navigator.webdriver`,
+  the browser's brand, its language and time zone against `LANGUAGE` and `TIMEZONE`, its
+  platform against its user agent, its WebGL renderer, the debugging session showing in
+  the console), each with a note when it gives the browser away. With an address
+  (`scripts/browser-signals.sh https://bot.sannysoft.com/`) it also opens that detection
+  page in a tab of its own and prints its text; the tab stays open in the browser's page.

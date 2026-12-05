@@ -82,7 +82,8 @@ Everything is off until you configure it, and the assistant only knows about wha
 - A sentinel that watches by itself and alerts you, never acting: motion on the cameras
   while you are away, with the picture and a line describing it; low batteries and
   devices offline ([docs/home-devices.md](docs/home-devices.md#the-sentinel)).
-- Weigh-ins from a Withings scale, said only when you ask ([docs/health.md](docs/health.md)).
+- Weigh-ins, daily activity, sleep and other health measures from Withings devices, said
+  only when you ask ([docs/health.md](docs/health.md)).
 
 **Mail and calendar** ([docs/mail-calendar.md](docs/mail-calendar.md))
 
@@ -326,6 +327,9 @@ was **not run against the real service** yet, collected from the feature pages:
   mailboxes and a simulated chat only.
 - **The sentinel**: its rules ran against simulated Netatmo, Nuki and Home Assistant
   answers only; its new-device rule waits for a router's code.
+- **Withings activity, sleep and other measures**: not run from this repository; the tests
+  follow Withings' documented answers.
+- **data.gouv.fr**: not run from this repository against its MCP server.
 - **Not recorded**: runs against real services of the model providers other than
   Anthropic, of the search engines (DuckDuckGo, SearXNG, Brave, Tavily), of an
   OpenAI-compatible image server, of the Home Assistant, Google Home and Alexa recipes,
