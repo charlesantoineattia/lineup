@@ -3,8 +3,20 @@
 Lineup as an installable web app (PWA), for the computers that cannot run the native app
 (a work computer without admin rights, for example). intelligent-home-agent serves the build at
 `https://<AGENT_DOMAIN>/lineup/` and the app talks to the Hub API at `/hub/v1` on the same
-origin. The design is the native app's: `apple/DESIGN.md` (tokens, screens, French copy);
-the API is `docs/hub-api.md`; the operator's side is `docs/hub.md` §2.6.
+origin. The design follows the native Lineup app's (tokens, screens, French copy); the API
+is `docs/hub-api.md`; the operator's side, and the `GET /hub/v1/about` route the app reads
+its assistant's name and features from, are in [docs/lineup-web.md](../../docs/lineup-web.md).
+
+## The assistant's name and what the server offers
+
+No word of the app names the assistant by itself: `shared/assistant.ts` keeps what
+`GET /hub/v1/about` answered (`AboutProvider` asks once signed in), and copy that names the
+assistant is a getter or a function calling `assistantName()`, `ofAssistant()` (« d’Ada »,
+« de Sam ») or `thatAssistant()`. A sidebar place carries the `feature` it needs, and
+`offers(feature)` hides what the server does not list. Tests name the assistant "Sam"
+(`src/test/setup.ts`).
+
+The words are French only, kept in each feature's `copy.ts`.
 
 Vite + React + TypeScript (strict), react-router, TanStack Query; plain CSS with the
 design tokens as CSS variables. No UI kit. Versions are pinned exactly (`.npmrc`
@@ -14,7 +26,7 @@ design tokens as CSS variables. No UI kit. Versions are pinned exactly (`.npmrc`
 
 ```
 web/lineup/
-├─ index.html, public/            manifest, icons (from apple/Branding, see below)
+├─ index.html, public/            manifest, icons
 ├─ sw/sw.js                       the service worker (vite.config.ts fills in its file list)
 ├─ scripts/screenshots.mjs        screenshots against a mock hub
 └─ src/
@@ -61,8 +73,7 @@ timers feature's alarms, which the shell mounts once).
 ## URLs mirror the native deep links
 
 A link the assistant sends opens the native app where it is installed (Universal Links) and this
-app anywhere else, so the paths are the deep links of
-`apple/App/Shared/Navigation/DeepLink.swift`:
+app anywhere else, so the paths are the native app's deep links (`hub://…`):
 
 | Native | Web |
 |---|---|
@@ -75,8 +86,9 @@ app anywhere else, so the paths are the deep links of
 
 The lists have the kind's root (`/lineup/pr`, `/lineup/reminder?space=pro`…) and the
 app's own pages their own names (`/lineup/sport`, `/lineup/search`, `/lineup/settings`).
-All of it is in `src/app/links.ts`; `links.test.ts` fails when DeepLink.swift gains a kind
-this table lacks, or when a deep link reaches no screen. Always build a link with
+All of it is in `src/app/links.ts`; `links.test.ts` fails when a deep link reaches no
+screen, and, where the native app's sources sit next to this folder
+(`apple/App/Shared/Navigation/DeepLink.swift`), when they gain a kind this table lacks. Always build a link with
 `paths.<kind>(…)`, never by hand.
 
 ## Adding a feature
@@ -93,8 +105,8 @@ already list every feature.
    `StatusGlyph` / `statusTone`, freshness `FreshnessChip`, empty states `EmptyState`.
 4. Fetch with TanStack Query and the shared client (`hub` from `api/hub.ts`).
 5. Tests next to the code (`*.test.tsx`); `src/test/renderApp.tsx` renders the whole app
-   at a path with `fetch` mocked, `src/test/fixtures.ts` loads the hub's own fixtures
-   (`apple/Packages/HubKit/Tests/Fixtures/responses`).
+   at a path with `fetch` mocked, `src/test/fixtures.ts` loads the hub's answers
+   from `src/test/responses/` (fictional data).
 
 A new sidebar entry, a new route outside a feature or a new deep link kind is a change to
 `shell/places.ts` or `app/links.ts`: keep those small and say so in the PR.
@@ -152,10 +164,8 @@ client's ETag copies and the service worker's API cache; a `401` does the same.
 
 - `public/manifest.webmanifest`: name Lineup, `start_url` and `scope` `/lineup/`,
   standalone, the indigo tint as theme colour, 192 and 512 px icons and a maskable one.
-- Icons are `apple/Branding/lineup-macos-1024.png` (any purpose) and
-  `lineup-ios-light-1024.png` (maskable, apple-touch), resized and committed:
-  `sips -z 512 512 apple/Branding/lineup-macos-1024.png --out public/icons/icon-512.png`
-  (192, 512 and 32 from the macOS icon; maskable 512 and 180 from the iOS one).
+- Icons are the native app's, resized and committed (192, 512 and 32 px any purpose;
+  maskable 512 and the 180 px apple-touch icon).
 - `sw/sw.js`: precaches the app shell at install, network-first for navigations (falling
   back to the cached `index.html` offline), cache-first for the hashed assets,
   network-first for `/hub/v1` GETs with the last good answer kept in `lineup-api` (served
@@ -177,7 +187,7 @@ Node 22 or later.
 cd web/lineup
 npm ci
 npm run dev            # http://localhost:5173/lineup/, /hub/v1 proxied to LINEUP_HUB_URL
-LINEUP_HUB_URL=https://assistant-agent.cloud npm run dev   # against production (pair a new device)
+LINEUP_HUB_URL=https://agent.example.com npm run dev   # against your server (pair a new device)
 npm run typecheck
 npm test               # vitest (jsdom), times read in Europe/Paris
 npm run build          # dist/
