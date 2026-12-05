@@ -156,6 +156,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 |---|---|---|
 | `MAIL_ACCOUNTS` | `[]` | IMAP accounts, a JSON list of `name`, `host`, `username`, `password`; optional `port` (993), `mailbox`, `write` (drafts, flags, filing), `address`, `drafts`, `sent`, `trash`. |
 | `DELIVERIES_ENABLED` | `true` | With a mailbox: parcels noted from shipping emails. |
+| `FOLLOW_UPS`, `FOLLOW_UP_DAYS` | `true`, `5` | With an account that writes and a chat: when nobody answered an email you sent, ask after that many days whether to draft a reminder ([follow-ups](mail-calendar.md#follow-ups)). |
 | `CALDAV_URL`, `CALDAV_USERNAME`, `CALDAV_PASSWORD` | unset | The calendar server and an app password. |
 | `CALDAV_CALENDARS` | all | Only these calendars, by name. |
 | `CALDAV_WRITE`, `CALDAV_DEFAULT_CALENDAR` | `false`, the server's | Let the agent add events, and to which calendar. |
@@ -227,6 +228,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `memory.md`, `procedures.md` | The memory (unless `MEMORY_STORE=github`). |
 | `memory-copy/` | With `MEMORY_STORE=github`: the copy used while GitHub can't be reached (`MEMORY_COPY_DIR`). |
 | `standing-approvals.json` | The writes you let run without asking, those counted toward asking, those you said no to. |
+| `followups.json` | The emails followed up, and where each stands. |
 | `journal/` | One line per request, one file per day. |
 | `conversations/`, `files/` | Chats in progress and their files. |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |

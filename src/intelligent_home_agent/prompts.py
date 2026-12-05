@@ -557,6 +557,18 @@ def _daily_help(cfg: PromptConfig) -> str:
             "- get_assistant_reminders: what the user asked their coding assistant to remind "
             "them of; say each title in a few words, and its last day when it is today."
         )
+    if "follow_up_email" in t:
+        lines.append(
+            "- Follow-ups: after saving a draft that expects an answer (a quote, a landlord, "
+            "an administration, a question the user asks), call follow_up_email in the same "
+            "reply, with the draft's recipient and subject and the person's name: it waits "
+            "for the user's go, then the code watches their Sent folder and, if that person "
+            "has not written back after the days given, asks them in the chat whether to "
+            "draft a reminder. Never for a thank-you, plain information or an answer that "
+            "closes the matter. The user may also ask for one on an email they wrote "
+            "themselves (already_sent). list_follow_ups shows them, cancel_follow_up stops "
+            "one."
+        )
     if "grant_standing_approval" in t:
         lines.append(
             "- Standing approvals: when the user keeps approving the same kind of write (an "

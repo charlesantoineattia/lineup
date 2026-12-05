@@ -281,6 +281,7 @@ class ChatSession:
         tainted: bool = False,
         approved_plan: str = "",
         may_be_silent: bool = False,
+        follow_up_to: str = "",
     ) -> str | None:
         """Answer a message written in the chat, with the files it carries; what waits for
         the user's go is listed under the reply by the code.
@@ -289,6 +290,8 @@ class ChatSession:
         ``approved_plan``: the plan the agent proposed and the user approved as shown.
         ``may_be_silent``: the agent may answer SILENT_REPLY (picking up after the user's
         go, with nothing left to do); None is returned and the chat keeps no trace of it.
+        ``follow_up_to``: a follow-up the user asked for by a tap; its draft goes to that
+        address only (followups.py).
         """
         conv = self.conversation()
         channel = self.channel
@@ -316,6 +319,7 @@ class ChatSession:
                     tainted=tainted,
                     quoted=quoted,
                     approved_plan=approved_plan,
+                    **({"follow_up_to": follow_up_to} if follow_up_to else {}),
                 )
             except Exception:
                 log.exception("Chat answer failed (%s)", channel.name)

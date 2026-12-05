@@ -84,6 +84,8 @@ src/intelligent_home_agent/
   pet_alerts.py     the pet supplies watched and pushed through ntfy
   autonomy.py       standing approvals: the few writes the user lets run without asking,
                     counted, asked about by the code, applied by ToolRegistry.run
+  followups.py      emails followed up: the code watches the Sent folder and the inboxes,
+                    asks in the chat, and starts the follow-up's draft on the user's tap
   tools/base.py     Tool and its flags, ToolContext, ToolRegistry (the rules live here)
   tools/capabilities.py  what_i_can_do: the domains of the tools set up, and what runs by
                     itself; a new module that defines tools gets a domain there
@@ -266,7 +268,7 @@ Everything kept is under `Path(settings.data_dir)`: `journal/`, `conversations/`
 `jobs.json`, `progress-durations.json` and `review-done.json` (coding jobs, how long
 they took, the last night reviewed).
 `coder-sessions.json` (what was already told of the coder's sessions).
-`standing-approvals.json`, `memory-copy/`.
+`standing-approvals.json`, `memory-copy/`, `followups.json`.
 `pet-alerts.json`, `icloud-web/` (the iCloud session), `whisper/` (the speech model),
 `claude/` (Claude Code's own files with `ENGINE=subscription`), `drive-trash/` (copies of
 what was deleted from a drive). docs/settings.md lists them for the user: add yours there.

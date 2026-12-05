@@ -9,7 +9,7 @@ import hashlib
 import logging
 import re
 import secrets
-from collections.abc import AsyncIterator, Coroutine
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -66,6 +66,7 @@ from intelligent_home_agent.drive_content import (
 )
 from intelligent_home_agent.engine import NoApi, SubscriptionFirst
 from intelligent_home_agent.engines import check_subscription, subscription_engine
+from intelligent_home_agent.followups import FollowUps, build_follow_up_tools, follow_up_request
 from intelligent_home_agent.ha_client import HomeAssistantClient
 from intelligent_home_agent.home_devices import (
     build_home_device_tools,
@@ -458,7 +459,19 @@ def build_registry(
         registry.extend(build_calendar_tools(merged, settings.timezone))
     mailboxes = [ImapMailbox(account) for account in settings.mail_accounts]
     registry.extend(build_email_tools(mailboxes, settings.timezone))
-    registry.extend(build_draft_tools([m for m in mailboxes if m.writable], settings.language))
+    writable = [m for m in mailboxes if m.writable]
+    registry.extend(build_draft_tools(writable, settings.language))
+    registry.followups = None
+    if settings.follow_ups and writable and settings.chat_enabled:
+        # Watched by the code, asked about in the first chat (lifespan).
+        registry.followups = FollowUps(
+            Path(settings.data_dir) / "followups.json",
+            list(mailboxes),
+            settings.timezone,
+            settings.follow_up_days,
+            settings.language,
+        )
+        registry.extend(build_follow_up_tools(registry.followups, settings.language))
     if mailboxes and settings.deliveries_enabled:
         deliveries = Deliveries(Path(settings.data_dir) / "deliveries.json")
         registry.extend(build_delivery_tools(deliveries))
@@ -1848,6 +1861,47 @@ def ask_about_standing_approvals(sessions: dict[str, ChatSession], autonomy: Aut
     session.code_answers.append(answer)
 
 
+def follow_ups_in_chat(
+    sessions: dict[str, ChatSession], followups: FollowUps, timezone: str
+) -> Callable[[], Awaitable[None]] | None:
+    """The emails followed up (followups.py), asked about in the first chat: the watch to
+    run in the background, None without a chat. The user's tap is taken there, and "draft
+    a follow-up" runs as a request the code writes from what it stored."""
+    session = next(iter(sessions.values()), None)
+    if session is None:
+        return None
+
+    async def ask(question: str, options: list[str]) -> str | None:
+        # A choice that could not be sent raises: the follow-up is asked again next round.
+        return await session.channel.send_choices(question, options, multiple=False)
+
+    async def answer(choice_id: str, selected: list[str]) -> str | None:
+        vote = followups.answer(choice_id, selected)
+        if vote is None:
+            return None
+        if vote.said:
+            await session.channel.send(vote.said, reply_to=choice_id)
+        if vote.draft is not None:
+            # The tap is the user's go for that follow-up, run like a task they left: what
+            # only their own message may ask for still waits, and its draft goes to the
+            # followed address alone.
+            reply = await session.ask(
+                follow_up_request(vote.draft, timezone),
+                scheduled=True,
+                follow_up_to=vote.draft.to,
+            )
+            await session.channel.send(reply or "", reply_to=choice_id)
+            await session.after_reply()
+        return ""
+
+    session.code_answers.append(answer)
+
+    async def watch() -> None:
+        await followups.watch(ask)
+
+    return watch
+
+
 def build_sessions(app: FastAPI, channels: list[ChatChannel]) -> dict[str, ChatSession]:
     settings: Settings = app.state.settings
     sessions = {}
@@ -2034,6 +2088,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # What the tools keep doing in the background (a drive's index kept fresh), and the
     # tasks the agent starts by itself.
     background = list(getattr(registry, "jobs", []))
+    watching_follow_ups = None
+    if isinstance(followups := getattr(registry, "followups", None), FollowUps):
+        watching_follow_ups = follow_ups_in_chat(app.state.chats, followups, settings.timezone)
+        if watching_follow_ups is not None:
+            background.append(watching_follow_ups)
     if (runner := build_task_runner(app, http)) is not None:
         background.append(runner.run)
     # Coding jobs, the coder's permission prompts and the nightly review (docs/jobs.md).
@@ -2072,6 +2131,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "tasks": runner is not None,
                 "nightly_review": job_runner is not None and bool(settings.review_repo),
                 "standing_approvals": registry.autonomy is not None,
+                "follow_ups": watching_follow_ups is not None,
             }
         )
     log_setup(

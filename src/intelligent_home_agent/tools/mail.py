@@ -30,7 +30,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from email.policy import default as default_policy
-from email.utils import formatdate, parsedate_to_datetime
+from email.utils import formatdate, getaddresses, parsedate_to_datetime
 from html.parser import HTMLParser
 from typing import Any, Protocol
 from zoneinfo import ZoneInfo
@@ -38,7 +38,7 @@ from zoneinfo import ZoneInfo
 from intelligent_home_agent.config import MailAccount
 from intelligent_home_agent.conversations import Attachment, safe_filename
 from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError
+from intelligent_home_agent.tools.base import ParkInstead, Tool, ToolContext, ToolError
 
 MAX_MESSAGES_PER_ACCOUNT = 25
 MAX_HOURS = 30 * 24
@@ -661,6 +661,18 @@ class ImapMailbox:
             raise ToolError("No email with this id.")
         return read_message(raw)
 
+    async def thread(self, uid: str) -> tuple[str, str]:
+        """What a reply to the email carries to join its thread: In-Reply-To, References."""
+        split_id(uid, self._account.mailbox)
+        part = "BODY.PEEK[HEADER.FIELDS (MESSAGE-ID REFERENCES)]"
+        try:
+            raw = await asyncio.to_thread(self._fetch_one, uid, part, True)
+        except (OSError, imaplib.IMAP4.error) as exc:
+            raise ToolError(f"Mailbox {self.name} unavailable: {exc}") from exc
+        if raw is None:
+            raise ToolError("No email with this id.")
+        return reply_headers(raw)
+
     def _store_flag(self, email: str) -> bool:
         with self._session() as imap:
             uid, _ = self._open(imap, email, readonly=False)
@@ -1050,6 +1062,27 @@ def edited_draft(
     return message
 
 
+_MESSAGE_ID = re.compile(r"<[^<>\s\"\\]{1,250}>")
+MAX_REFERENCES = 20
+
+
+def reply_headers(raw: bytes) -> tuple[str, str]:
+    """In-Reply-To and References for a reply to the email whose headers ``raw`` holds:
+    only well-formed ids, so a header written by others can't add lines to the draft."""
+    message = email.message_from_bytes(raw, policy=default_policy)
+    own = _MESSAGE_ID.fullmatch(str(message["message-id"] or "").strip())
+    if own is None:
+        raise ToolError("This email has no Message-ID to answer in its thread: leave it out.")
+    earlier = _MESSAGE_ID.findall(str(message["references"] or ""))
+    return own.group(), " ".join([*earlier[-MAX_REFERENCES + 1 :], own.group()])
+
+
+def address_set(*values: Any) -> set[str]:
+    """The bare addresses in header values ("Sam <sam@example.com>, b@example.org"), lower
+    case."""
+    return {addr.casefold() for _, addr in getaddresses([str(v or "") for v in values]) if addr}
+
+
 def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> list[Tool]:
     """Drafts, flags and filing, for the accounts the user opened to writes."""
     if not mailboxes:
@@ -1083,9 +1116,12 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
         to = addresses(args.get("to"))
         if not to:
             raise ToolError("to is required.")
+        cc = addresses(args.get("cc"))
+        if ctx.follow_up_to and not ctx.approving and address_set(*to, *cc) != {ctx.follow_up_to}:
+            # The user's tap went for a follow-up to that one person (followups.py).
+            raise ParkInstead("A follow-up turn drafts to its one recipient only.")
         files = ctx.conversation.files
         wanted, flagged = attached(args, ctx)
-        cc = addresses(args.get("cc"))
         subject = str(args.get("subject") or "").strip()
         message = build_draft_message(
             mailbox.address,
@@ -1095,6 +1131,8 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
             str(args.get("body") or "").strip(),
             [files[n] for n in wanted],
         )
+        if answered := str(args.get("in_reply_to") or "").strip():
+            message["In-Reply-To"], message["References"] = await mailbox.thread(answered)
         await mailbox.save_draft(message.as_bytes())
         # Reported to the user by the code, not the model: a draft an email or a file
         # slipped in can't go unnoticed.
@@ -1108,6 +1146,18 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
             }
         )
         return {"saved_in": f"{mailbox.name} drafts", "to": to, "attachments": wanted}
+
+    async def describe_save(args: dict[str, Any]) -> str:
+        mailbox = by_name.get(str(args.get("account") or "").casefold(), mailboxes[0])
+        done = [s.draft_to.format(to=", ".join(addresses(args.get("to"))))]
+        if cc := addresses(args.get("cc")):
+            done.append(s.draft_cc.format(cc=", ".join(cc)))
+        done.append(s.draft_subject.format(subject=args.get("subject") or ""))
+        text = " ".join(str(args.get("body") or "").split())
+        done.append(s.draft_text.format(text=f"{text[:150]}{'…' if len(text) > 150 else ''}"))
+        if files := [str(n) for n in args.get("attachments") or []]:
+            done.append(s.draft_attach.format(files=", ".join(files)))
+        return s.draft_summary.format(account=mailbox.name, what="; ".join(done))
 
     def account(value: Any) -> ImapMailbox:
         name = str(value or "")
@@ -1282,10 +1332,18 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
                         "description": "Names of files kept in this conversation.",
                     },
                     "account": {"type": "string"},
+                    "in_reply_to": {
+                        "type": "string",
+                        "description": "Optional: the id (in that account) of the email this "
+                        "answers or follows up, so the draft joins its thread.",
+                    },
                 },
                 "required": ["to", "subject", "body"],
             },
             handler=save_email_draft,
+            # Shown whole when a follow-up's draft goes to someone else and waits.
+            describe=describe_save,
+            multiline_args=frozenset({"body"}),
         ),
         Tool(
             name="list_email_folders",

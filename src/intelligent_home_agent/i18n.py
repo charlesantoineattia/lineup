@@ -297,6 +297,27 @@ class Strings:
     # {name} is the assistant's name), and what runs by itself (label, what it does).
     capability_domains: dict[str, tuple[str, str]]
     capability_watchers: dict[str, tuple[str, str]]
+    # A draft as the user reads it when it waits for their go (tools/mail.py).
+    draft_summary: str  # {account} {what}
+    draft_to: str  # {to}
+    draft_cc: str  # {cc}
+    draft_subject: str  # {subject}
+    draft_text: str  # {text}
+    draft_attach: str  # {files}
+    # Follow-ups (followups.py): the code's question when nobody answered an email, its
+    # three answers and what it says back, and how the tools' writes read.
+    followup_question: str  # {who} {subject} {days}
+    followup_one_day: str
+    followup_days: str  # {days}
+    followup_draft: str
+    followup_wait: str  # {days}
+    followup_drop: str
+    followup_dropped: str  # {who}
+    followup_waiting: str  # {day} {who}
+    followup_drafting: str  # {who}
+    followup_summary: str  # {who} {subject} {days} {sent}
+    followup_already_sent: str
+    followup_cancel_summary: str  # {id} {who} {subject}
 
 
 LANGUAGES: dict[str, Strings] = {
@@ -628,6 +649,10 @@ LANGUAGES: dict[str, Strings] = {
             "drives": ("File drives", "browse, search (inside files too), read, file, trash"),
             "documents": ("Documents and PDFs", "write a PDF, fill a form, extract pages"),
             "mail": ("Mail", "read, search, drafts, folders, whether someone answered"),
+            "follow_ups": (
+                "Email follow-ups",
+                "spot the emails nobody answered and draft the follow-up",
+            ),
             "whatsapp": ("Other WhatsApp chats", "read your other chats, mark them read"),
             "connectors": ("Connected services (MCP)", "the services you connected"),
             "parcels": ("Parcels", "the parcels you are waiting for"),
@@ -676,7 +701,29 @@ LANGUAGES: dict[str, Strings] = {
                 "Standing approvals",
                 "some writes done without asking you, with your agreement",
             ),
+            "follow_ups": (
+                "Email follow-ups",
+                "I ask you what to do about an email nobody answered",
+            ),
         },
+        draft_summary="{account} draft — {what}",
+        draft_to="to {to}",
+        draft_cc="cc {cc}",
+        draft_subject="subject: {subject}",
+        draft_text="text: {text}",
+        draft_attach="attach {files}",
+        followup_question="📭 No answer from {who} to “{subject}” for {days}.",
+        followup_one_day="1 day",
+        followup_days="{days} days",
+        followup_draft="Draft a follow-up",
+        followup_wait="Wait {days} days",
+        followup_drop="Drop it",
+        followup_dropped="OK, I'm dropping the follow-up for {who}.",
+        followup_waiting="OK, I'll ask you again on {day} if {who} still hasn't answered.",
+        followup_drafting="✍️ Drafting the follow-up for {who}.",
+        followup_summary="Follow up {who} if there is no answer to “{subject}” within {days}{sent}",
+        followup_already_sent=" (email already sent)",
+        followup_cancel_summary="Cancel follow-up no. {id}: {who}, “{subject}”",
     ),
     "fr": Strings(
         name="French",
@@ -1027,6 +1074,10 @@ LANGUAGES: dict[str, Strings] = {
                 "créer un PDF, remplir un formulaire, extraire des pages",
             ),
             "mail": ("Mails", "lire, chercher, brouillons, dossiers, savoir si on t'a répondu"),
+            "follow_ups": (
+                "Relances de mails",
+                "repérer les mails restés sans réponse et préparer la relance",
+            ),
             "whatsapp": (
                 "Autres discussions WhatsApp",
                 "lire tes autres discussions, les marquer lues",
@@ -1085,7 +1136,29 @@ LANGUAGES: dict[str, Strings] = {
                 "Autorisations permanentes",
                 "certaines écritures faites sans te demander, sur ton accord",
             ),
+            "follow_ups": (
+                "Relances de mails",
+                "je te demande quoi faire d'un mail resté sans réponse",
+            ),
         },
+        draft_summary="Brouillon {account} — {what}",
+        draft_to="à {to}",
+        draft_cc="cc {cc}",
+        draft_subject="objet : {subject}",
+        draft_text="texte : {text}",
+        draft_attach="joindre {files}",
+        followup_question="📭 Pas de réponse de {who} à « {subject} » depuis {days}.",
+        followup_one_day="1 jour",
+        followup_days="{days} jours",
+        followup_draft="Prépare une relance",
+        followup_wait="Attends {days} jours",
+        followup_drop="Laisse tomber",
+        followup_dropped="OK, je laisse tomber la relance de {who}.",
+        followup_waiting="OK, je te redemande le {day} si {who} n'a toujours pas répondu.",
+        followup_drafting="✍️ Je prépare la relance pour {who}.",
+        followup_summary="Relancer {who} si pas de réponse à « {subject} » sous {days}{sent}",
+        followup_already_sent=" (mail déjà envoyé)",
+        followup_cancel_summary="Annuler la relance n° {id} : {who}, « {subject} »",
     ),
 }
 

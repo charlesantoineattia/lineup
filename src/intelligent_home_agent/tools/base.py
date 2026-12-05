@@ -68,8 +68,12 @@ class ToolContext:
         approved_plan: str = "",
         repeating: bool = False,
         answerable: bool = True,
+        follow_up_to: str = "",
     ) -> None:
         self.conversation = conversation
+        # A follow-up the user asked for by tapping its choice (followups.py): the one
+        # address its draft goes to; a draft to anyone else waits for their go.
+        self.follow_up_to = follow_up_to
         # The user can answer this request's reply. When they can't (a briefing a scheduler
         # asked for, in a conversation of its own), nothing is parked for a go that could
         # never come: what would wait is refused instead.

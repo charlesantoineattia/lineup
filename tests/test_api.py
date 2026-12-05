@@ -299,6 +299,9 @@ def test_registry_only_has_configured_tools(monkeypatch):
         "list_standing_approvals",
         "revoke_standing_approval",
         "grant_standing_approval",
+        "follow_up_email",
+        "list_follow_ups",
+        "cancel_follow_up",
     }
     assert registry.jobs == [] and registry.autonomy is None
     # What it keeps works out of the box, in local files: memory, how-tos, alerts turned
@@ -415,6 +418,15 @@ def test_mail_and_calendar_are_only_read_until_writing_is_turned_on(monkeypatch)
     # Only the account opened to writes is offered for drafts and filing.
     assert "Accounts: Work (" in writing.get("save_email_draft").description
     assert "Accounts: Home, Work" in writing.get("get_recent_emails").description
+    # Follow-ups need a chat to be asked in, besides an account that writes.
+    follow = {"follow_up_email", "list_follow_ups", "cancel_follow_up"}
+    assert not writing.names() & follow and writing.followups is None
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
+    monkeypatch.setenv("TELEGRAM_CHAT_IDS", "42")
+    chatting = registry()
+    assert follow <= chatting.names() and chatting.followups is not None
+    monkeypatch.setenv("FOLLOW_UPS", "false")
+    assert not registry().names() & follow
 
 
 def test_contacts_birthdays_alone_give_the_calendar_tool(monkeypatch):

@@ -151,6 +151,7 @@ class Agent:
         quoted: bool | str = False,
         approved_plan: str = "",
         answerable: bool = True,
+        follow_up_to: str = "",
     ) -> AgentReply:
         """Run one user turn to completion and return the reply.
 
@@ -173,6 +174,8 @@ class Agent:
         reads only web pages.
         ``answerable``: False when the user can't answer this reply (a scheduler's briefing
         in a conversation of its own): what would wait for their go is refused instead.
+        ``follow_up_to``: a follow-up the user asked for by tapping its choice; its draft
+        goes to that address only, any other waits for their go (followups.py).
         """
         conv.turn += 1
         turn = Turn(display, text, scheduled, quoted, [f.filename for f in files or []])
@@ -209,6 +212,7 @@ class Agent:
             approved_plan=approved_plan,
             repeating=text.startswith(TASK_TAG) and f"\n\n{REPEATING_TAG}" in text,
             answerable=answerable,
+            follow_up_to=follow_up_to,
         )
         ctx.name_hosts(own)
         # The agent's earlier words and results must not leave in what it writes now; what
