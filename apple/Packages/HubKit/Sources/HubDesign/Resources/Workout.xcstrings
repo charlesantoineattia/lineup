@@ -1,0 +1,76 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "workout.effort.label" : {
+      "comment" : "Spoken name of the ten-segment effort track.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ressenti" } } }
+    },
+    "workout.effort.unrated" : {
+      "comment" : "Spoken value of an effort track nobody touched yet.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "pas noté" } } }
+    },
+    "workout.effort.value %lld %@" : {
+      "comment" : "Spoken value of the effort track: the rating and its word.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld sur 10, %2$@" } } }
+    },
+    "workout.feeling.label" : {
+      "comment" : "The five-level picker of how the whole session felt.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ressenti global" } } }
+    },
+    "workout.pill.note %lld" : {
+      "comment" : "Spoken effort pill of a round with a note and no rating.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %lld, note seulement" } } }
+    },
+    "workout.pill.rated %lld %lld" : {
+      "comment" : "Spoken effort pill: the round and its rating.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %1$lld, effort %2$lld" } } }
+    },
+    "workout.pill.rated-note %lld %lld" : {
+      "comment" : "Spoken effort pill: the round, its rating and a note.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %1$lld, effort %2$lld, avec une note" } } }
+    },
+    "workout.pill.unrated %lld" : {
+      "comment" : "Spoken effort pill of a round not rated yet.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %lld, pas noté" } } }
+    },
+    "workout.round.short %lld" : {
+      "comment" : "Short round label in an effort pill: T for Tour.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "T%lld" } } }
+    },
+    "workout.sheet.clear" : {
+      "comment" : "Effort sheet: remove the rating and the note of this round.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Effacer" } } }
+    },
+    "workout.sheet.hint" : {
+      "comment" : "Effort sheet: how to use the track, under it.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Touche un chiffre ou glisse le long de la barre." } } }
+    },
+    "workout.sheet.note" : {
+      "comment" : "Effort sheet: placeholder of the free note.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une note sur ce tour (facultatif)" } } }
+    },
+    "workout.sheet.save" : {
+      "comment" : "Effort sheet: keep the rating and the note.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Noter" } } }
+    },
+    "workout.sheet.skip" : {
+      "comment" : "Effort sheet: close without rating.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Passer" } } }
+    }
+  },
+  "version" : "1.0"
+}

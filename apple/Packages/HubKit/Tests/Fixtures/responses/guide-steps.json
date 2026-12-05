@@ -1,0 +1,45 @@
+{
+  "guide": {
+    "id": "detartrer-la-machine-a-cafe",
+    "kind": "guide",
+    "title": "Détartrer la machine à café",
+    "description": "Tous les deux mois, avec le détartrant liquide.",
+    "servings": "",
+    "duration_minutes": 30,
+    "ingredients": [
+      {
+        "name": "Détartrant",
+        "quantity": "1 dose",
+        "group": ""
+      }
+    ],
+    "steps": [
+      {
+        "title": "",
+        "text": "Vider le bac et remplir le réservoir d'eau et de détartrant.",
+        "timer": 0,
+        "timer_label": "",
+        "image": ""
+      },
+      {
+        "title": "",
+        "text": "Lancer le programme de détartrage.",
+        "timer": 1200,
+        "timer_label": "Détartrage",
+        "image": ""
+      },
+      {
+        "title": "",
+        "text": "Rincer deux fois à l'eau claire.",
+        "timer": 0,
+        "timer_label": "",
+        "image": ""
+      }
+    ],
+    "created_at": "2026-11-26T14:30:00Z",
+    "updated_at": "2026-11-26T14:30:00Z",
+    "space": "perso",
+    "rev": "ad55800ac23262b5"
+  },
+  "logs": []
+}

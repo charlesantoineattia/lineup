@@ -1,0 +1,117 @@
+import Foundation
+
+/// The four colours of the status vocabulary (DESIGN §4.2), in the server's words.
+public enum Tone: String, LenientEnum, CaseIterable, Comparable {
+    case attention
+    case pending
+    case ok
+    case quiet
+
+    public static let unknownValue = Tone.quiet
+
+    /// Most urgent first.
+    private var rank: Int {
+        switch self {
+        case .attention: 0
+        case .pending: 1
+        case .ok: 2
+        case .quiet: 3
+        }
+    }
+
+    public static func < (lhs: Tone, rhs: Tone) -> Bool {
+        lhs.rank < rhs.rank
+    }
+}
+
+/// What an overview row points to; each kind opens its resource route.
+public enum AttentionKind: String, LenientEnum, CaseIterable {
+    case pr
+    case review
+    case build
+    case issue
+    case reminder
+    case handoff
+    case task
+    case unknown
+
+    public static let unknownValue = AttentionKind.unknown
+}
+
+/// Why an item is in the overview (docs/hub-api.md §5 `reason`).
+public enum AttentionReason: String, LenientEnum, CaseIterable {
+    // À traiter
+    case conflictFix = "conflict_fix"
+    case ciRequeue = "ci_requeue"
+    case ciFix = "ci_fix"
+    case changesFromUs = "changes_from_us"
+    case unreadComment = "unread_comment"
+    case runFailed = "run_failed"
+    case reviewRequested = "review_requested"
+    /// Never a row's own `reason`: what a review request's row adds when its CI failed.
+    case ciFailing = "ci_failing"
+    case due
+    case needsYou = "needs_you"
+    case failed
+    case openElsewhere = "open_elsewhere"
+    // En cours
+    case running
+    // Nouveautés, depuis hier, prêt
+    case voted
+    case ciGreen = "ci_green"
+    case commented
+    case runDone = "run_done"
+    case merged
+    case closed
+    case updated
+    case estimated
+    case merge
+    case unknown
+
+    public static let unknownValue = AttentionReason.unknown
+
+    /// Key of the French context phrase, `reason.<value>`.
+    public var copyKey: String { "reason.\(rawValue)" }
+}
+
+/// The order of "À traiter" (DESIGN §5): `severity` 1 to 6, then oldest first, an item
+/// without a time last within its rank.
+public enum Severity {
+    public static let handoffWaiting = 1
+    public static let prAttention = 2
+    public static let runFailed = 3
+    public static let reviewRequested = 4
+    public static let reminderDue = 5
+    public static let handoffElsewhere = 6
+}
+
+extension AttentionItem {
+    /// Whether this row answers DESIGN §2.2's cross-space dot: something urgent, red.
+    public var isUrgent: Bool { tone == .attention }
+
+    public static func attentionOrder(_ lhs: AttentionItem, _ rhs: AttentionItem) -> Bool {
+        if lhs.severity != rhs.severity { return lhs.severity < rhs.severity }
+        switch (lhs.at, rhs.at) {
+        case let (l?, r?): return l < r
+        case (_?, nil): return true
+        default: return false
+        }
+    }
+}
+
+extension Overview {
+    /// The urgent rows the scope hides, for the 6 pt dot on the other segment of the
+    /// `ScopePicker` (DESIGN §2.2). Only meaningful on an overview fetched with `all`.
+    public func hiddenUrgent(in scope: Scope) -> [Space: Int] {
+        var counts: [Space: Int] = [:]
+        for item in attention where item.isUrgent && !scope.contains(item.space) {
+            counts[item.space, default: 0] += 1
+        }
+        return counts
+    }
+
+    /// The first rows of "À traiter" (five on Today), and how many there are in all.
+    public func attentionPreview(limit: Int = 5) -> (shown: [AttentionItem], total: Int) {
+        (Array(attention.prefix(limit)), attention.count)
+    }
+}

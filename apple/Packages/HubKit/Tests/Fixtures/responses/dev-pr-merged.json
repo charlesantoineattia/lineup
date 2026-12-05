@@ -1,0 +1,51 @@
+{
+  "pr": {
+    "id": "widgets-433-f14854f9",
+    "space": "pro",
+    "host": "github",
+    "url": "https://github.com/acme/widgets/pull/433",
+    "repo": "widgets",
+    "number": 433,
+    "title": "feat(export): CSV export of the statements",
+    "description": "Adds a CSV export of the imported statements, one file per account.",
+    "status": "merged",
+    "source": "feat/export/statements-csv",
+    "target": "main",
+    "after": null,
+    "conflicts": false,
+    "waiting": "merged",
+    "waiting_code": "merged",
+    "waiting_for": null,
+    "ci": "CI green",
+    "ci_state": "green",
+    "checks": [
+      {
+        "name": "build",
+        "state": "passed",
+        "required": true,
+        "link": "https://github.com/acme/widgets/actions/runs/4/job/44",
+        "can_rerun": false
+      }
+    ],
+    "votes": [
+      {
+        "reviewer": "jane",
+        "vote": "approved"
+      }
+    ],
+    "changes": [],
+    "unread": 0,
+    "note": "opened by you",
+    "auto": "opened",
+    "reviewed": false,
+    "review_requested": false,
+    "parked": null,
+    "ack": null,
+    "attention": false,
+    "tone": "quiet",
+    "can_merge": false,
+    "host_actions": true,
+    "updated": "2026-11-26T11:40:00Z",
+    "checked": "2026-11-26T14:30:00Z"
+  }
+}

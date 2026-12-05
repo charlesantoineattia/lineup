@@ -1,0 +1,14 @@
+// Copy to Config/Signing.xcconfig (gitignored) to build your own signed copy of Lineup.
+// Every value is yours: the identifiers must exist under your Apple developer team.
+
+DEVELOPMENT_TEAM = ABCDE12345
+CODE_SIGN_STYLE = Automatic
+LINEUP_SIGNED = YES
+
+LINEUP_BUNDLE_ID = com.example.lineup
+LINEUP_APP_GROUP = group.com.example.lineup
+// LINEUP_KEYCHAIN_SERVICE defaults to the bundle id.
+
+// Optional: universal links from your hub (it must serve apple-app-site-association).
+// LINEUP_LINK_HOST = hub.example.com
+// LINEUP_UNIVERSAL_LINKS = YES

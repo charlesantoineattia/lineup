@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>LineupAppGroup</key>
+	<string>$(LINEUP_APP_GROUP)</string>
+	<key>LineupKeychainService</key>
+	<string>$(LINEUP_KEYCHAIN_SERVICE)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(LINEUP_BUNDLE_ID)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hub</string>
+				<string>lineup</string>
+			</array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LineupLinkHost</key>
+	<string>$(LINEUP_LINK_HOST)</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+		<string>audio</string>
+		<string>fetch</string>
+		<string>location</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(LINEUP_BUNDLE_ID).refresh</string>
+	</array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>lineup.compose.reminder</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Nouveau rappel</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>bell.badge</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>lineup.compose.meal-photo</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Photo du repas</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>camera</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>lineup.compose.log</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Séance faite</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>checkmark.circle</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>lineup.compose.handoff</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Nouveau handoff</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>arrow.left.arrow.right</string>
+		</dict>
+	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Lineup utilise l’appareil photo pour photographier tes repas et scanner le code d’appairage affiché sur ton Mac.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Lineup lit ta photothèque pour joindre une photo à un repas.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Lineup utilise Face ID pour verrouiller l’espace Pro.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Lineup dit à l’assistant où tu es : à la maison, à un spot, ou à quelle distance. Rien ne quitte ton hub.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Avec « Toujours », Lineup prévient l’assistant quand tu arrives à un lieu ou le quittes, même fermée, sans suivre ton trajet. Rien ne quitte ton hub.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Lineup sonne à la fin de tes minuteurs, même quand l’iPhone est en silencieux.</string>
+</dict>
+</plist>

@@ -1,0 +1,21 @@
+{
+  "reminder": {
+    "id": "2026-11-22-assurance-auto",
+    "rev": "e9f76a876b62c34daff48f4f1ebf9c478c7b2502",
+    "space": "perso",
+    "state": "later",
+    "title": "Renouveler l'assurance auto",
+    "on": "2026-12-03 18:00",
+    "until": "2026-12-12",
+    "every": null,
+    "times": null,
+    "next": null,
+    "done": null,
+    "closed": null,
+    "group": "Maison",
+    "where": null,
+    "machine": null,
+    "editable": true,
+    "details": "Comparer avec deux autres devis, dont celui de la banque."
+  }
+}

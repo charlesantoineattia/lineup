@@ -1,0 +1,21 @@
+{
+  "reminder": {
+    "id": "2026-11-20-appeler-le-comptable",
+    "rev": "fd0070ef9b20392cd2cdd83ea53acb173390fc03",
+    "space": "perso",
+    "state": "due",
+    "title": "Appeler le comptable",
+    "on": "2026-11-26 09:00",
+    "until": null,
+    "every": null,
+    "times": null,
+    "next": null,
+    "done": null,
+    "closed": null,
+    "group": null,
+    "where": null,
+    "machine": null,
+    "editable": true,
+    "details": "Le bilan de l'année et la TVA de novembre."
+  }
+}

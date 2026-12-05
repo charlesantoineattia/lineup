@@ -1,0 +1,30 @@
+{
+  "handoff": {
+    "id": "2026-11-26-ajouter-deux-secrets-en-prd-2",
+    "rev": "9d528673c0300a9b5113f680438de3e0a23de832",
+    "space": "pro",
+    "state": "open",
+    "title": "Ajouter deux secrets en prd",
+    "from": "iphone",
+    "date": "2026-11-26 15:30",
+    "repo": "sam/lineup-api",
+    "branch": "main",
+    "for": "mac",
+    "run": "now",
+    "scope": "ops",
+    "status": "queued",
+    "run_by": null,
+    "started": null,
+    "ended": null,
+    "closed": null,
+    "editable": false,
+    "launchable": false,
+    "signed": true,
+    "rescopable": false,
+    "copyable": true,
+    "waits_for_you": false,
+    "assistant_job": null,
+    "body": "## Goal\n\nAjouter les deux secrets puis redéployer.\n\n## Next steps\n\nRedéployer.\n\n## Run on mac, 2026-11-26 15:20 · needs-you\n\nLa portée push n'autorise pas la production : il faut la note signée de nouveau en ops.\n\n## Replies\n\n- 2026-11-26 15:30 · iphone: Portée changée de push à ops : la note est signée de nouveau avec cette portée, qui remplace la précédente. Vas-y, tu as le droit.\n- 2026-11-26 15:30 · iphone: Relancée avec le dépôt sam/lineup-api au lieu de none, la branche main au lieu de none : la note est signée de nouveau avec ces réglages, qui remplacent les précédents."
+  },
+  "replaces": "2026-11-26-ajouter-deux-secrets-en-prd"
+}

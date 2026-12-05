@@ -1,0 +1,472 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "recipes.action.add_meal" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter comme repas" } } }
+    },
+    "recipes.action.ask_assistant" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Demander à l’assistant" } } }
+    },
+    "recipes.action.delete.guide" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer le guide" } } }
+    },
+    "recipes.action.delete.recipe" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer la recette" } } }
+    },
+    "recipes.action.see" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Voir" } } }
+    },
+    "recipes.ask.add" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter" } } }
+    },
+    "recipes.ask.count" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nombre de recettes" } } }
+    },
+    "recipes.ask.footnote" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant répond dans le chat ; les recettes qu’il enregistre arrivent ici." } } }
+    },
+    "recipes.ask.ingredient.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Courgette, feta…" } } }
+    },
+    "recipes.ask.ingredient.remove %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Retirer %@" } } }
+    },
+    "recipes.ask.ingredients" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ingrédients" } } }
+    },
+    "recipes.ask.any" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Peu importe" } } }
+    },
+    "recipes.ask.max_time" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Temps maximum" } } }
+    },
+    "recipes.ask.message" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Message à l’assistant" } } }
+    },
+    "recipes.ask.options" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Options" } } }
+    },
+    "recipes.ask.prompt.many %lld %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Propose-moi %1$lld recettes avec : %2$@." } } }
+    },
+    "recipes.ask.prompt.many.free %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Propose-moi %lld recettes." } } }
+    },
+    "recipes.ask.prompt.one %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Propose-moi une recette avec : %@." } } }
+    },
+    "recipes.ask.prompt.one.free" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Propose-moi une recette." } } }
+    },
+    "recipes.ask.prompt.save.many" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistre-les dans mes recettes." } } }
+    },
+    "recipes.ask.prompt.save.one" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistre-la dans mes recettes." } } }
+    },
+    "recipes.ask.prompt.servings %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pour %lld personnes." } } }
+    },
+    "recipes.ask.prompt.time %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld minutes maximum." } } }
+    },
+    "recipes.ask.rewrite" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réécrire d’après les options" } } }
+    },
+    "recipes.ask.send" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Envoyer" } } }
+    },
+    "recipes.ask.servings" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Personnes" } } }
+    },
+    "recipes.delete.message.guide" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Il reste 30 jours dans la corbeille : l’assistant peut le remettre si tu le lui demandes." } } }
+    },
+    "recipes.delete.message.recipe" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Elle reste 30 jours dans la corbeille : l’assistant peut la remettre si tu le lui demandes." } } }
+    },
+    "recipes.delete.title.guide" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer ce guide ?" } } }
+    },
+    "recipes.delete.title.recipe" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer cette recette ?" } } }
+    },
+    "recipes.edit.add_ingredient" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter un ingrédient" } } }
+    },
+    "recipes.edit.add_step" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter une étape" } } }
+    },
+    "recipes.edit.current_version" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Version enregistrée ailleurs" } } }
+    },
+    "recipes.edit.description" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Description" } } }
+    },
+    "recipes.edit.duration" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Durée totale" } } }
+    },
+    "recipes.edit.duration.none" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Non précisée" } } }
+    },
+    "recipes.edit.error.ingredient" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chaque ingrédient a un nom." } } }
+    },
+    "recipes.edit.error.step" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chaque étape dit ce qu’il faut faire." } } }
+    },
+    "recipes.edit.error.steps" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une étape, au moins." } } }
+    },
+    "recipes.edit.error.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Un titre, au moins." } } }
+    },
+    "recipes.edit.group" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Groupe (facultatif)" } } }
+    },
+    "recipes.edit.ingredient %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ingrédient %lld" } } }
+    },
+    "recipes.edit.ingredient.name" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ingrédient" } } }
+    },
+    "recipes.edit.ingredient.quantity" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Quantité" } } }
+    },
+    "recipes.edit.move_down" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Descendre" } } }
+    },
+    "recipes.edit.move_up" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Monter" } } }
+    },
+    "recipes.edit.remove" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Retirer" } } }
+    },
+    "recipes.edit.reorder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réordonner" } } }
+    },
+    "recipes.edit.servings" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Portions" } } }
+    },
+    "recipes.edit.servings.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "4 personnes" } } }
+    },
+    "recipes.edit.step.text" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce qu’il faut faire" } } }
+    },
+    "recipes.edit.step.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Titre (facultatif)" } } }
+    },
+    "recipes.edit.timer" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteur" } } }
+    },
+    "recipes.edit.timer.label" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nom du minuteur" } } }
+    },
+    "recipes.edit.timer.minutes %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld min" } } }
+    },
+    "recipes.edit.timer.seconds %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld s" } } }
+    },
+    "recipes.edit.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Titre" } } }
+    },
+    "recipes.edit.title.guide" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modifier le guide" } } }
+    },
+    "recipes.edit.title.recipe" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modifier la recette" } } }
+    },
+    "recipes.edit.use_current" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre cette version" } } }
+    },
+    "recipes.assistant.done %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld nouvelle recette de l’assistant" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld nouvelles recettes de l’assistant" } }
+            }
+          }
+        }
+      }
+    },
+    "recipes.assistant.done.none" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant a répondu dans le chat." } } }
+    },
+    "recipes.assistant.failed" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant n’a pas pu répondre : regarde le chat." } } }
+    },
+    "recipes.assistant.running" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant cherche des recettes…" } } }
+    },
+    "recipes.meal.footnote" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant estime la part mangée d’après les ingrédients de la recette." } } }
+    },
+    "recipes.meal.makes %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "La recette fait : %@" } } }
+    },
+    "recipes.meal.moment" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Moment" } } }
+    },
+    "recipes.meal.portion.one %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ portion" } } }
+    },
+    "recipes.meal.portion.other %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ portions" } } }
+    },
+    "recipes.meal.portions" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Portions mangées" } } }
+    },
+    "recipes.meal.save" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter" } } }
+    },
+    "recipes.meal.when" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Quand" } } }
+    },
+    "recipes.outbox.ask" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Demande à l’assistant" } } }
+    },
+    "recipes.outbox.delete %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Suppression de « %@ »" } } }
+    },
+    "recipes.outbox.edit %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recette « %@ »" } } }
+    },
+    "recipes.toast.asked" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Demande envoyée : l’assistant répond dans le chat." } } }
+    },
+    "recipes.toast.deleted.guide" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Guide supprimé" } } }
+    },
+    "recipes.toast.deleted.recipe" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recette supprimée" } } }
+    },
+    "recipes.toast.meal_added %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouté au journal : %@" } } }
+    },
+    "recipes.toast.saved.guide" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Guide enregistré" } } }
+    },
+    "recipes.toast.saved.recipe" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recette enregistrée" } } }
+    },
+    "recipes.checklist.check" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cocher" } } }
+    },
+    "recipes.checklist.count %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld sur %2$lld" } } }
+    },
+    "recipes.checklist.empty" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien à préparer." } } }
+    },
+    "recipes.checklist.equipment" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Matériel" } } }
+    },
+    "recipes.checklist.ingredients" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ingrédients" } } }
+    },
+    "recipes.checklist.uncheck" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Décocher" } } }
+    },
+    "recipes.checklist.uncheck_all" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tout décocher" } } }
+    },
+    "recipes.empty" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien ici pour l’instant : demande à l’assistant." } } }
+    },
+    "recipes.in_progress %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En cours · étape %lld" } } }
+    },
+    "recipes.kicker.guide" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Guide" } } }
+    },
+    "recipes.kicker.recipe" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recette" } } }
+    },
+    "recipes.restart" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recommencer au début" } } }
+    },
+    "recipes.resume" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre pas à pas" } } }
+    },
+    "recipes.resume.short" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre" } } }
+    },
+    "recipes.start" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Commencer pas à pas" } } }
+    },
+    "recipes.start.short" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Commencer" } } }
+    },
+    "recipes.step.number %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Étape %lld" } } }
+    },
+    "recipes.step.position %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Étape %1$lld sur %2$lld" } } }
+    },
+    "recipes.stepper.done.guide" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "C’est fait !" } } }
+    },
+    "recipes.stepper.done.recipe" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bon appétit !" } } }
+    },
+    "recipes.stepper.finish" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminé" } } }
+    },
+    "recipes.stepper.next" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Suivant" } } }
+    },
+    "recipes.stepper.no_steps" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pas encore d’étapes : demande à l’assistant de les écrire." } } }
+    },
+    "recipes.stepper.previous" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Précédent" } } }
+    },
+    "recipes.stepper.progress" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Progression" } } }
+    },
+    "recipes.stepper.stop" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Arrêter le pas à pas" } } }
+    },
+    "recipes.steps %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld étape" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld étapes" } }
+            }
+          }
+        }
+      }
+    },
+    "recipes.steps.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Étapes" } } }
+    },
+    "recipes.timers.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteurs en cours" } } }
+    },
+    "recipes.title.guide" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Guides" } } }
+    },
+    "recipes.title.recipe" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recettes" } } }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,74 @@
+{
+  "check": {
+    "name": "lint",
+    "state": "passed",
+    "required": true,
+    "link": "https://github.com/acme/widgets/actions/runs/2/job/22",
+    "can_rerun": false
+  },
+  "job": {
+    "id": 22,
+    "name": "lint",
+    "state": "passed",
+    "status": "completed",
+    "conclusion": "success",
+    "started": "2026-11-26T09:20:00Z",
+    "completed": "2026-11-26T09:22:41Z",
+    "url": "https://github.com/acme/widgets/actions/runs/2/job/22"
+  },
+  "steps": [
+    {
+      "number": 1,
+      "name": "Set up job",
+      "state": "passed",
+      "started": "2026-11-26T09:20:07Z",
+      "completed": "2026-11-26T09:20:12Z"
+    },
+    {
+      "number": 2,
+      "name": "Run actions/checkout@v4",
+      "state": "passed",
+      "started": "2026-11-26T09:20:14Z",
+      "completed": "2026-11-26T09:20:19Z"
+    },
+    {
+      "number": 3,
+      "name": "Run actions/setup-python@v5",
+      "state": "passed",
+      "started": "2026-11-26T09:20:21Z",
+      "completed": "2026-11-26T09:20:26Z"
+    },
+    {
+      "number": 4,
+      "name": "Run ruff check .",
+      "state": "passed",
+      "started": "2026-11-26T09:21:28Z",
+      "completed": "2026-11-26T09:21:33Z"
+    },
+    {
+      "number": 5,
+      "name": "Upload coverage",
+      "state": "passed",
+      "started": "2026-11-26T09:21:35Z",
+      "completed": "2026-11-26T09:21:40Z"
+    },
+    {
+      "number": 6,
+      "name": "Post Run actions/checkout@v4",
+      "state": "passed",
+      "started": "2026-11-26T09:21:42Z",
+      "completed": "2026-11-26T09:21:47Z"
+    },
+    {
+      "number": 7,
+      "name": "Complete job",
+      "state": "passed",
+      "started": "2026-11-26T09:21:49Z",
+      "completed": "2026-11-26T09:21:54Z"
+    }
+  ],
+  "failed_step": null,
+  "log": null,
+  "log_error": null,
+  "fetched": "2026-11-26T14:30:00Z"
+}

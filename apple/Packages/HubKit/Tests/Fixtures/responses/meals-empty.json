@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-10",
+  "meals": [],
+  "totals": {
+    "protein_g": 0,
+    "kcal": 0,
+    "fat_g": 0,
+    "carbs_g": 0,
+    "meals": 0,
+    "estimated": 0
+  },
+  "estimating": [],
+  "advice": null,
+  "advising": false,
+  "targets": {
+    "protein_g": [
+      100,
+      125
+    ],
+    "kcal": [
+      2300,
+      2500
+    ]
+  },
+  "moments": {
+    "breakfast": "Petit-déj",
+    "lunch": "Midi",
+    "snack": "Collation",
+    "aperitif": "Apéro",
+    "dinner": "Soir"
+  },
+  "days": []
+}

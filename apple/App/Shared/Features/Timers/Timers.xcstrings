@@ -1,0 +1,159 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "timers.add_minute" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "+1 min" } } }
+    },
+    "timers.add_minute.spoken" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter une minute" } } }
+    },
+    "timers.already_running %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "« %@ » tourne déjà." } } }
+    },
+    "timers.button %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ · %2$@" } } }
+    },
+    "timers.button.spoken %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lancer le minuteur %1$@, %2$@" } } }
+    },
+    "timers.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annuler le minuteur" } } }
+    },
+    "timers.cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteur annulé" } } }
+    },
+    "timers.default_label %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteur %@" } } }
+    },
+    "timers.empty" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun minuteur en cours." } } }
+    },
+    "timers.empty.detail" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lance celui d’une étape de recette, ou un minuteur libre ci-dessous." } } }
+    },
+    "timers.expired %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ : c’est l’heure !" } } }
+    },
+    "timers.free" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteur libre" } } }
+    },
+    "timers.more %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "+%lld" } } }
+    },
+    "timers.more.spoken %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "et %lld autre en cours" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "et %lld autres en cours" } }
+            }
+          }
+        }
+      }
+    },
+    "timers.new" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau minuteur" } } }
+    },
+    "timers.new.duration" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Durée" } } }
+    },
+    "timers.new.label" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nom" } } }
+    },
+    "timers.new.label.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Facultatif : « Œufs », « Thé »…" } } }
+    },
+    "timers.new.presets" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Durées courantes" } } }
+    },
+    "timers.new.start" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lancer" } } }
+    },
+    "timers.nowbar.open" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvrir" } } }
+    },
+    "timers.pause" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pause" } } }
+    },
+    "timers.paused" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En pause" } } }
+    },
+    "timers.quick.custom" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Autre durée…" } } }
+    },
+    "timers.remaining %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ restantes" } } }
+    },
+    "timers.resume" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre" } } }
+    },
+    "timers.ringing" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sonne" } } }
+    },
+    "timers.section.quick" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lancer un minuteur" } } }
+    },
+    "timers.section.ringing" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "C’est l’heure" } } }
+    },
+    "timers.section.running" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En cours" } } }
+    },
+    "timers.spoken_expiry %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@, c’est l’heure" } } }
+    },
+    "timers.stop" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Arrêter" } } }
+    },
+    "timers.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteurs" } } }
+    },
+    "timers.unit.hours" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "h" } } }
+    },
+    "timers.unit.minutes" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "min" } } }
+    },
+    "timers.unit.seconds" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "s" } } }
+    }
+  },
+  "version" : "1.0"
+}

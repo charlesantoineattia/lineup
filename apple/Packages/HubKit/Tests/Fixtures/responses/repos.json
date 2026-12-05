@@ -1,0 +1,8 @@
+{
+  "repos": [
+    "acme/widgets",
+    "contoso/shop-api",
+    "sam/lineup-api",
+    "sam/lineup-db"
+  ]
+}

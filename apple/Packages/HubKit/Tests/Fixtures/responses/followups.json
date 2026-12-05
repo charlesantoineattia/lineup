@@ -1,0 +1,8 @@
+{
+  "followups": [
+    {"id": "9", "to": "contact@plombier.example.com", "name": null, "subject": "Remplacement du chauffe-eau", "status": "waiting_send", "days": 5, "created_at": "2026-11-26T10:05:00Z", "sent_at": null, "account": null, "due": null, "asked_at": null, "closed_at": null, "space": "perso"},
+    {"id": "8", "to": "lea@example.com", "name": "Léa Martin", "subject": "Devis cuisine", "status": "waiting_reply", "days": 5, "created_at": "2026-11-24T08:40:00Z", "sent_at": "2026-11-24T09:12:00Z", "account": "Gmail", "due": "2026-11-29", "asked_at": null, "closed_at": null, "space": "perso"},
+    {"id": "7", "to": "syndic@residence-example.fr", "name": "Syndic de la résidence", "subject": "Fuite au parking **niveau -2** <urgent>", "status": "asked", "days": 7, "created_at": "2026-11-18T16:20:00Z", "sent_at": "2026-11-18T16:31:00Z", "account": "iCloud", "due": "2026-11-25", "asked_at": "2026-11-25T07:00:00Z", "closed_at": null, "space": "perso"},
+    {"id": "5", "to": "marc@example.com", "name": "Marc", "subject": "Location du van", "status": "answered", "days": 3, "created_at": "2026-11-05T18:10:00Z", "sent_at": "2026-11-05T18:12:00Z", "account": "Gmail", "due": "2026-11-08", "asked_at": null, "closed_at": "2026-11-07T09:02:00Z", "space": "perso"}
+  ]
+}

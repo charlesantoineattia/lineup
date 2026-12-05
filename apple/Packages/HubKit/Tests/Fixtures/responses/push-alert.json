@@ -1,0 +1,21 @@
+{
+  "aps": {
+    "alert": {
+      "title": "widgets #412",
+      "subtitle": "fix(importer): read the statement dates in Europe/Paris",
+      "body": "CI à réparer : build a échoué"
+    },
+    "category": "pr.attention",
+    "thread-id": "repo:widgets",
+    "interruption-level": "active",
+    "badge": 3,
+    "sound": "default"
+  },
+  "hub": {
+    "n": "n_4f5eddb3e126afd261070356",
+    "kind": "pr.attention",
+    "space": "pro",
+    "id": "widgets-412-117f2240",
+    "url": "hub://pr/widgets-412-117f2240"
+  }
+}

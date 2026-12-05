@@ -1,0 +1,21 @@
+{
+  "reminder": {
+    "id": "2026-11-26-rappeler-le-garage",
+    "rev": "791e23d50cded8bb6856b062a294efffd34cfd53",
+    "space": "perso",
+    "state": "past",
+    "title": "Rappeler le garage",
+    "on": "2026-11-30 09:00",
+    "until": null,
+    "every": null,
+    "times": null,
+    "next": null,
+    "done": null,
+    "closed": "2026-11-26 15:30",
+    "group": "Maison",
+    "where": null,
+    "machine": null,
+    "editable": true,
+    "details": ""
+  }
+}

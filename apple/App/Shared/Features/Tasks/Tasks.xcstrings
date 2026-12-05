@@ -1,0 +1,61 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "tasks.action.cancel" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annuler la tâche" } } } },
+    "tasks.action.cancel_short" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annuler" } } } },
+    "tasks.action.move_perso" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déplacer vers Perso" } } } },
+    "tasks.action.move_pro" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déplacer vers Pro" } } } },
+    "tasks.action.skip" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Passer aujourd’hui" } } } },
+    "tasks.banner.stale %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les tâches ne sont plus actualisées. Dernière synchronisation : %@." } } } },
+    "tasks.empty" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucune tâche prévue." } } } },
+    "tasks.empty.detail" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Demande à l’assistant de s’en charger : elle l’écrit ici." } } } },
+    "tasks.footer.ask_assistant" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les tâches s’écrivent en les demandant à l’assistant." } } } },
+    "tasks.footer.synced %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Synchronisé · %@" } } } },
+    "tasks.list.and" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : " et " } } } },
+    "tasks.outbox.cancel %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annuler « %@ »" } } } },
+    "tasks.outbox.move %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déplacer « %@ »" } } } },
+    "tasks.outbox.skip %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Passer « %@ » aujourd’hui" } } } },
+    "tasks.repeat.day" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "chaque jour" } } } },
+    "tasks.repeat.days %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "variations" : { "plural" : {
+        "one" : { "stringUnit" : { "state" : "translated", "value" : "chaque jour" } },
+        "other" : { "stringUnit" : { "state" : "translated", "value" : "tous les %lld jours" } }
+      } } } }
+    },
+    "tasks.repeat.month" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "chaque mois" } } } },
+    "tasks.repeat.weekday" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "en semaine" } } } },
+    "tasks.repeat.weekdays %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "chaque %@" } } } },
+    "tasks.row.canceled %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "annulée %@" } } } },
+    "tasks.row.closed %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "terminée %@" } } } },
+    "tasks.row.digest %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "variations" : { "plural" : {
+        "one" : { "stringUnit" : { "state" : "translated", "value" : "digest de %lld" } },
+        "other" : { "stringUnit" : { "state" : "translated", "value" : "digest de %lld" } }
+      } } } }
+    },
+    "tasks.row.folded %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "dans « %@ »" } } } },
+    "tasks.row.next %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "prochaine : %@" } } } },
+    "tasks.row.overdue %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "prévue %@" } } } },
+    "tasks.row.skipped_today" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "passée aujourd’hui" } } } },
+    "tasks.row.until %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "jusqu’au %@" } } } },
+    "tasks.section.later" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À venir" } } } },
+    "tasks.section.past" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Faites" } } } },
+    "tasks.section.today" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aujourd’hui" } } } },
+    "tasks.title" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tâches de l’assistant" } } } },
+    "tasks.toast.canceled" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tâche annulée" } } } },
+    "tasks.toast.moved %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tâche déplacée vers %@" } } } },
+    "tasks.toast.skipped" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Passée pour aujourd’hui" } } } },
+    "tasks.unfold.once %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une seule fois, %@" } } } },
+    "tasks.unfold.since %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Depuis le %@" } } } },
+    "tasks.weekday.1" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "lundi" } } } },
+    "tasks.weekday.2" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "mardi" } } } },
+    "tasks.weekday.3" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "mercredi" } } } },
+    "tasks.weekday.4" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "jeudi" } } } },
+    "tasks.weekday.5" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "vendredi" } } } },
+    "tasks.weekday.6" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "samedi" } } } },
+    "tasks.weekday.7" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "dimanche" } } } }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,383 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "meals.a11y.carbs %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Glucides : %@ grammes" } } }
+    },
+    "meals.a11y.fat %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lipides : %@ grammes" } } }
+    },
+    "meals.a11y.gauge %@ %@ %@" : {
+      "comment" : "A gauge read by VoiceOver: value, state word, target band.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@ (cible %3$@)" } } }
+    },
+    "meals.a11y.row_states %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Protéines %1$@, énergie %2$@" } } }
+    },
+    "meals.a11y.strip_day %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ de protéines, %2$@" } } }
+    },
+    "meals.a11y.strip_empty" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien de noté" } } }
+    },
+    "meals.action.calendar" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Calendrier" } } }
+    },
+    "meals.action.correct" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Corriger l’estimation…" } } }
+    },
+    "meals.action.next_day" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Jour suivant" } } }
+    },
+    "meals.action.photo" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Photo du repas" } } }
+    },
+    "meals.action.previous_day" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Jour précédent" } } }
+    },
+    "meals.action.today" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Revenir à aujourd’hui" } } }
+    },
+    "meals.action.write" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Noter sans photo" } } }
+    },
+    "meals.advice.a11y.balanced" : {
+      "comment" : "The verdict icon of the day's advice, read by VoiceOver.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Journée équilibrée" } } }
+    },
+    "meals.advice.a11y.recipe %@ %@" : {
+      "comment" : "A suggestion that opens a recipe, read by VoiceOver: the suggestion, the recipe title.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, recette %2$@" } } }
+    },
+    "meals.advice.a11y.unbalanced" : {
+      "comment" : "The verdict icon of the day's advice, read by VoiceOver.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Journée à rééquilibrer" } } }
+    },
+    "meals.advice.a11y.updating" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Mise à jour en cours" } } }
+    },
+    "meals.advice.again" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Redemander l’avis" } } }
+    },
+    "meals.advice.ask" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Demander l’avis de l’assistant" } } }
+    },
+    "meals.advice.off" : {
+      "comment" : "Toast when the server has the day's advice turned off.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’avis de l’assistant est désactivé sur le serveur." } } }
+    },
+    "meals.advice.recipe.hint" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvre la recette." } } }
+    },
+    "meals.advice.running" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant regarde ta journée…" } } }
+    },
+    "meals.advice.stale" : {
+      "comment" : "Under an advice made before the day's meals changed, when no new one is under way.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Donné avant tes derniers changements." } } }
+    },
+    "meals.advice.suggestions" : {
+      "comment" : "Above the suggestions of the day's advice.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À ajouter ou changer" } } }
+    },
+    "meals.advice.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Avis de l’assistant" } } }
+    },
+    "meals.band.g %@ %@" : {
+      "comment" : "The target band of a gauge: low, high.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ à %2$@ g" } } }
+    },
+    "meals.band.kcal %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ à %2$@ kcal" } } }
+    },
+    "meals.calendar.has_meals" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Repas notés" } } }
+    },
+    "meals.calendar.next_month" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Mois suivant" } } }
+    },
+    "meals.calendar.previous_month" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Mois précédent" } } }
+    },
+    "meals.card.actions" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Actions du repas" } } }
+    },
+    "meals.card.discard" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Abandonner" } } }
+    },
+    "meals.card.photo" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Photo du repas" } } }
+    },
+    "meals.card.photo.hint" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvre la photo en plein écran." } } }
+    },
+    "meals.card.sending" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Envoi en cours…" } } }
+    },
+    "meals.chip.carbs %@" : {
+      "comment" : "G for glucides, the carbs of a meal or a day.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "G %@ g" } } }
+    },
+    "meals.chip.fat %@" : {
+      "comment" : "L for lipides, the fat of a meal or a day.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L %@ g" } } }
+    },
+    "meals.correct.carbs" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Glucides" } } }
+    },
+    "meals.correct.fat" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lipides" } } }
+    },
+    "meals.correct.footer" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes chiffres remplacent ceux de l’assistant pour ce repas." } } }
+    },
+    "meals.correct.kcal" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Énergie" } } }
+    },
+    "meals.correct.optional" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Facultatif" } } }
+    },
+    "meals.correct.protein" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Protéines" } } }
+    },
+    "meals.correct.range %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Entre 0 et %@." } } }
+    },
+    "meals.correct.required" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Protéines et énergie, au moins." } } }
+    },
+    "meals.correct.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Corriger l’estimation" } } }
+    },
+    "meals.demo.offline_text" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une pomme et une poignée d’amandes" } } }
+    },
+    "meals.empty.other" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien de noté ce jour-là." } } }
+    },
+    "meals.empty.today" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une photo suffit : l’assistant s’occupe du reste." } } }
+    },
+    "meals.estimate.by_user" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ta correction" } } }
+    },
+    "meals.estimate.failed_kept" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "La nouvelle estimation a échoué : chiffres précédents." } } }
+    },
+    "meals.estimate.protein_unit" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "g prot" } } }
+    },
+    "meals.estimate.retry" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Relancer l’estimation" } } }
+    },
+    "meals.estimate.running" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Estimation en cours…" } } }
+    },
+    "meals.estimate.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Estimation de l’assistant" } } }
+    },
+    "meals.estimate.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Estimation indisponible" } } }
+    },
+    "meals.loading" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chargement du journal" } } }
+    },
+    "meals.outbox.label %@" : {
+      "comment" : "The outbox entry of a meal write, by its time.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Repas de %@" } } }
+    },
+    "meals.previous.empty" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien sur les 30 jours d’avant." } } }
+    },
+    "meals.previous.row %lld %@ %@" : {
+      "comment" : "One earlier day: meals, protein grams, kcal.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld repas · %2$@ g prot · %3$@ kcal" } } }
+    },
+    "meals.previous.strip" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Protéines sur 7 jours" } } }
+    },
+    "meals.previous.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Jours précédents" } } }
+    },
+    "meals.sheet.count %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld / 1000" } } }
+    },
+    "meals.sheet.footnote" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le dessert se note avec le déjeuner ou le dîner." } } }
+    },
+    "meals.sheet.moment" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Moment" } } }
+    },
+    "meals.sheet.photo.add" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter une photo" } } }
+    },
+    "meals.sheet.photo.camera" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appareil photo" } } }
+    },
+    "meals.sheet.photo.library" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Photothèque" } } }
+    },
+    "meals.sheet.photo.preparing" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Préparation de la photo…" } } }
+    },
+    "meals.sheet.photo.remove" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Retirer la photo" } } }
+    },
+    "meals.sheet.photo.replace" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Changer la photo" } } }
+    },
+    "meals.sheet.text.label" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Description du repas" } } }
+    },
+    "meals.sheet.text.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Quelques mots (facultatif avec une photo)" } } }
+    },
+    "meals.sheet.time" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Heure" } } }
+    },
+    "meals.sheet.title.day %@" : {
+      "comment" : "The meal sheet for another day than today.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Repas · %@" } } }
+    },
+    "meals.sheet.title.edit" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modifier le repas" } } }
+    },
+    "meals.sheet.title.new" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau repas" } } }
+    },
+    "meals.sheet.validation" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une photo ou quelques mots, au moins." } } }
+    },
+    "meals.status.all %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Estimé par l’assistant, %lld repas." } } }
+    },
+    "meals.status.none" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant n’a encore rien estimé." } } }
+    },
+    "meals.status.partial %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant a estimé %1$lld repas sur %2$lld." } } }
+    },
+    "meals.status.mixed %lld %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant a estimé %1$lld repas sur %2$lld, toi %3$lld." } } }
+    },
+    "meals.status.user %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes chiffres pour %1$lld repas sur %2$lld." } } }
+    },
+    "meals.toast.deleted" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Repas supprimé" } } }
+    },
+    "meals.totals.energy" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Énergie" } } }
+    },
+    "meals.totals.protein" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Protéines" } } }
+    },
+    "meals.unit.g %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ g" } } }
+    },
+    "meals.unit.g.short" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "g" } } }
+    },
+    "meals.unit.kcal %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ kcal" } } }
+    },
+    "meals.unit.kcal.short" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "kcal" } } }
+    },
+    "meals.viewer.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Photo du repas" } } }
+    }
+  },
+  "version" : "1.0"
+}

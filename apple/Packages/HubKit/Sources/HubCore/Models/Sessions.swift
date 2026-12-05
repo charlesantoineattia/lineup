@@ -1,0 +1,510 @@
+import Foundation
+
+// Claude Code sessions uploaded by each computer (docs/hub-api.md §8). Their text is data
+// written by people and models: shown, never acted on.
+
+public enum SessionKind: String, LenientEnum, CaseIterable {
+    case interactive
+    case automation
+    case unknown
+
+    public static let unknownValue = SessionKind.unknown
+}
+
+public struct SessionPR: Codable, Hashable, Sendable {
+    /// `owner/name`; `nil` when the uploader could not tell the PR's repo.
+    public var repo: String?
+    public var number: Int
+    public var url: String?
+
+    public init(repo: String?, number: Int, url: String? = nil) {
+        self.repo = repo
+        self.number = number
+        self.url = url
+    }
+
+    /// `acme/widgets #412`, or `#12` alone without a repo.
+    public var label: String {
+        guard let repo = repo?.trimmingCharacters(in: .whitespaces), !repo.isEmpty else { return "#\(number)" }
+        return "\(repo) #\(number)"
+    }
+}
+
+public struct SessionSummary: Codable, Hashable, Sendable, Identifiable, SpaceScoped {
+    public var id: String
+    public var space: Space
+    public var kind: SessionKind
+    public var machine: String
+    public var repo: String?
+    public var worktree: String?
+    public var branch: String?
+    /// The custom title, else the AI title, else the first typed prompt; `nil` for a session
+    /// whose upload holds none of them (a resumed one, a sub-agent stream sent first).
+    public var title: String?
+    public var lastPrompt: String?
+    public var entrypoint: String?
+    public var version: String?
+    public var startedAt: Date?
+    public var lastAt: Date?
+    public var messages: Int
+    public var prompts: Int
+    public var prs: [SessionPR]
+    /// Open now on its computer.
+    public var open: Bool
+    /// Sub-agents launched in it.
+    public var agents: Int
+
+    public init(
+        id: String, space: Space = .pro, kind: SessionKind = .interactive, machine: String, repo: String? = nil,
+        worktree: String? = nil, branch: String? = nil, title: String? = nil, lastPrompt: String? = nil,
+        entrypoint: String? = nil, version: String? = nil, startedAt: Date? = nil, lastAt: Date? = nil,
+        messages: Int = 0, prompts: Int = 0, prs: [SessionPR] = [], open: Bool = false, agents: Int = 0
+    ) {
+        self.id = id
+        self.space = space
+        self.kind = kind
+        self.machine = machine
+        self.repo = repo
+        self.worktree = worktree
+        self.branch = branch
+        self.title = title
+        self.lastPrompt = lastPrompt
+        self.entrypoint = entrypoint
+        self.version = version
+        self.startedAt = startedAt
+        self.lastAt = lastAt
+        self.messages = messages
+        self.prompts = prompts
+        self.prs = prs
+        self.open = open
+        self.agents = agents
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, space, kind, machine, repo, worktree, branch, title, entrypoint, version
+        case messages, prompts, prs, open, agents
+        case lastPrompt = "last_prompt"
+        case startedAt = "started_at"
+        case lastAt = "last_at"
+    }
+
+    /// Key of the French copy shown when `displayTitle` is `nil`.
+    public static let untitledKey = "session.untitled"
+
+    /// What a row shows as its title: the title, else the last prompt, else the place.
+    /// `nil` only when none is known: the row shows `untitledKey`'s copy.
+    public var displayTitle: String? {
+        for candidate in [title, lastPrompt, place] {
+            if let text = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
+                return text
+            }
+        }
+        return nil
+    }
+
+    /// `claude --resume <id>`, for "Copier la commande de reprise".
+    public var resumeCommand: String { "claude --resume \(id)" }
+
+    /// `intelligent-home-agent@hub-app`: the repo, with its worktree when there is one.
+    public var place: String? {
+        guard let repo else { return nil }
+        return worktree.map { "\(repo)@\($0)" } ?? repo
+    }
+}
+
+/// `GET /sessions`
+public struct SessionsPage: Codable, Hashable, Sendable {
+    public var sessions: [SessionSummary]
+    public var nextCursor: String?
+    public var sources: Sources
+
+    public init(sessions: [SessionSummary] = [], nextCursor: String? = nil, sources: Sources = Sources()) {
+        self.sessions = sessions
+        self.nextCursor = nextCursor
+        self.sources = sources
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case sessions, sources
+        case nextCursor = "next_cursor"
+    }
+}
+
+/// `GET /sessions/facets`: the filter chips and the list footer.
+public struct SessionFacets: Codable, Hashable, Sendable {
+    public struct Repo: Codable, Hashable, Sendable, Identifiable {
+        public var repo: String
+        public var sessions: Int
+
+        public init(repo: String, sessions: Int) {
+            self.repo = repo
+            self.sessions = sessions
+        }
+
+        public var id: String { repo }
+    }
+
+    public var repos: [Repo]
+    public var machines: [String]
+    /// "Indexé depuis le 1er oct.": the first day uploaded, `nil` on an empty index.
+    public var indexedSince: String?
+    public var sessions: Int
+
+    public init(repos: [Repo] = [], machines: [String] = [], indexedSince: String? = nil, sessions: Int = 0) {
+        self.repos = repos
+        self.machines = machines
+        self.indexedSince = indexedSince
+        self.sessions = sessions
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case repos, machines, sessions
+        case indexedSince = "indexed_since"
+    }
+
+    public var indexedSinceDay: LocalDay? { indexedSince.flatMap { LocalDay($0) } }
+}
+
+/// One prompt of the transcript's "Sommaire".
+public struct OutlineEntry: Codable, Hashable, Sendable, Identifiable {
+    public var index: Int
+    public var ts: Date?
+    public var text: String
+
+    public init(index: Int, ts: Date? = nil, text: String) {
+        self.index = index
+        self.ts = ts
+        self.text = text
+    }
+
+    public var id: Int { index }
+}
+
+/// A sub-agent of a session, with its own stream.
+public struct SessionAgent: Codable, Hashable, Sendable, Identifiable {
+    /// `agent-<id>`, the `stream` of its messages.
+    public var stream: String
+    public var type: String?
+    public var description: String?
+    /// The index of the main-stream message that launched it.
+    public var launchedAtIndex: Int?
+    public var messages: Int
+
+    public init(
+        stream: String, type: String? = nil, description: String? = nil, launchedAtIndex: Int? = nil,
+        messages: Int = 0
+    ) {
+        self.stream = stream
+        self.type = type
+        self.description = description
+        self.launchedAtIndex = launchedAtIndex
+        self.messages = messages
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case stream, type, description, messages
+        case launchedAtIndex = "launched_at_index"
+    }
+
+    public var id: String { stream }
+}
+
+/// `GET /sessions/{id}`
+public struct SessionDetail: Codable, Hashable, Sendable {
+    public var session: SessionSummary
+    public var outline: [OutlineEntry]
+    public var agents: [SessionAgent]
+
+    public init(session: SessionSummary, outline: [OutlineEntry] = [], agents: [SessionAgent] = []) {
+        self.session = session
+        self.outline = outline
+        self.agents = agents
+    }
+}
+
+public enum MessageRole: String, LenientEnum, CaseIterable {
+    case user
+    case assistant
+    case marker
+    case tool
+    case unknown
+
+    public static let unknownValue = MessageRole.unknown
+}
+
+public enum MessageKind: String, LenientEnum, CaseIterable {
+    case prompt
+    case command
+    case shell
+    case text
+    /// Consecutive tool calls of one turn, folded by the server.
+    case tools
+    case question
+    case plan
+    case compact
+    case turn
+    case away
+    case unknown
+
+    public static let unknownValue = MessageKind.unknown
+}
+
+public enum MessageOrigin: String, LenientEnum, CaseIterable {
+    case human
+    case system
+    case sdk
+    case unknown
+
+    public static let unknownValue = MessageOrigin.unknown
+}
+
+/// The sub-agent a tool call launched.
+public struct MessageAgent: Codable, Hashable, Sendable {
+    public var stream: String
+    public var type: String?
+    public var description: String?
+
+    public init(stream: String, type: String? = nil, description: String? = nil) {
+        self.stream = stream
+        self.type = type
+        self.description = description
+    }
+}
+
+public struct ToolCall: Codable, Hashable, Sendable {
+    /// `nil` when the uploaded line named no tool.
+    public var name: String?
+    /// A short safe label: the tool's description, its file, or its command's first line.
+    public var label: String?
+    /// `nil` while no result came back.
+    public var ok: Bool?
+    public var agent: MessageAgent?
+
+    public init(name: String?, label: String? = nil, ok: Bool? = nil, agent: MessageAgent? = nil) {
+        self.name = name
+        self.label = label
+        self.ok = ok
+        self.agent = agent
+    }
+}
+
+public struct Message: Codable, Hashable, Sendable, Identifiable {
+    /// Position in the folded view of its stream; stable as the stream grows.
+    public var index: Int
+    public var ts: Date?
+    public var role: MessageRole
+    public var kind: MessageKind
+    public var text: String?
+    public var origin: MessageOrigin?
+    /// Images pasted with a prompt, dropped on upload.
+    public var images: Int
+    public var tools: [ToolCall]?
+    public var agent: MessageAgent?
+    /// A `turn` marker's length.
+    public var durationMS: Int?
+
+    public init(
+        index: Int, ts: Date? = nil, role: MessageRole, kind: MessageKind, text: String? = nil,
+        origin: MessageOrigin? = nil, images: Int = 0, tools: [ToolCall]? = nil, agent: MessageAgent? = nil,
+        durationMS: Int? = nil
+    ) {
+        self.index = index
+        self.ts = ts
+        self.role = role
+        self.kind = kind
+        self.text = text
+        self.origin = origin
+        self.images = images
+        self.tools = tools
+        self.agent = agent
+        self.durationMS = durationMS
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case index, ts, role, kind, text, origin, images, tools, agent
+        case durationMS = "duration_ms"
+    }
+
+    public var id: Int { index }
+
+    /// "14 outils · Bash 6 · Edit 4 · Read 4": each tool's count, most used first. A call
+    /// without a name counts under an empty name.
+    public var toolCounts: [(name: String, count: Int)] {
+        var counts: [String: Int] = [:]
+        var order: [String] = []
+        for tool in tools ?? [] {
+            let name = tool.name ?? ""
+            if counts[name] == nil { order.append(name) }
+            counts[name, default: 0] += 1
+        }
+        return order
+            .map { ($0, counts[$0] ?? 0) }
+            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : order.firstIndex(of: $0.0)! < order.firstIndex(of: $1.0)! }
+    }
+}
+
+extension Message {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        index = try c.decode(Int.self, forKey: .index)
+        ts = try c.decodeIfPresent(Date.self, forKey: .ts)
+        role = try c.decode(MessageRole.self, forKey: .role)
+        kind = try c.decode(MessageKind.self, forKey: .kind)
+        text = try c.decodeIfPresent(String.self, forKey: .text)
+        origin = try c.decodeIfPresent(MessageOrigin.self, forKey: .origin)
+        images = try c.decodeIfPresent(Int.self, forKey: .images) ?? 0
+        tools = try c.decodeIfPresent([ToolCall].self, forKey: .tools)
+        agent = try c.decodeIfPresent(MessageAgent.self, forKey: .agent)
+        durationMS = try c.decodeIfPresent(Int.self, forKey: .durationMS)
+    }
+}
+
+/// `GET /sessions/{id}/messages`: one page of a stream.
+public struct MessagesPage: Codable, Hashable, Sendable {
+    public var messages: [Message]
+    /// `nil` on an empty page.
+    public var firstIndex: Int?
+    public var lastIndex: Int?
+    /// Messages in the whole stream.
+    public var total: Int
+
+    public init(messages: [Message] = [], firstIndex: Int? = nil, lastIndex: Int? = nil, total: Int? = nil) {
+        self.messages = messages
+        self.firstIndex = firstIndex ?? messages.first?.index
+        self.lastIndex = lastIndex ?? messages.last?.index
+        self.total = total ?? messages.count
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case messages, total
+        case firstIndex = "first_index"
+        case lastIndex = "last_index"
+    }
+
+    public var hasEarlier: Bool { (firstIndex ?? 0) > 0 }
+    public var hasLater: Bool { (lastIndex ?? -1) < total - 1 }
+}
+
+public struct SearchHit: Codable, Hashable, Sendable, Identifiable {
+    public var index: Int
+    public var stream: String
+    public var role: MessageRole
+    public var ts: Date?
+    /// The matched words are between `«` and `»`; see `HighlightedText`.
+    public var snippet: String
+
+    public init(index: Int, stream: String = "main", role: MessageRole, ts: Date? = nil, snippet: String) {
+        self.index = index
+        self.stream = stream
+        self.role = role
+        self.ts = ts
+        self.snippet = snippet
+    }
+
+    public var id: String { "\(stream):\(index)" }
+}
+
+public struct SessionSearchResult: Codable, Hashable, Sendable, Identifiable {
+    public var session: SessionSummary
+    public var hits: [SearchHit]
+
+    public init(session: SessionSummary, hits: [SearchHit] = []) {
+        self.session = session
+        self.hits = hits
+    }
+
+    public var id: String { session.id }
+}
+
+/// `GET /sessions/search`
+public struct SessionSearch: Codable, Hashable, Sendable {
+    public var q: String
+    public var totalMessages: Int
+    public var totalSessions: Int
+    public var results: [SessionSearchResult]
+    public var nextCursor: String?
+
+    public init(
+        q: String, totalMessages: Int = 0, totalSessions: Int = 0, results: [SessionSearchResult] = [],
+        nextCursor: String? = nil
+    ) {
+        self.q = q
+        self.totalMessages = totalMessages
+        self.totalSessions = totalSessions
+        self.results = results
+        self.nextCursor = nextCursor
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case q, results
+        case totalMessages = "total_messages"
+        case totalSessions = "total_sessions"
+        case nextCursor = "next_cursor"
+    }
+}
+
+/// A snippet split at the server's `«` `»` marks, which are never shown (DESIGN §6.7).
+public struct HighlightedText: Hashable, Sendable {
+    public struct Run: Hashable, Sendable {
+        public var text: String
+        public var isMatch: Bool
+
+        public init(text: String, isMatch: Bool) {
+            self.text = text
+            self.isMatch = isMatch
+        }
+    }
+
+    public var runs: [Run]
+
+    public init(marked: String) {
+        var runs: [Run] = []
+        var current = ""
+        var inMatch = false
+        for character in marked {
+            if character == "«" || character == "»" {
+                if !current.isEmpty { runs.append(Run(text: current, isMatch: inMatch)) }
+                current = ""
+                inMatch = character == "«"
+            } else {
+                current.append(character)
+            }
+        }
+        if !current.isEmpty { runs.append(Run(text: current, isMatch: inMatch)) }
+        self.runs = runs
+    }
+
+    public var plain: String { runs.map(\.text).joined() }
+}
+
+/// `PUT /sessions/open` answer (uploader).
+public struct OpenSessions: Codable, Hashable, Sendable {
+    public var machine: String
+    public var open: [String]
+
+    public init(machine: String, open: [String]) {
+        self.machine = machine
+        self.open = open
+    }
+}
+
+/// `POST /sessions/ingest` answer (uploader).
+public struct IngestResult: Codable, Hashable, Sendable {
+    public var sessionID: String
+    public var stream: String
+    public var nextLine: Int
+    public var stored: Int
+
+    public init(sessionID: String, stream: String, nextLine: Int, stored: Int) {
+        self.sessionID = sessionID
+        self.stream = stream
+        self.nextLine = nextLine
+        self.stored = stored
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case stream, stored
+        case sessionID = "session_id"
+        case nextLine = "next_line"
+    }
+}

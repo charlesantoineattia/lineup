@@ -1,0 +1,24 @@
+{
+  "reminder": {
+    "id": "2026-11-01-vitamines",
+    "rev": "1d4586e1656f01cdc9206ea7e94fbc81c90dfc52",
+    "space": "perso",
+    "state": "later",
+    "title": "Prendre les vitamines",
+    "on": "2026-11-01",
+    "until": null,
+    "every": "day",
+    "times": [
+      "08:00",
+      "20:00"
+    ],
+    "next": "2026-11-27 08:00",
+    "done": "2026-11-26",
+    "closed": null,
+    "group": null,
+    "where": null,
+    "machine": null,
+    "editable": true,
+    "details": ""
+  }
+}

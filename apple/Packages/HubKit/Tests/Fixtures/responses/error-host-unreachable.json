@@ -1,0 +1,4 @@
+{
+  "detail": "The server cannot reach the company's Azure DevOps.",
+  "code": "host_unreachable"
+}

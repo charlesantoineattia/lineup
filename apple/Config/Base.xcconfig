@@ -1,0 +1,43 @@
+// Names of ARCHITECTURE §0, shared by every target and configuration.
+//
+// Every identifier below is a generic default. A computer that builds its own copy (with
+// its own Apple developer team) sets its own in Config/Signing.xcconfig, which is gitignored
+// and read last (see Config/Signing.example.xcconfig).
+
+LINEUP_BUNDLE_ID = org.example.lineup
+LINEUP_APP_GROUP = group.org.example.lineup
+LINEUP_KEYCHAIN_SERVICE = $(LINEUP_BUNDLE_ID)
+
+// Universal links, optional: the server whose https://<host>/lineup/… links open the app
+// (Associated Domains, and the host DeepLink accepts). It must serve
+// /.well-known/apple-app-site-association for this app. Off by default: pairing links use
+// lineup://pair?host=…&code=…, which works with any hub.
+LINEUP_LINK_HOST =
+LINEUP_UNIVERSAL_LINKS = NO
+
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+
+IPHONEOS_DEPLOYMENT_TARGET = 27.0
+MACOSX_DEPLOYMENT_TARGET = 27.0
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+
+// Unsigned by default: simulator builds, CI and the Mac snapshot tests run without a team.
+// A computer that signs (TestFlight, a device) sets DEVELOPMENT_TEAM and LINEUP_SIGNED = YES
+// in Config/Signing.xcconfig. Signed builds get every capability; unsigned Mac builds get the
+// ones an ad hoc signature can carry (an App Group or a Keychain group needs a provisioning
+// profile on macOS).
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+LINEUP_SIGNED = NO
+
+LINEUP_IOS_ENTITLEMENTS_NO = Config/Lineup.entitlements
+LINEUP_IOS_ENTITLEMENTS_YES = Config/LineupLinks.entitlements
+LINEUP_MAC_ENTITLEMENTS_NO_NO = Config/LineupMacLocal.entitlements
+LINEUP_MAC_ENTITLEMENTS_NO_YES = Config/LineupMacLocal.entitlements
+LINEUP_MAC_ENTITLEMENTS_YES_NO = Config/LineupMac.entitlements
+LINEUP_MAC_ENTITLEMENTS_YES_YES = Config/LineupMacLinks.entitlements
+
+#include? "Signing.xcconfig"
