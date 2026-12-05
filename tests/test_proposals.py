@@ -325,3 +325,115 @@ async def test_a_write_refused_after_a_read_still_waits_in_a_clean_request(ctx):
     assert (await registry.propose("remind", args, quoted))["status"] == "waiting_for_the_user"
     ctx.tainted = True
     assert (await registry.run("remind", args, ctx))["status"] == "already_waiting"
+
+
+class Grants:
+    """A stand-in for autonomy.Autonomy: what the registry calls, recorded."""
+
+    def __init__(self, granted: dict[str, str] | None = None) -> None:
+        self.granted = granted
+        self.uses = 0
+        self.approvals: list[tuple[str, dict | None]] = []
+        self.declined: list[str] = []
+
+    def grant_for(self, tool, pattern):
+        return {"id": "g_1"} if pattern == self.granted else None
+
+    def used(self, grant):
+        self.uses += 1
+
+    def done_line(self, summary, grant):
+        return f"{summary} (standing approval)"
+
+    def approved(self, tool, pattern):
+        self.approvals.append((tool, pattern))
+
+    def reset(self, proposals):
+        self.declined += [p.tool for p in proposals]
+
+
+def registry_with_a_filing(done: list[dict]) -> ToolRegistry:
+    async def save(args, _ctx):
+        done.append(args)
+        return {"saved_to": args["to_folder"]}
+
+    async def pattern(args):
+        return {"folder": args["to_folder"]}
+
+    registry = ToolRegistry(
+        [
+            Tool(
+                "save",
+                "",
+                {"type": "object"},
+                save,
+                needs_clean_turn=True,
+                proposable=True,
+                pattern=pattern,
+            )
+        ]
+    )
+    registry.extend(build_proposal_tools(registry))
+    return registry
+
+
+async def test_an_approved_write_counts_under_its_pattern_and_a_no_is_told(ctx):
+    done: list[dict] = []
+    registry = registry_with_a_filing(done)
+    registry.autonomy = grants = Grants()
+    store = ConversationStore(60)
+    store.on_declined = grants.reset
+    conv = store.get("chat")
+    tainted = ToolContext(conversation=conv, tainted=True)
+    await registry.run("save", {"to_folder": "Invoices"}, tainted)
+    await registry.run("save", {"to_folder": "Receipts"}, tainted)
+    with_waiting("", tainted.actions, conv)
+    assert [p.pattern for p in conv.proposals] == [{"folder": "Invoices"}, {"folder": "Receipts"}]
+    conv.turn += 1
+
+    user = ToolContext(conversation=conv)
+    await registry.run("run_proposals", {"numbers": [1]}, user)
+    await registry.run("drop_proposals", {"numbers": [2]}, user)
+
+    assert grants.approvals == [("save", {"folder": "Invoices"})]
+    assert grants.declined == ["save"]
+
+
+async def test_a_standing_approval_runs_its_exact_pattern_and_says_so(ctx):
+    done: list[dict] = []
+    registry = registry_with_a_filing(done)
+    registry.autonomy = grants = Grants({"folder": "Invoices"})
+    ctx.tainted = True
+
+    ran = await registry.run("save", {"to_folder": "Invoices"}, ctx)
+    parked = await registry.run("save", {"to_folder": "Taxes"}, ctx)
+
+    assert done == [{"to_folder": "Invoices"}] and grants.uses == 1
+    assert ran["note"].startswith("Done without asking")
+    assert parked["status"] == "waiting_for_the_user"
+    assert ctx.actions[0] == {
+        "type": "written",
+        "summary": "Save — to folder: Invoices (standing approval)",
+    }
+
+
+@pytest.mark.parametrize("flag", ["hostile_read", "instructions_read"])
+async def test_no_standing_approval_after_words_speaking_to_an_assistant(ctx, flag):
+    done: list[dict] = []
+    registry = registry_with_a_filing(done)
+    registry.autonomy = Grants({"folder": "Invoices"})
+    ctx.tainted = True
+    setattr(ctx, flag, True)
+
+    parked = await registry.run("save", {"to_folder": "Invoices"}, ctx)
+
+    assert parked["status"] == "waiting_for_the_user" and done == []
+
+
+def test_an_expired_write_is_declined(ctx):
+    declined = []
+    ctx.conversation.on_declined = declined.extend
+    proposal, _ = ctx.conversation.propose("save", {"to_folder": "A"}, "Save A")
+    proposal.created_at -= 15 * 86400
+
+    assert ctx.conversation.open_proposals() == [] and declined == [proposal]

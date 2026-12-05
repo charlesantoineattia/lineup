@@ -58,7 +58,8 @@ Everything is off until you configure it, and the assistant only knows about wha
 - Reads files you send (PDF, photo, text, office documents).
 - Weather at home or anywhere (Open-Meteo, no key), web search, public web pages.
 - A morning briefing and an evening recap, from the sources you set up.
-- Remembers what you tell it to remember, in a Markdown file you can edit.
+- Remembers what you tell it to remember, in a Markdown file you can edit; a fact that
+  holds only for a while (a trip, a guest) leaves by itself after its last day.
 
 **Talking to it** ([setup, step 5](docs/setup.md#5-talking-to-it)):
 

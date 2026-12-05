@@ -55,6 +55,7 @@ class Strings:
     # Memory (tools/memory.py, tools/procedures.py): how its writes read in that list,
     # and the words that ask to remember, for the prompt.
     remember_summary: str
+    remember_until: str  # {summary} {until}
     forget_summary: str
     procedure_summary: str
     remember_phrases: str
@@ -315,6 +316,7 @@ LANGUAGES: dict[str, Strings] = {
         video_name="video",
         exercise_steps=("start", "end"),
         remember_summary="Remember “{fact}”",
+        remember_until="{summary} until {until}",
         forget_summary="Forget what I remember about “{words}”",
         procedure_summary="Keep the steps",
         remember_phrases='"remember that", "keep in mind", "note that I"',
@@ -602,6 +604,7 @@ LANGUAGES: dict[str, Strings] = {
         video_name="vidéo",
         exercise_steps=("départ", "arrivée"),
         remember_summary="Retenir « {fact} »",
+        remember_until="{summary} jusqu'au {until}",
         forget_summary="Oublier ce que je retiens sur « {words} »",
         procedure_summary="Retenir la démarche",
         remember_phrases='"retiens que", "souviens-toi", "note que je"',

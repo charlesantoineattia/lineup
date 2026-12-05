@@ -196,7 +196,7 @@ class ChatSession:
                 return
             choice_id = in_choice[0].poll_id
             if s.poll_cancel in selected:
-                conv.proposals = [p for p in conv.proposals if p not in in_choice]
+                conv.decline(in_choice)
                 conv.messages += [
                     {"role": "user", "content": "[The user cancelled the actions of the choice]"},
                     {

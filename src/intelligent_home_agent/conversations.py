@@ -17,6 +17,7 @@ import shutil
 import time
 import unicodedata
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -57,6 +58,9 @@ class Proposal:
     # The poll it is an option of, where a chat shows one, and that option's text.
     poll_id: str = ""
     option: str = ""
+    # The fixed parts of a write a standing approval may cover (autonomy.py): counted when
+    # the user approves it, reset when they turn it down.
+    pattern: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -220,6 +224,8 @@ class Conversation:
     file_store: FileStore | None = field(default=None, repr=False)
     # Saved to disk after each request (a chat), so it survives a restart.
     kept: bool = False
+    # Told of the writes the user turned down or let expire (autonomy.py).
+    on_declined: Callable[[list[Proposal]], None] | None = field(default=None, repr=False)
 
     def attach_store(self, store: FileStore) -> None:
         """Keep this conversation's files in the store, and bring back the saved ones."""
@@ -255,10 +261,24 @@ class Conversation:
 
     def open_proposals(self) -> list[Proposal]:
         cutoff = time.time() - PROPOSAL_DAYS * 86400
-        self.proposals = [p for p in self.proposals if p.created_at >= cutoff]
+        expired = [p for p in self.proposals if p.created_at < cutoff]
+        if expired:
+            self.decline(expired)
         return self.proposals
 
-    def propose(self, tool: str, args: dict[str, Any], summary: str) -> tuple[Proposal, bool]:
+    def decline(self, proposals: list[Proposal]) -> None:
+        """Writes that won't run: the user said no, or let them expire."""
+        self.proposals = [p for p in self.proposals if p not in proposals]
+        if self.on_declined is not None and proposals:
+            self.on_declined(proposals)
+
+    def propose(
+        self,
+        tool: str,
+        args: dict[str, Any],
+        summary: str,
+        pattern: dict[str, str] | None = None,
+    ) -> tuple[Proposal, bool]:
         """The parked write, and False when the same one was already waiting."""
         for proposal in self.open_proposals():
             if proposal.tool == tool and proposal.args == args:
@@ -272,6 +292,7 @@ class Conversation:
             if isinstance(name, str) and name in self.files
         }
         proposal = Proposal(number, tool, args, summary, self.turn, time.time(), False, hashes)
+        proposal.pattern = pattern
         self.proposals.append(proposal)
         return proposal, True
 
@@ -328,6 +349,8 @@ class ConversationStore:
         self._ttl = ttl_seconds
         self._clock = clock
         self._items: dict[str, Conversation] = {}
+        # Given to each conversation: told of the writes turned down (autonomy.py).
+        self.on_declined: Callable[[list[Proposal]], None] | None = None
 
     def get(self, conversation_id: str, ttl_seconds: float | None = None) -> Conversation:
         self._evict_expired()
@@ -335,6 +358,8 @@ class ConversationStore:
         if conv is None:
             conv = Conversation(id=conversation_id, updated_at=self._clock())
             self._items[conversation_id] = conv
+        if self.on_declined is not None:
+            conv.on_declined = self.on_declined
         if ttl_seconds is not None:
             conv.ttl_seconds = ttl_seconds
         return conv

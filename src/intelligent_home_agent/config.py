@@ -580,6 +580,9 @@ class Settings(BaseSettings):
     # Optional, for a repository that encrypts that folder with git-crypt: the key it
     # exported (git-crypt export-key), as one base64 line.
     memory_crypt_key: SecretStr | None = None
+    # MEMORY_STORE=github: the folder where a copy of the two files is kept, in step with
+    # each read and write, used while GitHub can't be reached. Empty: DATA_DIR/memory-copy.
+    memory_copy_dir: str = ""
 
     # --- Knowledge base (the kb container of compose/kb.yml, docs/knowledge.md) --------
     kb_url: str | None = None

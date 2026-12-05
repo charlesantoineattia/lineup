@@ -963,9 +963,19 @@ def build_kept(settings: Settings, http: httpx.AsyncClient) -> Kept:
             log.error("memory is off: MEMORY_CRYPT_KEY is set but cannot be used")
             return kept
         token, repo = settings.github_token.get_secret_value(), settings.memory_repo
-        kept.memory = Memory(GitHubFile(http, token, repo, memory_path, crypt), timezone, name)
+        copies = Path(settings.memory_copy_dir or Path(settings.data_dir) / "memory-copy")
+
+        def copy(path: str) -> Path:
+            return copies / path.strip("/").replace("/", "--")
+
+        kept.memory = Memory(
+            GitHubFile(http, token, repo, memory_path, crypt), timezone, name, copy(memory_path)
+        )
         kept.procedures = Memory(
-            GitHubFile(http, token, repo, procedures_path, crypt), timezone, name
+            GitHubFile(http, token, repo, procedures_path, crypt),
+            timezone,
+            name,
+            copy(procedures_path),
         )
     return kept
 
