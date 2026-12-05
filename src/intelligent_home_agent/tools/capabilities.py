@@ -32,6 +32,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     ),
     "locks": ("tools.nuki",),
     "cameras": ("tools.netatmo",),
+    "sentinel": ("sentinel",),
     "pets": ("tools.petkit",),
     "car": ("tools.car",),
     "health": ("tools.withings",),
@@ -101,6 +102,7 @@ WATCHERS = (
     "nightly_review",
     "standing_approvals",
     "follow_ups",
+    "sentinel",
 )
 
 MAX_DOES_CHARS = 180

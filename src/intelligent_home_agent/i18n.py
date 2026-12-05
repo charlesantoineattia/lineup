@@ -318,6 +318,38 @@ class Strings:
     followup_summary: str  # {who} {subject} {days} {sent}
     followup_already_sent: str
     followup_cancel_summary: str  # {id} {who} {subject}
+    # The home sentinel (sentinel.py): its rules, the alerts it sends by itself, the
+    # choice under a new device and what it says back, and how a rule's switch reads.
+    sentinel_title: str
+    sentinel_rules: dict[str, str]
+    sentinel_known_option: str
+    sentinel_unknown_option: str
+    sentinel_new_device: str  # {name} {where} {time}
+    sentinel_new_devices: str  # {count} {time} {names} {more}
+    sentinel_and_more: str  # {count}
+    sentinel_new_device_alert: str  # {where}
+    sentinel_new_devices_alert: str  # {count}
+    sentinel_connections: dict[str, str]
+    sentinel_network: str
+    sentinel_known_reply: str  # {name}
+    sentinel_block: str  # {name} {mac} {admin}
+    sentinel_block_admin: str  # {url}
+    sentinel_motion_kinds: dict[str, str]
+    sentinel_motion: str  # {kind} {time} {camera} {description}
+    sentinel_motion_more_one: str  # {count} {time}
+    sentinel_motion_more: str  # {count} {time}
+    sentinel_motion_alert: str  # {kind} {camera}
+    sentinel_picture_name: str
+    sentinel_camera: str
+    sentinel_module: str
+    sentinel_offline: str  # {what} {name} {time}
+    sentinel_low_battery: str  # {what} {name}
+    sentinel_lock_default: str
+    sentinel_lock_battery: str  # {name} {level}
+    sentinel_keypad_battery: str  # {name}
+    sentinel_door_sensor_battery: str  # {name}
+    sentinel_rule_on: str  # {rule}
+    sentinel_rule_off: str  # {rule}
 
 
 LANGUAGES: dict[str, Strings] = {
@@ -634,6 +666,10 @@ LANGUAGES: dict[str, Strings] = {
             ),
             "locks": ("Locks (Nuki)", "state, lock and unlock the door, activity"),
             "cameras": ("Cameras (Netatmo)", "events, monitoring, measures"),
+            "sentinel": (
+                "Home sentinel",
+                "watches the home (motion while you are away, batteries) and alerts you",
+            ),
             "pets": ("Pets (PetKit)", "feeder and litter box: state, feed, clean"),
             "car": ("Car", "state, position, lock, heating"),
             "health": ("Health (Withings)", "weigh-ins and measures"),
@@ -705,6 +741,10 @@ LANGUAGES: dict[str, Strings] = {
                 "Email follow-ups",
                 "I ask you what to do about an email nobody answered",
             ),
+            "sentinel": (
+                "Home sentinel",
+                "motion while you are away, low batteries, devices offline",
+            ),
         },
         draft_summary="{account} draft — {what}",
         draft_to="to {to}",
@@ -724,6 +764,51 @@ LANGUAGES: dict[str, Strings] = {
         followup_summary="Follow up {who} if there is no answer to “{subject}” within {days}{sent}",
         followup_already_sent=" (email already sent)",
         followup_cancel_summary="Cancel follow-up no. {id}: {who}, “{subject}”",
+        sentinel_title="Home sentinel",
+        sentinel_rules={
+            "new_device": "New device on the network",
+            "motion_away": "Motion while you are away",
+            "batteries": "Batteries and devices offline",
+        },
+        sentinel_known_option="I know it",
+        sentinel_unknown_option="Unknown",
+        sentinel_new_device="📶 New device on the network: “{name}” ({where}) at {time}.",
+        sentinel_new_devices="📶 {count} new devices on the network at {time}: {names}{more}. "
+        "They stay marked as new.",
+        sentinel_and_more=" and {count} more",
+        sentinel_new_device_alert="New device ({where})",
+        sentinel_new_devices_alert="{count} new devices",
+        sentinel_connections={
+            "wifi": "Wi-Fi",
+            "guest_wifi": "guest Wi-Fi",
+            "ethernet": "Ethernet",
+        },
+        sentinel_network="network",
+        sentinel_known_reply="OK, “{name}” is known: I won't mention it again.",
+        sentinel_block="I keep “{name}” flagged. I don't touch the router: to block it, open "
+        "your router's app or its page{admin}, find the device and block it, or filter its "
+        "MAC address {mac}. If you don't know how it got in, change the Wi-Fi key too.",
+        sentinel_block_admin=" ({url})",
+        sentinel_motion_kinds={
+            "human": "Someone",
+            "movement": "Movement",
+            "person": "Unknown face",
+        },
+        sentinel_motion="🚨 {kind} at {time}, camera “{camera}”: {description}",
+        sentinel_motion_more_one=" (+{count} more event since {time})",
+        sentinel_motion_more=" (+{count} more events since {time})",
+        sentinel_motion_alert="{kind}, camera “{camera}”",
+        sentinel_picture_name="camera",
+        sentinel_camera="The camera",
+        sentinel_module="The module",
+        sentinel_offline="📵 {what} Netatmo “{name}” has been offline since {time}.",
+        sentinel_low_battery="🪫 {what} Netatmo “{name}”: low battery, time to change it.",
+        sentinel_lock_default="Lock",
+        sentinel_lock_battery="🪫 Lock “{name}”: critical battery{level}, change it soon.",
+        sentinel_keypad_battery="🪫 Keypad of “{name}”: critical battery.",
+        sentinel_door_sensor_battery="🪫 Door sensor of “{name}”: critical battery.",
+        sentinel_rule_on="Sentinel: turn on the watch “{rule}”",
+        sentinel_rule_off="Sentinel: turn off the watch “{rule}”, no more alerts from it",
     ),
     "fr": Strings(
         name="French",
@@ -1054,6 +1139,10 @@ LANGUAGES: dict[str, Strings] = {
             ),
             "locks": ("Serrures (Nuki)", "état, ouvrir et fermer la porte, historique"),
             "cameras": ("Caméras (Netatmo)", "événements, surveillance, mesures"),
+            "sentinel": (
+                "Sentinelle",
+                "surveille la maison (mouvement en ton absence, piles) et t'alerte",
+            ),
             "pets": ("Animaux (PetKit)", "distributeur et litière : état, nourrir, nettoyer"),
             "car": ("Voiture", "état, position, verrouiller, chauffage"),
             "health": ("Santé (Withings)", "pesées et mesures"),
@@ -1140,6 +1229,10 @@ LANGUAGES: dict[str, Strings] = {
                 "Relances de mails",
                 "je te demande quoi faire d'un mail resté sans réponse",
             ),
+            "sentinel": (
+                "Sentinelle",
+                "mouvement en ton absence, piles faibles, appareils hors ligne",
+            ),
         },
         draft_summary="Brouillon {account} — {what}",
         draft_to="à {to}",
@@ -1159,6 +1252,52 @@ LANGUAGES: dict[str, Strings] = {
         followup_summary="Relancer {who} si pas de réponse à « {subject} » sous {days}{sent}",
         followup_already_sent=" (mail déjà envoyé)",
         followup_cancel_summary="Annuler la relance n° {id} : {who}, « {subject} »",
+        sentinel_title="Sentinelle",
+        sentinel_rules={
+            "new_device": "Nouvel appareil sur le réseau",
+            "motion_away": "Mouvement pendant ton absence",
+            "batteries": "Batteries et appareils hors ligne",
+        },
+        sentinel_known_option="Je le connais",
+        sentinel_unknown_option="Inconnu",
+        sentinel_new_device="📶 Nouvel appareil sur le réseau : « {name} » ({where}) à {time}.",
+        sentinel_new_devices="📶 {count} nouveaux appareils sur le réseau à {time} : "
+        "{names}{more}. Ils restent marqués comme nouveaux.",
+        sentinel_and_more=" et {count} autres",
+        sentinel_new_device_alert="Nouvel appareil ({where})",
+        sentinel_new_devices_alert="{count} nouveaux appareils",
+        sentinel_connections={
+            "wifi": "Wi-Fi",
+            "guest_wifi": "Wi-Fi invités",
+            "ethernet": "Ethernet",
+        },
+        sentinel_network="réseau",
+        sentinel_known_reply="OK, « {name} » est connu : je n'en reparle plus.",
+        sentinel_block="Je garde « {name} » signalé. Je ne touche pas à la box : pour le "
+        "bloquer, ouvre l'appli de ta box ou sa page{admin}, trouve l'appareil et bloque-le, "
+        "ou filtre son adresse MAC {mac}. Si tu ne sais pas comment il est entré, change "
+        "aussi la clé Wi-Fi.",
+        sentinel_block_admin=" ({url})",
+        sentinel_motion_kinds={
+            "human": "Quelqu'un",
+            "movement": "Mouvement",
+            "person": "Visage inconnu",
+        },
+        sentinel_motion="🚨 {kind} à {time}, caméra « {camera} » : {description}",
+        sentinel_motion_more_one=" (+{count} autre événement depuis {time})",
+        sentinel_motion_more=" (+{count} autres événements depuis {time})",
+        sentinel_motion_alert="{kind}, caméra « {camera} »",
+        sentinel_picture_name="caméra",
+        sentinel_camera="La caméra",
+        sentinel_module="Le module",
+        sentinel_offline="📵 {what} Netatmo « {name} » est hors ligne depuis {time}.",
+        sentinel_low_battery="🪫 {what} Netatmo « {name} » : batterie faible, pense à la changer.",
+        sentinel_lock_default="Serrure",
+        sentinel_lock_battery="🪫 Serrure « {name} » : batterie critique{level}, change-la vite.",
+        sentinel_keypad_battery="🪫 Clavier de « {name} » : batterie critique.",
+        sentinel_door_sensor_battery="🪫 Capteur de porte de « {name} » : batterie critique.",
+        sentinel_rule_on="Sentinelle : activer la surveillance « {rule} »",
+        sentinel_rule_off="Sentinelle : couper la surveillance « {rule} », plus aucune alerte",
     ),
 }
 

@@ -89,6 +89,13 @@ from intelligent_home_agent.pet_alerts import PetAlerts
 from intelligent_home_agent.progress import Tracker
 from intelligent_home_agent.prompts import PromptConfig
 from intelligent_home_agent.review import NightlyReview, lessons, review_note, reviewed_day
+from intelligent_home_agent.sentinel import (
+    HomeAssistantPresence,
+    Sentinel,
+    build_sentinel_tools,
+    picture_describer,
+)
+from intelligent_home_agent.sentinel import Outbox as SentinelOutbox
 from intelligent_home_agent.shared_links import LINKS
 from intelligent_home_agent.tasks import (
     TaskReports,
@@ -365,6 +372,8 @@ def build_registry(
     # The clients others share (the pet supplies watch) and those to close at the end.
     registry.devices = {}
     registry.extend(build_home_device_tools(settings, home_network, http, registry.devices, llm))
+    registry.sentinel = build_sentinel(settings, ha, llm, registry.devices)
+    registry.extend(build_sentinel_tools(registry.sentinel, settings.language))
     if settings.withings_client_id and settings.withings_client_secret:
         token = settings.withings_refresh_token
         auth = WithingsAuth(
@@ -824,6 +833,73 @@ def prompt_config(settings: Settings) -> PromptConfig:
         user_name=settings.user_name,
         browser_abroad=bool(settings.vpn_control_key and settings.browser_abroad_proxy),
     )
+
+
+def build_sentinel(
+    settings: Settings, ha: HomeAssistantClient | None, llm: LLMClient, devices: dict
+) -> Sentinel | None:
+    """The home sentinel (sentinel.py), when it is on, has a way to reach the user and
+    something to watch: the Netatmo cameras and the Nuki lock the home devices built, and
+    the user's presence from Home Assistant."""
+    if not settings.sentinel:
+        return None
+    if not alerts_reach(settings):
+        log_error_once("sentinel: off, nothing reaches the user for its alerts (a chat, NTFY_URL)")
+        return None
+    presence = None
+    if ha is not None and settings.sentinel_presence_entity:
+        presence = HomeAssistantPresence(ha, settings.sentinel_presence_entity)
+    model = settings.sentinel_describe_model
+    sentinel = Sentinel(
+        Path(settings.data_dir) / "sentinel.json",
+        settings.timezone,
+        netatmo=devices.get("netatmo"),
+        nuki=devices.get("nuki"),
+        presence=presence,
+        describe=picture_describer(
+            llm, model, settings.language, subscription_engine(settings, model)
+        ),
+        language=settings.language,
+    )
+    if not sentinel.watches_something():
+        log_error_once("sentinel: off, nothing to watch (Netatmo with a presence, or Nuki)")
+        return None
+    return sentinel
+
+
+def sentinel_outbox(app: FastAPI, sentinel: Sentinel) -> SentinelOutbox:
+    """How the sentinel's alerts leave: in the first chat, where a new device's choice can
+    be tapped and a picture shown, else as a push (tell_user)."""
+    settings: Settings = app.state.settings
+    title = strings(settings.language).sentinel_title
+    session = next(iter(app.state.chats.values()), None)
+
+    async def text(line: str) -> None:
+        await tell_user(app, title, line)
+
+    async def poll(question: str, options: list[str]) -> str | None:
+        if session is None:
+            await tell_user(app, title, question)
+            return None
+        return await session.channel.send_choices(question, options, multiple=False)
+
+    async def picture(file: Attachment, caption: str) -> None:
+        if session is None:
+            await tell_user(app, title, caption)
+            return
+        await session.channel.send(caption)
+        try:
+            await session.channel.send_file(file)
+        except httpx.HTTPError as exc:
+            log.warning("Could not send the sentinel's picture: %s", exc)
+
+    if session is not None:
+
+        async def answer(choice_id: str, selected: list[str]) -> str | None:
+            return sentinel.answer(choice_id, selected)
+
+        session.code_answers.append(answer)
+    return SentinelOutbox(text, poll, picture)
 
 
 def build_pet_alerts(settings: Settings, devices: dict) -> PetAlerts | None:
@@ -2093,6 +2169,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         watching_follow_ups = follow_ups_in_chat(app.state.chats, followups, settings.timezone)
         if watching_follow_ups is not None:
             background.append(watching_follow_ups)
+    sentinel = getattr(registry, "sentinel", None)
+    if isinstance(sentinel, Sentinel):
+        out = sentinel_outbox(app, sentinel)
+        background.append(lambda: sentinel.watch(out))
     if (runner := build_task_runner(app, http)) is not None:
         background.append(runner.run)
     # Coding jobs, the coder's permission prompts and the nightly review (docs/jobs.md).
@@ -2132,6 +2212,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "nightly_review": job_runner is not None and bool(settings.review_repo),
                 "standing_approvals": registry.autonomy is not None,
                 "follow_ups": watching_follow_ups is not None,
+                "sentinel": isinstance(sentinel, Sentinel),
             }
         )
     log_setup(

@@ -229,6 +229,32 @@ class Netatmo:
         known = ", ".join(f"{c.name} ({c.id})" for c in cameras)
         raise ToolError(f"Which camera? Give its id: {known}.")
 
+    async def event_picture(self, event: dict[str, Any]) -> bytes | None:
+        """The picture Netatmo kept of an event: its snapshot, else its thumbnail."""
+        for key in ("snapshot", "vignette"):
+            picture = event.get(key)
+            if not isinstance(picture, dict):
+                continue
+            if isinstance(picture.get("url"), str) and picture["url"].startswith("https://"):
+                return await self._image(picture["url"])
+            if picture.get("id") and picture.get("key"):
+                return await self._image(
+                    f"{API_URL}/getcamerapicture",
+                    params={"image_id": picture["id"], "key": picture["key"]},
+                )
+        return None
+
+    async def _image(self, url: str, params: dict[str, Any] | None = None) -> bytes:
+        # The address carries the camera's access: errors never quote it.
+        try:
+            resp = await self._http.get(url, params=params, timeout=30)
+        except httpx.HTTPError as exc:
+            raise ToolError("No image from Netatmo: it did not answer.") from exc
+        kind = resp.headers.get("content-type", "")
+        if resp.status_code != 200 or not kind.startswith("image/"):
+            raise ToolError(f"No image from Netatmo (HTTP {resp.status_code}).")
+        return resp.content
+
     async def set_monitoring(self, camera: Camera, on: bool) -> None:
         body = {
             "home": {
@@ -308,6 +334,13 @@ def _stamp(value: Any) -> datetime | None:
 
 def _text(message: Any) -> str:
     return " ".join(unescape(_TAG.sub("", str(message or ""))).split())
+
+
+def has_picture(event: dict[str, Any]) -> bool:
+    return any(
+        isinstance(event.get(key), dict) and (event[key].get("url") or event[key].get("key"))
+        for key in ("snapshot", "vignette")
+    )
 
 
 def build_netatmo_tools(netatmo: Netatmo, timezone: str, *, language: str = "en") -> list[Tool]:

@@ -9,6 +9,8 @@ ALL_TOOLS = {
     "follow_up_email",
     "list_follow_ups",
     "cancel_follow_up",
+    "get_sentinel_status",
+    "set_sentinel_rule",
     "start_job",
     "ask_job",
     "list_jobs",

@@ -331,6 +331,15 @@ class Settings(BaseSettings):
     # Leaving home (POST /v1/departure, departure.py): what is still unlocked, on or
     # playing among the devices set up, each fix waiting for the user's go.
     departure_check: bool = True
+    # The home sentinel (sentinel.py, docs/home-devices.md#the-sentinel): rules in code
+    # that alert the user, never act. Motion on the Netatmo cameras while the user is away
+    # needs SENTINEL_PRESENCE_ENTITY, the Home Assistant entity that says whether they are
+    # home (a person.*, a device_tracker.*); batteries and devices offline need a Nuki lock
+    # or Netatmo. SENTINEL_DESCRIBE_MODEL describes an event's picture (empty: as
+    # DRIVE_OCR_MODEL); its picture goes to that model's provider.
+    sentinel: bool = False
+    sentinel_presence_entity: str | None = None
+    sentinel_describe_model: str = ""
 
     # --- Assistant persona -------------------------------------------------------------
     assistant_name: str = "Assistant"
@@ -912,6 +921,8 @@ class Settings(BaseSettings):
             self.drive_ocr_model = (
                 DEFAULT_ANTHROPIC_SEARCH_MODEL if self.llm_provider == ANTHROPIC else self.llm_model
             )
+        if not self.sentinel_describe_model:
+            self.sentinel_describe_model = self.drive_ocr_model
         return self
 
     @field_validator("morning_briefing_at", "evening_recap_at")
