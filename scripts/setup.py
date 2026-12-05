@@ -624,6 +624,10 @@ def ask_activities(p: Prompter, env: dict[str, str]) -> None:
         if spots:
             env[key] = json.dumps(spots, ensure_ascii=False)
     if "WIND_SPOTS" in env or "SURF_SPOTS" in env:
+        p.say(
+            "  Forecasts come from Open-Meteo. Optional: RIDEXP_ENABLED=true in .env reads the"
+            "\n  spots' wind, waves and harbour tides from RideXP (docs/outdoor.md, RideXP)."
+        )
         p.say("  The wind measured right now near your spots (docs/outdoor.md has the coverage):")
         if sources := p.choose("Read it from (empty: forecasts only)", LIVE_SOURCES, []):
             if "meteofrance" in sources:
@@ -1277,6 +1281,7 @@ GROUPS = [
             "OUTDOOR_ACTIVITIES",
             "WIND_SPOTS",
             "SURF_SPOTS",
+            "RIDEXP_ENABLED",
             "LIVE_WIND_SOURCES",
             "METEOFRANCE_APPLICATION_ID",
             "ACTIVITY_ALERTS",

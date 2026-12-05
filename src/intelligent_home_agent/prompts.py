@@ -856,7 +856,9 @@ def _activities(cfg: PromptConfig) -> str | None:
         lines.append(
             "- Strong weather at the user's spots (wind of 25 kn or more, gusts of 30 kn or "
             "more, waves of 3 m or more) is worth saying even when it is too much to go "
-            "out: say when, how strong, and that it is not for a session."
+            "out: say when, how strong, and that it is not for a session. When a spot's "
+            "source is RideXP and the user asks for its details, end them with the spot's "
+            "RideXP page."
         )
     if "set_activity_alert" in t:
         lines.append(

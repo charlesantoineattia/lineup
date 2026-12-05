@@ -323,6 +323,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `OUTDOOR_ACTIVITIES` | none | e.g. `surf,wingfoil,cycling`; names or aliases from `activities.py`. |
 | `WIND_SPOTS`, `SURF_SPOTS` | `[]` | Spots for wind sports and surf (JSON). |
 | `WIND_MODEL` | `best_match` | Open-Meteo's model for wind forecasts. |
+| `RIDEXP_ENABLED` | `false` | Wind, waves and harbour tides at the spots from RideXP instead of Open-Meteo ([outdoor.md](outdoor.md#ridexp-optional)); a spot may name its RideXP spot in `ridexp_id`. |
 | `HOME_MOVES` | `[]` | Where home is from a given day, when you move (JSON). |
 | `LIVE_WIND_SOURCES`, `LIVE_WIND_RADIUS_KM` | none, `20` | Wind measured now near the spots: any of `openwindmap`, `metar`, `meteofrance`. |
 | `METEOFRANCE_APPLICATION_ID` | unset | The free id `meteofrance` needs. |

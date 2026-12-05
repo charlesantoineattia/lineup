@@ -25,6 +25,8 @@ from intelligent_home_agent.llm import (
 )
 
 CsvList = Annotated[list[str], NoDecode]
+# Same rule as tools.ridexp.ID_PATTERN: the id goes into RideXP API paths and links.
+RideXPId = Annotated[str, Field(pattern=r"^[0-9A-Za-z_-]{1,64}$")]
 
 # Where measured wind can come from (tools/live_wind.py), each with its own coverage.
 LIVE_WIND_SOURCES = ("openwindmap", "metar", "meteofrance")
@@ -51,6 +53,9 @@ class WindSpot(BaseModel):
     # Days the user is near it (a season, a move); outside, it is left out unless asked for.
     active_from: date | None = None
     active_until: date | None = None
+    # With RIDEXP_ENABLED: the RideXP spot to read (the id in its page address); empty, the
+    # nearest one.
+    ridexp_id: RideXPId | None = None
 
 
 class SurfSpot(BaseModel):
@@ -63,6 +68,7 @@ class SurfSpot(BaseModel):
     max_wave_m: float = 2.5
     active_from: date | None = None
     active_until: date | None = None
+    ridexp_id: RideXPId | None = None
 
 
 class HomeMove(BaseModel):
@@ -370,6 +376,9 @@ class Settings(BaseSettings):
     # Open-Meteo model for wind forecasts; best_match picks one, regional models can be
     # sharper (e.g. meteofrance_seamless, icon_seamless, gfs_seamless).
     wind_model: str = "best_match"
+    # Wind, waves and harbour tides at the spots from RideXP (ridexp.net, tools/ridexp.py)
+    # instead of Open-Meteo, which stands in for a spot RideXP can't serve. Off by default.
+    ridexp_enabled: bool = False
     wind_spots: list[WindSpot] = []
     surf_spots: list[SurfSpot] = []
     # Where the user lives from a given day, when home moves:

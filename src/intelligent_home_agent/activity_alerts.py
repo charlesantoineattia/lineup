@@ -40,6 +40,7 @@ from intelligent_home_agent.config import HomeNow, SurfSpot, WindSpot
 from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError, describe_whole
 from intelligent_home_agent.tools.outdoor import outdoor_days
+from intelligent_home_agent.tools.ridexp import RideXP
 from intelligent_home_agent.tools.surf import surf_report
 from intelligent_home_agent.tools.weather import OpenMeteo, spots_now, wind_report
 
@@ -135,6 +136,7 @@ class Conditions:
         model: str,
         home: HomeNow,
         live: Reporter | None = None,
+        ridexp: RideXP | None = None,
     ) -> None:
         self.meteo = meteo
         self.wind_spots = wind_spots
@@ -142,6 +144,7 @@ class Conditions:
         self._model = model
         self.home = home
         self.live = live
+        self._ridexp = ridexp
 
     def spots(self, alert: ActivityAlert) -> list[Any]:
         kind = CATALOG[alert.activity].kind
@@ -156,7 +159,9 @@ class Conditions:
         activity = CATALOG[alert.activity]
         days = alert.lead_hours // 24 + 2
         if activity.kind == "wind":
-            reports = await wind_report(self.meteo, self.spots(alert), days=days, model=self._model)
+            reports = await wind_report(
+                self.meteo, self.spots(alert), days=days, model=self._model, ridexp=self._ridexp
+            )
             return [
                 Window(
                     day["date"],
@@ -175,7 +180,9 @@ class Conditions:
                 for w in day.get("rideable_windows", [])
             ]
         if activity.kind == "surf":
-            reports = await surf_report(self.meteo, self.spots(alert), days=days, model=self._model)
+            reports = await surf_report(
+                self.meteo, self.spots(alert), days=days, model=self._model, ridexp=self._ridexp
+            )
             return [
                 Window(
                     day["date"],
