@@ -63,13 +63,17 @@ def build_proposal_tools(
                 failed.append({"number": proposal.number, "error": str(exc)})
             else:
                 done.append({"number": proposal.number, "result": result})
+                if registry.autonomy is not None:
+                    # Approved as shown and done: one more toward asking for a standing
+                    # approval of the same kind (autonomy.py).
+                    registry.autonomy.approved(proposal.tool, proposal.pattern)
         return {"done": done, "failed": failed}
 
     async def drop_proposals(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         wanted = _numbers(args)
         conv = ctx.conversation
         dropped = [p.number for p in conv.open_proposals() if wanted is None or p.number in wanted]
-        conv.proposals = [p for p in conv.proposals if p.number not in dropped]
+        conv.decline([p for p in conv.proposals if p.number in dropped])
         return {"dropped": dropped}
 
     async def show_waiting_proposals(_args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:

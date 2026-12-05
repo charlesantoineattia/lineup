@@ -128,6 +128,83 @@ async def test_an_unreachable_repository_leaves_the_prompt_without_memory():
             await mem.remember("Something")
 
 
+def copied(http, copy):
+    return Memory(GitHubFile(http, "t", "me/config", "nova/memory.md"), "UTC", "Nova", copy)
+
+
+@respx.mock
+async def test_the_last_text_read_is_used_while_github_fails(monkeypatch, tmp_path):
+    route = respx.get(URL).mock(return_value=file_response(EXISTING))
+    async with httpx.AsyncClient() as http:
+        mem = copied(http, tmp_path / "copy" / "nova--memory.md")
+        assert "Sam Lee" in await mem.prompt_text()
+
+        monkeypatch.setattr("intelligent_home_agent.tools.memory.CACHE_SECONDS", 0)
+        route.mock(return_value=httpx.Response(502))
+        assert "Sam Lee" in await mem.prompt_text()
+        with pytest.raises(ToolError, match="HTTP 502"):
+            await mem.remember("Something")
+
+
+@respx.mock
+async def test_a_forgotten_fact_stays_forgotten_while_github_fails(monkeypatch, tmp_path):
+    monkeypatch.setattr("intelligent_home_agent.tools.memory.CACHE_SECONDS", 0)
+    route = respx.get(URL).mock(return_value=file_response(EXISTING))
+    respx.put(URL).mock(return_value=httpx.Response(200, json={}))
+    async with httpx.AsyncClient() as http:
+        mem = copied(http, tmp_path / "nova--memory.md")
+        assert "Sam Lee" in await mem.prompt_text()
+        await mem.forget("plumber")
+
+        route.mock(return_value=httpx.Response(502))
+        assert "Sam Lee" not in await mem.prompt_text()
+
+
+@respx.mock
+async def test_the_copy_on_disk_outlives_a_restart(tmp_path):
+    copy = tmp_path / "copy" / "nova--memory.md"
+    route = respx.get(URL).mock(return_value=file_response(EXISTING))
+    async with httpx.AsyncClient() as http:
+        assert "Sam Lee" in await copied(http, copy).prompt_text()
+        assert copy.stat().st_mode & 0o777 == 0o600
+
+        route.mock(return_value=httpx.Response(502))
+        assert "Sam Lee" in await copied(http, copy).prompt_text()
+
+
+@respx.mock
+async def test_a_fact_with_an_end_date_leaves_after_that_day(ctx):
+    text = (
+        EXISTING
+        + "- Jo stays with us (2026-11-01, until 2000-01-02)\n"
+        + "- No coffee in January (until 2999-01-31)\n"
+    )
+    respx.get(URL).mock(return_value=file_response(text))
+    put = respx.put(URL).mock(return_value=httpx.Response(200, json={}))
+    async with httpx.AsyncClient() as http:
+        mem = memory(http)
+        prompt = await mem.prompt_text()
+        assert "Jo stays" not in prompt and "No coffee" in prompt and "Sam Lee" in prompt
+
+        tools = {t.name: t for t in build_memory_tools(mem)}
+        await tools["remember"].handler({"fact": "Travelling abroad", "until": "2999-12-20"}, ctx)
+        saved, _ = written(put)
+        assert "Jo stays" not in saved and "No coffee" in saved
+        assert saved.splitlines()[-1].endswith(", until 2999-12-20)")
+
+        for until in ["20/12/2026", "2000-01-01"]:
+            with pytest.raises(ToolError, match="until"):
+                await mem.remember("A fact", until)
+
+
+async def test_the_list_under_the_reply_shows_the_end_date(tmp_path):
+    english = {t.name: t for t in build_memory_tools(local(tmp_path))}["remember"]
+    french = {t.name: t for t in build_memory_tools(local(tmp_path), "fr")}["remember"]
+    args = {"fact": "Jo stays here", "until": "2026-12-20"}
+    assert await english.describe(args) == "Remember “Jo stays here” until 2026-12-20"
+    assert await french.describe(args) == "Retenir « Jo stays here » jusqu'au 2026-12-20"
+
+
 @respx.mock
 async def test_remember_appends_a_dated_line_and_forget_removes_it(ctx):
     respx.get(URL).mock(return_value=file_response(EXISTING))

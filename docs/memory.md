@@ -33,11 +33,17 @@ Durable facts Nova keeps about you, read at every request. One fact per line sta
 
 - My accountant is Jo Martin, jo@example.com (2026-03-02)
 - I take the train on Mondays (2026-03-09)
+- Sam stays with us this week (2026-03-10, until 2026-03-15)
 ```
 
 Every request then starts with these lines (the newest 6,000 characters of them). "Forget
 what you know about my accountant" removes the lines with those words. The file is
 yours: edit it, reorder it, delete lines. Only lines starting with `- ` are read.
+
+A fact that holds only for a while (a trip, a guest, a temporary address) gets its last
+day, `until YYYY-MM-DD)` at the end of the line: from the day after, it is no longer
+given to requests, and the next change to the file removes it. You can type it yourself
+as `(until 2026-03-15)`.
 
 Rules the code enforces:
 
@@ -94,8 +100,11 @@ GITHUB_TOKEN=github_pat_...     # fine-grained, that repository, Contents: read 
 - The agent creates the files on the first fact. Each change is one commit
   (`chore(memory): Nova remembers a fact`). An edit you push meanwhile is never
   overwritten: the agent reads again and applies its change on top.
-- When GitHub can't be reached, the request goes on without the memory, and `remember`
-  says it failed.
+- The agent keeps a copy of both files on its own disk (`DATA_DIR/memory-copy`, or
+  `MEMORY_COPY_DIR`), in step with each read and write. When GitHub can't be reached,
+  requests read that copy (the facts as last seen), and `remember` says it failed. The
+  copy is in clear even when the repository encrypts the folder: it is on the agent's
+  disk, readable by its user only, like a `local` memory.
 - One way to already have such a repository: the config sync of the public
   [claude-code-kit](https://github.com/robinalexandre/claude-code-kit) keeps a private
   repository of your coding-assistant settings and notes across your computers. Pointing

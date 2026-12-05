@@ -212,6 +212,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `MEMORY_REPO` | unset | `owner/repo` for `MEMORY_STORE=github`; `GITHUB_TOKEN` must be allowed to write to it. |
 | `MEMORY_PATH`, `PROCEDURES_PATH` | `memory.md`, `procedures.md` | The two files; in a repository they default to a folder named after the assistant. |
 | `MEMORY_CRYPT_KEY` | unset | The git-crypt key of a repository that encrypts that folder. |
+| `MEMORY_COPY_DIR` | `DATA_DIR/memory-copy` | With `MEMORY_STORE=github`: a copy of the two files, in step with each read and write, used while GitHub can't be reached. |
 | `JOURNAL_KEEP_DAYS` | `365` | Days the journal of requests is kept; `0` turns it off, and the search of past conversations with it. |
 | `FILES_KEEP_DAYS` | `30` | Days the files of a chat are kept on disk; `0`: memory only. |
 | `KB_URL`, `KB_TOKEN` | set by `compose/kb.yml`, unset | The knowledge base container and the secret both share. |
@@ -224,6 +225,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | Path | Holds |
 |---|---|
 | `memory.md`, `procedures.md` | The memory (unless `MEMORY_STORE=github`). |
+| `memory-copy/` | With `MEMORY_STORE=github`: the copy used while GitHub can't be reached (`MEMORY_COPY_DIR`). |
 | `journal/` | One line per request, one file per day. |
 | `conversations/`, `files/` | Chats in progress and their files. |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |

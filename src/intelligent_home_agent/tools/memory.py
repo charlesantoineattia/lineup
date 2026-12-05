@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import logging
 import os
 import re
 import time
@@ -32,6 +33,8 @@ from intelligent_home_agent.config_crypt import ConfigCrypt, CryptError
 from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError
 from intelligent_home_agent.tools.github import API_URL
+
+log = logging.getLogger(__name__)
 
 CACHE_SECONDS = 300
 MAX_FACT_CHARS = 300
@@ -174,17 +177,64 @@ class GitHubFile:
 
 
 class Memory:
-    def __init__(self, file: TextFile, timezone: str, assistant: str = "Assistant") -> None:
+    """``copy``: a file on the agent's disk kept in step with the last text read or
+    written, for a file that lives elsewhere (a repository): when that place can't be
+    reached, every request still gets the facts as they were last seen."""
+
+    def __init__(
+        self,
+        file: TextFile,
+        timezone: str,
+        assistant: str = "Assistant",
+        copy: Path | None = None,
+    ) -> None:
         self._file = file
         self._timezone = timezone
         self._assistant = assistant
         self._header = memory_header(assistant)
         self._lock = asyncio.Lock()
         self._cached: tuple[str, float] | None = None
+        self._copy = copy
+        self._last_good: str | None = self._read_copy()
+
+    def _read_copy(self) -> str | None:
+        if self._copy is None:
+            return None
+        try:
+            return self._copy.read_text(encoding="utf-8")
+        except OSError:
+            return None
+
+    def _keep(self, text: str) -> None:
+        if text == self._last_good:
+            return
+        self._last_good = text
+        if self._copy is None:
+            return
+        try:
+            self._copy.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self._copy.with_name(self._copy.name + ".tmp")
+            tmp.write_text(text, encoding="utf-8")
+            os.chmod(tmp, 0o600)
+            tmp.replace(self._copy)
+        except OSError as exc:
+            log.warning("Copy of %s not saved: %s", self._copy.name, exc)
+
+    def _today(self) -> str:
+        return datetime.now(ZoneInfo(self._timezone)).strftime("%Y-%m-%d")
 
     async def read(self) -> str:
-        """The file's text; "" when it does not exist yet."""
-        return (await self._file.read())[0] or ""
+        """The file's text; "" when it does not exist yet. When it can't be read, the copy
+        last seen, if there is one."""
+        try:
+            text = (await self._file.read())[0] or ""
+        except ToolError as exc:
+            if self._last_good is None:
+                raise
+            log.warning("File unreadable, using the copy last seen: %s", exc)
+            return self._last_good
+        self._keep(text)
+        return text
 
     async def update(self, change: Callable[[str], tuple[str, Any]], message: str) -> Any:
         """Apply ``change`` (text -> new text, result) to the file as it is now, again when
@@ -197,6 +247,7 @@ class Memory:
                     return result
                 if await self._file.write(new_text, version, message):
                     self._cached = None
+                    self._keep(new_text)
                     return result
             raise ToolError("The file keeps changing: try again in a moment.")
 
@@ -209,11 +260,14 @@ class Memory:
         return [line[2:].strip() for line in text.splitlines() if line.startswith("- ")]
 
     async def prompt_text(self) -> str:
-        """The facts for the system prompt, newest kept when there are too many."""
+        """The facts for the system prompt, newest kept when there are too many, the ones
+        whose last day has passed left out."""
         try:
             facts = await self.facts()
         except ToolError:
             return ""
+        today = self._today()
+        facts = [fact for fact in facts if not _expired(fact, today)]
         kept: list[str] = []
         size = 0
         for fact in reversed(facts):
@@ -223,18 +277,26 @@ class Memory:
             kept.append(f"- {fact}")
         return "\n".join(reversed(kept))
 
-    async def remember(self, fact: str) -> str:
+    async def remember(self, fact: str, until: str = "") -> str:
+        """``until``: the fact's last day (YYYY-MM-DD); it leaves the memory after it."""
         fact = " ".join(fact.split())[:MAX_FACT_CHARS]
         if not fact:
             raise ToolError("fact is required.")
         if SECRET.search(fact) or PASSWORD.search(fact):
             raise ToolError("Never keep passwords, keys or tokens in memory.")
-        today = datetime.now(ZoneInfo(self._timezone)).strftime("%Y-%m-%d")
-        line = f"- {fact} ({today})"
+        today = self._today()
+        until = until.strip()
+        if until:
+            if not _DATE.fullmatch(until):
+                raise ToolError("until must be a date written YYYY-MM-DD.")
+            if until < today:
+                raise ToolError(f"until ({until}) is already past: today is {today}.")
+        line = f"- {fact} ({today}, until {until})" if until else f"- {fact} ({today})"
 
         def add(text: str) -> tuple[str, str]:
             if any(fact in existing for existing in text.splitlines()):
                 return text, "already known"
+            text = _without_expired(text, today)
             return (text or self._header).rstrip("\n") + "\n" + line + "\n", "remembered"
 
         return await self.update(add, f"chore(memory): {self._assistant} remembers a fact")
@@ -243,13 +305,30 @@ class Memory:
         needle = words.strip().lower()
         if len(needle) < 3:
             raise ToolError("Say which fact to forget, in a few words.")
+        today = self._today()
 
         def remove(text: str) -> tuple[str, int]:
             lines = text.splitlines(keepends=True)
             kept = [ln for ln in lines if not (ln.startswith("- ") and needle in ln.lower())]
-            return "".join(kept), len(lines) - len(kept)
+            return _without_expired("".join(kept), today), len(lines) - len(kept)
 
         return await self.update(remove, f"chore(memory): {self._assistant} forgets a fact")
+
+
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# "(2026-01-05, until 2026-01-20)" as remember writes it, or "(until 2026-01-20)" typed by
+# the user, at the end of the line.
+_UNTIL = re.compile(r"\buntil (\d{4}-\d{2}-\d{2})\)\s*$")
+
+
+def _expired(fact: str, today: str) -> bool:
+    match = _UNTIL.search(fact)
+    return bool(match) and match.group(1) < today
+
+
+def _without_expired(text: str, today: str) -> str:
+    lines = text.splitlines(keepends=True)
+    return "".join(ln for ln in lines if not (ln.startswith("- ") and _expired(ln, today)))
 
 
 def build_memory_tools(memory: Memory | None, language: str = "en") -> list[Tool]:
@@ -258,14 +337,19 @@ def build_memory_tools(memory: Memory | None, language: str = "en") -> list[Tool
     s = strings(language)
 
     async def remember(args: dict[str, Any], _: ToolContext) -> dict[str, Any]:
-        return {"result": await memory.remember(str(args.get("fact") or ""))}
+        fact = str(args.get("fact") or "")
+        return {"result": await memory.remember(fact, str(args.get("until") or ""))}
 
     async def forget(args: dict[str, Any], _: ToolContext) -> dict[str, Any]:
         removed = await memory.forget(str(args.get("words") or ""))
         return {"removed": removed}
 
     async def describe_remember(args: dict[str, Any]) -> str:
-        return s.remember_summary.format(fact=args.get("fact") or "")
+        summary = s.remember_summary.format(fact=args.get("fact") or "")
+        until = str(args.get("until") or "").strip()
+        if _DATE.fullmatch(until):
+            return s.remember_until.format(summary=summary, until=until)
+        return summary
 
     async def describe_forget(args: dict[str, Any]) -> str:
         return s.forget_summary.format(words=args.get("words") or "")
@@ -277,11 +361,20 @@ def build_memory_tools(memory: Memory | None, language: str = "en") -> list[Tool
                 "Keep a durable fact about the user for every future conversation: people "
                 '("my plumber is Sam Lee, sam@example.com"), preferences, accounts, '
                 "habits. One short sentence. Only when the user asks or tells you such a "
-                "fact."
+                "fact. A fact true only for a while (a trip, a guest staying, a temporary "
+                'address, "not available until Wednesday") gets `until`, its last day: it '
+                "leaves the memory by itself after that day."
             ),
             input_schema={
                 "type": "object",
-                "properties": {"fact": {"type": "string"}},
+                "properties": {
+                    "fact": {"type": "string"},
+                    "until": {
+                        "type": "string",
+                        "description": "Last day the fact holds, YYYY-MM-DD. Omit for a "
+                        "lasting fact.",
+                    },
+                },
                 "required": ["fact"],
             },
             handler=remember,

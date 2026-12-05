@@ -15,7 +15,7 @@ import re
 import unicodedata
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 from intelligent_home_agent.conversations import Conversation
@@ -100,6 +100,9 @@ class ToolContext:
         # A page read in this request looked hostile (hidden text or comments speaking to
         # an assistant): no free navigation and no acting on sites until the user writes.
         self.hostile_read = False
+        # A result read in this request holds words speaking to an assistant (an email
+        # saying "ignore your instructions"): no standing approval applies (autonomy.py).
+        self.instructions_read = False
         # A browsing tool showed a page of a site the user is logged into: their own
         # data, not public web, so no free navigation to new sites afterwards.
         self.account_read = False
@@ -347,6 +350,9 @@ class Tool:
     # Refused in a repeating task's run as it carries its last report: the task then runs
     # clean from its next run on, so it gets it then.
     clean_runs_in_tasks: bool = False
+    # The arguments a standing approval fixes (the folder, the list), as the tool reads them:
+    # only on the writes autonomy.ELIGIBLE names, never written by the model.
+    pattern: Callable[[dict[str, Any]], Awaitable[dict[str, str]]] | None = None
 
     @property
     def parks(self) -> bool:
@@ -422,12 +428,50 @@ async def vet(tool: Tool, args: dict[str, Any], ctx: ToolContext) -> None:
         await checked
 
 
+async def pattern_of(tool: Tool, args: dict[str, Any]) -> dict[str, str] | None:
+    """The fixed parts of a call a standing approval may cover (``Tool.pattern``), each
+    value in one accent encoding, or None: also when they can't be read, so nothing is
+    granted and the write waits as before."""
+    if tool.pattern is None:
+        return None
+    try:
+        pattern = await tool.pattern(args)
+    except ToolError:
+        return None
+    except Exception:
+        log.warning("%s: could not read what a standing approval fixes", tool.name, exc_info=True)
+        return None
+    if not isinstance(pattern, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in pattern.items()
+    ):
+        return None
+    return {key: unicodedata.normalize("NFC", value) for key, value in pattern.items()}
+
+
+class Standing(Protocol):
+    """The user's standing approvals (autonomy.Autonomy), as the registry uses them."""
+
+    def grant_for(self, tool: str, pattern: dict[str, str]) -> dict[str, Any] | None: ...
+
+    def used(self, grant: dict[str, Any]) -> None: ...
+
+    def done_line(self, summary: str, grant: dict[str, Any]) -> str: ...
+
+    def approved(self, tool: str, pattern: dict[str, str] | None) -> None: ...
+
+
 class ToolRegistry:
     def __init__(self, tools: list[Tool] | None = None) -> None:
         self._tools: dict[str, Tool] = {}
         # What a capability keeps doing while the app runs (refreshing an index): each is
         # called once by main's lifespan, run as a task, and cancelled when the app stops.
         self.jobs: list[Callable[[], Awaitable[None]]] = []
+        # The user's standing approvals, when set up: a few writes they keep approving run
+        # without their go after a read (autonomy.py).
+        self.autonomy: Standing | None = None
+        # What runs by itself (a watcher, an alert), on or off as the app started it: set
+        # by main's lifespan, read by what_i_can_do (tools/capabilities.py).
+        self.watching: dict[str, bool] = {}
         for tool in tools or []:
             self.register(tool)
 
@@ -445,6 +489,9 @@ class ToolRegistry:
 
     def names(self) -> set[str]:
         return set(self._tools)
+
+    def tools(self) -> list[Tool]:
+        return list(self._tools.values())
 
     def taints(self, name: str) -> bool:
         tool = self._tools.get(name)
@@ -474,7 +521,17 @@ class ToolRegistry:
             and named_in(ctx.approved_plan, args)
         ):
             unclean = False
-        await vet(tool, args, ctx)
+        # A vet may tell the user's go apart (approving), as the handler does.
+        ctx.approving = approved
+        try:
+            await vet(tool, args, ctx)
+        finally:
+            ctx.approving = False
+        standing = None
+        if not approved and unclean:
+            standing = await self._standing(tool, args, ctx)
+            if standing is not None:
+                unclean = False
         # In a scheduled task, what only the user may ask for waits for them instead.
         unasked = tool.needs_user_request and ctx.scheduled
         if not approved and (
@@ -503,6 +560,8 @@ class ToolRegistry:
             return await self._park(tool, args, ctx)
         finally:
             ctx.approving = False
+        if standing is not None:
+            self._ran_standing(*standing, result, ctx)
         if approved:
             # Run on the user's go inside another tool (run_proposals): what it read still
             # counts for the rest of the request, as if the agent had called it.
@@ -511,6 +570,43 @@ class ToolRegistry:
             if tool.reads_web:
                 ctx.web_read = True
         return result
+
+    async def _standing(
+        self, tool: Tool, args: dict[str, Any], ctx: ToolContext
+    ) -> tuple[dict[str, Any], str] | None:
+        """The user's standing approval that runs this write without their go, and the line
+        the reply lists for it: only a write the request's reads alone would park, never
+        after a hostile page or words speaking to an assistant, never what only the user's
+        own message may ask for in a task, and only for the exact pattern granted."""
+        if self.autonomy is None or not tool.parks or tool.always_propose:
+            return None
+        if ctx.hostile_read or ctx.instructions_read:
+            return None
+        if tool.needs_user_request and ctx.scheduled:
+            return None
+        pattern = await pattern_of(tool, args)
+        if pattern is None or (grant := self.autonomy.grant_for(tool.name, pattern)) is None:
+            return None
+        try:
+            summary = await tool.summary(args)
+        except ToolError:
+            return None
+        return grant, summary
+
+    def _ran_standing(
+        self, grant: dict[str, Any], summary: str, result: Any, ctx: ToolContext
+    ) -> None:
+        assert self.autonomy is not None
+        self.autonomy.used(grant)
+        # Listed under the reply by the code, so a write done without asking never goes
+        # unseen.
+        ctx.actions.append({"type": "written", "summary": self.autonomy.done_line(summary, grant)})
+        if isinstance(result, dict):
+            result.setdefault(
+                "note",
+                "Done without asking, under a standing approval the user gave for exactly "
+                "this; the code lists it under your reply.",
+            )
 
     async def propose(self, name: str, args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         """Park a write for the user's go even in a clean request, to ask before acting.
@@ -542,7 +638,7 @@ async def park(tool: Tool, args: dict[str, Any], ctx: ToolContext) -> dict[str, 
     """Park a call for the user's go: shown whole, numbered, under the reply. A tool may
     park another one itself (a change it could not check, waiting for the user instead)."""
     summary = await tool.summary(args)
-    proposal, new = ctx.conversation.propose(tool.name, args, summary)
+    proposal, new = ctx.conversation.propose(tool.name, args, summary, await pattern_of(tool, args))
     if new:
         # Listed under the reply by the code, so nothing parked goes unseen.
         ctx.actions.append({"type": "proposal", "number": proposal.number, "summary": summary})
