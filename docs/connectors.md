@@ -29,6 +29,7 @@ One line of JSON, in `.env`. For each entry:
 | `url` | The MCP server's address (streamable HTTP), from the service's documentation. |
 | `writes` | `off` (default): the agent only reads. `confirm`: it may propose changes, each one waiting for your yes. |
 | `read_tools` | Names of server tools that only read, when the server forgot to flag them read-only (they would otherwise count as writes). |
+| `proxy` | An HTTP proxy to reach the server through, e.g. `http://tailscale:1055` for a server on your tailnet such as the [private bridge](private-bridge.md). |
 | login keys | One of the three ways below. |
 
 ## Logging in

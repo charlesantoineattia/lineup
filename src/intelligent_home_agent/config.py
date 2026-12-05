@@ -145,6 +145,9 @@ class McpServer(BaseModel):
     writes: Literal["off", "confirm"] = "off"
     # Server tools that only read, though the server doesn't flag them read-only.
     read_tools: list[str] = []
+    # An HTTP proxy to reach the server through, e.g. the tailnet sidecar's
+    # (http://tailscale:1055) for the private bridge on the user's computer.
+    proxy: str | None = None
 
     @model_validator(mode="after")
     def _login_is_whole(self) -> "McpServer":
@@ -155,6 +158,8 @@ class McpServer(BaseModel):
                 raise ValueError(f"{self.name}: an OAuth login needs client_id and token_url")
             if self.refresh_token is None and self.client_secret is None:
                 raise ValueError(f"{self.name}: set client_secret or refresh_token")
+        if self.proxy is not None and not self.proxy.startswith(("http://", "https://")):
+            raise ValueError(f"{self.name}: proxy must start with http:// or https://")
         return self
 
 
