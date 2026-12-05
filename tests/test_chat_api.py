@@ -64,7 +64,9 @@ def make_client(monkeypatch):
         monkeypatch.setattr(main.Waha, "events", no_events)
         get_settings.cache_clear()
         stub = StubAgent()
-        monkeypatch.setattr(main, "build_agent", lambda settings, ha, http, home=None: stub)
+        monkeypatch.setattr(
+            main, "build_agent", lambda settings, ha, http, home=None, hub=None: stub
+        )
         client = TestClient(main.app)
         client.__enter__()
         client.stub = stub

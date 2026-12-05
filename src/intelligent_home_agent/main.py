@@ -73,6 +73,17 @@ from intelligent_home_agent.home_devices import (
     has_home_devices,
     home_network_client,
 )
+from intelligent_home_agent.hub import install as install_hub
+from intelligent_home_agent.hub import open_hub
+from intelligent_home_agent.hub_apns import build_apns
+from intelligent_home_agent.hub_cache import HubCache
+from intelligent_home_agent.hub_cache import router as hub_cache_router
+from intelligent_home_agent.hub_push import PushCenter
+from intelligent_home_agent.hub_push import router as hub_push_router
+from intelligent_home_agent.hub_relay import build_relay
+from intelligent_home_agent.hub_space import open_space_settings
+from intelligent_home_agent.hub_space import router as hub_space_router
+from intelligent_home_agent.hub_store import HubStore
 from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.icloud_web import ICloudWeb, session_dir
 from intelligent_home_agent.icloud_web import available as icloud_available
@@ -191,6 +202,7 @@ from intelligent_home_agent.tools.generation import (
 )
 from intelligent_home_agent.tools.github import API_URL
 from intelligent_home_agent.tools.hosting import build_hosting_provider, build_hosting_tools
+from intelligent_home_agent.tools.hub_pairing import build_hub_pairing_tools, pairing_lines
 from intelligent_home_agent.tools.illustrations import build_illustration_tools
 from intelligent_home_agent.tools.jobs import build_job_tools
 from intelligent_home_agent.tools.long_results import build_long_result_tools
@@ -342,6 +354,7 @@ def build_registry(
     llm: LLMClient,
     home: httpx.AsyncClient | None = None,
     kept: Kept | None = None,
+    hub: HubStore | None = None,
 ) -> ToolRegistry:
     policy = EntityPolicy.from_lists(
         settings.ha_exposed_domains, settings.ha_sensitive_domains, settings.ha_entity_denylist
@@ -655,6 +668,11 @@ def build_registry(
         )
         registry.autonomy = autonomy
         registry.extend(build_standing_approval_tools(autonomy, settings.language))
+    if hub is not None and settings.public_url:
+        # A pairing link for the Lineup app, written by the code under the reply.
+        registry.extend(
+            build_hub_pairing_tools(hub, settings.public_url, settings.timezone, settings.language)
+        )
     # The core's own tools, last: the writes waiting for the user's go (the registry parks
     # them whatever is configured), the long results read part by part, and what the agent
     # can do, from the tools above.
@@ -1123,7 +1141,7 @@ def add_notes(
         if settings.notes_write:
             registry.extend(
                 build_assistant_note_tools(
-                    notes_repo(settings, http),
+                    shared_notes_repo(registry, settings, http),
                     settings.timezone,
                     settings.language,
                     settings.assistant_reminders_path,
@@ -1146,6 +1164,16 @@ def notes_repo(settings: Settings, http: httpx.AsyncClient) -> NotesRepo | None:
         crypt=build_crypt(settings, settings.notes_repo),
         author=folder_name(settings.assistant_name),
     )
+
+
+def shared_notes_repo(
+    registry: ToolRegistry, settings: Settings, http: httpx.AsyncClient
+) -> NotesRepo | None:
+    """One writer of the notes repository for the tools and the hub, so what the agent
+    writes shows in the hub's copy at once (hub_cache.py)."""
+    if getattr(registry, "notes", None) is None:
+        registry.notes = notes_repo(settings, http)
+    return registry.notes
 
 
 def reports_reach(settings: Settings) -> str | None:
@@ -1753,11 +1781,93 @@ async def run_digest(
     return wants_clean
 
 
+def build_hub_push(settings: Settings, app: FastAPI) -> PushCenter:
+    """The push center; without a usable transport (HUB_PUSH=off, a key that does not
+    load) it sends nothing and the push routes answer 503 (docs/hub.md)."""
+    transport = None
+    if settings.hub_push == "direct":
+        transport = build_apns(
+            settings.hub_apns_key.get_secret_value() if settings.hub_apns_key else None,
+            settings.hub_apns_key_id,
+            settings.hub_apns_team_id,
+            settings.hub_apns_bundle_id,
+        )
+    elif settings.hub_push == "relay":
+        transport = build_relay(
+            settings.hub_push_relay_url, settings.hub_path, settings.hub_apns_bundle_id, None
+        )
+    if transport is not None:
+        log.info("hub push notifications: on (%s)", settings.hub_push)
+    return PushCenter(
+        app.state.hub,
+        transport,
+        settings.timezone,
+        app.state.hub_space.space,
+        app.state.hub_cache,
+        settings.language,
+        relayed=settings.hub_push == "relay",
+    )
+
+
+def start_hub(
+    app: FastAPI, settings: Settings, http: httpx.AsyncClient, registry: object
+) -> list[asyncio.Task]:
+    """The hub's rule set, its copy of the notes repository and its pushes, once
+    ``open_hub`` opened its store (HUB_ENABLED); the background tasks they run."""
+    app.state.hub_cache = None
+    app.state.hub_push = None
+    if getattr(app.state, "hub", None) is None:
+        return []
+    open_space_settings(
+        app,
+        settings.hub_path,
+        settings.timezone,
+        pro_groups=settings.hub_pro_groups,
+        pro_kinds=settings.hub_pro_kinds,
+        kb_pro_topics=settings.hub_kb_pro_topics,
+        kb_perso_topics=settings.hub_kb_perso_topics,
+    )
+    tasks: list[asyncio.Task] = []
+    unreadable = settings.notes_repo in _crypt_repos(settings) and (
+        build_crypt(settings, settings.notes_repo) is None
+    )
+    if isinstance(registry, ToolRegistry) and not unreadable:
+        writer = shared_notes_repo(registry, settings, http)
+        if writer is not None:
+            own_tasks = tasks_path(settings) if settings.tasks_store == "github" else None
+            cache = HubCache(
+                writer,
+                Path(settings.hub_path) / "cache.json",
+                settings.assistant_reminders_path,
+                settings.handoffs_path,
+                own_tasks,
+            )
+            cache.load()
+            app.state.hub_cache = cache
+            tasks.append(asyncio.create_task(cache.run()))
+    app.state.hub_push = build_hub_push(settings, app)
+    app.state.hub_push.start()
+    return tasks
+
+
+async def stop_hub(app: FastAPI, tasks: list[asyncio.Task]) -> None:
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    if (push := getattr(app.state, "hub_push", None)) is not None:
+        await push.aclose()
+    if (cache := getattr(app.state, "hub_cache", None)) is not None:
+        await cache.aclose()
+    if (store := getattr(app.state, "hub", None)) is not None:
+        store.close()
+
+
 def build_agent(
     settings: Settings,
     ha: HomeAssistantClient | None,
     http: httpx.AsyncClient,
     home: httpx.AsyncClient | None = None,
+    hub: HubStore | None = None,
 ) -> Agent:
     key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else None
     check_subscription(settings)
@@ -1778,7 +1888,7 @@ def build_agent(
             else f"the API ({settings.llm_model}) for the rest",
         )
     kept = build_kept(settings, http)
-    registry = build_registry(settings, ha, http, llm, home, kept)
+    registry = build_registry(settings, ha, http, llm, home, kept, hub)
     return Agent(
         llm,
         registry,
@@ -1894,6 +2004,9 @@ def with_waiting(
             if option_chars is None or too_long_for_option(p["number"], p["summary"], option_chars)
         ]
         conv.mark_shown([p["number"] for p in proposals])
+    if pairing := pairing_lines(actions, language):
+        # The model never sees the link nor the code: only the code writes them.
+        lines += ["", *pairing] if lines else pairing
     return "\n".join([text, "", *lines]) if lines else text
 
 
@@ -2187,9 +2300,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.http = http
     home = home_network_client(settings) if has_home_devices(settings) else None
     await load_crypt_patterns(settings, http)
-    app.state.agent = build_agent(settings, ha, http, home)
+    # The hub for the Lineup app (docs/hub.md): its store first, for the pairing tool.
+    app.state.hub = open_hub(app, settings.hub_path) if settings.hub_enabled else None
+    app.state.agent = build_agent(settings, ha, http, home, app.state.hub)
     app.state.store = ConversationStore(settings.conversation_ttl_seconds)
     registry = getattr(app.state.agent, "tools", None)
+    hub_tasks = start_hub(app, settings, http, registry)
     autonomy = getattr(registry, "autonomy", None)
     if isinstance(autonomy, Autonomy):
         # A write turned down or let expire counts its kind from zero again.
@@ -2295,6 +2411,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         for job in jobs:
             job.cancel()
         await asyncio.gather(*jobs, return_exceptions=True)
+        await stop_hub(app, hub_tasks)
         if job_runner is not None:
             await job_runner.aclose()
         if "petkit" in devices:
@@ -2318,6 +2435,11 @@ app = FastAPI(
 )
 app.include_router(lineup_web_router)
 _bearer = HTTPBearer(auto_error=False)
+# The hub for the Lineup app, under /hub/v1 (docs/hub-api.md): 404 while HUB_ENABLED is off.
+install_hub(app)
+app.include_router(hub_space_router)
+app.include_router(hub_cache_router)
+app.include_router(hub_push_router)
 
 
 def require_api_docs(request: Request) -> None:

@@ -244,6 +244,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `sentinel.json` | The sentinel's rules, what it saw last and its latest alerts. |
 | `journal/` | One line per request, one file per day. |
 | `conversations/`, `files/` | Chats in progress and their files. |
+| `hub/` | The hub's paired devices, settings and copies (unless `HUB_DIR` is set). |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |
@@ -267,6 +268,21 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `ASSISTANT_REMINDERS_PATH`, `HANDOFFS_PATH` | `reminders`, `handoffs` | Its two folders. |
 | `NOTES_WRITE` | `false` | Let the agent leave reminders and handoff notes there and close reminders. |
 | `NOTES_CRYPT_KEY` | `MEMORY_CRYPT_KEY` when the same repository | The git-crypt key of that repository. |
+
+### The hub for the Lineup app
+
+The API the Lineup app (iPhone, Mac) talks to, under `/hub/v1` of `PUBLIC_URL`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `HUB_ENABLED` | `false` | Turn on the hub: paired devices, the notes of `NOTES_REPO`, push notifications. Off, every `/hub/v1` route is 404. |
+| `HUB_DIR` | unset | Where it keeps its devices, settings and copies. Empty: `DATA_DIR/hub`. |
+| `HUB_PRO_KINDS`, `HUB_PRO_GROUPS` | unset | Your Pro/Perso rule set until the app changes it: the kinds always Pro (`reminder`, `handoff`, `task`...) and the reminder groups that are Pro. Empty: everything is Perso. |
+| `HUB_KB_PRO_TOPICS`, `HUB_KB_PERSO_TOPICS` | unset | The topics of the knowledge base's notes that are Pro, and those that are Perso. |
+| `HUB_PUSH` | `off` | Push notifications: `off`, `direct` (your own APNs key, for a Lineup you build and sign yourself) or `relay` (the published app, through its publisher's relay). |
+| `HUB_APNS_BUNDLE_ID` | unset | The app's bundle id, the APNs topic: needed for `direct`, optional for `relay`. |
+| `HUB_APNS_KEY`, `HUB_APNS_KEY_ID`, `HUB_APNS_TEAM_ID` | unset | `direct`: the `.p8` key (its PEM text, or that text in base64 on one line), its key id and your Apple team id. |
+| `HUB_PUSH_RELAY_URL` | unset | `relay`: the relay's `https` address. |
 
 ### Connectors and hosting
 

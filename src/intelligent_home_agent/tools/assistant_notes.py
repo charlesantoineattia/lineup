@@ -14,12 +14,16 @@ The same file format, in a folder of the agent's disk (LocalFolder) or of that r
 from __future__ import annotations
 
 import base64
+import logging
 import os
 import re
 import unicodedata
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -30,9 +34,42 @@ from intelligent_home_agent.tools.assistant_reminders import ReminderRepo, parse
 from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError, describe_whole
 from intelligent_home_agent.tools.github import API_URL
 
+log = logging.getLogger(__name__)
+
 AUTHOR = "assistant"
 MAX_ATTEMPTS = 5
 PAST = "past"
+ODD_ANSWER = "GitHub answered oddly."
+# Told of every file the repository's writer changes: its path, its new text and blob sha,
+# or None and None once it is gone (the hub's copy of the repository, hub_cache.py).
+WriteObserver = Callable[[str, str | None, str | None], Awaitable[None]]
+
+
+@dataclass(frozen=True)
+class RepoTree:
+    """Every file of the repository at one commit, with its blob sha."""
+
+    commit: str
+    blobs: dict[str, str]
+    # GitHub cut the listing short (over 100,000 entries or 7 MB): list folder by folder.
+    truncated: bool = False
+
+
+def _answer(resp: httpx.Response) -> Any:
+    try:
+        return resp.json()
+    except ValueError as exc:
+        raise ToolError(ODD_ANSWER) from exc
+
+
+def _sha_of(resp: httpx.Response) -> str | None:
+    try:
+        sha = (resp.json().get("content") or {}).get("sha")
+    except (ValueError, AttributeError):
+        return None
+    return sha if isinstance(sha, str) else None
+
+
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$")
 _ID = re.compile(r"^\w[\w.-]*$")
 _SECRET = re.compile(
@@ -82,9 +119,22 @@ class NotesRepo:
         self._token = token
         # Who the commits and the handoff notes say they are from: the assistant's name.
         self.author = author
-        self._base = f"{api_url.rstrip('/')}/repos/{repo}/contents"
+        self._repo_url = f"{api_url.rstrip('/')}/repos/{repo}"
+        self._base = f"{self._repo_url}/contents"
         # The repository's encrypted folders (git-crypt): written and read in that format.
         self._crypt = crypt
+        self._observers: list[WriteObserver] = []
+
+    def observe(self, observer: WriteObserver) -> None:
+        self._observers.append(observer)
+
+    async def _tell(self, path: str, text: str | None, sha: str | None) -> None:
+        for observer in self._observers:
+            # The write is done on GitHub: an observer's failure must not report it failed.
+            try:
+                await observer(path, text, sha)
+            except Exception:
+                log.exception("an observer of %s failed", path)
 
     def _encode(self, path: str, text: str, encrypted: bool = False) -> str:
         """``encrypted``: the file was found encrypted, so it stays so whatever the perimeter."""
@@ -94,7 +144,10 @@ class NotesRepo:
         return base64.b64encode(data).decode()
 
     def _decode(self, content: str) -> tuple[str, bool]:
-        data = base64.b64decode(content)
+        try:
+            data = base64.b64decode(content)
+        except (ValueError, TypeError) as exc:
+            raise ToolError(ODD_ANSWER) from exc
         encrypted = ConfigCrypt.is_encrypted(data)
         if self._crypt is not None:
             try:
@@ -105,12 +158,26 @@ class NotesRepo:
             raise ToolError("This file is encrypted (git-crypt) and the agent has no key.")
         return data.decode("utf-8", "replace"), encrypted
 
-    async def _call(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+    async def _call(
+        self,
+        method: str,
+        path: str,
+        body: dict[str, Any] | None = None,
+        *,
+        url: str | None = None,
+        params: dict[str, str] | None = None,
+    ) -> Any:
+        if url is None:
+            if any(part in (".", "..") for part in path.split("/")):
+                raise ToolError(f"Not a path of the notes repository: {path!r}")
+            # Quoted so a "?", "#" or "%" in a file name stays part of the path.
+            url = f"{self._base}/{quote(path, safe='/')}"
         try:
             return await self._http.request(
                 method,
-                f"{self._base}/{path}",
+                url,
                 json=body,
+                params=params,
                 headers={
                     "Authorization": f"Bearer {self._token}",
                     "Accept": "application/vnd.github+json",
@@ -130,6 +197,7 @@ class NotesRepo:
                 continue
             if resp.is_error:
                 raise ToolError(f"GitHub refused the note: HTTP {resp.status_code}")
+            await self._tell(path, text, _sha_of(resp))
             return path
         raise ToolError("Could not find a free file name for this note.")
 
@@ -150,22 +218,94 @@ class NotesRepo:
     async def text(self, path: str) -> str:
         return (await self._read(path))[1]
 
+    async def read_if_any(self, path: str) -> tuple[str, str] | None:
+        """The file's blob sha and text; None when there is none."""
+        resp = await self._call("GET", path)
+        if resp.status_code == 404:
+            return None
+        if resp.is_error:
+            raise ToolError(f"GitHub could not read {path}: HTTP {resp.status_code}")
+        current = _answer(resp)
+        if not isinstance(current, dict) or not isinstance(current.get("content"), str):
+            return None  # a folder, not a file
+        return current["sha"], self._decode(current["content"])[0]
+
     async def files(self, folder: str, recursive: bool = True) -> list[str]:
         """The paths of the Markdown files of ``folder`` and of its sub-folders; [] when it
         does not exist."""
+        return list(await self.list_paths(folder, ".md", recursive))
+
+    async def list_paths(
+        self, folder: str, suffix: str | tuple[str, ...] = "", recursive: bool = True
+    ) -> dict[str, str]:
+        """The files of ``folder`` (and of its sub-folders) whose name ends with ``suffix``,
+        each with its blob sha; {} when the folder does not exist."""
         resp = await self._call("GET", folder)
         if resp.status_code == 404:
-            return []
+            return {}
         if resp.is_error:
             raise ToolError(f"GitHub could not list {folder}: HTTP {resp.status_code}")
-        paths: list[str] = []
-        for item in resp.json():
+        listing = resp.json()
+        if not isinstance(listing, list):
+            return {}  # a file, not a folder
+        paths: dict[str, str] = {}
+        for item in listing:
             if item.get("type") == "dir":
                 if recursive:
-                    paths += await self.files(item["path"])
-            elif item.get("type") == "file" and item["path"].endswith(".md"):
-                paths.append(item["path"])
+                    paths.update(await self.list_paths(item["path"], suffix))
+            elif item.get("type") == "file" and item["path"].endswith(suffix):
+                paths[item["path"]] = item.get("sha", "")
         return paths
+
+    async def head(self) -> tuple[str, str]:
+        """The default branch's last commit and its root tree's sha."""
+        resp = await self._call("GET", "", url=f"{self._repo_url}/commits/HEAD")
+        if resp.is_error:
+            raise ToolError(f"GitHub could not read the last commit: HTTP {resp.status_code}")
+        head = _answer(resp)
+        try:
+            commit, tree = head["sha"], head["commit"]["tree"]["sha"]
+        except (KeyError, TypeError) as exc:
+            raise ToolError(ODD_ANSWER) from exc
+        if not isinstance(commit, str) or not isinstance(tree, str):
+            raise ToolError(ODD_ANSWER)
+        return commit, tree
+
+    async def tree(self, head: tuple[str, str] | None = None) -> RepoTree:
+        """Every file of the default branch's last commit (or of ``head``), in two calls
+        whatever its size."""
+        commit, tree = head or await self.head()
+        resp = await self._call(
+            "GET",
+            "",
+            url=f"{self._repo_url}/git/trees/{quote(tree, safe='')}",
+            params={"recursive": "1"},
+        )
+        if resp.is_error:
+            raise ToolError(f"GitHub could not list the repository: HTTP {resp.status_code}")
+        listing = _answer(resp)
+        items = listing.get("tree") if isinstance(listing, dict) else None
+        if not isinstance(items, list):
+            raise ToolError(ODD_ANSWER)
+        blobs = {
+            item["path"]: item["sha"]
+            for item in items
+            if isinstance(item, dict)
+            and item.get("type") == "blob"
+            and isinstance(item.get("path"), str)
+            and isinstance(item.get("sha"), str)
+        }
+        return RepoTree(commit, blobs, bool(listing.get("truncated")))
+
+    async def blob(self, sha: str) -> str:
+        """A file's text by its blob sha, decrypted when it is encrypted."""
+        resp = await self._call("GET", "", url=f"{self._repo_url}/git/blobs/{quote(sha, safe='')}")
+        if resp.is_error:
+            raise ToolError(f"GitHub could not read blob {sha[:7]}: HTTP {resp.status_code}")
+        found = _answer(resp)
+        if not isinstance(found, dict) or not isinstance(found.get("content"), str):
+            raise ToolError(ODD_ANSWER)
+        return self._decode(found["content"])[0]
 
     async def put(self, path: str, text: str, why: str) -> None:
         """Write ``path``, a new file or in place of the one there, which keeps its format
@@ -184,6 +324,7 @@ class NotesRepo:
         resp = await self._call("PUT", path, body)
         if resp.is_error:
             raise ToolError(f"GitHub refused to write {path}: HTTP {resp.status_code}")
+        await self._tell(path, text, _sha_of(resp))
 
     async def delete(self, path: str) -> bool:
         """Remove a file for good; False when there is none."""
@@ -196,6 +337,7 @@ class NotesRepo:
         resp = await self._call("DELETE", path, {"message": message, "sha": resp.json()["sha"]})
         if resp.is_error:
             raise ToolError(f"GitHub refused to delete {path}: HTTP {resp.status_code}")
+        await self._tell(path, None, None)
         return True
 
     async def close(self, path: str, closed_at: str) -> str:
@@ -212,17 +354,20 @@ class NotesRepo:
         resp = await self._call("DELETE", path, {"message": message, "sha": sha})
         if resp.is_error:
             raise ToolError(f"GitHub refused to close {path}: HTTP {resp.status_code}")
+        await self._tell(path, None, None)
         return moved
 
     async def close_for_day(self, path: str, day: str) -> None:
         """Close a repeating note for ``day`` with a ``done:`` line, as the reminders format
         does; the note stays where it is for its next day."""
         sha, text, encrypted = await self._read(path)
-        content = self._encode(path, with_field(text, "done", day), encrypted)
+        closed = with_field(text, "done", day)
+        content = self._encode(path, closed, encrypted)
         message = f"chore(sync): close {path} for {day} from {self.author}"
         resp = await self._call("PUT", path, {"message": message, "content": content, "sha": sha})
         if resp.is_error:
             raise ToolError(f"GitHub refused to close {path} for {day}: HTTP {resp.status_code}")
+        await self._tell(path, closed, _sha_of(resp))
 
 
 class NoteFolder(Protocol):
