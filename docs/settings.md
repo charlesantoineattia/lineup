@@ -226,6 +226,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 |---|---|
 | `memory.md`, `procedures.md` | The memory (unless `MEMORY_STORE=github`). |
 | `memory-copy/` | With `MEMORY_STORE=github`: the copy used while GitHub can't be reached (`MEMORY_COPY_DIR`). |
+| `standing-approvals.json` | The writes you let run without asking, those counted toward asking, those you said no to. |
 | `journal/` | One line per request, one file per day. |
 | `conversations/`, `files/` | Chats in progress and their files. |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |
@@ -243,6 +244,8 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `TASKS_STORE` | `local` | Where tasks are kept: `local` (`DATA_DIR/tasks`), `github` (a folder of `NOTES_REPO`) or `off`. Tasks need a chat channel or `NTFY_URL`. |
 | `TASKS_PATH`, `TASKS_POLL_SECONDS` | `tasks`, `60` | The folder (in a repository: `<assistant>/tasks`) and how often it is checked. |
 | `MORNING_BRIEFING_AT`, `EVENING_RECAP_AT` | unset | Send the briefing and the recap every day at that time (`07:30`). |
+| `STANDING_APPROVALS` | `false` | After you approved the same filing, flag or tick a few times, ask once in the chat whether to do it without asking ([standing-approvals.md](standing-approvals.md)). |
+| `STANDING_APPROVALS_THRESHOLD` | `3` | How many approvals of the same one before asking (2 to 10). |
 | `GITHUB_TOKEN` | unset | Pull requests waiting for you; also what `MEMORY_STORE=github` and the notes repository use. |
 | `GITHUB_REPOSITORIES` | `false` | Read the files of your repositories and check their dependencies for known flaws; read-only. |
 | `NOTES_REPO` | unset | `owner/repo` with notes for your coding sessions (`ASSISTANT_REMINDERS_REPO` still works). |

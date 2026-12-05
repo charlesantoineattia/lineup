@@ -503,6 +503,13 @@ class Settings(BaseSettings):
     morning_briefing_at: str | None = None
     evening_recap_at: str | None = None
 
+    # --- Standing approvals (docs/standing-approvals.md) ---------------------------------
+    # A few reversible writes (filing or flagging an email, ticking a reminder) the user
+    # approved this many times are offered, once, to run without asking from then on; the
+    # code asks in the chat. Off: every such write waits for the user's go as before.
+    standing_approvals: bool = False
+    standing_approvals_threshold: int = Field(3, ge=2, le=10)
+
     # --- Health: Withings scale (weigh-ins, read-only; docs/health.md) -----------------
     withings_client_id: str | None = None
     withings_client_secret: SecretStr | None = None

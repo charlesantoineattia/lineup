@@ -33,6 +33,7 @@ from intelligent_home_agent.activity_alerts import (
     build_activity_alert_tools,
 )
 from intelligent_home_agent.agent import REPEATING_TAG, TASK_TAG, Agent
+from intelligent_home_agent.autonomy import Autonomy
 from intelligent_home_agent.chat import ChatChannel
 from intelligent_home_agent.chat_session import (
     PLAN_TAG,
@@ -161,6 +162,7 @@ from intelligent_home_agent.tools.assistant_notes import (
     build_assistant_note_tools,
 )
 from intelligent_home_agent.tools.browser import available as browser_available
+from intelligent_home_agent.tools.capabilities import build_capability_tools
 from intelligent_home_agent.tools.code_runner import build_code_tools
 from intelligent_home_agent.tools.connectors import Connector, build_connector_tools
 from intelligent_home_agent.tools.deliveries import Deliveries, build_delivery_tools
@@ -190,6 +192,7 @@ from intelligent_home_agent.tools.pdf_pages import build_pdf_page_tools
 from intelligent_home_agent.tools.proposals import build_proposal_tools
 from intelligent_home_agent.tools.repos import Repositories, build_repository_tools
 from intelligent_home_agent.tools.scheduled_tasks import build_task_tools
+from intelligent_home_agent.tools.standing_approvals import build_standing_approval_tools
 from intelligent_home_agent.tools.vpn import Vpn
 from intelligent_home_agent.tools.vulnerabilities import (
     Vulnerabilities,
@@ -601,12 +604,23 @@ def build_registry(
                 transcribe=transcriber.transcribe if transcriber else None,
             )
         )
+    if settings.standing_approvals:
+        # The few writes the user lets run without asking (docs/standing-approvals.md).
+        autonomy = Autonomy(
+            Path(settings.data_dir) / "standing-approvals.json",
+            settings.language,
+            settings.standing_approvals_threshold,
+        )
+        registry.autonomy = autonomy
+        registry.extend(build_standing_approval_tools(autonomy, settings.language))
     # The core's own tools, last: the writes waiting for the user's go (the registry parks
-    # them whatever is configured) and the long results read part by part.
+    # them whatever is configured), the long results read part by part, and what the agent
+    # can do, from the tools above.
     registry.extend(
         build_proposal_tools(registry, language=settings.language, polls=settings.chat_enabled)
     )
     registry.extend(build_long_result_tools())
+    registry.extend(build_capability_tools(registry, settings.language, settings.assistant_name))
     log.info("tools: %s", ", ".join(d["name"] for d in registry.definitions()))
     return registry
 
@@ -1808,6 +1822,32 @@ def chat_conversation(app: FastAPI, channel: str) -> Conversation:
     return conv
 
 
+def ask_about_standing_approvals(sessions: dict[str, ChatSession], autonomy: Autonomy) -> None:
+    """The code's own question once a kind of write reached the threshold of approvals,
+    whether to do it without asking from now on (autonomy.py): asked in the first chat once
+    a reply's choices went out, and the user's tap taken there, no turn of the agent."""
+    session = next(iter(sessions.values()), None)
+    if session is None:
+        return
+
+    async def ask() -> None:
+        for pending in autonomy.pending_asks():
+            try:
+                choice = await session.channel.send_choices(
+                    autonomy.question(pending), autonomy.options(), multiple=False
+                )
+            except httpx.HTTPError as exc:
+                log.warning("Could not ask about a standing approval: %s", exc)
+                return
+            autonomy.asked(pending, choice or "")
+
+    async def answer(choice_id: str, selected: list[str]) -> str | None:
+        return autonomy.answer(choice_id, selected)
+
+    session.after_choices.append(ask)
+    session.code_answers.append(answer)
+
+
 def build_sessions(app: FastAPI, channels: list[ChatChannel]) -> dict[str, ChatSession]:
     settings: Settings = app.state.settings
     sessions = {}
@@ -1966,6 +2006,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await load_crypt_patterns(settings, http)
     app.state.agent = build_agent(settings, ha, http, home)
     app.state.store = ConversationStore(settings.conversation_ttl_seconds)
+    registry = getattr(app.state.agent, "tools", None)
+    autonomy = getattr(registry, "autonomy", None)
+    if isinstance(autonomy, Autonomy):
+        # A write turned down or let expire counts its kind from zero again.
+        app.state.store.on_declined = autonomy.reset
     try:
         if restored := restore_conversations(app.state.store, settings):
             log.info("%d chat conversation(s) restored", restored)
@@ -1984,9 +2029,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if app.state.chats:
         log.info("chat channels: %s", ", ".join(app.state.chats))
     app.state.delivery = build_delivery(settings, app.state.ntfy, app.state.chats)
+    if isinstance(autonomy, Autonomy):
+        ask_about_standing_approvals(app.state.chats, autonomy)
     # What the tools keep doing in the background (a drive's index kept fresh), and the
     # tasks the agent starts by itself.
-    registry = getattr(app.state.agent, "tools", None)
     background = list(getattr(registry, "jobs", []))
     if (runner := build_task_runner(app, http)) is not None:
         background.append(runner.run)
@@ -2016,6 +2062,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if (pets := build_pet_alerts(settings, devices)) is not None:
         title = strings(settings.language).pet_alert_title
         jobs.append(asyncio.create_task(pets.watch(lambda text: tell_user(app, title, text))))
+    if isinstance(registry, ToolRegistry):
+        # What what_i_can_do says runs by itself.
+        registry.watching.update(
+            {
+                "activity_alerts": alerts is not None,
+                "departure": app.state.departure is not None,
+                "pet_alerts": pets is not None,
+                "tasks": runner is not None,
+                "nightly_review": job_runner is not None and bool(settings.review_repo),
+                "standing_approvals": registry.autonomy is not None,
+            }
+        )
     log_setup(
         settings,
         registry.names() if isinstance(registry, ToolRegistry) else set(),

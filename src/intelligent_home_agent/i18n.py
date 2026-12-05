@@ -277,6 +277,26 @@ class Strings:
     coder_restarted_cut: str
     coder_sessions_down_head: str
     coder_sessions_down: str
+    # Standing approvals (autonomy.py): the code's own question once a kind of write was
+    # approved a few times, its two answers, what it says back, how a write done under one
+    # is listed, and each kind's rule as the user reads it.
+    autonomy_yes: str
+    autonomy_no: str
+    autonomy_question: str  # {count} {rule}
+    autonomy_granted: str  # {rule}
+    autonomy_kept_asking: str
+    autonomy_too_many: str  # {max}
+    autonomy_done: str  # {summary} {rule}
+    autonomy_grant_summary: str  # {rule}
+    autonomy_labels: dict[str, str]
+    autonomy_rule_move: str  # {folder} {to_account}
+    autonomy_rule_move_from: str  # {account}
+    autonomy_rule_flag: str  # {account}
+    autonomy_rule_complete: str  # {list}
+    # What the agent can do (tools/capabilities.py): each domain of tools (label, summary;
+    # {name} is the assistant's name), and what runs by itself (label, what it does).
+    capability_domains: dict[str, tuple[str, str]]
+    capability_watchers: dict[str, tuple[str, str]]
 
 
 LANGUAGES: dict[str, Strings] = {
@@ -566,6 +586,97 @@ LANGUAGES: dict[str, Strings] = {
         "one message is enough for them to go on.",
         coder_sessions_down_head="⚠️ The coder container stopped answering",
         coder_sessions_down="I no longer see its sessions.",
+        autonomy_yes="Yes, without asking",
+        autonomy_no="No, keep asking",
+        autonomy_question="You approved this {count} times: {rule}. Shall I do it without "
+        "asking from now on?",
+        autonomy_granted="Noted: from now on I do it without asking ({rule}). Tell me "
+        "whenever you want this rule taken back.",
+        autonomy_kept_asking="Understood, I'll keep asking each time.",
+        autonomy_too_many="You already have {max} rules: take one back first.",
+        autonomy_done="{summary} — done without asking (rule: {rule})",
+        autonomy_grant_summary="Stop asking me for: {rule}",
+        autonomy_labels={
+            "move_email": "File an email in one of your folders",
+            "flag_email": "Flag an email",
+            "complete_reminder": "Tick a reminder done",
+        },
+        autonomy_rule_move="file an email in “{folder}” ({to_account})",
+        autonomy_rule_move_from=", from {account}",
+        autonomy_rule_flag="flag an email ({account})",
+        autonomy_rule_complete="tick a reminder of the list “{list}”",
+        capability_domains={
+            "home": (
+                "Home",
+                "Home Assistant, Hue lights, a Devialet speaker, Apple TV and HomePods, an "
+                "Android TV",
+            ),
+            "locks": ("Locks (Nuki)", "state, lock and unlock the door, activity"),
+            "cameras": ("Cameras (Netatmo)", "events, monitoring, measures"),
+            "pets": ("Pets (PetKit)", "feeder and litter box: state, feed, clean"),
+            "car": ("Car", "state, position, lock, heating"),
+            "health": ("Health (Withings)", "weigh-ins and measures"),
+            "location": ("Find My", "your family's Apple devices, make one ring"),
+            "outdoor": (
+                "Weather and outdoor",
+                "forecasts, wind at your spots, surf, the right window for an activity, "
+                "activity alerts",
+            ),
+            "calendar": ("Calendar", "read events, add some"),
+            "reminders": ("Apple Reminders", "read, create, change, tick"),
+            "notes": ("Apple Notes", "search and read your notes"),
+            "drives": ("File drives", "browse, search (inside files too), read, file, trash"),
+            "documents": ("Documents and PDFs", "write a PDF, fill a form, extract pages"),
+            "mail": ("Mail", "read, search, drafts, folders, whether someone answered"),
+            "whatsapp": ("Other WhatsApp chats", "read your other chats, mark them read"),
+            "connectors": ("Connected services (MCP)", "the services you connected"),
+            "parcels": ("Parcels", "the parcels you are waiting for"),
+            "travel": ("Travel", "driving time, when to leave"),
+            "web": ("Web", "search, open a page"),
+            "browser": ("Remote browser", "a Chrome you log into, driven on sites"),
+            "investigations": ("Investigations", "a photo, a document, a link, a domain"),
+            "calculations": ("Calculations and charts", "run code in a sandbox"),
+            "images": ("Images and videos", "diagrams, animations, generated pictures"),
+            "github": (
+                "GitHub and repositories",
+                "pull requests waiting for you, your repositories, dependency flaws",
+            ),
+            "code": ("Coding jobs", "hand a task to a coding agent, follow its sessions"),
+            "tasks": (
+                "Tasks and notes",
+                "tasks at a set time, reminders and handoffs for your coding sessions",
+            ),
+            "hosting": ("Servers", "your servers at a hosting provider"),
+            "memory": (
+                "Memory",
+                "facts kept, procedures, past conversations, knowledge base, alerts turned down",
+            ),
+            "standing_approvals": (
+                "Standing approvals",
+                "the writes I do without asking you, with your agreement",
+            ),
+            "assistant": (
+                "{name} itself",
+                "date and time, actions waiting for your go, what I can do",
+            ),
+        },
+        capability_watchers={
+            "activity_alerts": (
+                "Activity alerts",
+                "a message when a good window is coming for an activity",
+            ),
+            "departure": ("Leaving home", "what is still open or on when you leave"),
+            "pet_alerts": ("Pet supplies", "litter, food and the waste bin"),
+            "tasks": ("Scheduled tasks", "what you leave me to do at a set time"),
+            "nightly_review": (
+                "Nightly review",
+                "I read the day's conversations again and propose fixes",
+            ),
+            "standing_approvals": (
+                "Standing approvals",
+                "some writes done without asking you, with your agreement",
+            ),
+        },
     ),
     "fr": Strings(
         name="French",
@@ -870,6 +981,111 @@ LANGUAGES: dict[str, Strings] = {
         "un message suffit pour qu'elles reprennent.",
         coder_sessions_down_head="⚠️ Le container coder ne répond plus",
         coder_sessions_down="Je ne vois plus ses sessions.",
+        autonomy_yes="Oui, sans demander",
+        autonomy_no="Non, continue de demander",
+        autonomy_question="Tu as validé {count} fois : {rule}. Je le fais sans demander "
+        "désormais ?",
+        autonomy_granted="C'est noté : désormais je le fais sans demander ({rule}). Dis-le-moi "
+        "quand tu veux retirer cette règle.",
+        autonomy_kept_asking="Compris, je continue de te demander à chaque fois.",
+        autonomy_too_many="Tu as déjà {max} règles : retires-en une d'abord.",
+        autonomy_done="{summary} — fait sans demander (règle : {rule})",
+        autonomy_grant_summary="Ne plus te demander pour : {rule}",
+        autonomy_labels={
+            "move_email": "Classer un mail dans un de tes dossiers",
+            "flag_email": "Signaler un mail",
+            "complete_reminder": "Cocher un rappel fait",
+        },
+        autonomy_rule_move="classer un mail dans « {folder} » ({to_account})",
+        autonomy_rule_move_from=", depuis {account}",
+        autonomy_rule_flag="signaler un mail ({account})",
+        autonomy_rule_complete="cocher un rappel de la liste « {list} »",
+        capability_domains={
+            "home": (
+                "Maison",
+                "Home Assistant, lumières Hue, enceinte Devialet, Apple TV et HomePod, Android TV",
+            ),
+            "locks": ("Serrures (Nuki)", "état, ouvrir et fermer la porte, historique"),
+            "cameras": ("Caméras (Netatmo)", "événements, surveillance, mesures"),
+            "pets": ("Animaux (PetKit)", "distributeur et litière : état, nourrir, nettoyer"),
+            "car": ("Voiture", "état, position, verrouiller, chauffage"),
+            "health": ("Santé (Withings)", "pesées et mesures"),
+            "location": ("Localiser", "les appareils Apple de la famille, en faire sonner un"),
+            "outdoor": (
+                "Météo et plein air",
+                "prévisions, vent aux spots, surf, le bon créneau pour une activité, alertes",
+            ),
+            "calendar": ("Agenda", "lire les événements, en ajouter"),
+            "reminders": ("Rappels Apple", "lire, créer, modifier, cocher"),
+            "notes": ("Notes Apple", "chercher et lire tes notes"),
+            "drives": (
+                "Espaces de fichiers",
+                "parcourir, chercher (aussi dans le contenu), lire, ranger, corbeille",
+            ),
+            "documents": (
+                "Documents et PDF",
+                "créer un PDF, remplir un formulaire, extraire des pages",
+            ),
+            "mail": ("Mails", "lire, chercher, brouillons, dossiers, savoir si on t'a répondu"),
+            "whatsapp": (
+                "Autres discussions WhatsApp",
+                "lire tes autres discussions, les marquer lues",
+            ),
+            "connectors": ("Services connectés (MCP)", "les services que tu as connectés"),
+            "parcels": ("Colis", "suivre les colis que tu attends"),
+            "travel": ("Trajets", "temps de route, quand partir"),
+            "web": ("Web", "recherche, ouvrir une page"),
+            "browser": (
+                "Navigateur à distance",
+                "un Chrome où tu te connectes, piloté sur les sites",
+            ),
+            "investigations": ("Enquête", "une photo, un document, un lien, un domaine"),
+            "calculations": ("Calculs et graphiques", "exécuter du code dans un bac à sable"),
+            "images": ("Images et vidéos", "schémas, animations, images générées"),
+            "github": (
+                "GitHub et dépôts",
+                "PR qui t'attendent, tes dépôts, failles des dépendances",
+            ),
+            "code": (
+                "Travaux de code",
+                "confier une tâche à un agent de code, suivre ses sessions",
+            ),
+            "tasks": (
+                "Tâches et notes",
+                "tâches à heure fixe, rappels et handoffs pour tes sessions de code",
+            ),
+            "hosting": ("Serveurs", "tes serveurs chez un hébergeur"),
+            "memory": (
+                "Mémoire",
+                "faits retenus, procédures, conversations passées, base de connaissances, "
+                "alertes refusées",
+            ),
+            "standing_approvals": (
+                "Autorisations permanentes",
+                "les écritures que je fais sans te demander, sur ton accord",
+            ),
+            "assistant": (
+                "{name}, l'assistant",
+                "date et heure, actions qui attendent ton accord, ce que je sais faire",
+            ),
+        },
+        capability_watchers={
+            "activity_alerts": (
+                "Alertes d'activité",
+                "un message quand un bon créneau arrive pour une activité",
+            ),
+            "departure": ("Départ de la maison", "ce qui reste ouvert ou allumé quand tu pars"),
+            "pet_alerts": ("Fournitures des animaux", "litière, croquettes et bac à déchets"),
+            "tasks": ("Tâches programmées", "ce que tu me laisses à faire à une heure donnée"),
+            "nightly_review": (
+                "Revue de la nuit",
+                "je relis les conversations du jour et propose des corrections",
+            ),
+            "standing_approvals": (
+                "Autorisations permanentes",
+                "certaines écritures faites sans te demander, sur ton accord",
+            ),
+        },
     ),
 }
 

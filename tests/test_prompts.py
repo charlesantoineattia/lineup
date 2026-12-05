@@ -2,6 +2,10 @@ from intelligent_home_agent.activities import CATALOG
 from intelligent_home_agent.prompts import PromptConfig, build_system_prompt
 
 ALL_TOOLS = {
+    "list_standing_approvals",
+    "revoke_standing_approval",
+    "grant_standing_approval",
+    "what_i_can_do",
     "start_job",
     "ask_job",
     "list_jobs",

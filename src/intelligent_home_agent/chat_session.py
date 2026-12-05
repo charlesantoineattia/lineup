@@ -47,6 +47,11 @@ RESUME_TAG = "[The user gave their go in the chat:"
 MAX_RESUME_CHARS = 30_000
 
 
+# The user's tap in a choice the code sent by itself: what to say under it ("" for
+# nothing), or None when the choice is not one of its own.
+CodeAnswer = Callable[[str, list[str]], Awaitable[str | None]]
+
+
 class AgentLike(Protocol):
     @property
     def tools(self) -> ToolRegistry: ...
@@ -163,6 +168,11 @@ class ChatSession:
         # One-tap answers waiting out their grace, and the questions answered lately.
         self.pending_votes: dict[str, asyncio.Task] = {}
         self.answered: dict[str, tuple[dict, list[str]]] = {}
+        # Questions the code asks by itself in this chat (a standing approval, a follow-up):
+        # each takes the user's tap in one of its own choices, no turn of the agent.
+        self.code_answers: list[CodeAnswer] = []
+        # What the code asks once the choices of a reply went out.
+        self.after_choices: list[Callable[[], Awaitable[None]]] = []
 
     @property
     def name(self) -> str:
@@ -184,6 +194,13 @@ class ChatSession:
     async def chose(self, choice_id: str, selected: list[str]) -> None:
         """Once the user ticks the send option, run exactly the writes they ticked; the
         cancel option drops the choice's writes. Answered under the choice."""
+        for code_answer in self.code_answers:
+            said = await code_answer(choice_id, selected)
+            if said is None:
+                continue
+            if said:
+                await self.channel.send(said, reply_to=choice_id)
+            return
         if await self._answer_question_choice(choice_id, selected):
             return
         s, channel = self._s, self.channel
@@ -409,6 +426,8 @@ class ChatSession:
                 return
             question["poll_id"] = sent or ""
         self._save(conv)
+        for ask in self.after_choices:
+            await ask()
 
     async def _answer_question_choice(self, choice_id: str, selected: list[str]) -> bool:
         """A question the agent asked as a choice: once sent (or, for a single choice,
