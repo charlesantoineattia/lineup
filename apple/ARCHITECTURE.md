@@ -897,9 +897,10 @@ and dark, and the agent looks at each picture before calling the screen done.
 ### 9.6 CI and release
 
 CI: `.github/workflows/apple.yml`, triggered only by changes under `apple/`, runs on
-GitHub's `macos-latest` runner: it picks the newest Xcode there (and fails when it is older
-than 27.2, which the iOS and macOS 27 SDKs need), then runs `swift test`, `xcodegen generate`
-and the two unsigned `xcodebuild … build` commands.
+GitHub's `macos-latest` runner: it picks the newest Xcode there, then runs `swift test`,
+`xcodegen generate` and the two unsigned `xcodebuild … build` commands. The app needs Xcode
+27.2 (the iOS and macOS 27 SDKs); while the runner image has an older one (26.6 on
+2026-12-05) the job skips the build with a warning, so CI does not compile the app yet.
 
 A signed build for your own devices or TestFlight: set `Config/Signing.xcconfig` (§0) and
 archive `Lineup-iOS` in Xcode, or use Xcode Cloud. `ci_scripts/ci_post_clone.sh` makes what
