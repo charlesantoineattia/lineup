@@ -7,3 +7,7 @@ docs
 **/__pycache__
 .pytest_cache
 .ruff_cache
+# Lineup's web app is built in its own stage, from its sources only.
+web/lineup/node_modules
+web/lineup/dist
+web/lineup/screenshots

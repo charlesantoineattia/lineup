@@ -189,6 +189,14 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `GENERATION_DEFAULT_PROVIDER` | the first configured | `gemini` or `openai`, when both are set. |
 | `GENERATION_MAX_IMAGES`, `GENERATION_MAX_VIDEOS` | `6`, `2` | The most one request may make. |
 
+### Lineup, the hub's web app
+
+[lineup-web.md](lineup-web.md).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `LINEUP_WEB_DIR` | `web/lineup/dist` | The folder of the web app's build, served at `/lineup/`. Missing: `/lineup/` answers 404. |
+
 ### The web
 
 [web.md](web.md).

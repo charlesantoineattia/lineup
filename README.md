@@ -125,6 +125,12 @@ Everything is off until you configure it, and the assistant only knows about wha
   list you tick, done without asking once you said so; off by default
   ([docs/standing-approvals.md](docs/standing-approvals.md)).
 
+**Lineup, the app** ([docs/lineup-web.md](docs/lineup-web.md))
+
+- The hub's app in a browser, installable as a web app at `/lineup/`: today at a glance,
+  reminders, handoffs, pull requests and runs, recipes, meals and timers, in Pro and Perso
+  spaces; the parts the server doesn't offer stay hidden.
+
 **Connectors and hosting**
 
 - Any service with an MCP server (a bank, an accounting tool, a cloud provider), read
@@ -310,6 +316,8 @@ The test suite covers the code without the network, against simulated services. 
 was **not run against the real service** yet, collected from the feature pages:
 
 - **Telegram**: written from the Bot API's documentation, tested against a fake only.
+- **Lineup on the web**: tested against a mocked hub only, not yet against this
+  repository's hub API.
 - **WhatsApp**: this version ran only against a fake WAHA; `compose/waha.yml` was not started.
 - **Private bridge**: tested against a fake MCP server only; not started on a real
   computer from this repository, with Playwright's MCP server or another.
