@@ -26,7 +26,15 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 
-from intelligent_home_agent.hub import ROUTE, AppDevice, bad_request, folded, invalid, read_json, respond
+from intelligent_home_agent.hub import (
+    ROUTE,
+    AppDevice,
+    bad_request,
+    folded,
+    invalid,
+    read_json,
+    respond,
+)
 from intelligent_home_agent.hub_store import iso
 
 log = logging.getLogger(__name__)
@@ -239,7 +247,9 @@ def pro_kinds_field(body: Mapping[str, Any]) -> list[str] | None:
         raise invalid("pro_kinds", "pro_kinds must be a list of item kinds.")
     unknown = [v for v in values if v not in KINDS]
     if unknown:
-        raise invalid("pro_kinds", f"Unknown kind {unknown[0]!r}: one of {', '.join(sorted(KINDS))}.")
+        raise invalid(
+            "pro_kinds", f"Unknown kind {unknown[0]!r}: one of {', '.join(sorted(KINDS))}."
+        )
     return list(dict.fromkeys(values))
 
 

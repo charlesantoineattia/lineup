@@ -711,7 +711,9 @@ class PushCenter:
             )
             if badge is not None:
                 self._badges[target.device_id] = badge
-            push = alert_push(event, notification.id, target, badge, now, self.strings, self.relayed)
+            push = alert_push(
+                event, notification.id, target, badge, now, self.strings, self.relayed
+            )
             self._queue.put_nowait((target.device_id, push))
         log.info("Hub push %s queued for %d devices", event.kind, len(wanted))
         return notification.id

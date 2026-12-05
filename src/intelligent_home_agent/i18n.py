@@ -352,6 +352,21 @@ class Strings:
     sentinel_door_sensor_battery: str  # {name}
     sentinel_rule_on: str  # {rule}
     sentinel_rule_off: str  # {rule}
+    # The hub for the Lineup app (hub*.py): the pairing link the code writes under a reply,
+    # how its tool's write reads, and the pushes' texts.
+    hub_pair_app: str  # {until}
+    hub_pair_uploader: str  # {until}
+    hub_pair_kinds: dict[str, str]
+    hub_pair_summary: str  # {what} {name}
+    hub_push_the_phone: str
+    hub_push_another_device: str
+    hub_push_other_computer: str
+    hub_push_handoff_new: str  # {author}
+    hub_push_handoff_needs_you: str  # {where}
+    hub_push_handoff_failed: str  # {where}
+    hub_push_handoff_done: str  # {where}
+    hub_push_hidden_title: str
+    hub_push_hidden_body: str
 
 
 LANGUAGES: dict[str, Strings] = {
@@ -812,6 +827,19 @@ LANGUAGES: dict[str, Strings] = {
         sentinel_door_sensor_battery="🪫 Door sensor of “{name}”: critical battery.",
         sentinel_rule_on="Sentinel: turn on the watch “{rule}”",
         sentinel_rule_off="Sentinel: turn off the watch “{rule}”, no more alerts from it",
+        hub_pair_app="📱 *Pair the Lineup app*: valid until {until}, once",
+        hub_pair_uploader="💻 *Session upload*: valid until {until}, once",
+        hub_pair_kinds={"app": "the app", "uploader": "the session upload"},
+        hub_pair_summary="Send a pairing link for {what}{name}",
+        hub_push_the_phone="the iPhone",
+        hub_push_another_device="another device",
+        hub_push_other_computer="the other computer",
+        hub_push_handoff_new="Handoff from {author}",
+        hub_push_handoff_needs_you="{where} is waiting for your answer",
+        hub_push_handoff_failed="Failed on {where}",
+        hub_push_handoff_done="Done on {where}",
+        hub_push_hidden_title="Lineup",
+        hub_push_hidden_body="Something new for you",
     ),
     "fr": Strings(
         name="French",
@@ -1302,6 +1330,19 @@ LANGUAGES: dict[str, Strings] = {
         sentinel_door_sensor_battery="🪫 Capteur de porte de « {name} » : batterie critique.",
         sentinel_rule_on="Sentinelle : activer la surveillance « {rule} »",
         sentinel_rule_off="Sentinelle : couper la surveillance « {rule} », plus aucune alerte",
+        hub_pair_app="📱 *Appairer l'app Lineup* : valable jusqu'à {until}, une seule fois",
+        hub_pair_uploader="💻 *Envoi des sessions* : valable jusqu'à {until}, une seule fois",
+        hub_pair_kinds={"app": "l'app", "uploader": "l'envoi des sessions"},
+        hub_pair_summary="Envoyer un lien d'appairage pour {what}{name}",
+        hub_push_the_phone="l'iPhone",
+        hub_push_another_device="un autre appareil",
+        hub_push_other_computer="l'autre ordinateur",
+        hub_push_handoff_new="Handoff de {author}",
+        hub_push_handoff_needs_you="{where} attend ta réponse",
+        hub_push_handoff_failed="Échec sur {where}",
+        hub_push_handoff_done="Terminé sur {where}",
+        hub_push_hidden_title="Lineup",
+        hub_push_hidden_body="Du nouveau pour toi",
     ),
 }
 

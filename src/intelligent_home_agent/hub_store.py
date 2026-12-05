@@ -7,8 +7,10 @@ Neither a device token nor a pairing code is ever stored: only their SHA-256.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import os
 import re
 import secrets
 import sqlite3
@@ -246,10 +248,16 @@ class HubStore:
     def __init__(self, db_file: Path, now: Callable[[], datetime] | None = None) -> None:
         self.now = now or (lambda: datetime.now(UTC))
         self._lock = threading.Lock()
-        db_file.parent.mkdir(parents=True, exist_ok=True)
+        # Token hashes and the notifications' texts: readable by the agent's user only.
+        db_file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(db_file.parent, 0o700)
+        os.close(os.open(db_file, os.O_RDWR | os.O_CREAT, 0o600))
         self._db = sqlite3.connect(db_file, check_same_thread=False)
         self._db.execute("PRAGMA journal_mode=WAL")
         self._migrate()
+        for suffix in ("", "-wal", "-shm"):
+            with contextlib.suppress(FileNotFoundError):
+                os.chmod(f"{db_file}{suffix}", 0o600)
 
     def _migrate(self) -> None:
         version = self._db.execute("PRAGMA user_version").fetchone()[0]

@@ -102,7 +102,9 @@ class RelayClient:
                     f"{self.url}{REGISTER_PATH}", json=body, timeout=TIMEOUT_SECONDS
                 )
             except httpx.HTTPError as exc:
-                log.warning("Hub push relay did not answer the registration: %s", type(exc).__name__)
+                log.warning(
+                    "Hub push relay did not answer the registration: %s", type(exc).__name__
+                )
                 return None
             try:
                 data = answer.json() if answer.is_success else None
