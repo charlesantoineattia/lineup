@@ -131,7 +131,7 @@ public struct Handoff: Codable, Hashable, Sendable, Identifiable, SpaceScoped {
     }
 
     public var runsByItself: Bool { run != nil }
-    /// An open note with a repo that no computer runs by itself, not sent yet: l’assistant can start
+    /// An open note with a repo that no computer runs by itself, not sent yet: the assistant can start
     /// a coding job on it (the server says `needs_repo` or `runs_by_itself` otherwise). Never an
     /// `ops` note: production work runs on a computer, not in a coding job (`ops_scope`).
     public var canSendToAssistant: Bool {

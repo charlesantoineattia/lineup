@@ -30,12 +30,16 @@ struct RootTabView: View {
                 TabPanes(tab: .perso) { HubScreen(space: .perso) }
             }
 
-            Tab(ShellCopy.tab(.assistant), systemImage: Place.assistant.symbol, value: Router.Tab.assistant) {
-                TabPanes(tab: .assistant) { SettingsRootView(route: .assistantHome) }
+            if model.capabilities.offers(Place.assistant) {
+                Tab(model.capabilities.assistantName, systemImage: Place.assistant.symbol, value: Router.Tab.assistant) {
+                    TabPanes(tab: .assistant) { SettingsRootView(route: .assistantHome) }
+                }
             }
 
-            Tab(ShellCopy.tab(.places), systemImage: Place.places.symbol, value: Router.Tab.places) {
-                TabPanes(tab: .places) { SettingsRootView(route: .placesHome) }
+            if model.capabilities.offers(Place.places) {
+                Tab(ShellCopy.tab(.places), systemImage: Place.places.symbol, value: Router.Tab.places) {
+                    TabPanes(tab: .places) { SettingsRootView(route: .placesHome) }
+                }
             }
 
             Tab(value: Router.Tab.search, role: .search) {

@@ -5,7 +5,7 @@ import HubDesign
 import HubStore
 import Observation
 
-/// Tâches de l’assistant (DESIGN §7.11, API §6.3): read-mostly, since tasks are written by asking Assistant.
+/// Tâches de l’assistant (DESIGN §7.11, API §6.3): read-mostly, since tasks are written by asking the assistant.
 /// The app skips a day, cancels a task or moves it to the other space.
 @Observable @MainActor
 final class TasksStore {

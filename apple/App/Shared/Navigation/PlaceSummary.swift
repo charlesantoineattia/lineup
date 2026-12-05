@@ -31,7 +31,14 @@ struct PlaceSummary: Equatable {
 }
 
 extension AppModel {
+    /// A place the paired hub does not serve is hidden from the hubs and the sidebar.
     func summary(of place: Place, now: Date = HubClock.now) -> PlaceSummary {
+        var summary = servedSummary(of: place, now: now)
+        if !capabilities.offers(place) { summary.isHidden = true }
+        return summary
+    }
+
+    private func servedSummary(of place: Place, now: Date) -> PlaceSummary {
         switch place {
         case .today:
             return PlaceSummary(line: .about, count: overview.state.value?.counts.attention ?? 0)

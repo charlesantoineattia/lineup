@@ -165,7 +165,7 @@ extension Router {
     }
 }
 
-/// Aujourd'hui, Savoir, l’assistant and Lieux, then the PRO and PERSO groups, then the timers and the
+/// Aujourd'hui, Savoir, the assistant and Lieux, then the PRO and PERSO groups, then the timers and the
 /// sync line.
 /// In Pro scope the PERSO group folds, and the reverse; the order never changes (DESIGN §2.2).
 struct ShellSidebar: View {
@@ -176,15 +176,18 @@ struct ShellSidebar: View {
     var body: some View {
         @Bindable var router = model.router
         List(selection: $router.sidebar) {
-            row(.today)
-            row(.knowledge)
-            row(.assistant)
-            row(.places)
-            Section(ShellCopy.hub(.pro), isExpanded: $proExpanded) {
-                ForEach(Place.proSidebar, id: \.self, content: row)
+            ForEach([Place.today, .knowledge, .assistant, .places].filter(isShown), id: \.self, content: row)
+            let pro = Place.proSidebar.filter(isShown)
+            if !pro.isEmpty {
+                Section(ShellCopy.hub(.pro), isExpanded: $proExpanded) {
+                    ForEach(pro, id: \.self, content: row)
+                }
             }
-            Section(ShellCopy.hub(.perso), isExpanded: $persoExpanded) {
-                ForEach(Place.persoSidebar.filter { !model.summary(of: $0).isHidden }, id: \.self, content: row)
+            let perso = Place.persoSidebar.filter(isShown)
+            if !perso.isEmpty {
+                Section(ShellCopy.hub(.perso), isExpanded: $persoExpanded) {
+                    ForEach(perso, id: \.self, content: row)
+                }
             }
         }
         .listStyle(.sidebar)
@@ -198,10 +201,17 @@ struct ShellSidebar: View {
         .task { await model.refreshHub(nil, ifOlderThan: AppModel.freshFor) }
     }
 
+    /// Pro places always show (an empty list says why); Perso's leave when empty (DESIGN §7.1),
+    /// and any place leaves when the hub does not serve it.
+    private func isShown(_ place: Place) -> Bool {
+        guard model.capabilities.offers(place) else { return false }
+        return place.space != .perso || !model.summary(of: place).isHidden
+    }
+
     private func row(_ place: Place) -> some View {
         let summary = model.summary(of: place)
         return Label {
-            Text(place.title)
+            Text(place == .assistant ? model.capabilities.assistantName : place.title)
         } icon: {
             Image(systemName: place.symbol).foregroundStyle(place.tint)
         }

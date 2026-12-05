@@ -52,7 +52,7 @@ struct RecipeActions {
 }
 
 extension View {
-    /// "Supprimer cette recette ?" with what becomes of it: 30 days in the trash, l’assistant can put
+    /// "Supprimer cette recette ?" with what becomes of it: 30 days in the trash, the assistant can put
     /// it back.
     func recipeDeleteConfirmation(_ kind: GuideKind, isPresented: Binding<Bool>, delete: @escaping () -> Void) -> some View {
         confirmationDialog(RecipesCopy.deleteTitle(kind), isPresented: isPresented, titleVisibility: .visible) {

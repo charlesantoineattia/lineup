@@ -264,7 +264,7 @@ public struct KnowledgeGraph: Sendable {
         return buckets.keys.sorted().map { ($0, buckets[$0]!.count) }
     }
 
-    /// "Groupes · Par source": every source with fiches passing `filter`, l’assistant and Connaissances
+    /// "Groupes · Par source": every source with fiches passing `filter`, the assistant and Connaissances
     /// first, then the largest. The folder filter is left out, so choosing a source never empties
     /// the others. Inside a source its groups go largest first, the ungrouped fiches last.
     public func sourceGroups(_ filter: KBFilter) -> [KBSourceGroups] {

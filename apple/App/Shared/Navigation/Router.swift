@@ -299,7 +299,7 @@ final class Router {
                 tab = .today
                 popToRoot(.today)
             default:
-                // Aujourd'hui, l’assistant and Lieux: the place is the tab's root view.
+                // Aujourd'hui, the assistant and Lieux: the place is the tab's root view.
                 if let target = Tab(root: place) {
                     tab = target
                     stacks[target] = route == place.route() ? [] : [route]

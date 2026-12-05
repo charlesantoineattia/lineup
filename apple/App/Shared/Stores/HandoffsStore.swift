@@ -353,7 +353,7 @@ final class HandoffsStore {
         }
     }
 
-    // MARK: l’assistant
+    // MARK: Assistant
 
     /// Starts a coding job on the note at once (API §6.2 "Sending to the assistant"): never through the
     /// outbox, since a job is wanted now or not at all. The key is kept until an answer comes,

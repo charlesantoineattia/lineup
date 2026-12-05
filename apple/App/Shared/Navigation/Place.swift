@@ -36,7 +36,9 @@ enum Place: String, Hashable, Sendable, CaseIterable {
 
     static func hub(_ space: Space) -> [Place] { space == .pro ? proHub : persoHub }
 
-    var title: String { ShellCopy.string("shell.place.\(rawValue)") }
+    var title: String {
+        self == .assistant ? HubCapabilities.savedAssistantName : ShellCopy.string("shell.place.\(rawValue)")
+    }
 
     /// What the row says when there is nothing to count yet, or the source failed.
     var fallback: String { ShellCopy.string("shell.place.\(rawValue).about") }

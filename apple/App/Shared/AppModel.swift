@@ -50,6 +50,8 @@ final class AppModel {
 
     let repository: Repository
     let images: ImageStore
+    /// The assistant's name and the features the paired hub serves.
+    let capabilities: HubCapabilities
 
     let overview: OverviewStore
     /// The overview of both spaces, behind the hubs' rows while the scope is Pro or Perso: the
@@ -83,8 +85,12 @@ final class AppModel {
     @ObservationIgnored weak var session: AppSession?
     @ObservationIgnored private var started = false
 
-    init(mode: HubMode, client: any HubClientProtocol, stores: HubStores, pairing: Pairing) {
+    init(
+        mode: HubMode, client: any HubClientProtocol, stores: HubStores, pairing: Pairing,
+        capabilities: HubCapabilities = HubCapabilities(defaults: nil)
+    ) {
         self.mode = mode
+        self.capabilities = capabilities
         self.pairing = pairing
         repository = Repository(client: client, stores: stores, now: { HubClock.now })
         images = stores.images(client: client)
@@ -142,6 +148,9 @@ final class AppModel {
         if scope == .all, remembered != .all { scope = remembered }
         backgroundRefresh.register()
         guard !pairing.needsPairing else { return }
+        let capabilities = capabilities
+        let client = repository.client
+        Task { await capabilities.refresh(using: client) }
         await repository.stores.cache.applyRetention(now: repository.now())
         watchNetwork()
         async let replay: Void = flushOutbox()
@@ -214,6 +223,7 @@ final class AppModel {
     /// what this pairing left outside the stores goes with it, the intents' queued writes
     /// included, so none is flushed to the next server.
     func forgetPairedData() async {
+        capabilities.forget()
         await notifications.unregister()
         await spotlight.removeAll()
         PendingWrites.shared?.removeAll()
@@ -366,10 +376,15 @@ final class AppModel {
                 return model
             }
             let relay = AuthorizationRelay()
-            let client = HubClient(
+            let capabilities = HubCapabilities()
+            let hub = HubClient(
                 configuration: configuration, token: { keychain.token() },
                 onUnauthorized: { await relay.revoke() })
-            let model = AppModel(mode: mode, client: client, stores: stores, pairing: .paired(host: saved.host))
+            let client = FeatureWatchingClient(hub) { feature, served in
+                await capabilities.record(feature, served: served)
+            }
+            let model = AppModel(
+                mode: mode, client: client, stores: stores, pairing: .paired(host: saved.host), capabilities: capabilities)
             relay.model = model
             return model
         }
@@ -473,6 +488,7 @@ extension View {
     /// them with `@Environment(RemindersStore.self)` and the like.
     func lineupEnvironment(_ model: AppModel) -> some View {
         environment(model)
+            .environment(model.capabilities)
             .environment(model.router)
             .environment(model.toasts)
             .environment(model.overview)

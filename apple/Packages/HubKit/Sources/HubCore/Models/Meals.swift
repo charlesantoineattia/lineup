@@ -324,7 +324,7 @@ public struct MealAdvice: Codable, Hashable, Sendable {
 public enum AdviceState: Hashable, Sendable {
     /// Nothing to show: no meal, or no advice and none under way.
     case none
-    /// No advice yet, l’assistant is making one.
+    /// No advice yet, the assistant is making one.
     case advising
     /// `stale`: the meals changed since; `updating`: a new one is under way.
     case shown(MealAdvice, stale: Bool, updating: Bool)

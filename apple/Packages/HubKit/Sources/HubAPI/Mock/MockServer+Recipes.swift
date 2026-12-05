@@ -131,7 +131,7 @@ extension MockServer {
 }
 
 extension MockDatabase {
-    /// The requests sent long enough ago are answered: l’assistant "saves" a recipe with the
+    /// The requests sent long enough ago are answered: the assistant "saves" a recipe with the
     /// ingredients named, and the request lists it.
     mutating func finishAssistantRequests() {
         let wall = Date()

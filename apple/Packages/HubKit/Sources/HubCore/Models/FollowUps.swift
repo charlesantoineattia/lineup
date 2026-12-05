@@ -14,7 +14,7 @@ public enum FollowUpStatus: String, LenientEnum, CaseIterable {
 }
 
 /// An email the assistant follows up (`GET /followups`, the follow-ups of docs/hub-api.md): once it is
-/// sent and `days` went by without any email from `to`, l’assistant asks whether to write a reminder.
+/// sent and `days` went by without any email from `to`, the assistant asks whether to write a reminder.
 /// `subject` comes from the email: shown as text only.
 public struct FollowUp: Codable, Hashable, Identifiable, Sendable {
     public var id: String

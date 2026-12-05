@@ -95,7 +95,7 @@ public struct CountedPattern: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// A kind of write the user said no to: l’assistant never asks about it again; the app can grant it.
+/// A kind of write the user said no to: the assistant never asks about it again; the app can grant it.
 public struct DeclinedPattern: Codable, Hashable, Identifiable, Sendable {
     public var tool: String
     public var pattern: [String: String]
