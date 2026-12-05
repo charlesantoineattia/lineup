@@ -357,7 +357,7 @@ def main() -> None:
     base_links = BASE_LINKS
     base_similar = BASE_SIMILAR
 
-    rng = random.Random(20261126)
+    rng = random.Random(20261126)  # noqa: S311 - seeded on purpose: the fixture stays stable
     nodes = [dict(node) for node in base_nodes]
     used = {node["id"] for node in nodes}
     members: dict[str, list[int]] = {g[0]: [] for g in GROUPS}
@@ -556,7 +556,8 @@ def main() -> None:
     }
     OUT.write_text(json.dumps(answer, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(
-        f"{OUT.name}: {TOTAL} fiches, {len(links)} liens, {len(similar)} proches, {len(clusters)} groupes"
+        f"{OUT.name}: {TOTAL} fiches, {len(links)} liens, {len(similar)} proches,"
+        f" {len(clusters)} groupes"
     )
 
 

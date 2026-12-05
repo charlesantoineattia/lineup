@@ -1,9 +1,9 @@
 """Writes the JSON fixtures of HubKit (one per API response, docs/hub-api.md) by running
-the real Hub routes of intelligent-home-agent on synthetic data with a frozen clock, so every field,
-null and ordering is the server's own.
+the real Hub routes of intelligent-home-agent on synthetic data with a frozen clock, so every
+field, null and ordering is the server's own.
 
-Run it from a intelligent-home-agent checkout that holds the backend (``src/intelligent_home_agent/hub*.py`` and
-its ``tests``), with the project's virtualenv:
+Run it from an intelligent-home-agent checkout that holds the backend
+(``src/intelligent_home_agent/hub*.py`` and its ``tests``), with the project's virtualenv:
 
     .venv/bin/python apple/Packages/HubKit/Tests/Fixtures/make_fixtures.py \
         apple/Packages/HubKit/Tests/Fixtures
@@ -40,14 +40,10 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 import httpx  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
-from PIL import Image, ImageDraw  # noqa: E402
-from pydantic import SecretStr  # noqa: E402
-
-from intelligent_home_agent import guides as guides_module  # noqa: E402
-from intelligent_home_agent import hub_dev, hub_assistant, hub_notes, hub_overview, hub_prs, hub_push  # noqa: E402
-from intelligent_home_agent import meals as meals_module  # noqa: E402
 from intelligent_home_agent.guides import GuideStore, validate_guide  # noqa: E402
 from intelligent_home_agent.hub import install, open_hub  # noqa: E402
+from intelligent_home_agent.hub_assistant import AssistantRequests  # noqa: E402
+from intelligent_home_agent.hub_assistant import router as assistant_router  # noqa: E402
 from intelligent_home_agent.hub_cache import HubCache  # noqa: E402
 from intelligent_home_agent.hub_cache import router as cache_router  # noqa: E402
 from intelligent_home_agent.hub_dev import PrSnapshot, open_dev  # noqa: E402
@@ -55,8 +51,6 @@ from intelligent_home_agent.hub_dev import router as dev_router  # noqa: E402
 from intelligent_home_agent.hub_github import GitHubHost, HubGitHub, pull_ref  # noqa: E402
 from intelligent_home_agent.hub_github import router as github_router  # noqa: E402
 from intelligent_home_agent.hub_guides import router as guides_router  # noqa: E402
-from intelligent_home_agent.hub_assistant import AssistantRequests  # noqa: E402
-from intelligent_home_agent.hub_assistant import router as assistant_router  # noqa: E402
 from intelligent_home_agent.hub_notes import router as notes_router  # noqa: E402
 from intelligent_home_agent.hub_overview import router as overview_router  # noqa: E402
 from intelligent_home_agent.hub_push import router as push_router  # noqa: E402
@@ -65,10 +59,23 @@ from intelligent_home_agent.hub_sessions import router as sessions_router  # noq
 from intelligent_home_agent.hub_space import SpaceSettings  # noqa: E402
 from intelligent_home_agent.hub_space import router as space_router  # noqa: E402
 from intelligent_home_agent.meals import MealStore  # noqa: E402
-from intelligent_home_agent.tools.assistant_notes import ConfigRepoWriter  # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
+from pydantic import SecretStr  # noqa: E402
 from tests.test_hub_cache import CRYPT  # noqa: E402
 from tests.test_hub_dev import DATA, Repo, sample_files  # noqa: E402
 from tests.test_hub_github import FakeHost  # noqa: E402
+
+from intelligent_home_agent import guides as guides_module  # noqa: E402
+from intelligent_home_agent import (  # noqa: E402
+    hub_assistant,
+    hub_dev,
+    hub_notes,
+    hub_overview,
+    hub_prs,
+    hub_push,
+)
+from intelligent_home_agent import meals as meals_module  # noqa: E402
+from intelligent_home_agent.tools.assistant_notes import ConfigRepoWriter  # noqa: E402
 
 BASE = "/hub/v1"
 NOW = datetime(2026, 11, 26, 14, 30, tzinfo=UTC)
@@ -429,7 +436,9 @@ PR_DESCRIPTIONS = {
 
 BUILD_COMMITS = {
     "https://dev.azure.com/contoso/Shop/_build/results?buildId=101": "Paginate the order history",
-    "https://dev.azure.com/contoso/Shop/_build/results?buildId=100": "Keep the basket across sessions",
+    "https://dev.azure.com/contoso/Shop/_build/results?buildId=100": (
+        "Keep the basket across sessions"
+    ),
     "https://dev.azure.com/contoso/Shop/_build/results?buildId=99": "Bump the payment SDK to 5.2",
     "https://dev.azure.com/contoso/Shop/_build/results?buildId=90": "Add the refunds migration",
     "https://dev.azure.com/contoso/Shop/_build/results?buildId=98": "Log the slow checkout calls",
@@ -612,7 +621,8 @@ JOB_LOG = "\n".join(
             "##[endgroup]",
             "............................F.........                                   [100%]",
             "=================================== FAILURES ===================================",
-            "\x1b[31m\x1b[1m_____________________ test_parses_paris_dates _____________________\x1b[0m",
+            "\x1b[31m\x1b[1m_____________________ test_parses_paris_dates"
+            " _____________________\x1b[0m",
             "",
             "    def test_parses_paris_dates():",
             '        row = parse_row("26/11/2026;Boulangerie;-4,20")',
@@ -623,7 +633,8 @@ JOB_LOG = "\n".join(
             "tests/test_import.py:42: AssertionError",
             "=========================== short test summary info ============================",
             "FAILED tests/test_import.py::test_parses_paris_dates - AssertionError: assert ...",
-            "\x1b[31m========================= 1 failed, 37 passed in 2.81s =========================\x1b[0m",
+            "\x1b[31m========================= 1 failed, 37 passed in 2.81s"
+            " =========================\x1b[0m",
             "##[error]Process completed with exit code 1.",
             "Post job cleanup.",
             "Cleaning up orphan processes",
@@ -1797,7 +1808,9 @@ async def generate(
     )
     await call("handoff-done", "POST", f"/handoffs/{new['handoff']['id']}/done")
     assert "2026-11-25-payments-review" in by_id
-    await call("handoff-sent-to-assistant", "POST", "/handoffs/2026-11-25-payments-review/assistant")
+    await call(
+        "handoff-sent-to-assistant", "POST", "/handoffs/2026-11-25-payments-review/assistant"
+    )
     salon = "2026-11-24-salon-ideas"
     await call(
         "handoff-updated",
