@@ -198,21 +198,36 @@ def call_problem(name: str, arguments: Any, tools: set[str], sites: list[str]) -
 
 PAGE_TOOL = "browser_snapshot"
 BLANK = "about:blank"
-# How Playwright's server states the page a call ended on, in the call's text.
-_PAGE_URL = re.compile(r"Page URL:\s*(\S+)")
+# How Playwright's server states the page a call ended on: one line of its page-state
+# header, before the snapshot (which comes in a code fence).
+_PAGE_URL = re.compile(r"^- Page URL: (\S+)\s*$", re.MULTILINE)
+_FENCE = "```"
 
 
 def page_url(answer: dict[str, Any]) -> str | None:
-    """The last page address an answer states; None when it states none."""
+    """The page address the answer's header states; None when it states none, or when the
+    text holds more than one such line anywhere (a page can print one of its own)."""
     result = answer.get("result")
     if not isinstance(result, dict):
         return None
-    found = None
-    for block in result.get("content") or []:
-        if isinstance(block, dict) and block.get("type") == "text":
-            for match in _PAGE_URL.findall(str(block.get("text") or "")):
-                found = match.strip("`'\"")
-    return found
+    texts = [
+        str(block.get("text") or "")
+        for block in result.get("content") or []
+        if isinstance(block, dict) and block.get("type") == "text"
+    ]
+    if sum(len(_PAGE_URL.findall(text)) for text in texts) != 1:
+        return None
+    for text in texts:
+        if found := _PAGE_URL.search(text.split(_FENCE, 1)[0]):
+            return found.group(1).strip("`'\"")
+    return None
+
+
+def host_of(url: str) -> str:
+    try:
+        return (urlsplit(url).hostname or "")[:100]
+    except ValueError:
+        return ""
 
 
 def refusal(request_id: Any, text: str) -> dict[str, Any]:
@@ -352,11 +367,12 @@ class Server:
             self._own_call(process, "browser_navigate", {"url": BLANK})
         except (OSError, TimeoutError):
             pass
-        shown = "an unknown page" if url is None else url[:200]
+        host = host_of(url) if url is not None else ""
+        where = f" ({host})" if host and _HOST.match(host) else ""
         return refusal(
             request_id,
-            f"The browser ended on {shown}, off the private bridge's sites: what it showed is "
-            "withheld and the page was closed.",
+            f"The browser left the private bridge's sites{where}, or where it is can't be "
+            "told: what it showed is withheld and the page was closed.",
         )
 
 

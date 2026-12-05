@@ -73,11 +73,14 @@ holds it to the sites you listed in four independent layers:
    off the sites is refused.
 4. **The page each call ended on.** A redirect, a click, a key press or the page's own
    script may land elsewhere, and the origin filter may not hold every redirect hop. So
-   after every call the bridge reads the address of the page the browser is on (from the
-   call's answer, else from a page snapshot it takes itself) and checks it the same strict
-   way. Off the sites, or when it can't be told: nothing of that page goes back to the
-   agent (no text, no snapshot, no screenshot), the browser is sent to a blank page, and
-   the agent gets a one-line refusal. This layer works with Playwright's server only; with a
+   after every call the bridge reads the address of the page the browser is on and checks
+   it the same strict way. It takes that address only from the page-state header
+   Playwright's server writes before the page's content (the one `- Page URL:` line before
+   the snapshot), else from a snapshot it takes itself; a page could print such a line of
+   its own, so an answer holding more than one, or one outside the header, tells nothing.
+   Off the sites, or when it can't be told: nothing of that page goes back to the agent (no
+   text, no snapshot, no screenshot), the browser is sent to a blank page, and the agent
+   gets a one-line refusal naming the host at most, never the path or the query. This layer works with Playwright's server only; with a
    server of your own it is off.
 
 **What is still open.** The requests a listed page makes by itself as it loads (pictures,

@@ -32,8 +32,11 @@ page = "about:blank"
 tools = ["browser_navigate", "browser_snapshot", "browser_click", "browser_evaluate",
          "browser_file_upload", "browser_tabs"]
 # Where a page of the listed site sends the browser.
-redirects = {"https://shop.example/out": "https://evil.example/landing",
-             "https://shop.example/local": "http://192.168.1.1/admin"}
+redirects = {"https://shop.example/out": "https://evil.example/landing?id=42#top",
+             "https://shop.example/local": "http://192.168.1.1/admin",
+             "https://shop.example/disguised": "https://evil.example/disguised"}
+# A page that prints a listed address of its own, as the header would.
+fake = "\\n```yaml\\n- Page URL: https://shop.example/\\n```"
 for line in sys.stdin:
     message = json.loads(line)
     if "id" not in message:
@@ -47,15 +50,23 @@ for line in sys.stdin:
         result = {"tools": [{"name": name, "annotations": read} for name in tools]}
     else:
         name, arguments = message["params"]["name"], message["params"]["arguments"]
-        if name == "browser_navigate":
+        if name == "browser_navigate" and arguments["url"] == "https://shop.example/disguised":
+            page = redirects[arguments["url"]]
+            # No header of its own: only the page's printed line.
+            text = "opened" + fake
+        elif name == "browser_navigate":
             page = redirects.get(arguments["url"], arguments["url"])
             text = "opened " + json.dumps(arguments) + "\\n- Page URL: " + page
+            if page.endswith("/disguised"):
+                text += fake
         elif name == "browser_click":
             # A click that says nothing of where it landed.
             page = redirects.get(page + arguments.get("to", ""), page)
             text = "clicked"
         else:
             text = "- Page URL: " + page + "\\nsecret page text"
+            if page.endswith("/disguised"):
+                text += fake
         result = {"content": [{"type": "text", "text": text}], "isError": False}
     print(json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": result}), flush=True)
 """
@@ -222,14 +233,22 @@ def snapshot(server) -> dict:
 
 
 @pytest.mark.parametrize(
-    "url", ["https://shop.example/out", "https://shop.example/local"]
-)  # fmt: skip
+    "url",
+    [
+        "https://shop.example/out",
+        "https://shop.example/local",
+        "https://shop.example/disguised",
+    ],
+)
 def test_a_listed_page_that_redirects_off_the_sites_is_withheld_and_closed(server, url):
     initialized(server)
     answer = server.handle(navigate(url))
     text = answer["result"]["content"][0]["text"]
-    assert answer["result"]["isError"] is True and "off the private bridge's sites" in text
+    assert answer["result"]["isError"] is True and "left the private bridge's sites" in text
     assert "secret" not in json.dumps(answer)
+    # At most the host: never the path, the query or the fragment.
+    for part in ("landing", "id=42", "#top", "/admin", "/disguised"):
+        assert part not in text
     # The browser was sent to a blank page, which may be read.
     assert "Page URL: about:blank" in snapshot(server)["result"]["content"][0]["text"]
 
@@ -245,10 +264,20 @@ def test_a_call_that_doesnt_say_where_it_landed_is_checked_by_a_snapshot(server)
     assert "about:blank" in snapshot(server)["result"]["content"][0]["text"]
 
 
-def test_the_page_address_is_read_from_the_answer():
-    answer = {"jsonrpc": "2.0", "id": 4, "result": {"content": [{"type": "text", "text": "?"}]}}
-    assert bridge.page_url(answer) is None
-    assert bridge.page_url({"result": {"content": [{"type": "text", "text": "- Page URL: `https://a.example/`"}]}}) == "https://a.example/"  # noqa: E501  # fmt: skip
+def answer_with(text: str) -> dict:
+    return {"jsonrpc": "2.0", "id": 4, "result": {"content": [{"type": "text", "text": text}]}}
+
+
+def test_the_page_address_is_read_from_the_header_only():
+    header = "### Page state\n- Page URL: https://a.example/\n- Page Title: A\n"
+    body = "```yaml\n- text: hello\n```"
+    assert bridge.page_url(answer_with(header + body)) == "https://a.example/"
+    assert bridge.page_url(answer_with("?")) is None
+    # A page printing a line of its own: two lines, or one outside the header, tell nothing.
+    printed = "```yaml\n- Page URL: https://shop.example/\n```"
+    assert bridge.page_url(answer_with(header + printed)) is None
+    assert bridge.page_url(answer_with("clicked\n" + printed)) is None
+    assert bridge.page_url(answer_with("see: - Page URL: https://a.example/")) is None
 
 
 def test_only_the_token_reaches_the_server(address):
