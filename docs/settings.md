@@ -146,6 +146,9 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `HOME_PROXY_URL` | `HA_PROXY_URL` | HTTP proxy to reach devices on the home network from elsewhere. |
 | `HOME_TIMEOUT_SECONDS` | `10` | How long a call to a device may take. |
 | `DEPARTURE_CHECK` | `true` | `POST /v1/departure`: what is still unlocked or on when you leave. |
+| `SENTINEL` | `false` | The home sentinel: alerts for motion while you are away, batteries and devices offline; it never acts ([the sentinel](home-devices.md#the-sentinel)). |
+| `SENTINEL_PRESENCE_ENTITY` | unset | The Home Assistant entity that says whether you are home (`person.sam`, `device_tracker.phone`): needed for motion while away. |
+| `SENTINEL_DESCRIBE_MODEL` | `DRIVE_OCR_MODEL`'s | The model that describes an event's picture in one line; the picture goes to its provider. |
 | `WITHINGS_CLIENT_ID`, `WITHINGS_CLIENT_SECRET`, `WITHINGS_REFRESH_TOKEN` | unset | Weigh-ins from a Withings scale, read-only (`scripts/withings_login.py`). |
 
 ### Mail and calendar
@@ -229,6 +232,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `memory-copy/` | With `MEMORY_STORE=github`: the copy used while GitHub can't be reached (`MEMORY_COPY_DIR`). |
 | `standing-approvals.json` | The writes you let run without asking, those counted toward asking, those you said no to. |
 | `followups.json` | The emails followed up, and where each stands. |
+| `sentinel.json` | The sentinel's rules, what it saw last and its latest alerts. |
 | `journal/` | One line per request, one file per day. |
 | `conversations/`, `files/` | Chats in progress and their files. |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |

@@ -569,6 +569,13 @@ def _daily_help(cfg: PromptConfig) -> str:
             "themselves (already_sent). list_follow_ups shows them, cancel_follow_up stops "
             "one."
         )
+    if "get_sentinel_status" in t:
+        lines.append(
+            "- The home sentinel watches by itself, in code, and alerts the user: motion on "
+            "the cameras while they are away, low batteries, a device offline, a new device "
+            "on the network. It never acts on a device. get_sentinel_status says where it "
+            "stands; set_sentinel_rule turns a rule on or off only when the user asks."
+        )
     if "grant_standing_approval" in t:
         lines.append(
             "- Standing approvals: when the user keeps approving the same kind of write (an "

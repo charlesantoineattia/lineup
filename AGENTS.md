@@ -82,6 +82,8 @@ src/intelligent_home_agent/
                     settings; unofficial libraries are optional extras
   departure.py      POST /v1/departure: what is still unlocked or on, fixes parked
   pet_alerts.py     the pet supplies watched and pushed through ntfy
+  sentinel.py       the home sentinel: rules in code (motion while away, batteries, a new
+                    network device) that alert and never act; device names stay data
   autonomy.py       standing approvals: the few writes the user lets run without asking,
                     counted, asked about by the code, applied by ToolRegistry.run
   followups.py      emails followed up: the code watches the Sent folder and the inboxes,

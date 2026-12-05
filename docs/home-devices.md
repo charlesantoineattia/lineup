@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **What it does** | Drives a few devices directly: Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a PetKit feeder and litter box, a connected car (an Audi so far); and says what is still on or unlocked when you leave home. |
+| **What it does** | Drives a few devices directly: Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a PetKit feeder and litter box, a connected car (an Audi so far); says what is still on or unlocked when you leave home; and, with the sentinel, alerts you of motion while you are away, low batteries and devices offline. |
 | **What you need** | Per device: its address on the home network or its cloud account. Three rest on an optional library (`EXTRAS=documents,devices`). No Home Assistant needed. |
 | **Settings** | The table below, per device; the wizard's `devices` item. All of them: [settings.md](settings.md#home-devices). |
 | **Check it works** | The startup log lists the device's tools (`list_hue_lights`, `get_lock_state`...); ask "which lights are on?". A device whose library is missing is named in the log. |
-| **Verified** | Run against the real service: `navigate_tv` on one Google TV projector with Claude; the car's code on one Audi and one account ([below](#audi-myaudi-an-unofficial-api)). Not run: the other devices (the test suite only, against simulated ones), `navigate_tv` with other models, other cars and markets. |
+| **Verified** | Run against the real service: `navigate_tv` on one Google TV projector with Claude; the car's code on one Audi and one account ([below](#audi-myaudi-an-unofficial-api)). Not run: the other devices and the sentinel (the test suite only, against simulated ones), `navigate_tv` with other models, other cars and markets. |
 
 The agent can drive some devices directly, each one on when its settings are filled in.
 Home Assistant stays the way to reach everything else, and the two work side by side: a
@@ -404,6 +404,37 @@ Who calls it is up to you:
 
 Not done here: noticing by itself that you left (from your phone leaving the Wi-Fi, for
 instance). `DEPARTURE_CHECK=false` turns the endpoint off.
+
+## The sentinel
+
+`SENTINEL=true` starts a watch that runs by itself, in code, and alerts you: in your chat
+([chat.md](chat.md)), else through ntfy. It never acts on a device: it reads, and says.
+Each rule has its own switch: ask "turn off the sentinel's battery watch" (the
+`set_sentinel_rule` tool, which waits for your go after a read) or "what does the
+sentinel watch?" (`get_sentinel_status`).
+
+| Rule | Needs | What you get |
+|---|---|---|
+| Motion while you are away | Netatmo cameras, `SENTINEL_PRESENCE_ENTITY` | Every 2 minutes while you are away: a human, a movement or a face nobody named on the cameras (animals, vehicles and known faces left out), with the event's picture and one line describing it. One alert per camera per 10 minutes; the events in between are counted in the next one. |
+| Batteries and devices offline | a Nuki lock or Netatmo | Every 15 minutes: a lock's, keypad's or door sensor's critical battery; a Netatmo camera or module offline for over an hour; a module's low battery. Once per issue, again only after it cleared. |
+| New device on the network | a router that lists its devices | Not available yet: no router is built in. `sentinel.py` defines the small `Router` interface (list the devices, with their MAC address, name, address and connection) a router's code would fill. Then a choice under each new MAC address, "I know it" or "Unknown"; "Unknown" says how to block it from the router's own app, and the sentinel blocks nothing. |
+
+Whether you are away comes from Home Assistant: `SENTINEL_PRESENCE_ENTITY` names an entity
+that is `home` while you are in (a `person.*` or a `device_tracker.*`); anything else is
+away, from the time it changed. An `unknown` or `unavailable` state counts as home, so a
+Home Assistant restart sends no alert. Without it, the motion rule stays off.
+
+The picture's line comes from `SENTINEL_DESCRIBE_MODEL` (empty: `DRIVE_OCR_MODEL`'s), so
+the picture goes to that model's provider, or to Claude Code with a subscription. It must
+see images. A description that fails or takes over 20 seconds gives way to Netatmo's own
+text.
+
+What the sentinel keeps (`sentinel.json` in `DATA_DIR`): the rules' switches, the last
+event seen per home, the devices known and the latest 20 alerts.
+
+Safety: a device's name is written by whoever owns the device. It reaches you as quoted
+plain text (one line, no invisible characters, 60 characters at most) and never the model:
+`get_sentinel_status` gives counts, rules and times, no name and no picture description.
 
 ## Safety
 

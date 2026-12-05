@@ -287,6 +287,7 @@ wasn't verified against the real service.
 |---|---|---|---|
 | Devices without Home Assistant | Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a PetKit feeder and litter box, a connected car (an Audi so far) | each device's address or account; three of them an optional library | [home-devices.md](home-devices.md) |
 | Leaving home | what is still unlocked, on or playing when you leave, fixed on your yes | a device above or Home Assistant, and a phone automation calling `POST /v1/departure` | [home-devices.md](home-devices.md#leaving-home) |
+| The sentinel | alerts for motion while you are away (with the picture), low batteries, devices offline; it never acts | `SENTINEL=true`, Netatmo or Nuki, a Home Assistant presence entity for motion, a chat or ntfy | [home-devices.md](home-devices.md#the-sentinel) |
 | Weigh-ins | "what do I weigh?", the trend; read-only | a Withings scale and a free developer application | [health.md](health.md) |
 
 ### Mail and calendar

@@ -127,7 +127,8 @@ def build_home_device_tools(
 ) -> list[Tool]:
     """home: the client for the home network; http: the one for cloud services; found:
     receives the clients others share (petkit: one session per account, so the supplies
-    watch uses the tools' own) and those to close when the agent stops; llm: the model's
+    watch uses the tools' own; nuki and netatmo: the sentinel reads them) and those to close
+    when the agent stops; llm: the model's
     API, for the TV device's navigator."""
     tools: list[Tool] = []
     language = settings.language
@@ -189,6 +190,8 @@ def build_home_device_tools(
     if settings.nuki_api_token:
         nuki = Nuki(http, settings.nuki_api_token.get_secret_value())
         tools.extend(build_nuki_tools(nuki, settings.timezone, codes, language=language))
+        if found is not None:
+            found["nuki"] = nuki
     if settings.car_enabled:
         account = CarAccount(
             vin=settings.car_vin or "",
@@ -228,5 +231,8 @@ def build_home_device_tools(
             token.get_secret_value() if token else None,
             Path(settings.data_dir) / "netatmo.json",
         )
-        tools.extend(build_netatmo_tools(Netatmo(http, auth), settings.timezone, language=language))
+        netatmo = Netatmo(http, auth)
+        tools.extend(build_netatmo_tools(netatmo, settings.timezone, language=language))
+        if found is not None:
+            found["netatmo"] = netatmo
     return tools

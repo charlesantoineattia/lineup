@@ -302,8 +302,10 @@ def test_registry_only_has_configured_tools(monkeypatch):
         "follow_up_email",
         "list_follow_ups",
         "cancel_follow_up",
+        "get_sentinel_status",
+        "set_sentinel_rule",
     }
-    assert registry.jobs == [] and registry.autonomy is None
+    assert registry.jobs == [] and registry.autonomy is None and registry.sentinel is None
     # What it keeps works out of the box, in local files: memory, how-tos, alerts turned
     # down, and the journal's search.
     kept = {
@@ -945,10 +947,28 @@ def test_home_and_health_tools_come_with_their_settings(monkeypatch, tmp_path):
         "note_delivery",
         "list_deliveries",
     } <= registry.names()
-    assert registry.devices == {}
+    assert set(registry.devices) == {"nuki", "netatmo"}
     monkeypatch.setenv("DELIVERIES_ENABLED", "false")
     names = main.build_registry(main.Settings(_env_file=None), None, None, None).names()
     assert "note_delivery" not in names
+
+
+def test_the_sentinel_needs_a_way_to_alert_and_something_to_watch(monkeypatch, tmp_path):
+    base_env(monkeypatch)
+    monkeypatch.setenv("WEB_SEARCH_ENABLED", "false")
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("SENTINEL", "true")
+    registry = main.build_registry(main.Settings(_env_file=None), None, None, None)
+    assert registry.sentinel is None and "get_sentinel_status" not in registry.names()
+    monkeypatch.setenv("NTFY_URL", "https://ntfy.example.com/topic")
+    registry = main.build_registry(main.Settings(_env_file=None), None, None, None)
+    assert registry.sentinel is None
+    monkeypatch.setenv("NUKI_API_TOKEN", "n")
+    registry = main.build_registry(main.Settings(_env_file=None), None, None, None)
+    assert {"get_sentinel_status", "set_sentinel_rule"} <= registry.names()
+    assert registry.sentinel.available("batteries")
+    assert registry.sentinel.missing("motion_away") == "netatmo"
+    assert registry.sentinel.missing("new_device") == "router"
 
 
 def test_the_home_network_client_reaches_the_devices_whatever_the_home_coordinates(monkeypatch):
