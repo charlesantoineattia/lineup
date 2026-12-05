@@ -6,11 +6,14 @@ server, whatever browser it runs. This bridge runs, on that computer, an MCP ser
 speaks over stdio (by default Playwright's, which drives a browser there with a profile of
 its own) and serves it as MCP over HTTP (JSON answers, no session) to the agent: on one
 address only (the computer's tailnet address), to a bearer token only, and only for the
-sites you list. A call whose arguments name an address on another site is refused here,
-before the browser sees it.
+sites you list. Three layers keep it to those sites: the browser is started allowed to
+request their origins only; only the browser tools whose arguments can be checked whole
+are passed on (no evaluate, no code, no files); and every call's addresses are parsed
+strictly and refused unless on a listed site, before the browser sees them.
 
     python3 scripts/private_bridge.py --host 100.64.0.10 --sites shop.example,example.org
-    python3 scripts/private_bridge.py --host 100.64.0.10 --sites shop.example -- npx -y some-mcp
+    python3 scripts/private_bridge.py --host 100.64.0.10 --sites shop.example \\
+        --tools search,cart -- npx -y some-mcp
 
 The token is read from PRIVATE_BRIDGE_TOKEN or the file the setup script writes
 (~/.config/intelligent-home-agent/private-bridge-token). Standard library only: it runs
@@ -21,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import hmac
+import ipaddress
 import json
 import os
 import re
@@ -40,13 +44,61 @@ PORT = 8931
 ANSWER_SECONDS = 120
 MAX_BODY = 1_000_000
 MIN_TOKEN_CHARS = 24
-_ADDRESS = re.compile(r"\b(?:https?|wss?|ftp|file)://[^\s\"'<>]+", re.IGNORECASE)
+# Playwright MCP's tools whose arguments can be checked whole: no evaluate or code, no file
+# upload or download, no new tab, nothing that reads or writes this computer's files.
+BROWSER_TOOLS = (
+    "browser_navigate",
+    "browser_navigate_back",
+    "browser_navigate_forward",
+    "browser_snapshot",
+    "browser_click",
+    "browser_type",
+    "browser_select_option",
+    "browser_press_key",
+    "browser_wait_for",
+    "browser_take_screenshot",
+)
+# The arguments that carry an address to open, checked whole and strictly.
+URL_ARGUMENTS = ("url",)
+# Arguments that would name a file on this computer (a screenshot saved to a path).
+FILE_ARGUMENTS = {"filename", "file", "files", "path", "paths"}
+# Anything that looks like an address in free text, backslashes included.
+_ADDRESS = re.compile(r"[a-z][a-z0-9+.-]*:[/\\]{2}[^\s\"'<>]*", re.IGNORECASE)
 _SITE = re.compile(r"^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$")
+_HOST = re.compile(r"^[a-z0-9.-]+$")
+_PRIVATE_NAMES = ("localhost", ".localhost", ".local", ".internal", ".lan", ".home.arpa")
 
 
-def default_server() -> list[str]:
-    """Playwright's MCP server, driving a browser of its own on this computer."""
-    return ["npx", "-y", "@playwright/mcp", "--user-data-dir", str(PROFILE_DIR)]
+def default_server(sites: list[str]) -> list[str]:
+    """Playwright's MCP server, driving a browser of its own on this computer, which only
+    requests the listed sites' origins."""
+    return [
+        "npx",
+        "-y",
+        "@playwright/mcp",
+        "--user-data-dir",
+        str(PROFILE_DIR),
+        "--allowed-origins",
+        ";".join(origins(sites)),
+    ]
+
+
+def origins(sites: list[str]) -> list[str]:
+    """The browser's allowed origins: each site and its www name, over https."""
+    found = []
+    for site in sites:
+        found.append(f"https://{site}")
+        if not is_ip(site):
+            found.append(f"https://www.{site}")
+    return found
+
+
+def is_ip(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        return False
+    return True
 
 
 def parse_sites(text: str) -> list[str]:
@@ -65,7 +117,37 @@ def parse_sites(text: str) -> list[str]:
 
 def on_sites(host: str, sites: list[str]) -> bool:
     host = host.lower().rstrip(".")
-    return any(host == site or host.endswith("." + site) for site in sites)
+    if host in sites:
+        return True
+    # An address or a private name passes only when a site names it exactly.
+    if is_ip(host) or host == "localhost" or host.endswith(_PRIVATE_NAMES):
+        return False
+    return any(host.endswith("." + site) for site in sites if not is_ip(site))
+
+
+def url_problem(url: str, sites: list[str]) -> str | None:
+    """Why this address may not be opened; None when it is a plain http(s) address on a
+    listed site. Strict on purpose: what a browser would read differently from this check
+    (credentials before the host, backslashes, control characters) is refused outright."""
+    if not isinstance(url, str) or not url:
+        return "not an address"
+    if any(c in url for c in "\\\t\r\n ") or not url.isprintable():
+        return "a backslash, a space or a control character"
+    parts = urlsplit(url)
+    if parts.scheme.lower() not in ("http", "https"):
+        return "not http or https"
+    if "@" in parts.netloc:
+        return "credentials before the host"
+    try:
+        host = (parts.hostname or "").rstrip(".")
+        parts.port  # noqa: B018 - raises on a port that isn't a number
+    except ValueError:
+        return "a malformed host or port"
+    if not host or not (_HOST.match(host) or is_ip(host)):
+        return "a malformed host"
+    if not on_sites(host, sites):
+        return "a site that is not listed"
+    return None
 
 
 def _strings(value: Any) -> list[str]:
@@ -76,31 +158,47 @@ def _strings(value: Any) -> list[str]:
     return [value] if isinstance(value, str) else []
 
 
+def _keys(value: Any) -> set[str]:
+    if isinstance(value, dict):
+        return {str(k).lower() for k in value} | {k for v in value.values() for k in _keys(v)}
+    if isinstance(value, list):
+        return {k for item in value for k in _keys(item)}
+    return set()
+
+
 def foreign_address(arguments: Any, sites: list[str]) -> str | None:
-    """The first address in a call's arguments that is not on the listed sites."""
+    """The first address in a call's arguments that may not be opened: the address
+    arguments checked whole, every other text scanned for anything that looks like one."""
+    if isinstance(arguments, dict):
+        for key in URL_ARGUMENTS:
+            if key in arguments and url_problem(arguments[key], sites):
+                return str(arguments[key])
     for text in _strings(arguments):
         for address in _ADDRESS.findall(text):
-            parts = urlsplit(address)
-            if parts.scheme.lower() not in ("http", "https") or not on_sites(
-                parts.hostname or "", sites
-            ):
+            if url_problem(address, sites):
                 return address
     return None
 
 
-def refusal(request_id: Any, address: str) -> dict[str, Any]:
+def call_problem(name: str, arguments: Any, tools: set[str], sites: list[str]) -> str | None:
+    """Why the bridge refuses this call; None when it may reach the server."""
+    if name not in tools:
+        return f"The private bridge does not offer {name[:80]!r}."
+    if arguments is not None and not isinstance(arguments, dict):
+        return "The arguments must be an object."
+    if _keys(arguments) & FILE_ARGUMENTS:
+        return "The private bridge never names a file on this computer."
+    address = foreign_address(arguments or {}, sites)
+    if address is not None:
+        return f"The private bridge only opens its listed sites, not {address[:200]}."
+    return None
+
+
+def refusal(request_id: Any, text: str) -> dict[str, Any]:
     return {
         "jsonrpc": "2.0",
         "id": request_id,
-        "result": {
-            "content": [
-                {
-                    "type": "text",
-                    "text": f"The private bridge only opens its listed sites, not {address[:200]}.",
-                }
-            ],
-            "isError": True,
-        },
+        "result": {"content": [{"type": "text", "text": text}], "isError": True},
     }
 
 
@@ -108,9 +206,12 @@ class Server:
     """The stdio MCP server, started on the first call and again after it dies. One call
     at a time: its answers come back on one pipe."""
 
-    def __init__(self, command: list[str], sites: list[str]) -> None:
+    def __init__(
+        self, command: list[str], sites: list[str], tools: tuple[str, ...] = BROWSER_TOOLS
+    ) -> None:
         self.command = command
         self.sites = sites
+        self.tools = set(tools)
         self.process: subprocess.Popen[str] | None = None
         self.lock = threading.Lock()
         self.initialized: dict[str, Any] | None = None
@@ -160,9 +261,16 @@ class Server:
         method = message.get("method")
         if method == "tools/call" and "id" in message:
             params = message.get("params") or {}
-            address = foreign_address(params.get("arguments"), self.sites)
-            if address is not None:
-                return refusal(message["id"], address)
+            if not isinstance(params, dict):
+                return refusal(message["id"], "The call's parameters must be an object.")
+            problem = call_problem(
+                str(params.get("name") or ""), params.get("arguments"), self.tools, self.sites
+            )
+            if problem is not None:
+                return refusal(message["id"], problem)
+        elif "id" in message and method not in ("initialize", "tools/list", "ping"):
+            # Only the tools: no resources, prompts or anything else the server may offer.
+            return refusal(message["id"], f"The private bridge does not pass {method!r}.")
         with self.lock:
             process = self._running()
             if "id" not in message:
@@ -178,6 +286,11 @@ class Server:
             if method == "initialize" and "result" in answer:
                 self.initialized = answer["result"]
                 self._send(process, {"jsonrpc": "2.0", "method": "notifications/initialized"})
+            if method == "tools/list" and isinstance(answer.get("result"), dict):
+                listed = answer["result"].get("tools") or []
+                answer["result"]["tools"] = [
+                    t for t in listed if isinstance(t, dict) and t.get("name") in self.tools
+                ]
             return answer
 
 
@@ -252,8 +365,22 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--sites", required=True, help="The sites it may open, comma separated: shop.example"
     )
+    parser.add_argument(
+        "--tools",
+        default="",
+        help="The server tools passed on, comma separated; default: the browser tools whose "
+        "arguments the bridge checks whole. Needed with a server of your own after --.",
+    )
     args = parser.parse_args(argv)
-    server = Server(command or default_server(), parse_sites(args.sites))
+    sites = parse_sites(args.sites)
+    tools = tuple(t.strip() for t in args.tools.split(",") if t.strip()) or BROWSER_TOOLS
+    if command:
+        # The bridge can't tell another server to keep to the sites: only its own checks hold.
+        sys.stderr.write(
+            "private-bridge: a server of your own: the browser itself is not held to the "
+            "sites, only the calls are checked.\n"
+        )
+    server = Server(command or default_server(sites), sites, tools)
     try:
         httpd = ThreadingHTTPServer((args.host, args.port), make_handler(server, read_token()))
     except OSError as exc:

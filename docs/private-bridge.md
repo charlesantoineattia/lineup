@@ -32,14 +32,45 @@ agent (server) ──► tailscale sidecar :1055 ──► your computer :8931 (
   - on one address only, the computer's tailnet address, never on the home network or the
     internet;
   - to a bearer token only (the setup script writes one, 64 hex characters, mode 600);
-  - for the sites you list only: a call whose arguments hold an address on another site
-    (`https://elsewhere.example/...`) is refused by the bridge before the browser sees it.
+  - for the sites you list only, held in three layers (below).
   By default the MCP server is [Playwright's](https://github.com/microsoft/playwright-mcp),
   which drives a browser on the computer with a profile of its own
   (`~/.config/intelligent-home-agent/private-bridge-browser`): its tools open a page,
   read it, click and type. Any other stdio MCP server can take its place after `--`, for
-  example one made for a single site that calls the site's own API from inside its page:
-  `python3 scripts/private_bridge.py --host 100.64.0.10 --sites shop.example -- npx -y <server>`.
+  example one made for a single site that calls the site's own API from inside its page;
+  `--tools` then names the tools it may pass on:
+  `python3 scripts/private_bridge.py --host 100.64.0.10 --sites shop.example --tools search,cart -- npx -y <server>`.
+  With a server of your own, only the bridge's call checks hold: it can't tell that server
+  to keep its browser to the sites.
+
+## How it keeps to the listed sites
+
+The computer is on your home network, next to your router and your devices, and its
+browser is yours. So the bridge assumes the agent may be misled by what it read, and
+holds it to the sites you listed in three independent layers:
+
+1. **The browser itself.** Playwright's server is started with `--allowed-origins` set to
+   each listed site and its `www.` name, over https: the browser requests nothing else, so a
+   page's own script or a redirect can't reach another origin through it. The price: a
+   site that loads its pictures or scripts from another domain (a CDN) shows broken until
+   you add that domain to the sites; a subdomain other than `www.` must be listed too.
+   Playwright says its origin filter is not a security boundary on its own: the two layers
+   below don't rely on it.
+2. **The tools passed on.** Only the browser tools whose arguments the bridge can check
+   whole reach the server, and only they are listed to the agent: open an address, back and
+   forward, read the page, click, type, pick an option, press a key, wait, a screenshot.
+   Running a script in the page (`evaluate`, code), uploading or saving a file, new tabs,
+   and every other tool are refused, as is anything but tools (resources, prompts). An
+   argument that would name a file on the computer (`filename`, `path`) is refused.
+3. **Every address in a call**, parsed strictly before the browser sees it. An address to
+   open must be plain `http` or `https`; one with credentials before the host
+   (`https://shop.example@evil.example/`), a backslash (`https:\\evil.example`), a space,
+   a tab or a line break, a malformed host or port is refused outright, since a browser
+   could read it differently from the check. The host, lower-cased and without its final
+   dot, must be a listed site or one of its subdomains. An IP address, `localhost` and
+   private names (`.local`, `.lan`, `.internal`, `.home.arpa`) pass only when a site names
+   them exactly. Text typed into a page is scanned too: anything that looks like an address
+   off the sites is refused.
 - **`scripts/private_bridge_setup.sh`**, on your computer (macOS and Linux): the token, and
   a service that keeps the bridge running while you are logged in (a LaunchAgent on macOS,
   a systemd user unit on Linux), on the tailnet address it finds. It prints the line to add
@@ -82,13 +113,14 @@ The connector's rules hold ([connectors.md](connectors.md#what-the-agent-may-do)
 - what the server doesn't flag read-only (opening a page, a click, typing) waits for your
   yes, one by one, shown whole; with `"writes": "off"` the agent can only use the server's
   read tools;
-- the bridge itself refuses any address outside the listed sites, whatever the agent was
-  told.
+- the bridge itself keeps the browser to the listed sites, whatever the agent was told
+  ([above](#how-it-keeps-to-the-listed-sites)).
 
 What it does not cover yet:
 
-- **A click can still lead elsewhere.** The bridge checks the addresses the agent sends,
-  not where a link on a listed site goes once clicked. List sites you trust.
+- **A click follows the page.** The bridge checks the addresses the agent sends; where a
+  link on a listed site leads is held by the browser's origin filter alone. List sites you
+  trust.
 - **One call at a time, one browser.** The browser is yours to watch while it works; the
   agent and you share it.
 - **Your computer must be on, awake and on the tailnet.** When it isn't, the connector says

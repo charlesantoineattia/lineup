@@ -24,10 +24,11 @@ spec.loader.exec_module(bridge)
 
 TOKEN = "t" * 40
 SITES = ["shop.example", "example.org"]
-# A stdio MCP server: one tool, which says what it was asked; it counts its initializations.
+# A stdio MCP server whose tools say what they were asked; it counts its initializations.
 FAKE_SERVER = """
 import json, sys
 started = 0
+tools = ["browser_navigate", "browser_evaluate", "browser_file_upload", "browser_tabs"]
 for line in sys.stdin:
     message = json.loads(line)
     if "id" not in message:
@@ -37,7 +38,8 @@ for line in sys.stdin:
         started += 1
         result = {"protocolVersion": "2025-06-18", "capabilities": {}, "started": started}
     elif method == "tools/list":
-        result = {"tools": [{"name": "open", "annotations": {"readOnlyHint": True}}]}
+        read = {"readOnlyHint": True}
+        result = {"tools": [{"name": name, "annotations": read} for name in tools]}
     else:
         text = "opened " + json.dumps(message["params"]["arguments"])
         result = {"content": [{"type": "text", "text": text}], "isError": False}
@@ -80,29 +82,111 @@ def test_sites_are_domain_names_and_cover_their_subdomains():
     assert not bridge.on_sites("shop.example.evil.test", SITES)
 
 
+def test_the_browser_may_only_request_the_sites_origins():
+    command = bridge.default_server(["shop.example", "192.168.1.50"])
+    assert command[command.index("--allowed-origins") + 1] == (
+        "https://shop.example;https://www.shop.example;https://192.168.1.50"
+    )
+
+
+@pytest.mark.parametrize(
+    ("url", "why"),
+    [
+        ("https://shop.example@evil.example/", "credentials"),
+        ("https://user:pw@shop.example/", "credentials"),
+        ("https:\\\\evil.example", "backslash"),
+        ("https://shop.example\\@evil.example/", "backslash"),
+        ("https://shop.example/\tx", "control"),
+        ("https://shop.example/\r\nHost: evil", "control"),
+        ("file:///etc/passwd", "not http"),
+        ("javascript:alert(1)", "not http"),
+        ("ftp://shop.example/", "not http"),
+        ("http://127.0.0.1/", "not listed"),
+        ("http://[::1]:8080/", "not listed"),
+        ("http://192.168.1.1/admin", "not listed"),
+        ("http://localhost:3000/", "not listed"),
+        ("http://router.local/", "not listed"),
+        ("https://evilshop.example/", "not listed"),
+        ("https://shop.example:abc/", "malformed"),
+        ("https://sh%6fp.example/", "malformed"),
+    ],
+)
+def test_an_address_is_parsed_strictly(url, why):
+    assert why in bridge.url_problem(url, SITES)
+
+
+def test_a_listed_address_passes_and_an_ip_only_when_named():
+    assert bridge.url_problem("https://www.shop.example/cart?item=3", SITES) is None
+    assert bridge.url_problem("HTTPS://Shop.Example./", SITES) is None
+    assert bridge.url_problem("http://192.168.1.50/", ["192.168.1.50"]) is None
+    assert bridge.url_problem("http://x.192.168.1.50/", ["192.168.1.50"])
+
+
 def test_an_address_off_the_listed_sites_is_found_anywhere_in_the_arguments():
     on = {"url": "https://www.shop.example/cart?item=3", "note": "no address here"}
     assert bridge.foreign_address(on, SITES) is None
     nested = {"steps": [{"url": "https://shop.example/"}, {"text": "go to http://evil.test/x"}]}
     assert bridge.foreign_address(nested, SITES) == "http://evil.test/x"
+    assert bridge.foreign_address({"text": "see https:\\\\evil.example"}, SITES)
     assert bridge.foreign_address({"url": "file:///etc/passwd"}, SITES) == "file:///etc/passwd"
     assert bridge.foreign_address({"url": "https://shop.example.evil.test/"}, SITES)
 
 
-def test_a_call_to_another_site_is_refused_before_the_server_sees_it(server):
-    answer = server.handle(call("open", {"url": "https://elsewhere.test/"}))
+def navigate(url: str, request_id: int = 2) -> dict:
+    return call("browser_navigate", {"url": url}, request_id)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://elsewhere.test/",
+        "https://shop.example@evil.example/",
+        "https:\\\\evil.example",
+        "file:///etc/passwd",
+        "http://127.0.0.1",
+    ],
+)
+def test_a_call_to_another_site_is_refused_before_the_server_sees_it(server, url):
+    answer = server.handle(navigate(url))
     assert answer["result"]["isError"] is True
     assert "only opens its listed sites" in answer["result"]["content"][0]["text"]
     assert server.process is None
 
 
-def test_the_server_is_initialized_once_whatever_the_agent_reopens(server):
+@pytest.mark.parametrize(
+    ("name", "arguments", "why"),
+    [
+        ("browser_evaluate", {"function": "() => fetch('https://evil.example')"}, "not offer"),
+        ("browser_run_code", {"code": "1"}, "not offer"),
+        ("browser_file_upload", {"paths": ["/etc/passwd"]}, "not offer"),
+        ("browser_tabs", {"action": "new"}, "not offer"),
+        ("browser_take_screenshot", {"filename": "../../.ssh/x.png"}, "never names a file"),
+        ("browser_click", ["not", "an", "object"], "must be an object"),
+    ],
+)
+def test_only_the_checked_browser_tools_pass(server, name, arguments, why):
+    answer = server.handle(call(name, arguments))
+    assert why in answer["result"]["content"][0]["text"]
+    assert answer["result"]["isError"] is True
+    assert server.process is None
+
+
+def test_nothing_but_the_tools_passes(server):
+    for method in ("resources/read", "prompts/get", "sampling/createMessage"):
+        message = {"jsonrpc": "2.0", "id": 3, "method": method, "params": {}}
+        assert server.handle(message)["result"]["isError"] is True
+    assert server.process is None
+
+
+def test_the_server_is_initialized_once_and_lists_only_the_checked_tools(server):
     first = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
     assert server.handle(first)["result"]["started"] == 1
     assert server.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     again = server.handle({**first, "id": 7})
     assert again["id"] == 7 and again["result"]["started"] == 1
-    answer = server.handle(call("open", {"url": "https://shop.example/"}, request_id=8))
+    listed = server.handle({"jsonrpc": "2.0", "id": 9, "method": "tools/list", "params": {}})
+    assert [t["name"] for t in listed["result"]["tools"]] == ["browser_navigate"]
+    answer = server.handle(navigate("https://shop.example/", request_id=8))
     assert answer["result"]["content"][0]["text"] == 'opened {"url": "https://shop.example/"}'
 
 
@@ -135,13 +219,15 @@ async def test_the_agent_reaches_it_as_a_connector(address, ctx):
     async with httpx.AsyncClient() as http:
         client = MCPClient(http, StaticToken(TOKEN), address, "my computer's browser")
         connector = Connector("bridge", client)
-        text = await connector.read(
-            {"tool": "open", "arguments": {"url": "https://shop.example/"}}, ctx
-        )
+        opened = {"tool": "browser_navigate", "arguments": {"url": "https://shop.example/"}}
+        text = await connector.read(opened, ctx)
         assert text == 'opened {"url": "https://shop.example/"}'
-        refused = {"tool": "open", "arguments": {"url": "https://elsewhere.test/"}}
+        refused = {"tool": "browser_navigate", "arguments": {"url": "https://elsewhere.test/"}}
         with pytest.raises(Exception, match="only opens its listed sites"):
             await connector.read(refused, ctx)
+        # What the bridge doesn't pass on, the agent never even sees.
+        with pytest.raises(Exception, match="no tool"):
+            await connector.read({"tool": "browser_evaluate", "arguments": {}}, ctx)
 
 
 def test_a_connector_with_a_proxy_gets_a_client_of_its_own(monkeypatch, tmp_path):
