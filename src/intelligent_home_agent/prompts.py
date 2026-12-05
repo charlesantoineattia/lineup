@@ -557,6 +557,24 @@ def _daily_help(cfg: PromptConfig) -> str:
             "- get_assistant_reminders: what the user asked their coding assistant to remind "
             "them of; say each title in a few words, and its last day when it is today."
         )
+    if "grant_standing_approval" in t:
+        lines.append(
+            "- Standing approvals: when the user keeps approving the same kind of write (an "
+            "email filed into one folder or flagged, a reminder of one list ticked), the code "
+            "asks them once, in its own words, whether to do it without asking; a write their "
+            "rule covers then runs even after a read, and the code lists it under your reply. "
+            "Never suggest one; grant_standing_approval only when they ask in their own words "
+            "(it waits for their go). list_standing_approvals shows them; "
+            "revoke_standing_approval as soon as they say to stop one."
+        )
+    if "what_i_can_do" in t:
+        lines.append(
+            "- When the user asks what you can do, what's new, or whether you can do "
+            "something, call what_i_can_do first (with topic for one subject) and answer from "
+            "it, never from memory: a short overview by domain, not a list of tools, unless "
+            'they ask for detail; say what runs by itself only when it helps. For "can you '
+            'do X", answer yes or no first.'
+        )
     lines.extend(_notes_and_tasks(t))
     lines.extend(_documents(t))
     return "\n".join(lines)

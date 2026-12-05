@@ -60,6 +60,7 @@ Everything is off until you configure it, and the assistant only knows about wha
 - A morning briefing and an evening recap, from the sources you set up.
 - Remembers what you tell it to remember, in a Markdown file you can edit; a fact that
   holds only for a while (a trip, a guest) leaves by itself after its last day.
+- Says what it can do, from the tools really set up, when you ask "what can you do?".
 
 **Talking to it** ([setup, step 5](docs/setup.md#5-talking-to-it)):
 
@@ -114,6 +115,9 @@ Everything is off until you configure it, and the assistant only knows about wha
   morning; silent when there is nothing new.
 - GitHub: pull requests waiting for you, your repositories read, notes left for your
   coding sessions.
+- Standing approvals: the email you file in the same folder every month, the reminder
+  list you tick, done without asking once you said so; off by default
+  ([docs/standing-approvals.md](docs/standing-approvals.md)).
 
 **Connectors and hosting**
 
@@ -218,6 +222,7 @@ Each feature adds its own rules on top, described on its page:
 | [Apple apps](docs/apple.md) | The agent keeps a session, never the password. After a Find My read no new site opens and a search waits, so a position can't leave. |
 | [Remote browser](docs/browser.md#guards) | You type your passwords yourself, in a page only you reach. Clicks only run in a request that read nothing but that same site. Chrome can't reach private addresses. |
 | [Tasks and notes](docs/tasks.md#what-the-assistant-may-do-with-tasks) | Scheduled only in a clean request or on your go; only your own message changes or deletes one. |
+| [Standing approvals](docs/standing-approvals.md#where-a-rule-applies) | Off by default. Only filing or flagging an email and ticking a reminder, for the exact folder, account or list you allowed, by your tap in the code's own question or your own message; never after a page or a text that speaks to an assistant. |
 | [Coding jobs](docs/jobs.md#guardrails), [nightly review](docs/review.md) | The coder has none of the agent's secrets and can touch only what its GitHub token can. What its sessions say is data, and only your own message is passed to one. The review hands a day of your conversations to the coder, and only to a private repository. |
 | [Claude subscription](docs/subscription.md#what-claude-code-may-do-here) | Claude Code is used as the model only: its own tools are off, the agent's tools and rules apply. |
 
@@ -310,6 +315,8 @@ was **not run against the real service** yet, collected from the feature pages:
   not tried on a real screen.
 - **The car**: run on one Audi and one account; nothing was run against other models or
   markets, and no other make exists yet.
+- **Standing approvals**: the code's question and its answer were tested against a
+  simulated chat only.
 - **Not recorded**: runs against real services of the model providers other than
   Anthropic, of the search engines (DuckDuckGo, SearXNG, Brave, Tavily), of an
   OpenAI-compatible image server, of the Home Assistant, Google Home and Alexa recipes,

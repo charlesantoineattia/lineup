@@ -325,6 +325,7 @@ wasn't verified against the real service.
 |---|---|---|---|
 | Tasks | "remind me tomorrow at ten", "every Monday tell me...", the briefing by itself every morning | a chat channel or `NTFY_URL` (step 5) | [tasks.md](tasks.md) |
 | Notes for your coding sessions | reminders and handoff notes in a repository, pull requests waiting for you, your repositories read | a GitHub token, a notes repository | [tasks.md](tasks.md#the-notes-repository) |
+| Standing approvals | the email you file in the same folder every month, or the reminder list you tick, done without asking once you said so; off by default | mail or Apple Reminders, a chat channel | [standing-approvals.md](standing-approvals.md) |
 
 ### Chat channels
 

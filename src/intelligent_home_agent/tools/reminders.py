@@ -451,6 +451,12 @@ def build_reminder_tools(source: ReminderSource, timezone: str, language: str = 
     async def describe_complete(args: dict[str, Any]) -> str:
         return s.reminder_complete_summary.format(reminder=await named(args))
 
+    async def complete_pattern(args: dict[str, Any]) -> dict[str, str]:
+        found = await source.find(str(args.get("id") or ""))
+        if found is None:
+            raise ToolError(f"No reminder {args.get('id')}: get_reminders gives the ids.")
+        return {"list": found.list_name}
+
     id_schema = {"type": "string", "description": "The id get_reminders gave."}
     due_schema = {
         "type": "string",
@@ -545,5 +551,6 @@ def build_reminder_tools(source: ReminderSource, timezone: str, language: str = 
             needs_clean_turn=True,
             proposable=True,
             describe=describe_complete,
+            pattern=complete_pattern,
         ),
     ]

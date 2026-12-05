@@ -82,7 +82,11 @@ src/intelligent_home_agent/
                     settings; unofficial libraries are optional extras
   departure.py      POST /v1/departure: what is still unlocked or on, fixes parked
   pet_alerts.py     the pet supplies watched and pushed through ntfy
+  autonomy.py       standing approvals: the few writes the user lets run without asking,
+                    counted, asked about by the code, applied by ToolRegistry.run
   tools/base.py     Tool and its flags, ToolContext, ToolRegistry (the rules live here)
+  tools/capabilities.py  what_i_can_do: the domains of the tools set up, and what runs by
+                    itself; a new module that defines tools gets a domain there
   tools/proposals.py     run_proposals, propose_action, propose_plan...: the user's go
   tools/long_results.py  read_result_part, for results too long for one read
   tools/memory.py        facts kept about the user, in a local file or a repository
@@ -161,6 +165,7 @@ of the tools used stay in memory.
 | `vet` | `(args, ctx)`, sync or async: raises `ToolError` for what could never run, before it is parked. |
 | `multiline_args` | Argument names that may hold line breaks (shown as ⏎, needs `describe`). |
 | `clean_runs_in_tasks` | In a repeating task's run, refused with a note that later runs start clean. |
+| `pattern` | `async (args) -> dict[str, str]`: what a standing approval fixes (the folder, the list), read by the code. Only on the writes `autonomy.ELIGIBLE` names; a test freezes them. |
 
 Parking: `ToolRegistry.run` stores a `Proposal` (tool, exact arguments, summary) in the
 conversation and adds a `{"type": "proposal", "number", "summary"}` action; the tool
@@ -261,6 +266,7 @@ Everything kept is under `Path(settings.data_dir)`: `journal/`, `conversations/`
 `jobs.json`, `progress-durations.json` and `review-done.json` (coding jobs, how long
 they took, the last night reviewed).
 `coder-sessions.json` (what was already told of the coder's sessions).
+`standing-approvals.json`, `memory-copy/`.
 `pet-alerts.json`, `icloud-web/` (the iCloud session), `whisper/` (the speech model),
 `claude/` (Claude Code's own files with `ENGINE=subscription`), `drive-trash/` (copies of
 what was deleted from a drive). docs/settings.md lists them for the user: add yours there.

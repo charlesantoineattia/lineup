@@ -296,8 +296,11 @@ def test_registry_only_has_configured_tools(monkeypatch):
         "browser_click",
         "browser_type",
         "browser_screenshot",
+        "list_standing_approvals",
+        "revoke_standing_approval",
+        "grant_standing_approval",
     }
-    assert registry.jobs == []
+    assert registry.jobs == [] and registry.autonomy is None
     # What it keeps works out of the box, in local files: memory, how-tos, alerts turned
     # down, and the journal's search.
     kept = {
@@ -323,9 +326,20 @@ def test_registry_only_has_configured_tools(monkeypatch):
     # Documents need no account: on with what the documents extra brings.
     assert {"list_saved_files", "read_saved_file", "create_pdf", "fill_pdf"} <= names
     assert {"read_pdf_layout", "copy_pdf_pages", "draw_image", "make_animation"} <= names
-    # The core's own tools are always there: what waits for a go, and long results.
-    assert {"run_proposals", "propose_action", "drop_proposals", "read_result_part"} <= names
+    # The core's own tools are always there: what waits for a go, long results, and what
+    # the agent can do.
+    assert {
+        "run_proposals",
+        "propose_action",
+        "drop_proposals",
+        "read_result_part",
+        "what_i_can_do",
+    } <= names
     assert "ask_in_poll" not in names
+    monkeypatch.setenv("STANDING_APPROVALS", "true")
+    granting = main.build_registry(main.Settings(_env_file=None), ha=None, http=None, llm=None)
+    assert {"list_standing_approvals", "grant_standing_approval"} <= granting.names()
+    assert granting.autonomy is not None
 
 
 def test_documents_pictures_and_the_sandbox_follow_their_settings(monkeypatch):

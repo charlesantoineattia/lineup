@@ -190,3 +190,11 @@ __all__ += [
 from intelligent_home_agent.tools.jobs import build_job_tools  # noqa: E402
 
 __all__ += ["build_job_tools"]
+
+# Writes the user let run without asking, and what the agent can do.
+from intelligent_home_agent.tools.capabilities import build_capability_tools  # noqa: E402
+from intelligent_home_agent.tools.standing_approvals import (  # noqa: E402
+    build_standing_approval_tools,
+)
+
+__all__ += ["build_capability_tools", "build_standing_approval_tools"]

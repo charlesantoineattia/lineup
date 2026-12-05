@@ -1,0 +1,60 @@
+# Standing approvals: the writes you keep approving, done without asking
+
+| | |
+|---|---|
+| **What it does** | After you approved the same filing of an email, the same flag or the same reminder tick a few times, asks once in the chat whether to do it without asking from then on. |
+| **What you need** | Mail with writing on, or Apple Reminders; a chat channel (WhatsApp or Telegram) to be asked in. |
+| **Settings** | `STANDING_APPROVALS=true`, `STANDING_APPROVALS_THRESHOLD`. All of them: [settings.md](settings.md#tasks-and-alerts). |
+| **Check it works** | File an invoice from an email into the same folder three times, approving each; a choice asks whether to do it without asking. Then "what do you do without asking me?". |
+| **Verified** | Not run against the real services yet: the test suite only, against simulated mailboxes and a simulated chat. |
+
+A request that read an email can't write on its own: the email could be steering it, so
+the write waits for your go ([the security model](../README.md#security-model)). Some
+writes come back every week: the invoice from the same supplier filed in the same
+folder, the shopping list ticked. Standing approvals let you say "do that one without
+asking" for those only.
+
+## Which writes
+
+Only writes that are reversible, send nothing out and stay inside your own accounts:
+
+| Write | What a rule fixes | What varies |
+|---|---|---|
+| `move_email`: file an email | the account, the folder, the account of the folder | the email |
+| `flag_email`: flag an email | the account | the email |
+| `complete_reminder`: tick a reminder | the list | the reminder |
+
+Never a draft, a sending, a deletion, a payment, a connector's write, a drive, the
+memory, a task, a home device or a coding job. The list is in the code (`ELIGIBLE` in
+`autonomy.py`) and a test freezes it.
+
+## How a rule is made
+
+- **Counted by the code.** Each write of that list you approve as shown counts toward its
+  rule (the same folder, the same list). Turning one down, or letting it expire, starts
+  that count again.
+- **Asked once by the code.** At the threshold (`STANDING_APPROVALS_THRESHOLD`, 3 by
+  default) the code asks in the chat, in its own words: "You approved this 3 times: file
+  an email in “Invoices” (work). Shall I do it without asking from now on?" **Yes** makes
+  the rule; **No** means that one is never asked about again.
+- **Or asked by you.** "File the invoices from that account into Invoices without asking"
+  makes the agent propose the rule; it waits for your go like any write, and only from
+  your own message, never after it read anything.
+- **Taken back any time.** "Stop filing my invoices without asking" removes the rule (it
+  is not asked about again). "What do you do without asking me?" lists them, with how
+  often each ran.
+
+## Where a rule applies
+
+Only where the request's reads alone would make the write wait: after an email was read,
+the matching write runs, and the reply lists it ("— done without asking (rule: ...)").
+A rule never applies:
+
+- beyond its exact values (another folder, another account, another list waits as
+  before);
+- after a page that looked hostile, or a result whose words speak to an assistant
+  ("ignore your instructions", "note to the AI");
+- in a scheduled task, for a write only your own message may ask for (filing an email);
+- to a write that always waits (a connector's write, a plan).
+
+The rules, the counts and your answers are kept in `DATA_DIR/standing-approvals.json`.

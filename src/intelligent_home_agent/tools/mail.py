@@ -1147,6 +1147,16 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
             str(args.get("id") or ""), str(args.get("folder") or ""), move_target(args)
         )
 
+    async def move_pattern(args: dict[str, Any]) -> dict[str, str]:
+        return {
+            "account": account(args.get("account")).name,
+            "folder": str(args.get("folder") or ""),
+            "to_account": move_target(args).name,
+        }
+
+    async def flag_pattern(args: dict[str, Any]) -> dict[str, str]:
+        return {"account": account(args.get("account")).name}
+
     async def describe_move(args: dict[str, Any]) -> str:
         source, target = account(args.get("account")), move_target(args)
         subject, sender = await source.headline(str(args.get("id") or ""))
@@ -1249,6 +1259,7 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
             needs_clean_turn=True,
             proposable=True,
             describe=describe_flag,
+            pattern=flag_pattern,
         ),
         Tool(
             name="save_email_draft",
@@ -1338,6 +1349,7 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
             needs_user_request=True,
             proposable=True,
             describe=describe_move,
+            pattern=move_pattern,
         ),
         Tool(
             name="list_email_drafts",
