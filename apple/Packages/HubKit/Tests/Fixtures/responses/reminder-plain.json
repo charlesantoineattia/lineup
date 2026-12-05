@@ -1,0 +1,21 @@
+{
+  "reminder": {
+    "id": "acheter-du-lait",
+    "rev": "16fb0065e5132b5925cec275e4a1d1fdf0d6594d",
+    "space": "perso",
+    "state": "due",
+    "title": "acheter-du-lait",
+    "on": "",
+    "until": null,
+    "every": null,
+    "times": null,
+    "next": null,
+    "done": null,
+    "closed": null,
+    "group": null,
+    "where": null,
+    "machine": null,
+    "editable": false,
+    "details": "Acheter du lait et des œufs."
+  }
+}

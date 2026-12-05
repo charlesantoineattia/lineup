@@ -1,0 +1,89 @@
+{
+  "devices": [
+    {
+      "id": "d_162d8f3f",
+      "name": "iPhone Duo",
+      "kind": "app",
+      "platform": "ios",
+      "machine": null,
+      "app_version": "1.0 (1)",
+      "created_at": "2026-11-26T14:30:00Z",
+      "last_seen_at": "2026-11-26T14:30:00Z",
+      "revoked_at": null,
+      "paired_by": "agent",
+      "push": {
+        "registered": true,
+        "environment": "sandbox"
+      },
+      "is_me": true
+    },
+    {
+      "id": "d_652fe8a8",
+      "name": "Mac",
+      "kind": "app",
+      "platform": "macos",
+      "machine": "mac",
+      "app_version": "1.0 (1)",
+      "created_at": "2026-11-26T14:30:00Z",
+      "last_seen_at": "2026-11-26T14:30:00Z",
+      "revoked_at": null,
+      "paired_by": "agent",
+      "push": {
+        "registered": false,
+        "environment": null
+      },
+      "is_me": false
+    },
+    {
+      "id": "d_ed4a7d77",
+      "name": "Uploader mac",
+      "kind": "uploader",
+      "platform": "macos",
+      "machine": "mac",
+      "app_version": "1.0 (1)",
+      "created_at": "2026-11-26T14:30:00Z",
+      "last_seen_at": "2026-11-26T14:30:00Z",
+      "revoked_at": null,
+      "paired_by": "agent",
+      "push": {
+        "registered": false,
+        "environment": null
+      },
+      "is_me": false
+    },
+    {
+      "id": "d_ea568d9d",
+      "name": "Uploader windows",
+      "kind": "uploader",
+      "platform": "windows",
+      "machine": "windows",
+      "app_version": "1.0 (1)",
+      "created_at": "2026-11-26T14:30:00Z",
+      "last_seen_at": "2026-11-26T14:30:00Z",
+      "revoked_at": null,
+      "paired_by": "agent",
+      "push": {
+        "registered": false,
+        "environment": null
+      },
+      "is_me": false
+    },
+    {
+      "id": "d_badbfb8e",
+      "name": "iPad",
+      "kind": "app",
+      "platform": "ios",
+      "machine": null,
+      "app_version": "1.0 (1)",
+      "created_at": "2026-11-26T14:30:00Z",
+      "last_seen_at": "2026-11-26T14:30:00Z",
+      "revoked_at": "2026-11-26T14:30:00Z",
+      "paired_by": "agent",
+      "push": {
+        "registered": false,
+        "environment": null
+      },
+      "is_me": false
+    }
+  ]
+}

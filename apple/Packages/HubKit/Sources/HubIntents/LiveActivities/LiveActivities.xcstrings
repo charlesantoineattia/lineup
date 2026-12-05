@@ -1,0 +1,157 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "liveactivities.action.add-minute" : {
+      "comment" : "Button on a ringing timer's Live Activity.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "+1 min" } } }
+    },
+    "liveactivities.action.add-minute.a11y" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter une minute" } } }
+    },
+    "liveactivities.action.done" : {
+      "comment" : "Button on a reps step: the exercise is done.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fait" } } }
+    },
+    "liveactivities.action.next" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Suivant" } } }
+    },
+    "liveactivities.action.pause" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pause" } } }
+    },
+    "liveactivities.action.resume" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre" } } }
+    },
+    "liveactivities.action.stop" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Arrêter" } } }
+    },
+    "liveactivities.intent.add-minute" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter une minute au minuteur" } } }
+    },
+    "liveactivities.intent.done" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Marquer l’exercice comme fait" } } }
+    },
+    "liveactivities.intent.next" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Passer à l’étape suivante" } } }
+    },
+    "liveactivities.intent.pause" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Mettre la séance en pause" } } }
+    },
+    "liveactivities.intent.resume" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre la séance" } } }
+    },
+    "liveactivities.intent.stop" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Arrêter le minuteur" } } }
+    },
+    "liveactivities.intent.timer" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteur" } } }
+    },
+    "liveactivities.timers.more %lld" : {
+      "comment" : "Timers beyond the four shown.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "+%lld" } } }
+    },
+    "liveactivities.timers.more.a11y %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "et %lld autre minuteur" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "et %lld autres minuteurs" } }
+            }
+          }
+        }
+      }
+    },
+    "liveactivities.timers.paused" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En pause" } } }
+    },
+    "liveactivities.timers.ringing" : {
+      "comment" : "A timer that reached zero.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "C’est l’heure !" } } }
+    },
+    "liveactivities.timers.free" : {
+      "comment" : "Context line of a free timer, which has no recipe.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteur" } } }
+    },
+    "liveactivities.workout.finished" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance terminée" } } }
+    },
+    "liveactivities.workout.finished.minutes %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld min" } } }
+    },
+    "liveactivities.workout.finished.open" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Touche pour voir le bilan" } } }
+    },
+    "liveactivities.workout.last" : {
+      "comment" : "In place of « Ensuite · … » on the last exercise.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dernier exercice · On termine fort" } } }
+    },
+    "liveactivities.workout.next %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ensuite · %@" } } }
+    },
+    "liveactivities.workout.paused" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En pause" } } }
+    },
+    "liveactivities.workout.position %lld %lld" : {
+      "comment" : "The exercise among the session's work steps.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld/%2$lld" } } }
+    },
+    "liveactivities.workout.position.a11y %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "exercice %1$lld sur %2$lld" } } }
+    },
+    "liveactivities.workout.reps %@" : {
+      "comment" : "A reps step's amount, short: « 12 rép. ».",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ rép." } } }
+    },
+    "liveactivities.workout.round %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %1$lld/%2$lld" } } }
+    },
+    "liveactivities.workout.round.a11y %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "tour %1$lld sur %2$lld" } } }
+    },
+    "liveactivities.workout.stale" : {
+      "comment" : "When the app has not updated the activity in time.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvre Lineup pour reprendre" } } }
+    },
+    "liveactivities.workout.stopped" : {
+      "comment" : "The workout activity's last state when the session was stopped before its end.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance arrêtée" } } }
+    },
+    "liveactivities.workout.upcoming" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À suivre" } } }
+    }
+  },
+  "version" : "1.0"
+}

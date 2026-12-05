@@ -1,0 +1,358 @@
+import HubCore
+import HubDesign
+import SwiftUI
+
+/// One overview row in the grammar of DESIGN §4.1: status glyph, title, "ref · what it waits
+/// for", age, the space marker in Tout, an Azure DevOps capsule.
+struct TodayItemRow: View {
+    let item: AttentionItem
+    let showsSpace: Bool
+    /// Azure DevOps data past its threshold: drawn "as last seen" (DESIGN §4.2).
+    var asLastSeen = false
+    var density: RowDensity = .regular
+
+    var body: some View {
+        let status = TodayMapping.status(for: item)
+        ItemRow(
+            item.title,
+            titleLanguage: TodayMapping.titleLanguage(for: item),
+            leading: .status(status, asLastSeen: asLastSeen && item.host == .ado),
+            context: context(status: status),
+            trailing: item.at.map { .age($0) } ?? .none,
+            space: showsSpace ? TodayMapping.space(item.space) : nil,
+            isUnread: item.unread,
+            unreadGender: item.kind.isFeminine ? .feminine : .masculine,
+            density: density,
+            capsules: item.host == .ado ? [FreshnessSource.work.name] : [],
+            accessibilityLabel: spokenLabel(status: status)
+        )
+    }
+
+    private func context(status: ItemStatus) -> [ItemRow<EmptyView>.Part] {
+        var parts: [ItemRow<EmptyView>.Part] = []
+        if let ref = item.ref, !ref.isEmpty {
+            switch item.kind {
+            case .pr, .review, .build, .issue: parts.append(.ref(ref))
+            default: parts.append(.text(ref))
+            }
+        }
+        for phrase in item.phrases {
+            parts.append(item.tone == .quiet ? .text(phrase) : .status(phrase, status))
+        }
+        return parts
+    }
+
+    /// "À traiter, pull request, fix(deps): bump foo, widgets #412, CI à réparer, il y a 2 heures, non lue".
+    private func spokenLabel(status: ItemStatus) -> String {
+        var parts = [status.word, item.kind.noun, item.title]
+        if let ref = item.ref, !ref.isEmpty { parts.append(ref) }
+        parts += item.phrases
+        if let at = item.at { parts.append(RelativeAge().spoken(at)) }
+        if item.host == .ado { parts.append(FreshnessSource.work.name) }
+        if showsSpace { parts.append(TodayMapping.space(item.space).name) }
+        if item.unread { parts.append(CommonCopy.unread(item.kind.isFeminine ? .feminine : .masculine)) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// A pipeline or a handoff running on a computer, in "En cours": one compact line with the
+/// time elapsed since it started, counting live (DESIGN §5).
+struct TodayRunningRow: View {
+    let item: AttentionItem
+    let showsSpace: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var slot: CGFloat = TodayMetrics.symbolSlot
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+            StatusGlyph(.running)
+                .frame(width: slot)
+            if typeSize.isAccessibilitySize {
+                // Stacked (DESIGN §4.1): the title gets the full width, the meta goes under it.
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    line
+                        .lineLimit(4)
+                        .truncationMode(.tail)
+                        .fixedSize(horizontal: false, vertical: true)
+                    meta
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                line
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: Spacing.xs)
+                meta
+            }
+        }
+        // The list's own row insets and minimum height (44 pt on iPhone) make the touch target.
+        .frame(maxWidth: .infinity, minHeight: TodayMetrics.runningRowContent, alignment: .leading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(spokenLabel))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var meta: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+            if showsSpace { SpaceMarker(TodayMapping.space(item.space)) }
+            if let start = item.at {
+                // The system timer counts against the wall clock; shifting the start by the
+                // pinned clock's offset keeps a pinned HubClock (captures, tests) consistent.
+                let shifted = start.addingTimeInterval(Date.now.timeIntervalSince(HubClock.now))
+                Text(timerInterval: min(shifted, .now)...Date.distantFuture, countsDown: false)
+                    .font(.hub.meta)
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
+            }
+        }
+    }
+
+    /// "Release 501  widgets" as one line, so a long title truncates the ref with it.
+    private var line: Text {
+        let title = Text(item.title).font(.hub.rowTitle)
+        guard let ref = item.ref, !ref.isEmpty else { return title }
+        let refText = Text(ref)
+            .font(TodayMapping.isRef(item) ? .hub.ref(.subheadline) : .hub.rowContext)
+            .foregroundStyle(.secondary)
+        return Text("\(title)  \(refText)")
+    }
+
+    private var spokenLabel: String {
+        var parts = [ItemStatus.running.word, item.kind.noun, item.title]
+        if let ref = item.ref, !ref.isEmpty { parts.append(ref) }
+        if let at = item.at { parts.append(TodayCopy.string("today.running.since \(RelativeAge().spoken(at))")) }
+        if showsSpace { parts.append(TodayMapping.space(item.space).name) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// A source that could not be read: one quiet row in its section, with "Réessayer" unless the
+/// source is Azure DevOps's (DESIGN §5).
+struct TodayFailureRow: View {
+    let failure: SourceFailure
+    let retry: @MainActor () -> Void
+    @ScaledMetric(relativeTo: .body) private var slot: CGFloat = TodayMetrics.symbolSlot
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Spacing.m) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(TodayMetrics.glyphFont)
+                .foregroundStyle(.secondary)
+                .frame(width: slot)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(failure.message)
+                    .font(.hub.rowTitle)
+                    .foregroundStyle(.secondary)
+                if !failure.canRetry {
+                    Text(CommonCopy.string("freshness.work_note"))
+                        .font(.hub.rowContext)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if failure.canRetry {
+                Button(CommonCopy.retry, action: retry)
+                    .font(TodayMetrics.linkFont)
+                    .buttonStyle(.borderless)
+                    .tint(Color.hub.tint)
+                    #if os(iOS)
+                    .hubTouchTarget(width: false)
+                    #endif
+            }
+        }
+        .padding(.vertical, TodayMetrics.rowVertical)
+        .frame(minHeight: TodayMetrics.rowHeight)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A plain row of the "Aujourd'hui" section: a domain symbol, a line, an optional time.
+struct TodayLineRow: View {
+    let title: String
+    var context: [ItemRow<EmptyView>.Part] = []
+    let symbol: String
+    let color: Color
+    var trailing: String?
+    var titleLanguage: Locale.Language?
+
+    var body: some View {
+        ItemRow(
+            title, titleLanguage: titleLanguage, leading: .symbol(symbol, color), context: context,
+            trailing: trailing.map { .text($0) } ?? .none
+        )
+    }
+}
+
+/// "3 repas · 68 g prot" with the protein and energy mini gauges (DESIGN §5). The camera button
+/// is `TodayMealsCameraButton`, a sibling of the row's link, so a tap on it never opens the
+/// journal. VoiceOver reads the gauges as values and bands (§14).
+struct TodayMealsRow: View {
+    let meals: MealsToday
+    let takePhoto: @MainActor () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var slot: CGFloat = TodayMetrics.symbolSlot
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Spacing.m) {
+            Image(systemName: "fork.knife")
+                .symbolRenderingMode(.hierarchical)
+                .font(TodayMetrics.glyphFont)
+                .foregroundStyle(Color.hub.domainMeals)
+                .frame(width: slot)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text(meals.summary)
+                    .font(.hub.rowTitle)
+                    .contentTransition(.numericText())
+                if meals.meals > 0 {
+                    gauges
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, TodayMetrics.rowVertical)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(Self.spoken(meals)))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text(TodayCopy.string("today.meals.photo"))) { takePhoto() }
+        .contextMenu {
+            Button(action: takePhoto) {
+                Label(TodayCopy.string("today.meals.photo"), systemImage: "camera.fill")
+            }
+        }
+    }
+
+    private var gauges: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.l))
+        return layout {
+            gauge(TodayCopy.string("today.meals.protein"), meals.proteinGauge)
+            gauge(TodayCopy.string("today.meals.energy"), meals.kcalGauge)
+        }
+    }
+
+    private func gauge(_ label: String, _ gauge: HubCore.Gauge) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(label)
+                .font(.hub.meta)
+                .foregroundStyle(.secondary)
+            BandGauge(gauge, style: .mini)
+                .frame(maxWidth: TodayMetrics.miniGaugeWidth)
+        }
+        .frame(maxWidth: TodayMetrics.miniGaugeWidth + Spacing.xl, alignment: .leading)
+    }
+
+    /// "3 repas. Protéines, 68 grammes, sous la cible de 100 à 125. Énergie, 1 180 kilocalories,
+    /// sous la cible de 2 300 à 2 500."
+    static func spoken(_ meals: MealsToday) -> String {
+        guard meals.meals > 0 else { return meals.summary }
+        let protein = TodayCopy.string(
+            "today.meals.spoken.protein \(Int(meals.proteinG.rounded())) \(band(meals.proteinGauge.state)) \(Int(meals.targets.proteinG.low)) \(Int(meals.targets.proteinG.high))")
+        let energy = TodayCopy.string(
+            "today.meals.spoken.energy \(Int(meals.kcal.rounded())) \(band(meals.kcalGauge.state)) \(Int(meals.targets.kcal.low)) \(Int(meals.targets.kcal.high))")
+        return TodayCopy.string("today.meals.spoken \(TodayCopy.string("today.meals.count \(meals.meals)")) \(protein) \(energy)")
+    }
+
+    private static func band(_ state: HubCore.Gauge.State) -> String {
+        switch state {
+        case .under: TodayCopy.string("today.meals.band.under")
+        case .within: TodayCopy.string("today.meals.band.in")
+        case .over: TodayCopy.string("today.meals.band.over")
+        }
+    }
+}
+
+/// The camera disc at the end of the meal line: opens the photo sheet, never the journal.
+struct TodayMealsCameraButton: View {
+    let takePhoto: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: takePhoto) {
+            Label(TodayCopy.string("today.meals.photo"), systemImage: "camera.fill")
+                .labelStyle(.iconOnly)
+                .font(.hub.rowTitle.weight(.semibold))
+                .frame(width: TodayMetrics.cameraButton, height: TodayMetrics.cameraButton)
+                .background(Color.hub.tint.opacity(TodayMetrics.tintFill), in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(Color.hub.tint)
+        .help(TodayCopy.string("today.meals.photo"))
+    }
+}
+
+/// The tall row of "En cours" for what runs on this device: the workout, the timers, the
+/// cooking stepper, with a live countdown (the Now bar's data, DESIGN §5, §7.9).
+struct TodayLiveRow: View {
+    let symbol: String
+    let color: Color
+    let title: String
+    let subtitle: String?
+    var countdownTo: Date?
+    var progress: Double?
+    var ringing = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Spacing.m) {
+            ZStack {
+                if let progress {
+                    TimerRing(progress: progress, ringing: ringing, lineWidth: TodayMetrics.miniRingStroke)
+                } else {
+                    Circle().fill(color.opacity(TodayMetrics.symbolFill))
+                }
+                Image(systemName: symbol)
+                    .symbolRenderingMode(.hierarchical)
+                    .font(.hub.rowTitleUnread)
+                    .foregroundStyle(ringing ? Color.hub.timerAlarm : color)
+            }
+            .frame(width: TodayMetrics.liveBadge, height: TodayMetrics.liveBadge)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title)
+                    .font(.hub.rowTitleUnread)
+                    .lineLimit(2)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.hub.rowContext)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let countdownTo {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Text(timerInterval: context.date...max(context.date, countdownTo), countsDown: true)
+                        .font(.hub.value)
+                        .foregroundStyle(ringing ? Color.hub.timerAlarm : .primary)
+                        .contentTransition(.numericText(countsDown: true))
+                }
+            }
+        }
+        .padding(.vertical, Spacing.m)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Tout voir (8)" under a section (DESIGN §5); "Moins" once a Mac section is unfolded in place.
+struct TodaySeeAllLabel: View {
+    let title: String
+
+    init(count: Int) {
+        title = CommonCopy.seeAll(count)
+    }
+
+    init(title: String) {
+        self.title = title
+    }
+
+    var body: some View {
+        Text(title)
+            .font(TodayMetrics.linkFont)
+            .foregroundStyle(Color.hub.tint)
+            .frame(maxWidth: .infinity, minHeight: TodayMetrics.compactRowHeight, alignment: .leading)
+            .contentShape(.rect)
+    }
+}

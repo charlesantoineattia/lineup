@@ -1,0 +1,4 @@
+{
+  "detail": "The body is over 32768 bytes.",
+  "code": "too_large"
+}

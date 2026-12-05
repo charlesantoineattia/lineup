@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>LineupAppGroup</key>
+	<string>$(LINEUP_APP_GROUP)</string>
+	<key>LineupKeychainService</key>
+	<string>$(LINEUP_KEYCHAIN_SERVICE)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(LINEUP_BUNDLE_ID)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hub</string>
+				<string>lineup</string>
+			</array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LineupLinkHost</key>
+	<string>$(LINEUP_LINK_HOST)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Lineup utilise la caméra pour photographier tes repas.</string>
+</dict>
+</plist>

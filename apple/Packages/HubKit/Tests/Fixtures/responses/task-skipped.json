@@ -1,0 +1,21 @@
+{
+  "task": {
+    "id": "2026-11-01-briefing",
+    "rev": "21bb23771aa62c7da7483ed26000e44b4262758f",
+    "space": "perso",
+    "agent": "assistant",
+    "state": "later",
+    "title": "Briefing du matin",
+    "on": "2026-11-01 08:00",
+    "until": null,
+    "every": "day",
+    "times": null,
+    "next": "2026-11-27 08:00",
+    "done": "2026-11-26",
+    "digest": true,
+    "digest_of": 2,
+    "folded_into": null,
+    "closed": null,
+    "details": "Météo, agenda, colis et rappels du jour."
+  }
+}

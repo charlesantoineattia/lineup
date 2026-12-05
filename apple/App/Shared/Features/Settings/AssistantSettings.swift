@@ -1,0 +1,117 @@
+import HubAPI
+import HubCore
+import HubDesign
+import SwiftUI
+
+/// The assistant: what she does by herself, each on its own screen. Relances (the emails she follows
+/// up), Sentinelle (the home's rules and the devices on the Wi-Fi) and Autorisations (the
+/// writes she makes without asking).
+struct AssistantSettings: View {
+    var body: some View {
+        Form {
+            ForEach(AssistantScreen.allCases, id: \.self) { screen in
+                Section {
+                    NavigationLink(value: screen.route) { screen.label }
+                } footer: {
+                    SettingsFooter(screen.footer)
+                }
+            }
+        }
+    }
+}
+
+/// The the assistant tab (iPhone) and sidebar item (Mac): the same three screens as Réglages › the assistant,
+/// one tap from anywhere. Each opens in the detail pane beside the list when there is room.
+struct AssistantHome: View {
+    var body: some View {
+        Form {
+            ForEach(AssistantScreen.allCases, id: \.self) { screen in
+                Section {
+                    PaneLink(value: Route.settings(screen.route)) { screen.label }
+                } footer: {
+                    SettingsFooter(screen.footer)
+                }
+            }
+        }
+        .settingsForm()
+        .navigationTitle(Place.assistant.title)
+    }
+}
+
+/// One of the assistant's screens, as Réglages › the assistant and the the assistant tab list it.
+enum AssistantScreen: CaseIterable {
+    case followUps
+    case sentinel
+    case approvals
+
+    var route: SettingsRoute {
+        switch self {
+        case .followUps: .followUps
+        case .sentinel: .sentinel
+        case .approvals: .approvals
+        }
+    }
+
+    var label: some View { Label(title, systemImage: symbol) }
+
+    private var title: String {
+        switch self {
+        case .followUps: SettingsCopy.string("settings.followups.title")
+        case .sentinel: SettingsCopy.string("settings.sentinel.title")
+        case .approvals: SettingsCopy.string("settings.approvals.title")
+        }
+    }
+
+    private var symbol: String {
+        switch self {
+        case .followUps: "arrowshape.turn.up.left.fill"
+        case .sentinel: "shield.lefthalf.filled"
+        case .approvals: "checkmark.seal.fill"
+        }
+    }
+
+    var footer: String {
+        switch self {
+        case .followUps: SettingsCopy.string("settings.assistant.followups.footer")
+        case .sentinel: SettingsCopy.string("settings.assistant.sentinel.footer")
+        case .approvals: SettingsCopy.string("settings.assistant.approvals.footer")
+        }
+    }
+}
+
+/// A failure on one of the assistant's screens: the feature off on the hub (`404`, or `503 disabled`),
+/// a refusal the hub words itself (`409`, `503 storage`), else the message of DESIGN §10.
+struct AssistantErrorRow: View {
+    let error: APIError
+    let off: String
+    let retry: @MainActor () -> Void
+
+    var body: some View {
+        if let text = Self.message(error, off: off) {
+            SettingsNotice(symbol: "exclamationmark.circle.fill", tone: .hub.statusPending, text: text)
+        } else {
+            SettingsErrorRow(error: error, retry: retry)
+        }
+    }
+
+    static func message(_ error: APIError, off: String) -> String? {
+        switch error {
+        case .notFound, .disabled: off
+        case .server(409, "closed"?, _): SettingsCopy.string("settings.assistant.error.closed")
+        case .server(409, "too_many"?, _): SettingsCopy.string("settings.assistant.error.too_many")
+        case .server(503, "storage"?, _): SettingsCopy.string("settings.assistant.error.storage")
+        case .invalid: SettingsCopy.string("settings.assistant.error.invalid")
+        default: nil
+        }
+    }
+}
+
+extension String {
+    /// "classer un mail…" → "Classer un mail…": a sentence of the hub's as a row title.
+    var sentenceCased: String { prefix(1).uppercased() + dropFirst() }
+}
+
+#Preview {
+    NavigationStack { SettingsRootView(route: .section(.assistant)) }
+        .previewEnvironment()
+}

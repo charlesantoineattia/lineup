@@ -1,0 +1,49 @@
+{
+  "pr": {
+    "id": "shop-api-79-4c67ba3c",
+    "space": "pro",
+    "host": "ado",
+    "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/79",
+    "repo": "shop-api",
+    "number": 79,
+    "title": "Search the products by reference",
+    "description": "",
+    "status": "active",
+    "source": "feature/search-by-reference",
+    "target": "develop",
+    "after": null,
+    "conflicts": false,
+    "waiting": "a review, then CI queued again",
+    "waiting_code": "review_then_ci_requeue",
+    "waiting_for": null,
+    "ci": "CI failed",
+    "ci_state": "failed",
+    "checks": [
+      {
+        "name": "build-validation",
+        "state": "expired",
+        "required": true,
+        "link": null,
+        "can_rerun": false
+      }
+    ],
+    "votes": [],
+    "changes": [],
+    "unread": 0,
+    "note": null,
+    "auto": null,
+    "reviewed": false,
+    "review_requested": false,
+    "parked": {
+      "at": "2026-11-26T14:30:00Z",
+      "why": null
+    },
+    "ack": null,
+    "attention": false,
+    "tone": "quiet",
+    "can_merge": false,
+    "host_actions": false,
+    "updated": "2026-11-26T09:25:00Z",
+    "checked": "2026-11-26T12:00:00Z"
+  }
+}

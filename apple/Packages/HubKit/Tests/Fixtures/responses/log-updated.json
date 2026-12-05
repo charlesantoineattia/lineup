@@ -1,0 +1,97 @@
+{
+  "log": {
+    "started_at": "2026-11-24T17:35:00Z",
+    "finished_at": "2026-11-24T18:13:00Z",
+    "guide_id": "programme-haut-du-corps",
+    "guide_title": "Programme haut du corps",
+    "source": "timer",
+    "session": "Séance A",
+    "duration_seconds": 2280,
+    "completed": true,
+    "feeling": 5,
+    "notes": "Gainage tenu 45 s sur la dernière série.",
+    "circuits": [
+      {
+        "name": "Échauffement",
+        "rounds_done": 1,
+        "rounds_planned": 1,
+        "exercises": [
+          {
+            "name": "Rotations des épaules",
+            "reps": "",
+            "load": "",
+            "done": true,
+            "efforts": []
+          },
+          {
+            "name": "Jumping jacks",
+            "reps": "",
+            "load": "",
+            "done": true,
+            "efforts": []
+          }
+        ]
+      },
+      {
+        "name": "Circuit principal",
+        "rounds_done": 3,
+        "rounds_planned": 3,
+        "exercises": [
+          {
+            "name": "Pompes",
+            "reps": "12",
+            "load": "",
+            "done": true,
+            "efforts": [
+              {
+                "round": 1,
+                "rpe": 6,
+                "note": ""
+              },
+              {
+                "round": 2,
+                "rpe": 7,
+                "note": ""
+              },
+              {
+                "round": 3,
+                "rpe": 7,
+                "note": ""
+              }
+            ]
+          },
+          {
+            "name": "Rowing haltère",
+            "reps": "10 par bras",
+            "load": "12 kg",
+            "done": true,
+            "efforts": []
+          },
+          {
+            "name": "Gainage",
+            "reps": "40 s",
+            "load": "",
+            "done": true,
+            "efforts": []
+          },
+          {
+            "name": "Développé épaules",
+            "reps": "10",
+            "load": "10 kg",
+            "done": true,
+            "efforts": []
+          }
+        ]
+      }
+    ],
+    "tz": "Europe/Paris",
+    "local_day": "2026-11-24",
+    "local_time": "18:35",
+    "id": "b314700461e0",
+    "logged_at": "2026-11-26T14:30:00Z",
+    "updated_at": "2026-11-26T14:30:00Z",
+    "day": "2026-11-24",
+    "time": "18:35",
+    "space": "perso"
+  }
+}

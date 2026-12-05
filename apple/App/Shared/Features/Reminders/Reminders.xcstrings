@@ -1,0 +1,516 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "reminders.a11y.collapse" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Replier" } } }
+    },
+    "reminders.a11y.count %lld" : {
+      "comment" : "Spoken count of a section: 3 rappels.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld rappel" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld rappels" } }
+            }
+          }
+        }
+      }
+    },
+    "reminders.a11y.expand" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déplier" } } }
+    },
+    "reminders.a11y.folder %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "dossier %@" } } }
+    },
+    "reminders.a11y.machine %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "ordinateur %@" } } }
+    },
+    "reminders.action.delegate" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Confier à Claude…" } } }
+    },
+    "reminders.action.delete" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer" } } }
+    },
+    "reminders.action.delete.long" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer le rappel" } } }
+    },
+    "reminders.action.done" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Marquer comme fait" } } }
+    },
+    "reminders.action.done.short" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fait" } } }
+    },
+    "reminders.action.done_today" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fait pour aujourd’hui" } } }
+    },
+    "reminders.action.edit" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modifier" } } }
+    },
+    "reminders.action.move.perso" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déplacer vers Perso" } } }
+    },
+    "reminders.action.move.pro" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déplacer vers Pro" } } }
+    },
+    "reminders.action.restore" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Restaurer" } } }
+    },
+    "reminders.action.snooze" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reporter" } } }
+    },
+    "reminders.action.snooze.next_monday" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lundi prochain" } } }
+    },
+    "reminders.action.snooze.pick" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Choisir une date…" } } }
+    },
+    "reminders.action.snooze.tomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Demain" } } }
+    },
+    "reminders.action.stop" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Arrêter" } } }
+    },
+    "reminders.action.stop.confirm.message %@" : {
+      "comment" : "The stop question's message; the argument is the reminder's title.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "« %@ » ne reviendra plus. Tu pourras le restaurer depuis Terminés." } } }
+    },
+    "reminders.action.stop.confirm.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Arrêter ce rappel pour de bon ?" } } }
+    },
+    "reminders.action.stop.long" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Arrêter ce rappel" } } }
+    },
+    "reminders.context.closed.on %@" : {
+      "comment" : "A done reminder's row: terminé le 24 nov.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "terminé le %@" } } }
+    },
+    "reminders.context.closed.relative %@" : {
+      "comment" : "A done reminder's row: terminé aujourd'hui, terminé hier.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "terminé %@" } } }
+    },
+    "reminders.context.done_today" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "fait aujourd’hui" } } }
+    },
+    "reminders.context.due" : {
+      "comment" : "First word of a due repeating reminder's row: à faire · chaque jour · 8 h 00.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "à faire" } } }
+    },
+    "reminders.context.expired %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "expiré le %@" } } }
+    },
+    "reminders.context.next %@" : {
+      "comment" : "A repeating reminder's next time: prochain : demain 9 h 00.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "prochain : %@" } } }
+    },
+    "reminders.context.until %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "jusqu’au %@" } } }
+    },
+    "reminders.day.today" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "aujourd’hui" } } }
+    },
+    "reminders.day.tomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "demain" } } }
+    },
+    "reminders.day.yesterday" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "hier" } } }
+    },
+    "reminders.detail.closed" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminé" } } }
+    },
+    "reminders.detail.details" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Détails" } } }
+    },
+    "reminders.detail.filing" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rangement" } } }
+    },
+    "reminders.detail.folder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dossier" } } }
+    },
+    "reminders.detail.group" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Groupe" } } }
+    },
+    "reminders.detail.last_done" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dernière fois fait" } } }
+    },
+    "reminders.detail.machine" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ordinateur" } } }
+    },
+    "reminders.detail.next" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Prochaine fois" } } }
+    },
+    "reminders.detail.read_only" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce rappel se modifie sur un ordinateur." } } }
+    },
+    "reminders.detail.repeat" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Répétition" } } }
+    },
+    "reminders.detail.space" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Espace" } } }
+    },
+    "reminders.detail.start" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Début" } } }
+    },
+    "reminders.detail.state.due" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Maintenant" } } }
+    },
+    "reminders.detail.state.expired" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Expiré" } } }
+    },
+    "reminders.detail.state.later" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À venir" } } }
+    },
+    "reminders.detail.state.past" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminé" } } }
+    },
+    "reminders.detail.time" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Heure" } } }
+    },
+    "reminders.detail.times" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Heures" } } }
+    },
+    "reminders.detail.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel" } } }
+    },
+    "reminders.detail.until" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Jusqu’au" } } }
+    },
+    "reminders.detail.when" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Quand" } } }
+    },
+    "reminders.empty" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun rappel." } } }
+    },
+    "reminders.form.computer.caption" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Se change sur un ordinateur." } } }
+    },
+    "reminders.form.counter %lld %lld" : {
+      "comment" : "Characters typed out of the limit: 3 650 / 4 000.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld / %2$lld" } } }
+    },
+    "reminders.form.custom.days" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Jours de la semaine" } } }
+    },
+    "reminders.form.custom.every_days %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tous les %lld jours" } } }
+    },
+    "reminders.form.custom.interval" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tous les N jours" } } }
+    },
+    "reminders.form.custom.mode" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Personnalisé" } } }
+    },
+    "reminders.form.details.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Vide : le titre suffit." } } }
+    },
+    "reminders.form.draft" : {
+      "comment" : "After a 412: the values the user had typed, beside the latest version now in the form.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ton brouillon" } } }
+    },
+    "reminders.form.draft.empty" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Vide" } } }
+    },
+    "reminders.form.draft.footer" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le formulaire montre la dernière version. « Reprendre » y remet une valeur de ton brouillon ; Enregistrer envoie ce que montre le formulaire." } } }
+    },
+    "reminders.form.draft.none" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucune" } } }
+    },
+    "reminders.form.draft.take" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre" } } }
+    },
+    "reminders.form.draft.take.a11y %@" : {
+      "comment" : "Spoken label of the take-back button; the argument is the field name.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre %@ du brouillon" } } }
+    },
+    "reminders.form.edit.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modifier le rappel" } } }
+    },
+    "reminders.form.group" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Groupe" } } }
+    },
+    "reminders.form.group.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun" } } }
+    },
+    "reminders.form.group.use %@" : {
+      "comment" : "Spoken label of a group suggestion chip.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Groupe %@" } } }
+    },
+    "reminders.form.new.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau rappel" } } }
+    },
+    "reminders.form.repeat" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Répétition" } } }
+    },
+    "reminders.form.repeat.custom" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Personnalisé…" } } }
+    },
+    "reminders.form.repeat.day" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chaque jour" } } }
+    },
+    "reminders.form.repeat.error" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cette répétition ne passe pas. Choisis-en une autre." } } }
+    },
+    "reminders.form.repeat.month" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chaque mois" } } }
+    },
+    "reminders.form.repeat.never" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Jamais" } } }
+    },
+    "reminders.form.repeat.weekday" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En semaine" } } }
+    },
+    "reminders.form.repeat.weekly %@" : {
+      "comment" : "Repeat on the start day's weekday: Chaque jeudi.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chaque %@" } } }
+    },
+    "reminders.form.space" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Espace" } } }
+    },
+    "reminders.form.start" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Début" } } }
+    },
+    "reminders.form.start.error" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Il faut une date de début." } } }
+    },
+    "reminders.form.time" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Heure" } } }
+    },
+    "reminders.form.times.add" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter une heure" } } }
+    },
+    "reminders.form.times.item %lld" : {
+      "comment" : "Label of one time in the list of a repeating reminder: Heure 2.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Heure %lld" } } }
+    },
+    "reminders.form.times.remove" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Retirer cette heure" } } }
+    },
+    "reminders.form.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Titre" } } }
+    },
+    "reminders.form.title.error" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Il faut un titre." } } }
+    },
+    "reminders.form.until" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Jusqu’au" } } }
+    },
+    "reminders.form.until.error" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "La fin ne peut pas précéder le début." } } }
+    },
+    "reminders.form.when" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Quand" } } }
+    },
+    "reminders.group.general" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Général" } } }
+    },
+    "reminders.group.machine_only %@" : {
+      "comment" : "Group of reminders tied to one computer: mac seulement.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ seulement" } } }
+    },
+    "reminders.new" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau rappel" } } }
+    },
+    "reminders.outbox.label %@" : {
+      "comment" : "Label of a queued write in Réglages › Données.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel « %@ »" } } }
+    },
+    "reminders.repeat.day" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "chaque jour" } } }
+    },
+    "reminders.repeat.every_days %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "tous les %lld jours" } } }
+    },
+    "reminders.repeat.month" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "chaque mois" } } }
+    },
+    "reminders.repeat.weekday" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "en semaine" } } }
+    },
+    "reminders.repeat.weekly %@" : {
+      "comment" : "Weekly on named days: chaque lundi et jeudi.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "chaque %@" } } }
+    },
+    "reminders.section.expired" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Expirés" } } }
+    },
+    "reminders.section.expired.footer" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les rappels expirés n’apparaissent nulle part ailleurs." } } }
+    },
+    "reminders.section.later" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À venir" } } }
+    },
+    "reminders.section.now" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Maintenant" } } }
+    },
+    "reminders.section.past" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminés" } } }
+    },
+    "reminders.snooze.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reporter" } } }
+    },
+    "reminders.snooze.day" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Jour" } } }
+    },
+    "reminders.snooze.preview %@" : {
+      "comment" : "The snooze sheet's footer before confirming: Nouvelle date : demain 9 h 00",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouvelle date : %@" } } }
+    },
+    "reminders.snooze.other" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Autre date" } } }
+    },
+    "reminders.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappels" } } }
+    },
+    "reminders.toast.created" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel créé" } } }
+    },
+    "reminders.toast.deleted" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel supprimé" } } }
+    },
+    "reminders.toast.done" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel terminé" } } }
+    },
+    "reminders.toast.moved.perso" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déplacé vers Perso" } } }
+    },
+    "reminders.toast.moved.pro" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déplacé vers Pro" } } }
+    },
+    "reminders.toast.restored" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel restauré" } } }
+    },
+    "reminders.toast.saved" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel enregistré" } } }
+    },
+    "reminders.toast.snoozed %@" : {
+      "comment" : "Toast after Reporter: Reporté : demain 9 h 00.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reporté : %@" } } }
+    },
+    "reminders.toast.stopped" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel arrêté" } } }
+    }
+  },
+  "version" : "1.0"
+}

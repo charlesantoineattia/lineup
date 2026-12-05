@@ -1,0 +1,26 @@
+{
+  "refreshing": [
+    "notes",
+    "github"
+  ],
+  "skipped": {
+    "ado": "pc_only"
+  },
+  "pending": [],
+  "sources": {
+    "notes": {
+      "refreshed_at": "2026-11-26T14:30:00Z",
+      "refreshed_by": "write",
+      "stale": false,
+      "commit": "2e01e17",
+      "errors": []
+    },
+    "github": {
+      "refreshed_at": "2026-11-26T14:30:00Z",
+      "refreshed_by": "assistant",
+      "stale": false,
+      "low_power": false,
+      "errors": []
+    }
+  }
+}

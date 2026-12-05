@@ -1,0 +1,306 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "bilan.discard" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ne pas enregistrer" } } }
+    },
+    "bilan.discard.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Abandonner" } } }
+    },
+    "bilan.discard.keep" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Continuer" } } }
+    },
+    "bilan.discard.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Abandonner cette séance ?" } } }
+    },
+    "bilan.exercise.done" : {
+      "comment" : "Spoken hint of an exercise's switch in the Bilan.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fait" } } }
+    },
+    "bilan.exercise.load" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Charge" } } }
+    },
+    "bilan.exercise.reps" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reps" } } }
+    },
+    "bilan.kicker.completed" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance terminée" } } }
+    },
+    "bilan.kicker.stopped" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance arrêtée" } } }
+    },
+    "bilan.notes" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Notes" } } }
+    },
+    "bilan.notes.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Comment ça s’est passé ?" } } }
+    },
+    "bilan.outbox.label %@" : {
+      "comment" : "Label of a session waiting in the outbox, with its day: Séance du 24 nov.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance du %@" } } }
+    },
+    "bilan.queued.mac" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Hors ligne : gardée sur le Mac, envoyée dès que possible." } } }
+    },
+    "bilan.queued.phone" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Hors ligne : gardée sur l’iPhone, envoyée dès que possible." } } }
+    },
+    "bilan.rounds %lld" : {
+      "comment" : "Bilan: the stepper of a circuit's rounds done, with the rounds planned.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tours faits sur %lld" } } }
+    },
+    "bilan.save" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistrer" } } }
+    },
+    "bilan.saved" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance enregistrée" } } }
+    },
+    "bilan.title.completed" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bravo !" } } }
+    },
+    "bilan.title.stopped" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bilan" } } }
+    },
+    "bilan.to-rate" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À noter" } } }
+    },
+    "bilan.to-rate.footer" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Un toucher suffit. Ce qui reste sans note part tel quel." } } }
+    },
+    "bilan.to-rate.row %@ %lld" : {
+      "comment" : "A round to rate: the exercise and the round.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ · Tour %2$lld" } } }
+    },
+    "bilan.uncounted" : {
+      "comment" : "Bilan: ratings of a round that the rounds stepper does not count are not saved.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le ressenti d’un tour non compté n’est pas enregistré. Augmentez « Tours faits » pour le garder." } } }
+    },
+    "runner.chip.position %lld %lld" : {
+      "comment" : "Runner chip: the exercise's number in the session, over the count.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld/%2$lld" } } }
+    },
+    "runner.chip.round %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %1$lld/%2$lld" } } }
+    },
+    "runner.control.add-rest" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter 30 s de repos" } } }
+    },
+    "runner.control.done" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fait, exercice suivant" } } }
+    },
+    "runner.control.next" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Exercice suivant" } } }
+    },
+    "runner.control.pause" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pause" } } }
+    },
+    "runner.control.play" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre" } } }
+    },
+    "runner.control.previous" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Exercice précédent" } } }
+    },
+    "runner.control.skip" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Passer cet exercice" } } }
+    },
+    "runner.effort.dismiss" : {
+      "comment" : "Closes the effort bar without rating.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fermer le ressenti" } } }
+    },
+    "runner.effort.more" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Plus" } } }
+    },
+    "runner.effort.saved" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ressenti noté" } } }
+    },
+    "runner.effort.title %@ %lld %lld" : {
+      "comment" : "Effort bar and sheet title: the exercise and the round over the rounds planned.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ressenti · %1$@ · Tour %2$lld/%3$lld" } } }
+    },
+    "runner.effort.title-single %@" : {
+      "comment" : "Effort bar and sheet title for a circuit of one round.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ressenti · %@" } } }
+    },
+    "runner.empty.missing-session" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cette séance n’est plus dans le programme." } } }
+    },
+    "runner.empty.no-programme" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pas encore de programme : demande-en un à l’assistant." } } }
+    },
+    "runner.empty.nothing-to-rate" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucune séance à noter pour l’instant." } } }
+    },
+    "runner.end" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fin" } } }
+    },
+    "runner.end.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminer" } } }
+    },
+    "runner.end.continue" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Continuer" } } }
+    },
+    "runner.end.title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminer la séance et noter ce qui a été fait ?" } } }
+    },
+    "runner.exercise.hint" : {
+      "comment" : "Spoken hint of the exercise block: it opens the exercise sheet.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvre la fiche de l’exercice" } } }
+    },
+    "runner.exercise.in %@" : {
+      "comment" : "Exercise sheet: where the exercise is in the session.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dans cette séance : %@" } } }
+    },
+    "runner.exercise.rest %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Repos %@" } } }
+    },
+    "runner.last" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dernier exercice · On termine fort" } } }
+    },
+    "runner.outline" : {
+      "comment" : "The session outline, a list of every step.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déroulé" } } }
+    },
+    "runner.outline.circuit %lld" : {
+      "comment" : "Name of a circuit that has none.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Circuit %lld" } } }
+    },
+    "runner.outline.current" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En cours" } } }
+    },
+    "runner.outline.done" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fait" } } }
+    },
+    "runner.paused" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En pause" } } }
+    },
+    "runner.progress %lld %lld" : {
+      "comment" : "Spoken progress line of the runner.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Étape %1$lld sur %2$lld" } } }
+    },
+    "runner.rounds %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld tour" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld tours" } }
+            }
+          }
+        }
+      }
+    },
+    "runner.sound.mute" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Couper le son" } } }
+    },
+    "runner.sound.unmute" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Remettre le son" } } }
+    },
+    "runner.speech.complete" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance terminée, bravo !" } } }
+    },
+    "runner.speech.minutes %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld minute" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld minutes" } }
+            }
+          }
+        }
+      }
+    },
+    "runner.speech.rest %@ %@" : {
+      "comment" : "Spoken at a rest: the phase, then the next exercise.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@. Ensuite, %2$@" } } }
+    },
+    "runner.speech.seconds %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld seconde" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld secondes" } }
+            }
+          }
+        }
+      }
+    },
+    "runner.speech.work %@ %@" : {
+      "comment" : "Spoken when an exercise starts: its name, then its amount.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@. %2$@" } } }
+    },
+    "runner.then %@" : {
+      "comment" : "The exercise after the one on screen.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ensuite · %@" } } }
+    },
+    "runner.upcoming" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À suivre" } } }
+    }
+  },
+  "version" : "1.0"
+}

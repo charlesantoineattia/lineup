@@ -1,0 +1,5 @@
+{
+  "detail": "The server holds this stream up to line 6: resend from there.",
+  "code": "gap",
+  "expected_from_line": 6
+}

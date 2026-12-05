@@ -1,0 +1,36 @@
+{
+  "guides": [
+    {
+      "id": "programme-haut-du-corps",
+      "kind": "workout",
+      "title": "Programme haut du corps",
+      "description": "Trois séances par semaine, 40 minutes, au poids du corps et haltères.",
+      "updated_at": "2026-11-26T14:30:00Z",
+      "sessions": [
+        "Séance A",
+        "Séance B"
+      ],
+      "space": "perso"
+    },
+    {
+      "id": "poulet-riz-brocoli",
+      "kind": "recipe",
+      "title": "Poulet, riz et brocoli",
+      "description": "Le batch du dimanche : quatre boîtes pour la semaine.",
+      "updated_at": "2026-11-26T14:30:00Z",
+      "steps": 5,
+      "duration_minutes": 45,
+      "space": "perso"
+    },
+    {
+      "id": "detartrer-la-machine-a-cafe",
+      "kind": "guide",
+      "title": "Détartrer la machine à café",
+      "description": "Tous les deux mois, avec le détartrant liquide.",
+      "updated_at": "2026-11-26T14:30:00Z",
+      "steps": 3,
+      "duration_minutes": 30,
+      "space": "perso"
+    }
+  ]
+}

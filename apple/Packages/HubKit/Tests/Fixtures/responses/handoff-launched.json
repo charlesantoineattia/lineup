@@ -1,0 +1,29 @@
+{
+  "handoff": {
+    "id": "2026-11-24-salon-ideas",
+    "rev": "00c0434ca5bd50cf6b1e708228b7237fc7ffde5b",
+    "space": "perso",
+    "state": "open",
+    "title": "Idées pour le salon",
+    "from": "iphone",
+    "date": "2026-11-24 20:15",
+    "repo": null,
+    "branch": null,
+    "for": "mac",
+    "run": null,
+    "scope": "edit",
+    "status": null,
+    "run_by": null,
+    "started": null,
+    "ended": null,
+    "closed": null,
+    "editable": true,
+    "launchable": true,
+    "signed": false,
+    "rescopable": false,
+    "copyable": true,
+    "waits_for_you": false,
+    "assistant_job": null,
+    "body": "## Goal\nNoter les idées pour le salon.\n\n## Next steps\n- Mesurer le mur.\n- Choisir la couleur des étagères."
+  }
+}

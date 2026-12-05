@@ -1,0 +1,319 @@
+import Foundation
+import HubCore
+import Testing
+@testable import HubAPI
+
+@Suite("Endpoints")
+struct EndpointTests {
+    @Test("Reads are GETs with their query, no body and no idempotency key")
+    func reads() {
+        let overview = Routes.overview(space: .pro)
+        #expect(overview.method == .get)
+        #expect(overview.path == "/overview")
+        #expect(query(overview) == ["space": "pro"])
+        #expect(overview.body == nil)
+        #expect(overview.idempotencyKey == nil)
+
+        let reminders = Routes.Reminders.list(space: .perso, includePast: true)
+        #expect(query(reminders) == ["space": "perso", "include": "past"])
+        #expect(Routes.Handoffs.list().query.isEmpty)
+        #expect(query(Routes.Handoffs.list(includeDone: true)) == ["include": "done"])
+    }
+
+    @Test("Every creating POST carries a fresh idempotency key, and the outbox can pass its own")
+    func idempotency() {
+        let draft = ReminderForm(title: "Appeler", on: "2026-11-27")
+        let first = Routes.Reminders.create(draft)
+        let second = Routes.Reminders.create(draft)
+        #expect(first.idempotencyKey != nil)
+        #expect(first.idempotencyKey != second.idempotencyKey)
+        #expect(Routes.Reminders.create(draft, idempotencyKey: "k-1").idempotencyKey == "k-1")
+
+        let creating: [String?] = [
+            Routes.Handoffs.create(NewHandoff(title: "t", goal: "g", nextSteps: "n")).idempotencyKey,
+            Routes.Guides.addLog(guide: "g", sampleLog).idempotencyKey,
+            Routes.Meals.create(MealIn(date: "2026-11-26", time: "12:00", moment: .lunch, text: "x", photo: .keep))
+                .idempotencyKey,
+            // A reply, and an ack that may write a reminder, are written once when the outbox sends them again.
+            Routes.Handoffs.reply("h", text: "ok").idempotencyKey,
+            Routes.Dev.ack(pr: "p").idempotencyKey,
+        ]
+        #expect(creating.allSatisfy { $0 != nil })
+        #expect(Routes.Handoffs.reply("h", text: "ok", idempotencyKey: "k-2").idempotencyKey == "k-2")
+
+        let notCreating: [String?] = [
+            Routes.Reminders.done("r").idempotencyKey,
+            Routes.Reminders.update("r", draft, rev: "1").idempotencyKey,
+            Routes.Handoffs.draft(HandoffDraftRequest(about: .init(kind: .pr, id: "p"), mode: .fix)).idempotencyKey,
+        ]
+        #expect(notCreating.allSatisfy { $0 == nil })
+    }
+
+    @Test("Edits of config-repo notes carry the item's rev")
+    func ifMatch() {
+        let edit = Routes.Reminders.update("r", ReminderForm(title: "t", on: "2026-11-27"), rev: "5d0c")
+        #expect(edit.ifMatch == "5d0c")
+        #expect(edit.method == .put)
+        #expect(Routes.Handoffs.update("h", HandoffEdit(title: "t", body: "b"), rev: "77aa").ifMatch == "77aa")
+        #expect(Routes.Handoffs.update("h", HandoffEdit(title: "t", body: "b"), rev: nil).ifMatch == nil)
+    }
+
+    @Test("A launch is a POST made against the version shown, its empty choices left out")
+    func launch() {
+        let now = Routes.Handoffs.launch("h", HandoffLaunch(for: "mac", run: "now", scope: .push), rev: "77aa")
+        #expect(now.routeDescription == "POST /handoffs/h/launch")
+        #expect(now.ifMatch == "77aa")
+        let object = bodyObject(now.body)
+        #expect(object["for"] as? String == "mac" && object["run"] as? String == "now")
+        #expect(object["scope"] as? String == "push")
+        let stop = bodyObject(Routes.Handoffs.launch("h", HandoffLaunch(for: "mac"), rev: nil).body)
+        #expect(stop["for"] as? String == "mac" && stop["run"] == nil && stop["scope"] == nil)
+    }
+
+    @Test("Another scope is a POST made against the version shown")
+    func rescope() {
+        let ops = Routes.Handoffs.rescope("h", HandoffRescope(scope: .ops, text: "Vas-y"), rev: "77aa")
+        #expect(ops.routeDescription == "POST /handoffs/h/scope")
+        #expect(ops.ifMatch == "77aa")
+        let object = bodyObject(ops.body)
+        #expect(object["scope"] as? String == "ops" && object["text"] as? String == "Vas-y")
+        let bare = bodyObject(Routes.Handoffs.rescope("h", HandoffRescope(scope: .edit), rev: nil).body)
+        #expect(bare["scope"] as? String == "edit" && bare["text"] == nil && bare["repo"] == nil)
+        let moved = bodyObject(Routes.Handoffs.rescope("h", HandoffRescope(repo: "o/r", branch: "none"), rev: nil).body)
+        #expect(moved["repo"] as? String == "o/r" && moved["branch"] as? String == "none" && moved["scope"] == nil)
+    }
+
+    @Test("A copy for another repo is a creating POST; the repos come from GET /repos")
+    func copyAndRepos() {
+        let copy = Routes.Handoffs.copy("h", HandoffCopy(repo: "o/db", scope: .push), idempotencyKey: "k")
+        #expect(copy.routeDescription == "POST /handoffs/h/copy")
+        let object = bodyObject(copy.body)
+        #expect(object["repo"] as? String == "o/db" && object["scope"] as? String == "push" && object["branch"] == nil)
+        #expect(Routes.Handoffs.repos().routeDescription == "GET /repos")
+    }
+
+    @Test("Bodies are snake_case JSON")
+    func bodies() {
+        let handoff = Routes.Handoffs.create(
+            NewHandoff(title: "t", repo: "acme/widgets", goal: "g", whereItStands: "w", nextSteps: "n", for: "windows"))
+        let object = bodyObject(handoff.body)
+        #expect(object["where_it_stands"] as? String == "w")
+        #expect(object["next_steps"] as? String == "n")
+        #expect(object["for"] as? String == "windows")
+        #expect(object["space"] == nil)
+
+        let ack = bodyObject(Routes.Dev.ack(pr: "p", AckRequest(until: "2026-12-02", note: "", remindOn: "2026-12-01")).body)
+        #expect((ack["remind"] as? [String: Any])?["on"] as? String == "2026-12-01")
+
+        let push = bodyObject(
+            Routes.Devices.registerPush(
+                PushRegistration(
+                    apnsToken: "ab", environment: .sandbox, categories: [.prAttention: true, .mealEstimated: false],
+                    hideWorkTitles: true, badge: .pro)
+            ).body)
+        #expect(push["apns_token"] as? String == "ab")
+        #expect(push["hide_work_titles"] as? Bool == true)
+        #expect((push["categories"] as? [String: Bool])?["pr_attention"] == true)
+        #expect((push["categories"] as? [String: Bool])?["meal_estimated"] == false)
+    }
+
+    @Test("A meal edit keeps, removes or replaces the photo")
+    func mealPhoto() {
+        let keep = bodyObject(Routes.Meals.update("m", MealIn(date: "2026-11-26", time: "12:00", moment: .lunch, text: "t", photo: .keep)).body)
+        #expect(keep.keys.contains("photo") == false)
+        let remove = bodyObject(Routes.Meals.update("m", MealIn(date: "2026-11-26", time: "12:00", moment: .lunch, text: "t", photo: .remove)).body)
+        #expect(remove["photo"] is NSNull)
+        let set = bodyObject(
+            Routes.Meals.update("m", MealIn(date: "2026-11-26", time: "12:00", moment: .lunch, text: "t", photo: .jpeg(Data([0])))).body)
+        #expect(set["photo"] as? String == "data:image/jpeg;base64,AA==")
+    }
+
+    @Test("Meal uploads get 60 seconds, everything else 20")
+    func timeouts() {
+        let meal = MealIn(date: "2026-11-26", time: "12:00", moment: .lunch, text: "t", photo: .keep)
+        #expect(Routes.Meals.create(meal).timeout == .seconds(60))
+        #expect(Routes.Meals.update("m", meal).timeout == .seconds(60))
+        #expect(Routes.Meals.day("2026-11-26").timeout == .seconds(20))
+        #expect(Routes.Meals.create(meal).descriptor.timeoutSeconds == 60)
+    }
+
+    @Test("Asking for the day's advice again is a POST with the date and no body")
+    func mealAdvice() {
+        let advise = Routes.Meals.advise("2026-11-26")
+        #expect(advise.method == .post)
+        #expect(advise.path == "/meals/advice")
+        #expect(query(advise) == ["date": "2026-11-26"])
+        #expect(advise.body == nil && advise.idempotencyKey == nil)
+        #expect(advise.timeout == .seconds(20))
+        #expect(advise.routeDescription == "POST /meals/advice")
+    }
+
+    @Test("Ids are percent-encoded as one path segment")
+    func segments() {
+        #expect(Routes.Reminders.get("2026-11-26-a.b").path == "/reminders/2026-11-26-a.b")
+        #expect(Routes.Reminders.get("a/b c").path == "/reminders/a%2Fb%20c")
+        #expect(Routes.Dev.checkJob(pr: "w-1", check: "lint / ruff").path == "/dev/prs/w-1/checks/lint%20%2F%20ruff")
+        #expect(Routes.Images.guide("images/abc.jpg").path == "/images/abc.jpg")
+        #expect(Routes.Images.mealPhoto("abc.jpg").path == "/meal-photos/abc.jpg")
+    }
+
+    @Test("Pairing is the only route without the bearer token")
+    func auth() {
+        #expect(Routes.Devices.pair(PairRequest(code: "K7M4P9X2QF", name: "iPhone", platform: .ios)).requiresAuth == false)
+        #expect(Routes.Devices.pairingCode(kind: .app).requiresAuth)
+        #expect(Routes.overview().requiresAuth)
+    }
+
+    @Test("Limits are clamped to the API's bounds")
+    func limits() {
+        #expect(query(Routes.Sessions.list(limit: 1000))["limit"] == "200")
+        #expect(query(Routes.Sessions.messages("s", anchor: .around(37), limit: 9000)) == [
+            "stream": "main", "around": "37", "limit": "500",
+        ])
+        #expect(query(Routes.Knowledge.search("deploy", limit: 99))["limit"] == "30")
+        let search = Routes.Knowledge.search("x", types: ["decision", "project"], includeExpired: true)
+        #expect(search.query.filter { $0.name == "type" }.map(\.value) == ["decision", "project"])
+        #expect(query(search)["expired"] == "1")
+        let longQuery = String(repeating: "a", count: 300)
+        #expect(query(Routes.Sessions.search(longQuery))["q"]?.count == 200)
+    }
+
+    @Test("A descriptor survives the outbox's disk round trip")
+    func descriptorCodable() throws {
+        let endpoint = Routes.Reminders.create(ReminderForm(title: "Appeler", on: "2026-11-27"), idempotencyKey: "k-9")
+        let data = try JSONEncoder().encode(endpoint.descriptor)
+        let back = try JSONDecoder().decode(RequestDescriptor.self, from: data)
+        #expect(back == endpoint.descriptor)
+        #expect(back.idempotencyKey == "k-9")
+        #expect(back.method == .post)
+    }
+
+    @Test("Every route of the index the app calls has a function")
+    func coverage() {
+        let routes: [String] = [
+            Routes.Devices.pairingCode(kind: .app).routeDescription,
+            Routes.Devices.pair(PairRequest(code: "c", name: "n", platform: .ios)).routeDescription,
+            Routes.Devices.list().routeDescription, Routes.Devices.me().routeDescription,
+            Routes.Devices.updateMe(DeviceUpdate(name: "n")).routeDescription,
+            Routes.Devices.delete(id: "d").routeDescription,
+            Routes.Devices.registerPush(
+                PushRegistration(apnsToken: "a", environment: .sandbox, categories: [:], hideWorkTitles: true, badge: .pro)
+            ).routeDescription,
+            Routes.Devices.unregisterPush().routeDescription,
+            Routes.settings().routeDescription, Routes.updateSettings(SettingsUpdate(proGroups: ["work"])).routeDescription,
+            Routes.overview().routeDescription, Routes.refresh([.notes]).routeDescription,
+            Routes.Reminders.list().routeDescription, Routes.Reminders.create(ReminderForm(title: "t", on: "d")).routeDescription,
+            Routes.Reminders.get("r").routeDescription,
+            Routes.Reminders.update("r", ReminderForm(title: "t", on: "d"), rev: nil).routeDescription,
+            Routes.Reminders.done("r").routeDescription, Routes.Reminders.snooze("r", until: "d").routeDescription,
+            Routes.Reminders.restore("r").routeDescription, Routes.Reminders.delete("r").routeDescription,
+            Routes.Handoffs.list().routeDescription,
+            Routes.Handoffs.create(NewHandoff(title: "t", goal: "g", nextSteps: "n")).routeDescription,
+            Routes.Handoffs.get("h").routeDescription,
+            Routes.Handoffs.update("h", HandoffEdit(title: "t", body: "b"), rev: nil).routeDescription,
+            Routes.Handoffs.done("h").routeDescription, Routes.Handoffs.cancel("h").routeDescription,
+            Routes.Handoffs.restore("h").routeDescription, Routes.Handoffs.reply("h", text: "x").routeDescription,
+            Routes.Handoffs.delete("h").routeDescription,
+            Routes.Handoffs.launch("h", HandoffLaunch(for: "mac"), rev: nil).routeDescription,
+            Routes.Handoffs.rescope("h", HandoffRescope(scope: .ops), rev: nil).routeDescription,
+            Routes.Handoffs.copy("h", HandoffCopy(repo: "o/r")).routeDescription,
+            Routes.Handoffs.repos().routeDescription,
+            Routes.Handoffs.draft(HandoffDraftRequest(about: .init(kind: .pr, id: "p"), mode: .fix)).routeDescription,
+            Routes.Tasks.list().routeDescription, Routes.Tasks.skip("t").routeDescription,
+            Routes.Tasks.cancel("t").routeDescription, Routes.Tasks.setSpace("t", .pro).routeDescription,
+            Routes.Dev.activity().routeDescription, Routes.Dev.build("b").routeDescription,
+            Routes.Dev.markRead(pr: "p").routeDescription, Routes.Dev.ack(pr: "p").routeDescription,
+            Routes.Dev.unack(pr: "p").routeDescription, Routes.Dev.ackAll(repo: "r").routeDescription,
+            Routes.Dev.park(pr: "p").routeDescription, Routes.Dev.unpark(pr: "p").routeDescription,
+            Routes.Dev.stopWatching(pr: "p").routeDescription, Routes.Dev.track(review: "r").routeDescription,
+            Routes.Dev.ack(build: "b").routeDescription, Routes.Dev.unack(build: "b").routeDescription,
+            Routes.Dev.markRead(issue: "i").routeDescription, Routes.Dev.dismiss(issue: "i").routeDescription,
+            Routes.Dev.dismissIssues(repo: "o/r").routeDescription, Routes.Dev.approve(pr: "p").routeDescription,
+            Routes.Dev.merge(pr: "p").routeDescription, Routes.Dev.rerun(check: "c", pr: "p").routeDescription,
+            Routes.Dev.rerun(build: "b").routeDescription, Routes.Dev.checkJob(pr: "p", check: "c").routeDescription,
+            Routes.Sessions.list().routeDescription, Routes.Sessions.facets().routeDescription,
+            Routes.Sessions.search("q").routeDescription, Routes.Sessions.get("s").routeDescription,
+            Routes.Sessions.messages("s").routeDescription,
+            Routes.Guides.list().routeDescription, Routes.Guides.get("g").routeDescription,
+            Routes.Guides.addLog(guide: "g", sampleLog).routeDescription, Routes.Guides.logs(to: "d").routeDescription,
+            Routes.Guides.log("l").routeDescription, Routes.Guides.updateLog("l", sampleLog).routeDescription,
+            Routes.Guides.deleteLog("l").routeDescription, Routes.Guides.exerciseHistory(name: "n").routeDescription,
+            Routes.Meals.day("d").routeDescription,
+            Routes.Meals.create(MealIn(date: "2026-11-26", time: "12:00", moment: .lunch, text: "x", photo: .keep)).routeDescription,
+            Routes.Meals.update("m", MealIn(date: "2026-11-26", time: "12:00", moment: .lunch, text: "x", photo: .keep)).routeDescription,
+            Routes.Meals.delete("m").routeDescription, Routes.Meals.estimate("m").routeDescription,
+            Routes.Meals.correctEstimate("m", EstimateCorrection(proteinG: 1, kcal: 1)).routeDescription,
+            Routes.Meals.advise("d").routeDescription,
+            Routes.Images.guide("n").routeDescription, Routes.Images.mealPhoto("n").routeDescription,
+            Routes.notification("n").routeDescription,
+            Routes.Knowledge.graph().routeDescription, Routes.Knowledge.note("n").routeDescription,
+            Routes.Knowledge.search("q").routeDescription,
+            Routes.Location.zones().routeDescription,
+            Routes.Location.update(LocationFix(latitude: 47.2, longitude: -1.5, accuracyM: 50, recordedAt: .init(), source: .significant)).routeDescription,
+            Routes.Location.transition(ZoneTransitionIn(zone: "home", kind: .enter, at: .init(), position: nil)).routeDescription,
+            Routes.Location.forget().routeDescription,
+            Routes.Location.addZone(samplePlace).routeDescription,
+            Routes.Location.updateZone("l", samplePlace).routeDescription,
+            Routes.Location.deleteZone("l").routeDescription,
+            Routes.Location.tasks().routeDescription,
+            Routes.Location.addTask(sampleZoneTask).routeDescription,
+            Routes.Location.updateTask("t", sampleZoneTask, rev: nil).routeDescription,
+            Routes.Location.deleteTask("t", rev: nil).routeDescription,
+            Routes.Location.runTask("t").routeDescription,
+            Routes.Location.setTaskEnabled("t", false).routeDescription,
+            Routes.FollowUps.list().routeDescription, Routes.FollowUps.settings().routeDescription,
+            Routes.FollowUps.updateSettings(FollowUpSettingsUpdate(enabled: false)).routeDescription,
+            Routes.FollowUps.change("f", .drop).routeDescription,
+            Routes.Sentinel.overview().routeDescription, Routes.Sentinel.setRule("r", enabled: true).routeDescription,
+            Routes.Sentinel.devices().routeDescription,
+            Routes.Sentinel.updateDevice("m", NetworkDeviceUpdate(status: .known)).routeDescription,
+            Routes.Sentinel.forgetDevice("m").routeDescription,
+            Routes.Autonomy.overview().routeDescription, Routes.Autonomy.settings().routeDescription,
+            Routes.Autonomy.updateSettings(AutonomySettingsUpdate(threshold: 4)).routeDescription,
+            Routes.Autonomy.grant(GrantForm(tool: "flag_email", pattern: ["account": "iCloud"])).routeDescription,
+            Routes.Autonomy.revoke("g").routeDescription,
+        ]
+        let shapes = Set(routes.map { $0.replacing(/\/(r|h|t|p|b|i|s|g|l|m|n|d|c|f)(?=\/|$)/, with: "/{id}") })
+        // docs/hub-api.md §13 without the three machine routes (ingest, open, webhook), the
+        // places, and the follow-ups, sentinel and standing approvals of Réglages › Assistant.
+        #expect(routes.count == 111)
+        #expect(shapes.count == 111)
+    }
+
+    @Test("Assistant's settings: one change per follow-up PATCH, a label cleared with \"\", a new grant idempotent")
+    func assistantWrites() throws {
+        func body(_ data: Data?) throws -> String { String(decoding: try #require(data), as: UTF8.self) }
+        #expect(try body(Routes.FollowUps.change("8", .days(7)).body) == #"{"days":7}"#)
+        #expect(try body(Routes.FollowUps.change("8", .due(LocalDay(year: 2026, month: 12, day: 1))).body) == #"{"due":"2026-12-01"}"#)
+        #expect(try body(Routes.FollowUps.change("8", .drop).body) == #"{"status":"dropped"}"#)
+        #expect(try body(Routes.FollowUps.updateSettings(FollowUpSettingsUpdate(defaultDays: 4)).body) == #"{"default_days":4}"#)
+        #expect(try body(Routes.Sentinel.updateDevice("BB:00", NetworkDeviceUpdate(label: "")).body) == #"{"label":""}"#)
+        #expect(Routes.Sentinel.updateDevice("BB:00:00:00:00:09", NetworkDeviceUpdate(status: .flagged)).path == "/sentinel/devices/BB:00:00:00:00:09")
+        #expect(try body(Routes.Autonomy.updateSettings(AutonomySettingsUpdate(enabled: false)).body) == #"{"enabled":false}"#)
+        let grant = GrantForm(tool: "complete_reminder", pattern: ["list": "Courses"])
+        #expect(Routes.Autonomy.grant(grant).idempotencyKey != nil)
+        #expect(Routes.Autonomy.grant(grant, idempotencyKey: "k").idempotencyKey == "k")
+        #expect(Routes.Autonomy.revoke("g_1").idempotencyKey == nil)
+        #expect(Routes.Sentinel.setRule("new_device", enabled: false).ifMatch == nil)
+    }
+
+    var samplePlace: LocationPlaceForm { LocationPlaceForm(name: "Plage", latitude: 47.1, longitude: -2.2, radiusM: 300) }
+
+    var sampleZoneTask: ZoneTaskForm { ZoneTaskForm(zones: ["home"], kind: .exit, title: "Arrosage", request: "Coupe l'arrosage.") }
+
+    @Test("A zone task's change and delete carry the rev shown; a new place or task is idempotent")
+    func locationWrites() {
+        #expect(Routes.Location.updateTask("t", sampleZoneTask, rev: "abc").ifMatch == "abc")
+        #expect(Routes.Location.deleteTask("t", rev: "abc").ifMatch == "abc")
+        #expect(Routes.Location.addZone(samplePlace).idempotencyKey != nil)
+        #expect(Routes.Location.addTask(sampleZoneTask, idempotencyKey: "k").idempotencyKey == "k")
+        #expect(Routes.Location.updateZone("salle de sport", samplePlace).routeDescription == "PUT /location/zones/salle%20de%20sport")
+    }
+
+    var sampleLog: LogIn {
+        LogIn(
+            source: .timer, session: "Séance A", startedAt: Date(timeIntervalSince1970: 0),
+            finishedAt: Date(timeIntervalSince1970: 1800), durationSeconds: 1800, completed: true, feeling: 4,
+            notes: "", circuits: [])
+    }
+}

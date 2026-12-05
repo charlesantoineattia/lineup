@@ -1,0 +1,25 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "assistant.action" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Envoyer à l’assistant…" } } } },
+    "assistant.disabled" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun chat n’est branché sur le serveur : l’assistant ne peut pas répondre." } } } },
+    "assistant.footnote" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’assistant le reçoit comme si tu l’écrivais dans le chat, et y répond là-bas." } } } },
+    "assistant.message" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Message à l’assistant" } } } },
+    "assistant.outbox" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Message à l’assistant" } } } },
+    "assistant.prompt.at %@ %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ à %2$@" } } } },
+    "assistant.prompt.cut" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "[…]" } } } },
+    "assistant.prompt.handoff %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Occupe-toi de ce handoff : « %@ »" } } } },
+    "assistant.prompt.handoff.quoted" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le handoff, tel qu’il est écrit :" } } } },
+    "assistant.prompt.next %@ %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, prochaine fois le %2$@" } } } },
+    "assistant.prompt.reminder %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Occupe-toi de ce rappel : « %@ »" } } } },
+    "assistant.prompt.reminder.quoted" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le rappel, tel qu’il est écrit :" } } } },
+    "assistant.prompt.until %@ %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@" } } } },
+    "assistant.prompt.when %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Quand : %@" } } } },
+    "assistant.send" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Envoyer" } } } },
+    "assistant.sent" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Envoyé à l’assistant" } } } },
+    "assistant.shortened.handoff %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le texte du handoff a été raccourci pour tenir en %@ caractères." } } } },
+    "assistant.shortened.reminder %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le texte du rappel a été raccourci pour tenir en %@ caractères." } } } },
+    "assistant.title" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Envoyer à l’assistant" } } } }
+  },
+  "version" : "1.0"
+}

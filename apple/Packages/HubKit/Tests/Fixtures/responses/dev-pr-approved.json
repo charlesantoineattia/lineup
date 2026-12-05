@@ -1,0 +1,51 @@
+{
+  "pr": {
+    "id": "widgets-431-5f4f267c",
+    "space": "pro",
+    "host": "github",
+    "url": "https://github.com/acme/widgets/pull/431",
+    "repo": "widgets",
+    "number": 431,
+    "title": "chore(settings): remove the legacy preferences screen",
+    "description": "",
+    "status": "open",
+    "source": "chore/settings/legacy-preferences",
+    "target": "main",
+    "after": null,
+    "conflicts": false,
+    "waiting": "the merge",
+    "waiting_code": "merge",
+    "waiting_for": null,
+    "ci": "CI green",
+    "ci_state": "green",
+    "checks": [
+      {
+        "name": "build",
+        "state": "passed",
+        "required": true,
+        "link": null,
+        "can_rerun": false
+      }
+    ],
+    "votes": [
+      {
+        "reviewer": "sam",
+        "vote": "approved"
+      }
+    ],
+    "changes": [],
+    "unread": 0,
+    "note": null,
+    "auto": null,
+    "reviewed": true,
+    "review_requested": false,
+    "parked": null,
+    "ack": null,
+    "attention": false,
+    "tone": "ok",
+    "can_merge": true,
+    "host_actions": true,
+    "updated": "2026-11-26T09:25:00Z",
+    "checked": "2026-11-26T14:30:00Z"
+  }
+}
