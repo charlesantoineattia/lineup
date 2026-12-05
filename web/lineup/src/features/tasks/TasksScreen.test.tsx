@@ -152,7 +152,7 @@ describe('Tâches de Sam', () => {
   it('says when nothing is planned', async () => {
     open({ 'GET /hub/v1/tasks': { body: fixtures.tasksEmpty } });
     expect(await screen.findByText('Aucune tâche prévue.')).toBeInTheDocument();
-    expect(document.querySelector('.tasks__empty')?.textContent).toContain(`Demande à Sam de s’en charger${NNBSP}: elle l’écrit ici.`);
+    expect(document.querySelector('.tasks__empty')?.textContent).toContain(`Demande à Sam de s’en charger${NNBSP}: la tâche s’écrit ici.`);
   });
 
   it('says it is offline when nothing is in memory', async () => {

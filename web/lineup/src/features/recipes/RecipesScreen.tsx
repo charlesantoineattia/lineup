@@ -33,6 +33,7 @@ import { baseServings } from './model';
 import { RecipeEditorDialog } from './RecipeEditorDialog';
 import { RecipeOverview } from './RecipeOverview';
 import './recipes.css';
+import { offers } from '../../shared/assistant';
 
 type StepsKind = Exclude<GuideKind, 'workout'>;
 
@@ -176,7 +177,7 @@ export function RecipesScreen() {
     <div className="recipes" data-list>
       <header className="recipes__header">
         <h1 className="t-title2">{title}</h1>
-        {kind === 'recipe' ? (
+        {kind === 'recipe' && offers('requests') ? (
           <button
             type="button"
             className="button button--icon"

@@ -32,7 +32,7 @@ const corpus: Corpus = {
 
 describe('Search engine', () => {
   it('matches ignoring case, accents and apostrophes, word starts first', () => {
-    expect(normalize('Tâches de Sam')).toBe("taches d'assistant");
+    expect(normalize('Tâches d’Assistant')).toBe("taches d'assistant");
     expect(tokens('  Écris  le ')).toEqual(['ecris', 'le']);
     expect(quality('pag', 'paginate the order history')).toBe(70);
     expect(quality('order', 'paginate the order history')).toBe(60);

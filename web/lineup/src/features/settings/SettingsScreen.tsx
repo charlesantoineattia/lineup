@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { paths } from '../../app/links';
 import { useSession } from '../../auth/session';
 import { Icon } from '../../design/Icon';
+import { offers } from '../../shared/assistant';
 import { settingsCopy as copy } from './copy';
 import './settings.css';
 
@@ -12,6 +13,12 @@ export function SettingsScreen() {
   const { device, signOut } = useSession();
   const navigate = useNavigate();
   const [working, setWorking] = useState(false);
+
+  const links = [
+    { feature: 'followups' as const, to: paths.followUps(), title: copy.assistant.followUps, footer: copy.assistant.followUpsFooter },
+    { feature: 'sentinel' as const, to: paths.sentinel(), title: copy.assistant.sentinel, footer: copy.assistant.sentinelFooter },
+    { feature: 'autonomy' as const, to: paths.approvals(), title: copy.assistant.approvals, footer: copy.assistant.approvalsFooter },
+  ].filter((link) => offers(link.feature));
 
   const onSignOut = async () => {
     if (!window.confirm(copy.signOutConfirm)) return;
@@ -38,22 +45,20 @@ export function SettingsScreen() {
         </button>
         <p className="t-subheadline">{copy.signOutFooter}</p>
       </div>
-      <div className="settings__group">
-        <h2 className="t-section-header">{copy.assistant.title}</h2>
-        <nav className="settings__links" aria-label={copy.assistant.title}>
-          {[
-            { to: paths.followUps(), title: copy.assistant.followUps, footer: copy.assistant.followUpsFooter },
-            { to: paths.sentinel(), title: copy.assistant.sentinel, footer: copy.assistant.sentinelFooter },
-            { to: paths.approvals(), title: copy.assistant.approvals, footer: copy.assistant.approvalsFooter },
-          ].map((link) => (
-            <Link key={link.to} to={link.to} className="settings__link">
-              <span className="t-headline">{link.title}</span>
-              <span className="t-subheadline t-secondary">{link.footer}</span>
-              <Icon name="chevronRight" size={14} />
-            </Link>
-          ))}
-        </nav>
-      </div>
+      {links.length > 0 ? (
+        <div className="settings__group">
+          <h2 className="t-section-header">{copy.assistant.title}</h2>
+          <nav className="settings__links" aria-label={copy.assistant.title}>
+            {links.map((link) => (
+              <Link key={link.to} to={link.to} className="settings__link">
+                <span className="t-headline">{link.title}</span>
+                <span className="t-subheadline t-secondary">{link.footer}</span>
+                <Icon name="chevronRight" size={14} />
+              </Link>
+            ))}
+          </nav>
+        </div>
+      ) : null}
       <p className="t-secondary">{copy.rest}</p>
     </section>
   );

@@ -8,6 +8,7 @@ import type { Reminder, ReminderForm, ReminderState } from '../../api/reminders'
 import type { Space } from '../../api/types';
 import { shortDate, timeOfDay } from '../../shared/format';
 import { remindersCopy as copy } from './copy';
+import { offers } from '../../shared/assistant';
 
 const LOCALE = 'fr-FR';
 
@@ -400,7 +401,7 @@ export function reminderOffer(reminder: Reminder, text: ReminderText, readOnly =
     stop: repeats(reminder),
     edit: reminder.editable,
     move: reminder.editable,
-    sendToAssistant: true,
+    sendToAssistant: offers('requests'),
   };
 }
 

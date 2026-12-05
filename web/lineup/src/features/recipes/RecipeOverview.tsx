@@ -18,6 +18,7 @@ import { useTimers } from '../../shared/timers';
 import { recipesCopy as copy } from './copy';
 import { baseServings, ingredientGroups, scaleQuantity, stepLabel } from './model';
 import { TimerButton } from './TimerButton';
+import { offers } from '../../shared/assistant';
 
 function readChecked(raw: unknown): Record<string, number[]> | null {
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, number[]>) : null;
@@ -58,7 +59,7 @@ export function RecipeOverview({
   const menu: (MenuItem | 'divider')[] = [
     ...(isRecipe ? [{ label: copy.action.addMeal, icon: 'meals' as const, onSelect: actions.addMeal, disabled: readOnly }] : []),
     { label: copy.action.edit, icon: 'pencil', onSelect: actions.edit, disabled: readOnly },
-    ...(isRecipe ? [{ label: copy.action.askAssistant, icon: 'sparkles' as const, onSelect: actions.askAssistant, disabled: readOnly }] : []),
+    ...(isRecipe && offers('requests') ? [{ label: copy.action.askAssistant, icon: 'sparkles' as const, onSelect: actions.askAssistant, disabled: readOnly }] : []),
     'divider',
     { label: copy.action.delete(guide.kind), icon: 'trash', onSelect: actions.delete, destructive: true, disabled: readOnly },
   ];

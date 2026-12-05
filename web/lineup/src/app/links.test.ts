@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { matchRoutes } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +7,8 @@ import { appRoutes } from './routes';
 
 // Tests run from web/lineup (vitest's root).
 const DEEP_LINK_SWIFT = join(process.cwd(), '..', '..', 'apple', 'App', 'Shared', 'Navigation', 'DeepLink.swift');
+// The native app lives next to this one only where it is built; elsewhere its check is skipped.
+const NATIVE_APP = existsSync(DEEP_LINK_SWIFT);
 
 /** Every `hub://<kind>` the native app parses or writes, read from DeepLink.swift itself. */
 function nativeKinds(): string[] {
@@ -31,13 +33,13 @@ function routeOf(path: string) {
 }
 
 describe('deep links', () => {
-  it('reads the kinds of DeepLink.swift', () => {
+  it.skipIf(!NATIVE_APP)('reads the kinds of DeepLink.swift', () => {
     expect(nativeKinds()).toEqual(
       expect.arrayContaining(['pr', 'review', 'run', 'issue', 'reminder', 'handoff', 'session', 'guide', 'note']),
     );
   });
 
-  it('has a web path for every kind of DeepLink.swift, and no other', () => {
+  it.skipIf(!NATIVE_APP)('has a web path for every kind of DeepLink.swift, and no other', () => {
     expect(Object.keys(DEEP_LINKS).sort()).toEqual(nativeKinds());
   });
 

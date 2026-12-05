@@ -89,7 +89,7 @@ describe('Rappels', () => {
     expect(within(point).getByRole('checkbox')).toBeChecked();
     expect(within(point).getByRole('checkbox')).toBeDisabled();
     expect(screen.getByRole('heading', { level: 3, name: 'mac seulement' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Azure DevOps' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Acme' })).toBeInTheDocument();
     expect(document.querySelector('.reminders-footer')?.textContent).toBe(`Rappels et handoffs${NBSP}· il y a 5${NBSP}min`);
   });
 

@@ -67,7 +67,7 @@ describe('PairingScreen', () => {
     expect(pair.headers.has('Authorization')).toBe(false);
     expect(pair.body).toEqual({
       code: 'ABCDE12345',
-      name: 'PC',
+      name: 'Navigateur',
       platform: 'windows',
       machine: 'windows',
       app_version: `web ${__APP_VERSION__}`,
