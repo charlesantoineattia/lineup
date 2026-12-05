@@ -85,6 +85,7 @@ HELPERS = frozenset(
         "tools.drive_trash",
         "tools.likeness",
         "tools.mcp_client",
+        "tools.ridexp",
         "tools.unlock_codes",
         "tools.vpn",
     }
