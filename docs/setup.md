@@ -359,6 +359,7 @@ iCloud Drive under [file drives](#files-and-documents), an Apple TV and HomePods
 |---|---|---|---|
 | Sites behind your login | a real Chrome you log into from a link; the agent then opens pages, clicks and downloads there (a statement, an invoice) | Docker, some 700 MB of memory, and step 4 with Caddy, Traefik or Tailscale | [browser.md](browser.md) |
 | Seen from another country | prices as shown to a visitor from elsewhere | the remote browser and a VPN subscription | [browser.md](browser.md#seen-from-another-country-optional) |
+| Sites that block servers | a browser on your own computer, for the few sites whose bot protection refuses the server | a computer of yours on the same tailnet, Node.js, Python 3 | [private-bridge.md](private-bridge.md) |
 
 ### Coding jobs and nightly review
 

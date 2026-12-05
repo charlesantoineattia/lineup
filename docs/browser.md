@@ -223,3 +223,6 @@ whose servers gluetun can choose by country works here, not a single fixed serve
   the console), each with a note when it gives the browser away. With an address
   (`scripts/browser-signals.sh https://bot.sannysoft.com/`) it also opens that detection
   page in a tab of its own and prints its text; the tab stays open in the browser's page.
+- A site's bot check refuses the browser every time, through the VPN too: some sites judge
+  the address more than the browser and refuse any server. The
+  [private bridge](private-bridge.md) runs a browser on your own computer for them.

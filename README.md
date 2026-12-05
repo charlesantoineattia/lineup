@@ -140,6 +140,9 @@ Everything is off until you configure it, and the assistant only knows about wha
 
 - Sites behind your login, in a real Chrome next to the agent: you log in yourself from a
   link, it then opens pages, clicks and downloads (a statement, an invoice).
+- For the few sites whose bot protection refuses any server, a browser on your own
+  computer, reached over your tailnet, for the sites you list only
+  ([docs/private-bridge.md](docs/private-bridge.md)).
 
 **Coding jobs and nightly review**, for people who code
 
@@ -228,6 +231,7 @@ Each feature adds its own rules on top, described on its page:
 | [Hosting](docs/hosting.md#what-the-agent-may-and-may-not-do) | A fixed list of API paths. A restart needs your own clear request; a deployment always waits, shown whole. No deleting. |
 | [Apple apps](docs/apple.md) | The agent keeps a session, never the password. After a Find My read no new site opens and a search waits, so a position can't leave. |
 | [Remote browser](docs/browser.md#guards) | You type your passwords yourself, in a page only you reach. Clicks only run in a request that read nothing but that same site. Chrome can't reach private addresses. |
+| [Private bridge](docs/private-bridge.md#what-the-agent-may-and-may-not-do) | Listens on your computer's tailnet address only, to a token only. The browser may only request the sites you listed; only browser tools whose arguments can be checked pass (no scripts, no files), and every address is parsed strictly and refused off those sites. A connector: reading taints, every page opened and every click waits for your yes. |
 | [Tasks and notes](docs/tasks.md#what-the-assistant-may-do-with-tasks) | Scheduled only in a clean request or on your go; only your own message changes or deletes one. |
 | [Standing approvals](docs/standing-approvals.md#where-a-rule-applies) | Off by default. Only filing or flagging an email and ticking a reminder, for the exact folder, account or list you allowed, by your tap in the code's own question or your own message; never after a page or a text that speaks to an assistant. |
 | [Coding jobs](docs/jobs.md#guardrails), [nightly review](docs/review.md) | The coder has none of the agent's secrets and can touch only what its GitHub token can. What its sessions say is data, and only your own message is passed to one. The review hands a day of your conversations to the coder, and only to a private repository. |
@@ -307,6 +311,8 @@ was **not run against the real service** yet, collected from the feature pages:
 
 - **Telegram**: written from the Bot API's documentation, tested against a fake only.
 - **WhatsApp**: this version ran only against a fake WAHA; `compose/waha.yml` was not started.
+- **Private bridge**: tested against a fake MCP server only; not started on a real
+  computer from this repository, with Playwright's MCP server or another.
 - **Remote browser**: none of its Compose files (`browser*.yml`, `vpn.yml`, the Caddy and
   tailnet gates) was started; they were checked as valid YAML only.
 - **Hetzner Cloud**: written from its documentation. Hostinger was used for real.

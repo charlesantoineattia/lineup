@@ -826,7 +826,10 @@ def build_connectors(settings: Settings, http: httpx.AsyncClient) -> list[Connec
                 scope=server.scope,
                 store=Path(settings.data_dir) / f"mcp-{server.name}.json",
             )
-        client = MCPClient(http, auth, server.url, label)
+        # A server reached through a proxy (the private bridge, over the tailnet) gets a
+        # client of its own; the login, if any, still goes out directly.
+        reach = httpx.AsyncClient(proxy=server.proxy, trust_env=False) if server.proxy else http
+        client = MCPClient(reach, auth, server.url, label)
         connectors.append(
             Connector(
                 server.name,
