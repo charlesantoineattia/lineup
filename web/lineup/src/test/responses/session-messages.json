@@ -1,0 +1,253 @@
+{
+  "messages": [
+    {
+      "index": 0,
+      "ts": "2026-11-26T13:02:00Z",
+      "role": "user",
+      "kind": "prompt",
+      "text": "Les dates des relevés importés sont décalées d'un jour, tu peux regarder ?",
+      "origin": "human",
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 1,
+      "ts": "2026-11-26T13:02:30Z",
+      "role": "assistant",
+      "kind": "tools",
+      "text": null,
+      "origin": null,
+      "images": 0,
+      "tools": [
+        {
+          "name": "Grep",
+          "label": "Find where the statement dates are parsed",
+          "ok": true,
+          "agent": null
+        },
+        {
+          "name": "Read",
+          "label": "src/importer/statements.py",
+          "ok": true,
+          "agent": null
+        }
+      ],
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 2,
+      "ts": "2026-11-26T13:03:24Z",
+      "role": "assistant",
+      "kind": "text",
+      "text": "Les dates sont lues en UTC : un relevé exporté à 23:30 tombe la veille. Je les lis dans `Europe/Paris` et j'ajoute un test.\n\n```python\nmoment = datetime.fromisoformat(raw).replace(tzinfo=PARIS)\n```",
+      "origin": null,
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 3,
+      "ts": "2026-11-26T13:04:00Z",
+      "role": "assistant",
+      "kind": "tools",
+      "text": null,
+      "origin": null,
+      "images": 0,
+      "tools": [
+        {
+          "name": "Edit",
+          "label": "src/importer/statements.py",
+          "ok": true,
+          "agent": null
+        },
+        {
+          "name": "Bash",
+          "label": "Run the importer tests",
+          "ok": false,
+          "agent": null
+        },
+        {
+          "name": "Edit",
+          "label": "tests/test_statements.py",
+          "ok": true,
+          "agent": null
+        },
+        {
+          "name": "mcp__plugin_engineering_atlassian__complete_authentication",
+          "label": "Sign in to read the importer ticket",
+          "ok": true,
+          "agent": null
+        },
+        {
+          "name": "Bash",
+          "label": "Run the importer tests",
+          "ok": true,
+          "agent": null
+        }
+      ],
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 4,
+      "ts": "2026-11-26T13:07:06Z",
+      "role": "assistant",
+      "kind": "text",
+      "text": "Corrigé : les 14 tests passent, dont le nouveau à 23:30.",
+      "origin": null,
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 5,
+      "ts": "2026-11-26T13:07:12Z",
+      "role": "marker",
+      "kind": "turn",
+      "text": null,
+      "origin": null,
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": 312000
+    },
+    {
+      "index": 6,
+      "ts": "2026-11-26T13:11:00Z",
+      "role": "user",
+      "kind": "prompt",
+      "text": "Parfait. Lance un agent pour vérifier les autres imports.",
+      "origin": "human",
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 7,
+      "ts": "2026-11-26T13:11:18Z",
+      "role": "assistant",
+      "kind": "tools",
+      "text": null,
+      "origin": null,
+      "images": 0,
+      "tools": [
+        {
+          "name": "Agent",
+          "label": "Check the other importers for the same bug",
+          "ok": true,
+          "agent": {
+            "stream": "agent-a7c1",
+            "type": "Explore",
+            "description": "Check the other importers"
+          }
+        }
+      ],
+      "agent": {
+        "stream": "agent-a7c1",
+        "type": "Explore",
+        "description": "Check the other importers"
+      },
+      "duration_ms": null
+    },
+    {
+      "index": 8,
+      "ts": "2026-11-26T13:15:00Z",
+      "role": "assistant",
+      "kind": "text",
+      "text": "L'agent a relu les trois autres imports : seul celui des relevés avait le problème.",
+      "origin": null,
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 9,
+      "ts": "2026-11-26T13:15:06Z",
+      "role": "marker",
+      "kind": "turn",
+      "text": null,
+      "origin": null,
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": 246000
+    },
+    {
+      "index": 10,
+      "ts": "2026-11-26T13:22:00Z",
+      "role": "user",
+      "kind": "command",
+      "text": "/compact",
+      "origin": "human",
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 11,
+      "ts": "2026-11-26T13:22:12Z",
+      "role": "marker",
+      "kind": "compact",
+      "text": "Conversation compacted",
+      "origin": null,
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 12,
+      "ts": "2026-11-26T13:23:00Z",
+      "role": "user",
+      "kind": "prompt",
+      "text": "Ouvre la PR.",
+      "origin": "human",
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 13,
+      "ts": "2026-11-26T13:23:24Z",
+      "role": "assistant",
+      "kind": "tools",
+      "text": null,
+      "origin": null,
+      "images": 0,
+      "tools": [
+        {
+          "name": "Bash",
+          "label": "Open the pull request",
+          "ok": true,
+          "agent": null
+        }
+      ],
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 14,
+      "ts": "2026-11-26T13:24:12Z",
+      "role": "assistant",
+      "kind": "text",
+      "text": "La PR #412 est ouverte : https://github.com/acme/widgets/pull/412",
+      "origin": null,
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    }
+  ],
+  "first_index": 0,
+  "last_index": 14,
+  "total": 15
+}

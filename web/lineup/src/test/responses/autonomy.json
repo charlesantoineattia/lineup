@@ -1,0 +1,20 @@
+{
+  "settings": {"enabled": true, "threshold": 3},
+  "grants": [
+    {"id": "g_3f9a1c2b", "tool": "move_email", "label": "Classer un mail dans une de tes boîtes", "pattern": {"account": "iCloud", "folder": "Factures", "to_account": "iCloud"}, "rule": "classer un mail dans « Factures » (iCloud)", "source": "vote", "created_at": "2026-11-18T09:14:00Z", "uses": 4, "last_used_at": "2026-11-25T17:42:00Z"},
+    {"id": "g_7c1e5d20", "tool": "complete_reminder", "label": "Cocher un rappel fait", "pattern": {"list": "Courses"}, "rule": "cocher un rappel de la liste « Courses »", "source": "app", "created_at": "2026-11-22T12:00:00Z", "uses": 0, "last_used_at": null}
+  ],
+  "counting": [
+    {"tool": "qonto_attach_file", "pattern": {"counterparty": "free mobile"}, "rule": "joindre les justificatifs aux paiements « free mobile »", "count": 2, "last_at": "2026-11-24T08:05:00Z", "asked": false}
+  ],
+  "declined": [
+    {"tool": "move_email", "pattern": {"account": "Gmail", "folder": "Newsletters", "to_account": "Gmail"}, "rule": "classer un mail dans « Newsletters » (Gmail)", "declined_at": "2026-11-20T19:30:00Z"}
+  ],
+  "eligible": [
+    {"tool": "move_email", "label": "Classer un mail dans une de tes boîtes", "pattern_keys": ["account", "folder", "to_account"], "available": true},
+    {"tool": "flag_email", "label": "Signaler un mail", "pattern_keys": ["account"], "available": true},
+    {"tool": "qonto_attach_file", "label": "Joindre un justificatif aux paiements d'un fournisseur (Qonto)", "pattern_keys": ["counterparty"], "available": true},
+    {"tool": "qonto_holding_attach_file", "label": "Joindre un justificatif aux paiements d'un fournisseur (Qonto, holding)", "pattern_keys": ["counterparty"], "available": false},
+    {"tool": "complete_reminder", "label": "Cocher un rappel fait", "pattern_keys": ["list"], "available": true}
+  ]
+}

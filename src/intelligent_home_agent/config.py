@@ -594,6 +594,11 @@ class Settings(BaseSettings):
     generation_max_images: int = Field(6, ge=0)
     generation_max_videos: int = Field(2, ge=0)
 
+    # --- Lineup, the hub's web app (docs/lineup-web.md) ---------------------------------
+    # The folder of its build (`npm run build` in web/lineup), served at /lineup/. The image
+    # builds it there; missing, /lineup/ answers 404.
+    lineup_web_dir: str = "web/lineup/dist"
+
     # --- What the agent keeps on disk --------------------------------------------------
     # Where the agent keeps what must survive a restart (the journal, a connector's rotated
     # login); a volume in Docker.

@@ -1,0 +1,9 @@
+{
+  "sessions": [],
+  "next_cursor": null,
+  "sources": {
+    "sessions": {
+      "machines": []
+    }
+  }
+}

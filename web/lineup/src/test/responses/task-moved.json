@@ -1,0 +1,21 @@
+{
+  "task": {
+    "id": "2026-11-02-veille",
+    "rev": "c55d13a341b2ddbb16ac6d054d261e88e2dd7222",
+    "space": "perso",
+    "agent": "sam",
+    "state": "later",
+    "title": "Veille techno",
+    "on": "2026-11-02 07:30",
+    "until": null,
+    "every": "monday",
+    "times": null,
+    "next": "2026-11-30 07:30",
+    "done": null,
+    "digest": false,
+    "digest_of": null,
+    "folded_into": null,
+    "closed": null,
+    "details": "Veille React, Swift et outils de code."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "task": {
+    "id": "2026-11-26-gateau",
+    "rev": "3a747bc0dcb5003a12f73b0c57b21281962590b7",
+    "space": "perso",
+    "agent": "sam",
+    "state": "past",
+    "title": "Commander le gâteau d'anniversaire",
+    "on": "2026-11-26 18:00",
+    "until": null,
+    "every": null,
+    "times": null,
+    "next": null,
+    "done": null,
+    "digest": false,
+    "digest_of": null,
+    "folded_into": null,
+    "closed": "2026-11-26 15:30",
+    "details": "Chez le pâtissier du quartier."
+  }
+}

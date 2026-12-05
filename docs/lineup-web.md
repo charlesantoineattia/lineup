@@ -1,0 +1,73 @@
+# Lineup on the web
+
+| | |
+|---|---|
+| **What it does** | Lineup, the hub's app, as an installable web app (PWA) at `https://<your domain>/lineup/`: today's overview, reminders, handoffs, pull requests and runs, sessions, the knowledge map, programmes, recipes, meals, timers and the assistant's tasks, in Pro and Perso spaces. |
+| **What you need** | The hub API on the same server (`/hub/v1`), the agent reachable over HTTPS (step 4 of [setup.md](setup.md)), and a paired device. The Docker image builds the app itself. |
+| **Settings** | `LINEUP_WEB_DIR` (the build folder, already right in the image). |
+| **Check it works** | Open `https://<your domain>/lineup/`: the pairing screen shows. Without a build, `/lineup/` answers 404. |
+| **Verified** | The app's own test suite (Vitest, against a mocked hub) and its build. Not run yet against this repository's hub API: it was written against the hub's contract. |
+
+## How it is served
+
+The image builds `web/lineup` in a Node stage (`npm ci`, `npm run build`) and copies only
+its `dist/` into the agent's image, where `lineup_web.py` serves it at `/lineup/`:
+
+- hashed assets are cached for a year; `index.html`, the service worker and the manifest
+  are fetched again on every start, so a deploy reaches an installed app at its next start;
+- a path that is not a file of the build is a route of the app (`/lineup/pr/<id>`) and gets
+  `index.html`; a missing asset stays a 404;
+- every answer carries a strict Content-Security-Policy (`script-src 'self'`, no inline
+  script, no third party), `X-Frame-Options: DENY` and `noindex`.
+
+The app talks only to `/hub/v1` on the same origin, so it needs no CORS. The device token
+is kept in the browser's `localStorage` for that origin; "Déconnecter" revokes the device
+on the server and erases the token and every copy of the data.
+
+To work on the app itself, see [web/lineup/README.md](../web/lineup/README.md).
+
+## What the app asks the server
+
+The hub API is described in `docs/hub-api.md`. Beyond it, the app reads one small route:
+
+`GET /hub/v1/about` (an `app` token):
+
+```json
+{
+  "assistant_name": "Sam",
+  "languages": ["en", "fr"],
+  "features": ["dev", "reminders", "handoffs", "sessions", "knowledge", "tasks", "guides", "meals", "requests", "followups", "sentinel", "autonomy"]
+}
+```
+
+- `assistant_name` is the `ASSISTANT_NAME` setting. Every sentence of the app that names
+  the assistant uses it ("Tâches de Sam", "Demander à Sam"). The app keeps the last answer
+  on the device; before the first one it says "Assistant".
+- `languages`: the languages the server speaks, its own first. The app's words are French
+  for now; the field is there for when it gets others.
+- `features`: the parts of the hub this server offers. Each hides a part of the app when
+  absent: `dev` (pull requests, review requests, pipelines, issues), `reminders`,
+  `handoffs`, `sessions`, `knowledge`, `tasks` (the assistant's tasks), `guides`
+  (programmes, recipes, guides), `meals`, `requests` (« Envoyer à… », « Demander à… »),
+  `followups`, `sentinel` and `autonomy` (the three screens of Réglages). Without the
+  field, every part shows.
+- A server without the route answers `404`: the app keeps "Assistant" and shows every
+  part.
+
+The app uses these names on the wire, with no assistant's name in them:
+
+| What | Path or field |
+|---|---|
+| A request to the assistant (§9.5) | `POST /assistant/requests`, `GET /assistant/requests/{id}` |
+| A handoff sent to the assistant as a coding job (§6.2) | `POST /handoffs/{id}/assistant`, the field `assistant_job` |
+| A meal estimated by the assistant (§9.2) | `"by": "assistant"` |
+| The assistant's own notes in the knowledge map (§14) | `"root": "assistant"` |
+
+Azure DevOps pull requests (`host: "ado"`, the `ado` source) show only when the server
+sends them: Azure DevOps is read by a computer that has access to it, never by the server.
+
+## Not in this version
+
+- The app's words are French only.
+- The Apple app's deep links (`hub://…`) open the same paths here; the check that both
+  list the same kinds runs only where the Apple app's sources sit next to this one.

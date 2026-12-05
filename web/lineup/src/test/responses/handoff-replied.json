@@ -1,0 +1,29 @@
+{
+  "handoff": {
+    "id": "2026-11-26-fix-the-importer",
+    "rev": "52fb33c0ae9869279a23bf46519c234d584dcbe7",
+    "space": "pro",
+    "state": "open",
+    "title": "Fix the statement importer",
+    "from": "mac",
+    "date": "2026-11-26 10:00",
+    "repo": "acme/widgets",
+    "branch": "fix/importer/paris-dates",
+    "for": "windows",
+    "run": "now",
+    "scope": "edit",
+    "status": "needs-you",
+    "run_by": "windows",
+    "started": "2026-11-26 14:40",
+    "ended": "2026-11-26 15:05",
+    "closed": null,
+    "editable": false,
+    "launchable": false,
+    "signed": false,
+    "rescopable": false,
+    "copyable": false,
+    "waits_for_you": true,
+    "assistant_job": null,
+    "body": "## Goal\nImport the November bank statements without shifting the dates by one day.\n\n## Where it stands\nThe parser reads the CSV; dates are parsed as UTC and land on the previous day.\n\n## Next steps\n- Parse the dates in Europe/Paris.\n- Add a test with a statement exported at 23:30.\n\n\n## Run on windows (2026-11-26 15:05)\nThe tests pass with the dates in Europe/Paris. One question before pushing:\n\n- Should the old statements be imported again, or only the new ones?\n\n## Replies\n\n- 2026-11-26 15:30 · iphone: Only the new ones, from November."
+  }
+}

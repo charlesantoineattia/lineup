@@ -1,0 +1,22 @@
+{
+  "repos": [
+    {
+      "repo": "widgets",
+      "sessions": 4
+    },
+    {
+      "repo": "intelligent-home-agent",
+      "sessions": 2
+    },
+    {
+      "repo": "shop-api",
+      "sessions": 2
+    }
+  ],
+  "machines": [
+    "mac",
+    "windows"
+  ],
+  "indexed_since": "2026-11-22",
+  "sessions": 8
+}

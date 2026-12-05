@@ -1,0 +1,494 @@
+{
+  "space": "all",
+  "generated_at": "2026-11-29T14:30:00Z",
+  "counts": {
+    "attention": 10,
+    "pro_attention": 6,
+    "perso_attention": 4
+  },
+  "attention": [
+    {
+      "kind": "handoff",
+      "id": "2026-11-26-flaky-e2e",
+      "space": "pro",
+      "title": "Stabiliser le test e2e du paiement",
+      "ref": "shop-api",
+      "reason": "failed",
+      "severity": 1,
+      "tone": "attention",
+      "host": null,
+      "at": "2026-11-26T11:40:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "handoff",
+      "id": "2026-11-26-fix-the-importer",
+      "space": "pro",
+      "title": "Fix the statement importer",
+      "ref": "widgets",
+      "reason": "needs_you",
+      "severity": 1,
+      "tone": "attention",
+      "host": null,
+      "at": "2026-11-26T14:05:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "pr",
+      "id": "widgets-412-117f2240",
+      "space": "pro",
+      "title": "fix(importer): read the statement dates in Europe/Paris",
+      "ref": "widgets #412",
+      "reason": "ci_fix",
+      "severity": 2,
+      "tone": "attention",
+      "host": "github",
+      "at": "2026-11-26T14:20:00Z",
+      "unread": true,
+      "also": []
+    },
+    {
+      "kind": "review",
+      "id": "Shop-shop-api-81",
+      "space": "pro",
+      "title": "Apply promo codes in the cart",
+      "ref": "shop-api #81",
+      "reason": "review_requested",
+      "severity": 4,
+      "tone": "pending",
+      "host": "ado",
+      "at": "2026-11-26T09:00:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "pr",
+      "id": "gadgets-78-f8329462",
+      "space": "pro",
+      "title": "feat(dials): haptic feedback when a dial snaps",
+      "ref": "gadgets #78",
+      "reason": "review_requested",
+      "severity": 4,
+      "tone": "pending",
+      "host": "github",
+      "at": "2026-11-26T12:00:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "reminder",
+      "id": "2026-11-20-appeler-le-comptable",
+      "space": "perso",
+      "title": "Appeler le comptable",
+      "ref": null,
+      "reason": "due",
+      "severity": 5,
+      "tone": "attention",
+      "host": null,
+      "at": "2026-11-26T08:00:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "reminder",
+      "id": "2026-11-24-sortir-les-poubelles",
+      "space": "perso",
+      "title": "Sortir les poubelles",
+      "ref": null,
+      "reason": "due",
+      "severity": 5,
+      "tone": "attention",
+      "host": null,
+      "at": "2026-11-26T18:30:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "reminder",
+      "id": "2026-11-26-xcode",
+      "space": "pro",
+      "title": "Installer la mise à jour de Xcode",
+      "ref": null,
+      "reason": "due",
+      "severity": 5,
+      "tone": "attention",
+      "host": null,
+      "at": "2026-11-28T17:00:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "reminder",
+      "id": "2026-11-01-vitamines",
+      "space": "perso",
+      "title": "Prendre les vitamines",
+      "ref": null,
+      "reason": "due",
+      "severity": 5,
+      "tone": "attention",
+      "host": null,
+      "at": "2026-11-29T07:00:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "reminder",
+      "id": "acheter-du-lait",
+      "space": "perso",
+      "title": "acheter-du-lait",
+      "ref": null,
+      "reason": "due",
+      "severity": 5,
+      "tone": "attention",
+      "host": null,
+      "at": null,
+      "unread": false,
+      "also": []
+    }
+  ],
+  "running": [
+    {
+      "kind": "build",
+      "id": "b_96f8c7ec",
+      "space": "pro",
+      "title": "Release",
+      "ref": "widgets · main",
+      "reason": "running",
+      "severity": 0,
+      "tone": "pending",
+      "host": "github",
+      "at": "2026-11-26T14:27:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "handoff",
+      "id": "2026-11-26-upgrade-deps",
+      "space": "pro",
+      "title": "Mettre à jour les dépendances de test",
+      "ref": "widgets",
+      "reason": "running",
+      "severity": 0,
+      "tone": "pending",
+      "host": null,
+      "at": "2026-11-26T14:20:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "build",
+      "id": "b_e7020cc9",
+      "space": "pro",
+      "title": "Deploy shop-api",
+      "ref": "Shop · main",
+      "reason": "running",
+      "severity": 0,
+      "tone": "pending",
+      "host": "ado",
+      "at": "2026-11-26T12:56:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "build",
+      "id": "b_4e54e345",
+      "space": "pro",
+      "title": "Tests",
+      "ref": "widgets · main",
+      "reason": "running",
+      "severity": 0,
+      "tone": "pending",
+      "host": "github",
+      "at": "2026-11-26T10:00:00Z",
+      "unread": false,
+      "also": []
+    }
+  ],
+  "news": [
+    {
+      "kind": "pr",
+      "id": "shop-api-79-4c67ba3c",
+      "space": "pro",
+      "title": "Search the products by reference",
+      "ref": "shop-api #79",
+      "reason": "commented",
+      "severity": 0,
+      "tone": "quiet",
+      "host": "ado",
+      "at": "2026-11-26T09:25:00Z",
+      "unread": true,
+      "also": []
+    },
+    {
+      "kind": "handoff",
+      "id": "2026-11-25-ops-notes",
+      "space": "pro",
+      "title": "Rédiger la doc d'exploitation",
+      "ref": "widgets",
+      "reason": "run_done",
+      "severity": 0,
+      "tone": "ok",
+      "host": null,
+      "at": "2026-11-25T21:10:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "issue",
+      "id": "acme-widgets-10",
+      "space": "pro",
+      "title": "Document the CSV columns of the export",
+      "ref": "acme/widgets#10",
+      "reason": "updated",
+      "severity": 0,
+      "tone": "pending",
+      "host": "github",
+      "at": "2026-11-21T10:00:00Z",
+      "unread": true,
+      "also": []
+    }
+  ],
+  "since_yesterday": [],
+  "ready": [
+    {
+      "kind": "pr",
+      "id": "widgets-420-ad4b837e",
+      "space": "pro",
+      "title": "docs: document the CSV import formats",
+      "ref": "widgets #420",
+      "reason": "merge",
+      "severity": 0,
+      "tone": "ok",
+      "host": "github",
+      "at": "2026-11-26T09:25:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "pr",
+      "id": "widgets-431-5f4f267c",
+      "space": "pro",
+      "title": "chore(settings): remove the legacy preferences screen",
+      "ref": "widgets #431",
+      "reason": "merge",
+      "severity": 0,
+      "tone": "ok",
+      "host": "github",
+      "at": "2026-11-26T09:25:00Z",
+      "unread": false,
+      "also": []
+    }
+  ],
+  "today": {
+    "reminders_later": [],
+    "tasks": [
+      {
+        "id": "2026-11-01-briefing",
+        "rev": "21bb23771aa62c7da7483ed26000e44b4262758f",
+        "space": "perso",
+        "agent": "sam",
+        "state": "due",
+        "title": "Briefing du matin",
+        "on": "2026-11-01 08:00",
+        "until": null,
+        "every": "day",
+        "times": null,
+        "next": "2026-11-30 08:00",
+        "done": "2026-11-26",
+        "digest": true,
+        "digest_of": 2,
+        "folded_into": null,
+        "closed": null,
+        "details": "Météo, agenda, colis et rappels du jour."
+      },
+      {
+        "id": "2026-11-01-colis",
+        "rev": "9d4f5e9f6f42a42a31d99f3aca5a085f37566fc3",
+        "space": "perso",
+        "agent": "sam",
+        "state": "due",
+        "title": "Colis en attente",
+        "on": "2026-11-01 08:00",
+        "until": null,
+        "every": "day",
+        "times": null,
+        "next": "2026-11-30 08:00",
+        "done": null,
+        "digest": false,
+        "digest_of": null,
+        "folded_into": "2026-11-01-briefing",
+        "closed": null,
+        "details": "Suivre les colis en cours."
+      },
+      {
+        "id": "2026-11-01-meteo",
+        "rev": "80000db503ea12a1c8a3f96d8877d539d685f074",
+        "space": "perso",
+        "agent": "sam",
+        "state": "due",
+        "title": "Météo du jour",
+        "on": "2026-11-01 08:00",
+        "until": null,
+        "every": "day",
+        "times": null,
+        "next": "2026-11-30 08:00",
+        "done": null,
+        "digest": false,
+        "digest_of": null,
+        "folded_into": "2026-11-01-briefing",
+        "closed": null,
+        "details": "La météo de la journée."
+      },
+      {
+        "id": "2026-11-01-journal",
+        "rev": "76866771983538e3b7a15d136d2cc582688f7545",
+        "space": "perso",
+        "agent": "sam",
+        "state": "later",
+        "title": "Bilan du soir",
+        "on": "2026-11-01 21:30",
+        "until": null,
+        "every": "day",
+        "times": null,
+        "next": "2026-11-29 21:30",
+        "done": null,
+        "digest": false,
+        "digest_of": null,
+        "folded_into": null,
+        "closed": null,
+        "details": "Résumer la journée."
+      }
+    ],
+    "meals": {
+      "date": "2026-11-29",
+      "meals": 0,
+      "protein_g": 0,
+      "kcal": 0,
+      "targets": {
+        "protein_g": [
+          100,
+          125
+        ],
+        "kcal": [
+          2300,
+          2500
+        ]
+      }
+    },
+    "last_workout": {
+      "log_id": "b314700461e0",
+      "day": "2026-11-24",
+      "guide_title": "Programme haut du corps",
+      "session": "Séance A"
+    }
+  },
+  "recent_sessions": [
+    {
+      "id": "b7c8d9e0-f1a2-4b3c-8d4e-5f6a7b8c9d0e",
+      "space": "pro",
+      "kind": "interactive",
+      "machine": "windows",
+      "repo": "shop-api",
+      "worktree": null,
+      "branch": "feat/payments/refunds",
+      "title": null,
+      "last_prompt": null,
+      "entrypoint": "cli",
+      "version": "2.1.3",
+      "started_at": "2026-11-26T13:40:00Z",
+      "last_at": "2026-11-26T13:40:12Z",
+      "messages": 2,
+      "prompts": 0,
+      "prs": [],
+      "open": false,
+      "agents": 0
+    },
+    {
+      "id": "3f2a9c1e-7b4d-4c2a-9e51-0a8b6c1d2e3f",
+      "space": "pro",
+      "kind": "interactive",
+      "machine": "mac",
+      "repo": "widgets",
+      "worktree": null,
+      "branch": "fix/importer/paris-dates",
+      "title": "Fix the statement importer dates",
+      "last_prompt": "Ouvre la PR.",
+      "entrypoint": "cli",
+      "version": "2.1.3",
+      "started_at": "2026-11-26T13:02:00Z",
+      "last_at": "2026-11-26T13:24:12Z",
+      "messages": 15,
+      "prompts": 3,
+      "prs": [
+        {
+          "repo": "acme/widgets",
+          "number": 412,
+          "url": "https://github.com/acme/widgets/pull/412"
+        }
+      ],
+      "open": false,
+      "agents": 1
+    },
+    {
+      "id": "8b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e",
+      "space": "pro",
+      "kind": "interactive",
+      "machine": "mac",
+      "repo": "intelligent-home-agent",
+      "worktree": "hub-app",
+      "branch": "feat/hub/native-app",
+      "title": "Lineup screens",
+      "last_prompt": "Lis DESIGN.md et propose la liste des écrans de l'app.",
+      "entrypoint": "cli",
+      "version": "2.1.3",
+      "started_at": "2026-11-26T09:12:00Z",
+      "last_at": "2026-11-26T09:14:06Z",
+      "messages": 4,
+      "prompts": 1,
+      "prs": [],
+      "open": false,
+      "agents": 0
+    }
+  ],
+  "sources": {
+    "github": {
+      "refreshed_at": "2026-11-26T14:30:00Z",
+      "refreshed_by": null,
+      "stale": true,
+      "low_power": false,
+      "errors": [
+        "The shared PR snapshot could not be read: GitHub could not read pr-watch/snapshot.json on pr-cache: HTTP 503"
+      ]
+    },
+    "ado": {
+      "refreshed_at": "2026-11-26T12:00:00Z",
+      "refreshed_by": "windows",
+      "stale": true,
+      "low_power": false,
+      "errors": [
+        "The shared PR snapshot could not be read: GitHub could not read pr-watch/snapshot.json on pr-cache: HTTP 503"
+      ]
+    },
+    "notes": {
+      "refreshed_at": "2026-11-26T14:30:00Z",
+      "refreshed_by": "write",
+      "stale": true,
+      "commit": "2e01e17",
+      "errors": []
+    },
+    "sessions": {
+      "machines": [
+        {
+          "machine": "mac",
+          "last_upload_at": "2026-11-26T14:30:00Z"
+        },
+        {
+          "machine": "windows",
+          "last_upload_at": "2026-11-26T14:30:00Z"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,194 @@
+/*
+ * Lineup's design tokens, from apple/DESIGN.md §12. Views use these variables, never hex.
+ *
+ * Colour: the semantic system colours the Mac app gets from AppKit (label, separator,
+ * backgrounds) are spelled out here in light and dark, then the app's own tokens (§12.1)
+ * with their high-contrast variants under `prefers-contrast: more`.
+ *
+ * Type: the Mac column of §12.2, one pixel larger, since Segoe UI on a Windows screen reads
+ * smaller than SF Pro at the same size. The floor stays at 11 px.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* System colours, light */
+  --label: #000000;
+  --label-secondary: rgba(60, 60, 67, 0.6);
+  --label-tertiary: rgba(60, 60, 67, 0.3);
+  --separator: rgba(60, 60, 67, 0.18);
+  --separator-strong: rgba(60, 60, 67, 0.29);
+  --bg: #ffffff;
+  --bg-grouped: #f2f2f7;
+  --bg-elevated: #ffffff;
+  --bg-sidebar: #ececf0;
+  --bg-toolbar: rgba(246, 246, 248, 0.92);
+  --fill-quaternary: rgba(116, 116, 128, 0.08);
+  --fill-tertiary: rgba(118, 118, 128, 0.12);
+  --fill-selected: rgba(88, 86, 214, 0.14);
+
+  /* App tokens, light (§12.1) */
+  --tint: #5856d6;
+  --tint-contrast: #ffffff;
+  --status-attention: #ff3b30;
+  --status-attention-text: #d70015;
+  --status-pending: #ffcc00;
+  --status-pending-text: #a04800;
+  --status-ok: #34c759;
+  --status-ok-text: #1e7b34;
+  --status-quiet: var(--label-secondary);
+  --domain-sport: #e8590c;
+  --domain-meals: #248a3d;
+  --domain-recipes: #00877e;
+  --domain-guides: #007aff;
+  --domain-reminders: #c76a00;
+  --domain-handoffs: #af52de;
+  --assistant-fill: rgba(94, 92, 230, 0.1);
+  --assistant-text: #4b49c8;
+  --wash-perso: rgba(255, 122, 26, 0.08);
+  --gauge-band: rgba(0, 0, 0, 0.1);
+  --gauge-under: var(--label-secondary);
+  --gauge-over: var(--status-pending);
+  --timer-alarm: #ff9500;
+  --banner-amber: rgba(255, 204, 0, 0.16);
+  --banner-red: rgba(255, 59, 48, 0.1);
+
+  /* Type (§12.2, Mac column + 1 px) */
+  --font-ui: system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-rounded: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI Variable Display', 'Segoe UI',
+    sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace;
+  --text-large-title: 27px;
+  --text-title2: 18px;
+  --text-title3: 16px;
+  --text-headline: 14px;
+  --text-body: 14px;
+  --text-subheadline: 12px;
+  --text-footnote: 11px;
+  --text-caption: 11px;
+  --leading-tight: 1.2;
+  --leading-body: 1.4;
+
+  /* Spacing (§12.3) */
+  --space-xxs: 2px;
+  --space-xs: 4px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-l: 16px;
+  --space-xl: 20px;
+  --space-xxl: 24px;
+  --space-3xl: 32px;
+  --space-4xl: 48px;
+  --screen-margin: 20px;
+  --section-gap: 24px;
+
+  /* Radius (§12.3) */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-capsule: 999px;
+
+  /* Sizes (§3.3, §12.3) */
+  --sidebar-width: 220px;
+  --list-width: 340px;
+  --toolbar-height: 52px;
+  --row-compact: 28px;
+  --row-comfortable: 36px;
+  --glyph: 16px;
+  --dot: 6px;
+  --touch-target: 32px;
+
+  /* Elevation (§12.3): one soft shadow for floating elements */
+  --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.12);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --duration: 200ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --label: #ffffff;
+    --label-secondary: rgba(235, 235, 245, 0.6);
+    --label-tertiary: rgba(235, 235, 245, 0.3);
+    --separator: rgba(84, 84, 88, 0.45);
+    --separator-strong: rgba(84, 84, 88, 0.65);
+    --bg: #1e1e1e;
+    --bg-grouped: #161618;
+    --bg-elevated: #2c2c2e;
+    --bg-sidebar: #252527;
+    --bg-toolbar: rgba(38, 38, 40, 0.92);
+    --fill-quaternary: rgba(118, 118, 128, 0.18);
+    --fill-tertiary: rgba(118, 118, 128, 0.24);
+    --fill-selected: rgba(125, 122, 255, 0.24);
+
+    --tint: #7d7aff;
+    --tint-contrast: #ffffff;
+    --status-attention: #ff453a;
+    --status-attention-text: #ff6961;
+    --status-pending: #ffd60a;
+    --status-pending-text: #ffd60a;
+    --status-ok: #30d158;
+    --status-ok-text: #30d158;
+    --domain-sport: #ff7a1a;
+    --domain-meals: #34c759;
+    --domain-recipes: #00c7be;
+    --domain-guides: #0a84ff;
+    --domain-reminders: #ff9f0a;
+    --domain-handoffs: #bf5af2;
+    --assistant-fill: rgba(94, 92, 230, 0.18);
+    --assistant-text: #a5a3ff;
+    --wash-perso: rgba(255, 122, 26, 0.12);
+    --gauge-band: rgba(255, 255, 255, 0.16);
+    --timer-alarm: #ff9f0a;
+    --banner-amber: rgba(255, 214, 10, 0.14);
+    --banner-red: rgba(255, 69, 58, 0.16);
+    --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.4);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --tint: #3634a3;
+    --status-attention: #d70015;
+    --status-attention-text: #d70015;
+    --status-pending: #b25000;
+    --status-pending-text: #8a3e00;
+    --status-ok: #248a3d;
+    --status-ok-text: #14602a;
+    --domain-sport: #b54708;
+    --domain-meals: #14602a;
+    --domain-recipes: #00635c;
+    --domain-guides: #0040dd;
+    --domain-reminders: #8a4a00;
+    --domain-handoffs: #8944ab;
+    --assistant-text: #3634a3;
+    --label-secondary: rgba(60, 60, 67, 0.85);
+    --separator: rgba(60, 60, 67, 0.5);
+    --gauge-band: rgba(0, 0, 0, 0.3);
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --tint: #a5a3ff;
+    --status-attention: #ff6961;
+    --status-attention-text: #ff6961;
+    --status-pending: #ffd426;
+    --status-pending-text: #ffd426;
+    --status-ok: #30db5b;
+    --status-ok-text: #30db5b;
+    --domain-sport: #ff9a4d;
+    --domain-meals: #5bdb7c;
+    --domain-recipes: #5de0d9;
+    --domain-guides: #409cff;
+    --domain-reminders: #ffb340;
+    --domain-handoffs: #da8fff;
+    --assistant-text: #c4c2ff;
+    --label-secondary: rgba(235, 235, 245, 0.85);
+    --separator: rgba(235, 235, 245, 0.4);
+    --gauge-band: rgba(255, 255, 255, 0.3);
+  }
+}

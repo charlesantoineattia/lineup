@@ -1,0 +1,90 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { devFixtures } from '../features/dev/testFixtures';
+import { fixtures } from '../test/fixtures';
+import { mockFetch, renderApp, signIn } from '../test/renderApp';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+async function openToday() {
+  signIn();
+  const calls = mockFetch({
+    'GET /hub/v1/overview': { body: fixtures.overview },
+    'POST /hub/v1/refresh': {
+      status: 202,
+      body: { refreshing: ['notes', 'github'], skipped: { ado: 'pc_only' }, pending: [], sources: {} },
+    },
+  });
+  const view = renderApp('/today');
+  await screen.findByRole('heading', { level: 1, name: '13 choses t’attendent.' });
+  return { ...view, calls };
+}
+
+describe('Shell', () => {
+  it('lists the places with their "needs you" counts', async () => {
+    await openToday();
+    const sidebar = screen.getByRole('complementary', { name: 'Barre latérale' });
+    const today = within(sidebar).getByRole('link', { name: /Aujourd’hui/ });
+    expect(today).toHaveAttribute('aria-current', 'page');
+    expect(today).toHaveTextContent('13');
+    expect(within(sidebar).getByRole('link', { name: /Pull requests/ })).toHaveTextContent('4');
+    expect(within(sidebar).getByRole('link', { name: /Handoffs/ })).toHaveTextContent('3');
+    expect(within(sidebar).getAllByRole('link', { name: /Rappels/ })[1]).toHaveTextContent('3');
+    expect(within(sidebar).getByText(/À jour/)).toBeInTheDocument();
+    expect(within(sidebar).getByText('PC')).toBeInTheDocument();
+  });
+
+  it('switches the scope with the picker and with Ctrl+1 2 3', async () => {
+    await openToday();
+    await userEvent.click(screen.getByRole('radio', { name: 'Pro' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('10 choses t’attendent.');
+    // The hidden space keeps a dot for what waits there.
+    expect(screen.getByRole('radio', { name: 'Perso, 3 éléments à traiter' })).toBeInTheDocument();
+    await userEvent.keyboard('{Control>}3{/Control}');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('3 choses t’attendent.');
+    await userEvent.keyboard('{Control>}1{/Control}');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('13 choses t’attendent.');
+  });
+
+  it('moves between rows with J and K', async () => {
+    await openToday();
+    await userEvent.keyboard('j');
+    expect(document.activeElement).toHaveAttribute('href', '/lineup/run/b_96f8c7ec');
+    await userEvent.keyboard('j');
+    expect(document.activeElement).toHaveAttribute('href', '/lineup/handoff/2026-11-26-upgrade-deps');
+    await userEvent.keyboard('k');
+    expect(document.activeElement).toHaveAttribute('href', '/lineup/run/b_96f8c7ec');
+  });
+
+  it('opens the palette with Ctrl+K and goes to a place', async () => {
+    const { router } = await openToday();
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const palette = screen.getByRole('dialog', { name: 'Palette de commandes' });
+    await userEvent.type(within(palette).getByRole('textbox'), 'tache');
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tâches de Sam' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/lineup/tasks');
+  });
+
+  it('refreshes the sources and says Azure DevOps follows from a computer', async () => {
+    const { calls } = await openToday();
+    await userEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
+    expect(await screen.findByText('Actualisé. Azure DevOps se met à jour depuis l’ordinateur qui y a accès.')).toBeInTheDocument();
+    const refresh = calls.find((call) => call.path === '/hub/v1/refresh')!;
+    expect(refresh.method).toBe('POST');
+    await waitFor(() => expect(calls.filter((call) => call.path.startsWith('/hub/v1/overview')).length).toBe(2));
+  });
+
+  it('opens a deep link on its feature page', async () => {
+    signIn();
+    mockFetch({ 'GET /hub/v1/overview': { body: fixtures.overview }, 'GET /hub/v1/dev': { body: devFixtures.dev } });
+    renderApp('/pr/widgets-412-117f2240');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pull requests' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'fix(importer): read the statement dates in Europe/Paris' }),
+    ).toBeInTheDocument();
+  });
+});

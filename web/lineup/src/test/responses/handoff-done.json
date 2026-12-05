@@ -1,0 +1,29 @@
+{
+  "handoff": {
+    "id": "2026-11-26-relire-le-module-de-paiement",
+    "rev": "1a034519c836b2eca9ab0aa6040fd3e2e6b5c5da",
+    "space": "pro",
+    "state": "done",
+    "title": "Relire le module de paiement",
+    "from": "iphone",
+    "date": "2026-11-26 15:30",
+    "repo": "contoso/shop-api",
+    "branch": "feat/payments/refunds",
+    "for": "windows",
+    "run": null,
+    "scope": "read",
+    "status": null,
+    "run_by": null,
+    "started": null,
+    "ended": null,
+    "closed": "2026-11-26 15:30",
+    "editable": true,
+    "launchable": false,
+    "signed": false,
+    "rescopable": false,
+    "copyable": false,
+    "waits_for_you": false,
+    "assistant_job": null,
+    "body": "## Goal\n\nRelire les remboursements partiels.\n\n## Where it stands\n\nLe cas simple est relu.\n\n## Next steps\n\nRelire `partial.py`."
+  }
+}

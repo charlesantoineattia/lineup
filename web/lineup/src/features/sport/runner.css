@@ -1,0 +1,549 @@
+/* The workout runner and its Bilan (DESIGN §7.3, §7.4): always dark, over the whole window. */
+
+.runner {
+  /* The dark tokens, whatever the system's scheme: dialogs opened here read them too. */
+  --label: #f5f6f8;
+  --label-secondary: rgba(235, 235, 245, 0.62);
+  --label-tertiary: rgba(235, 235, 245, 0.3);
+  --separator: rgba(84, 84, 88, 0.45);
+  --separator-strong: rgba(84, 84, 88, 0.65);
+  --bg: #0b0c10;
+  --bg-grouped: #15161b;
+  --bg-elevated: #1d1e24;
+  --fill-quaternary: rgba(118, 118, 128, 0.18);
+  --fill-tertiary: rgba(118, 118, 128, 0.24);
+  --fill-selected: rgba(125, 122, 255, 0.24);
+  --tint: #7d7aff;
+  --status-pending-text: #ffd60a;
+  --status-attention: #ff453a;
+  --status-attention-text: #ff6961;
+  --effort-l: 52%;
+  --phase: #8e8e93;
+  color-scheme: dark;
+
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  color: var(--label);
+  background:
+    radial-gradient(circle at 30% 45%, color-mix(in srgb, var(--phase) 12%, transparent), transparent 65%),
+    var(--bg);
+  transition: background 400ms var(--ease);
+}
+.runner[data-phase='work'] {
+  --phase: #ff7a1a;
+}
+.runner[data-phase='rest'] {
+  --phase: #30d5c8;
+}
+
+.runner__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  padding: var(--space-m) var(--screen-margin);
+}
+.runner__progress {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.runner__progress span {
+  display: block;
+  height: 100%;
+  background: var(--phase);
+  transition: width 300ms var(--ease);
+}
+.runner__text-button {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-s);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--label);
+  font-weight: 600;
+  cursor: pointer;
+}
+.runner__icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label);
+  cursor: pointer;
+}
+.runner__text-button:hover,
+.runner__icon-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+.runner__icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.runner button:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+
+.runner__body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3xl);
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding: var(--space-l) var(--screen-margin) var(--space-xxl);
+}
+@media (max-width: 760px) {
+  .runner__body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+}
+.runner__ring-column {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-l);
+}
+.runner__info-column {
+  display: grid;
+  gap: var(--space-l);
+  align-content: center;
+}
+.runner__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs);
+  margin: 0;
+}
+.runner-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 24px;
+  padding: 0 var(--space-s);
+  border-radius: var(--radius-capsule);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: var(--text-subheadline);
+  font-variant-numeric: tabular-nums;
+}
+.runner-chip--tint {
+  justify-self: start;
+  color: #fff;
+  background: var(--tint);
+}
+
+/* The ring */
+.phase-ring {
+  position: relative;
+  width: min(330px, 42vh, 74vw);
+  aspect-ratio: 1;
+}
+.phase-ring svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.phase-ring__track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 9;
+}
+.phase-ring__fill {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--phase) 45%, transparent));
+  transition: stroke-dashoffset 250ms linear;
+}
+.phase-stop--work-a {
+  stop-color: #ff7a1a;
+}
+.phase-stop--work-b {
+  stop-color: #ff375f;
+}
+.phase-stop--rest-a {
+  stop-color: #30d5c8;
+}
+.phase-stop--rest-b {
+  stop-color: #0a84ff;
+}
+.phase-stop--prepare-a {
+  stop-color: #8e8e93;
+}
+.phase-stop--prepare-b {
+  stop-color: #636366;
+}
+.phase-ring__centre {
+  position: absolute;
+  inset: 12%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.phase-ring__label {
+  font-size: var(--text-subheadline);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--phase);
+}
+.phase-ring__value {
+  font-family: var(--font-rounded);
+  font-size: clamp(44px, 9vh, 76px);
+  font-weight: 300;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.phase-ring__value--words {
+  font-size: clamp(24px, 5vh, 40px);
+  font-weight: 500;
+}
+.phase-ring__unit {
+  color: var(--label-secondary);
+}
+.phase-ring__chrono {
+  margin-top: var(--space-xs);
+  color: var(--label-secondary);
+  font-size: var(--text-subheadline);
+  font-variant-numeric: tabular-nums;
+}
+.phase-ring__paused {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  font-size: var(--text-subheadline);
+  font-weight: 600;
+  opacity: 0.8;
+}
+.phase-ring--reps svg {
+  animation: runner-breathe 3.2s ease-in-out infinite;
+}
+.phase-ring--beat .phase-ring__value {
+  animation: runner-beat 1s ease-out infinite;
+}
+@keyframes runner-breathe {
+  50% {
+    transform: scale(1.03);
+  }
+}
+@keyframes runner-beat {
+  0% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phase-ring--reps svg,
+  .phase-ring--beat .phase-ring__value {
+    animation: none;
+  }
+}
+
+/* The exercise */
+.runner-exercise {
+  display: grid;
+  gap: var(--space-s);
+  padding: var(--space-l);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--label);
+  text-align: left;
+  cursor: pointer;
+}
+.runner-exercise:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+.runner-exercise__name {
+  font-size: clamp(22px, 3.4vw, 32px);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+}
+.runner-exercise__amount {
+  font-size: var(--text-title3);
+  font-variant-numeric: tabular-nums;
+}
+.runner-exercise__cue {
+  color: var(--label-secondary);
+}
+.runner-exercise__image {
+  max-height: 180px;
+  width: auto;
+  object-fit: contain;
+}
+.runner__then {
+  margin: 0;
+  color: var(--label-secondary);
+}
+
+/* The effort bar */
+.effort-bar {
+  position: relative;
+  display: grid;
+  gap: var(--space-s);
+  padding: var(--space-m);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.08);
+}
+.effort-bar__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.effort-bar__title {
+  flex: 1;
+  font-weight: 600;
+}
+.effort-bar .effort-track__segment {
+  min-height: 48px;
+}
+.effort-bar__drain {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--label-secondary);
+  transition: width 250ms linear;
+}
+
+/* The controls */
+.runner__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xxl);
+}
+.runner-control {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--label);
+  cursor: pointer;
+}
+.runner-control:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+.runner-control:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.runner-control--main {
+  width: 84px;
+  height: 84px;
+  background: var(--phase);
+  color: #0b0c10;
+}
+.runner-control--main:hover:not(:disabled) {
+  background: var(--phase);
+  filter: brightness(1.08);
+}
+.runner__secondary {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-s);
+  min-height: var(--touch-target);
+}
+.runner__keys {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-caption);
+  color: var(--label-tertiary);
+}
+@media (max-width: 760px) {
+  .runner__keys {
+    display: none;
+  }
+}
+
+.runner__loading,
+.runner__empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-l);
+  flex: 1;
+  width: min(480px, 100%);
+  margin: 0 auto;
+  padding: var(--space-xl);
+  text-align: center;
+}
+
+/* The outline */
+.runner-outline {
+  display: grid;
+  gap: var(--space-l);
+}
+.runner-outline__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.runner-outline__step {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  text-align: left;
+  cursor: pointer;
+}
+.runner-outline__step:hover {
+  background: var(--fill-quaternary);
+}
+.runner-outline__step.is-rest {
+  color: var(--label-secondary);
+}
+.runner-outline__step.is-current {
+  background: var(--fill-selected);
+  font-weight: 600;
+}
+
+/* The Bilan */
+.runner--bilan {
+  align-items: stretch;
+}
+.bilan {
+  display: grid;
+  gap: var(--section-gap);
+  width: min(720px, 100%);
+  margin: 0 auto;
+  padding: var(--space-xxl) var(--screen-margin) var(--space-4xl);
+}
+.bilan__header {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-s);
+  text-align: center;
+}
+.bilan__header p {
+  margin: 0;
+}
+.bilan__title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+}
+.bilan__section {
+  display: grid;
+  gap: var(--space-s);
+}
+.bilan__section h2 {
+  margin: 0;
+}
+.bilan-card {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+}
+.bilan-card > * + * {
+  border-top: 1px solid var(--separator);
+}
+.bilan__rate-row {
+  display: grid;
+  gap: var(--space-s);
+  padding: var(--space-m);
+}
+.bilan__rate-row .effort-track__segment {
+  min-height: 44px;
+}
+.bilan__muted {
+  margin: 0;
+  color: var(--label-secondary);
+}
+.bilan__rounds {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  padding: var(--space-s) var(--space-m);
+}
+.bilan__stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+.bilan__count {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bilan__exercise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-xs) var(--space-m);
+  align-items: center;
+  padding: var(--space-s) var(--space-m);
+}
+.bilan__exercise .effort-pills {
+  grid-column: 1 / -1;
+}
+.bilan__done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+.bilan__done input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--phase);
+}
+.bilan__fields {
+  display: inline-flex;
+  gap: var(--space-xs);
+}
+.bilan__input,
+.bilan__notes {
+  min-height: 30px;
+  padding: var(--space-xs) var(--space-s);
+  border: 1px solid var(--separator-strong);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--label);
+  font: inherit;
+}
+.bilan__input {
+  width: 100px;
+}
+.bilan__notes {
+  width: 100%;
+  resize: vertical;
+}
+.bilan__actions {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-s);
+}
+.bilan__save {
+  width: min(360px, 100%);
+  min-height: 44px;
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .bilan__exercise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

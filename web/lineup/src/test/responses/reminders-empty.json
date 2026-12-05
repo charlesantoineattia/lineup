@@ -1,0 +1,13 @@
+{
+  "reminders": [],
+  "groups": [],
+  "sources": {
+    "notes": {
+      "refreshed_at": "2026-11-26T14:30:00Z",
+      "refreshed_by": "startup",
+      "stale": false,
+      "commit": "b6589fc",
+      "errors": []
+    }
+  }
+}

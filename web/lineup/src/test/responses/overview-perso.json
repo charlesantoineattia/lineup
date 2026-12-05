@@ -1,0 +1,235 @@
+{
+  "space": "perso",
+  "generated_at": "2026-11-26T14:30:00Z",
+  "counts": {
+    "attention": 3,
+    "pro_attention": 10,
+    "perso_attention": 3
+  },
+  "attention": [
+    {
+      "kind": "reminder",
+      "id": "2026-11-01-vitamines",
+      "space": "perso",
+      "title": "Prendre les vitamines",
+      "ref": null,
+      "reason": "due",
+      "severity": 5,
+      "tone": "attention",
+      "host": null,
+      "at": "2026-11-26T07:00:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "reminder",
+      "id": "2026-11-03-arroser-les-plantes",
+      "space": "perso",
+      "title": "Arroser les plantes",
+      "ref": null,
+      "reason": "due",
+      "severity": 5,
+      "tone": "attention",
+      "host": null,
+      "at": "2026-11-26T08:00:00Z",
+      "unread": false,
+      "also": []
+    },
+    {
+      "kind": "reminder",
+      "id": "2026-11-20-appeler-le-comptable",
+      "space": "perso",
+      "title": "Appeler le comptable",
+      "ref": null,
+      "reason": "due",
+      "severity": 5,
+      "tone": "attention",
+      "host": null,
+      "at": "2026-11-26T08:00:00Z",
+      "unread": false,
+      "also": []
+    }
+  ],
+  "running": [],
+  "news": [],
+  "since_yesterday": [],
+  "ready": [],
+  "today": {
+    "reminders_later": [
+      {
+        "id": "2026-11-24-sortir-les-poubelles",
+        "rev": "00e44846a9a968e1c3a66540a17b18690110972a",
+        "space": "perso",
+        "state": "later",
+        "title": "Sortir les poubelles",
+        "on": "2026-11-26 19:30",
+        "until": null,
+        "every": null,
+        "times": null,
+        "next": null,
+        "done": null,
+        "closed": null,
+        "group": null,
+        "where": null,
+        "machine": null,
+        "editable": true,
+        "details": ""
+      }
+    ],
+    "tasks": [
+      {
+        "id": "2026-11-01-briefing",
+        "rev": "4ebde6c729675e311626d6bd742eccd212f9820f",
+        "space": "perso",
+        "agent": "sam",
+        "state": "due",
+        "title": "Briefing du matin",
+        "on": "2026-11-01 08:00",
+        "until": null,
+        "every": "day",
+        "times": null,
+        "next": "2026-11-27 08:00",
+        "done": null,
+        "digest": true,
+        "digest_of": 2,
+        "folded_into": null,
+        "closed": null,
+        "details": "Météo, agenda, colis et rappels du jour."
+      },
+      {
+        "id": "2026-11-01-colis",
+        "rev": "9d4f5e9f6f42a42a31d99f3aca5a085f37566fc3",
+        "space": "perso",
+        "agent": "sam",
+        "state": "due",
+        "title": "Colis en attente",
+        "on": "2026-11-01 08:00",
+        "until": null,
+        "every": "day",
+        "times": null,
+        "next": "2026-11-27 08:00",
+        "done": null,
+        "digest": false,
+        "digest_of": null,
+        "folded_into": "2026-11-01-briefing",
+        "closed": null,
+        "details": "Suivre les colis en cours."
+      },
+      {
+        "id": "2026-11-01-meteo",
+        "rev": "80000db503ea12a1c8a3f96d8877d539d685f074",
+        "space": "perso",
+        "agent": "sam",
+        "state": "due",
+        "title": "Météo du jour",
+        "on": "2026-11-01 08:00",
+        "until": null,
+        "every": "day",
+        "times": null,
+        "next": "2026-11-27 08:00",
+        "done": null,
+        "digest": false,
+        "digest_of": null,
+        "folded_into": "2026-11-01-briefing",
+        "closed": null,
+        "details": "La météo de la journée."
+      },
+      {
+        "id": "2026-11-26-gateau",
+        "rev": "df969436e9e99786759cb49102fecc302d215cfd",
+        "space": "perso",
+        "agent": "sam",
+        "state": "later",
+        "title": "Commander le gâteau d'anniversaire",
+        "on": "2026-11-26 18:00",
+        "until": null,
+        "every": null,
+        "times": null,
+        "next": null,
+        "done": null,
+        "digest": false,
+        "digest_of": null,
+        "folded_into": null,
+        "closed": null,
+        "details": "Chez le pâtissier du quartier."
+      },
+      {
+        "id": "2026-11-01-journal",
+        "rev": "76866771983538e3b7a15d136d2cc582688f7545",
+        "space": "perso",
+        "agent": "sam",
+        "state": "later",
+        "title": "Bilan du soir",
+        "on": "2026-11-01 21:30",
+        "until": null,
+        "every": "day",
+        "times": null,
+        "next": "2026-11-26 21:30",
+        "done": null,
+        "digest": false,
+        "digest_of": null,
+        "folded_into": null,
+        "closed": null,
+        "details": "Résumer la journée."
+      }
+    ],
+    "meals": {
+      "date": "2026-11-26",
+      "meals": 3,
+      "protein_g": 67.5,
+      "kcal": 1200,
+      "targets": {
+        "protein_g": [
+          100,
+          125
+        ],
+        "kcal": [
+          2300,
+          2500
+        ]
+      }
+    },
+    "last_workout": {
+      "log_id": "b314700461e0",
+      "day": "2026-11-24",
+      "guide_title": "Programme haut du corps",
+      "session": "Séance A"
+    }
+  },
+  "recent_sessions": [],
+  "sources": {
+    "github": {
+      "refreshed_at": "2026-11-26T14:28:10Z",
+      "refreshed_by": "mac",
+      "stale": false,
+      "low_power": false,
+      "errors": []
+    },
+    "ado": {
+      "refreshed_at": "2026-11-26T12:00:00Z",
+      "refreshed_by": "windows",
+      "stale": false,
+      "low_power": false,
+      "errors": []
+    },
+    "notes": {
+      "refreshed_at": "2026-11-26T14:30:00Z",
+      "refreshed_by": "startup",
+      "stale": false,
+      "commit": "64e095f",
+      "errors": []
+    },
+    "sessions": {
+      "machines": [
+        {
+          "machine": "mac",
+          "last_upload_at": "2026-11-26T14:30:00Z"
+        },
+        {
+          "machine": "windows",
+          "last_upload_at": "2026-11-26T14:30:00Z"
+        }
+      ]
+    }
+  }
+}

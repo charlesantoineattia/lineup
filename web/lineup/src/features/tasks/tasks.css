@@ -1,0 +1,113 @@
+/* The assistant's tasks (DESIGN §7.11) */
+.tasks {
+  max-width: 760px;
+  padding: var(--space-l) var(--screen-margin) var(--space-3xl);
+}
+.tasks__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: var(--space-xs) var(--space-s) var(--space-s);
+}
+.tasks__banners {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0 var(--space-s) var(--space-m);
+}
+.tasks__empty {
+  margin-bottom: var(--section-gap);
+}
+.tasks__empty .empty-state {
+  padding-bottom: 0;
+}
+.tasks__empty-detail {
+  padding: var(--space-xs) var(--space-s) 0;
+}
+.tasks-section {
+  margin-bottom: var(--section-gap);
+}
+.tasks-section__title {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--space-s) var(--space-xs);
+}
+.tasks-section__count {
+  font-variant-numeric: tabular-nums;
+}
+.tasks-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+.tasks-fold > span:first-child {
+  flex: 1;
+  text-align: left;
+}
+
+.task-row__box {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+.task-row__head {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+}
+.task-row__head[aria-expanded]:hover {
+  background: var(--fill-quaternary);
+}
+.task-row--nested .task-row__head {
+  padding-left: calc(var(--space-s) + 22px);
+}
+.task-row--dimmed .row__title {
+  color: var(--label-secondary);
+}
+.task-row__symbol {
+  color: var(--assistant-text);
+}
+.task-row__detail {
+  color: var(--label-secondary);
+}
+.task-row__unfold {
+  display: grid;
+  gap: var(--space-s);
+  padding: 0 var(--space-s) var(--space-m) calc(var(--space-s) + 28px);
+}
+.task-row--nested .task-row__unfold {
+  padding-left: calc(var(--space-s) + 50px);
+}
+.task-row__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-subheadline);
+}
+.task-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+.tasks-footer {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-s) var(--space-s) 0;
+}
+.tasks-footer__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.tasks-footer__line--aging {
+  color: var(--status-pending-text);
+}

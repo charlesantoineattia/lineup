@@ -1,0 +1,37 @@
+/**
+ * What this server is (`GET /about`, docs/lineup-web.md): the assistant's name, the
+ * languages it speaks, and the parts of the hub it offers. A server without the route
+ * answers `404`: the app then keeps its defaults and shows every feature.
+ */
+
+import type { HubClient } from './client';
+
+/** The parts of the app that need a part of the server some servers leave out. */
+export const FEATURES = [
+  'dev',
+  'reminders',
+  'handoffs',
+  'sessions',
+  'knowledge',
+  'tasks',
+  'guides',
+  'meals',
+  'requests',
+  'followups',
+  'sentinel',
+  'autonomy',
+] as const;
+
+export type Feature = (typeof FEATURES)[number];
+
+export interface About {
+  assistant_name: string;
+  /** BCP 47 codes, the server's own language first. The app's words are French for now. */
+  languages: string[];
+  /** Absent: every feature. */
+  features?: string[];
+}
+
+export function getAbout(client: HubClient): Promise<About> {
+  return client.request<About>('/about');
+}

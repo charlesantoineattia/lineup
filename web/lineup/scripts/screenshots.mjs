@@ -1,0 +1,243 @@
+// Screenshots of the built app against a mock hub: `npm run build && npm run screenshots`.
+//
+// Serves dist/ with `vite preview`, answers /hub/v1 from the hub's own fixtures
+// (src/test/responses), pins the clock to the fixtures' day in
+// Paris, and writes screenshots/<screen>-<light|dark>-<width>.png.
+//
+// Needs a Chromium for Playwright (`npx playwright install chromium`); without one it uses
+// the installed Google Chrome (LINEUP_BROWSER_CHANNEL=chrome) or the browser at
+// LINEUP_CHROMIUM.
+
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+import { PERSO_SCREENS, persoApi } from './screens-perso.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const fixtures = join(root, 'src', 'test', 'responses');
+const out = join(root, 'screenshots');
+const fixture = (name) => readFileSync(join(fixtures, `${name}.json`), 'utf8');
+
+// 15:35 in Paris, five minutes after the fixtures were generated.
+const NOW = new Date('2026-11-26T14:35:00Z');
+const SIZES = [
+  [1280, 800],
+  [420, 800],
+];
+const SCHEMES = ['light', 'dark'];
+
+const pair = JSON.parse(fixture('device-pair'));
+const session = { token: pair.token, device: { ...pair.device, name: 'PC', platform: 'windows', machine: 'windows' } };
+
+const SESSION = '3f2a9c1e-7b4d-4c2a-9e51-0a8b6c1d2e3f';
+
+const API = {
+  'GET /hub/v1/overview': () => fixture(process.env.LINEUP_OVERVIEW ?? 'overview'),
+  'GET /hub/v1/about': () => fixture('about'),
+  'GET /hub/v1/devices/me': () => JSON.stringify({ device: session.device }),
+  'POST /hub/v1/refresh': () => fixture('refresh'),
+  // Sessions and Recherche (Rappels and Handoffs below)
+  'GET /hub/v1/sessions': () => fixture('sessions'),
+  'GET /hub/v1/sessions/facets': () => fixture('sessions-facets'),
+  'GET /hub/v1/sessions/search': () => fixture('sessions-search'),
+  [`GET /hub/v1/sessions/${SESSION}`]: () => fixture('session'),
+  [`GET /hub/v1/sessions/${SESSION}/messages`]: (url) =>
+    fixture(url.searchParams.get('stream') ? 'session-messages-agent' : 'session-messages'),
+  'POST /hub/v1/handoffs/draft': () => fixture('handoff-draft'),
+  'GET /hub/v1/dev': () => fixture('dev'),
+  'GET /hub/v1/reminders': () => fixture('reminders'),
+  'GET /hub/v1/handoffs': () => fixture('handoffs'),
+  'GET /hub/v1/tasks': () => fixture('tasks'),
+  'GET /hub/v1/guides': () => fixture('guides'),
+  'GET /hub/v1/kb/graph': () => fixture('kb-graph'),
+  'GET /hub/v1/meals': () => fixture('meals'),
+  'GET /hub/v1/kb/notes/acme-deploy-window': () => fixture('kb-note'),
+  // Réglages › the assistant
+  'GET /hub/v1/followups': () => fixture('followups'),
+  'GET /hub/v1/followups/settings': () => fixture('followups-settings'),
+  'GET /hub/v1/sentinel': () => fixture('sentinel'),
+  'GET /hub/v1/sentinel/devices': () => fixture('sentinel-devices'),
+  'GET /hub/v1/autonomy': () => fixture('autonomy'),
+  ...persoApi(fixture),
+};
+
+// Réglages and its three the assistant screens.
+const ASSISTANT_SCREENS = [
+  { name: 'assistant-settings', path: '/lineup/settings' },
+  { name: 'assistant-followups', path: '/lineup/settings/followups' },
+  { name: 'assistant-sentinel', path: '/lineup/settings/sentinel' },
+  { name: 'assistant-approvals', path: '/lineup/settings/approvals' },
+];
+
+// Rappels and Handoffs, each with a note open beside its list.
+const NOTES_SCREENS = [
+  { name: 'reminders', path: '/lineup/reminder/2026-11-20-appeler-le-comptable' },
+  { name: 'handoffs', path: '/lineup/handoff/2026-11-26-fix-the-importer' },
+  { name: 'handoff-plain', path: '/lineup/handoff/2026-11-25-payments-review' },
+  { name: 'reminder-form', path: '/lineup/reminder/2026-11-01-vitamines', click: 'Modifier' },
+  { name: 'reminder-snooze', path: '/lineup/reminder/2026-11-20-appeler-le-comptable', click: 'Reporter' },
+  { name: 'handoff-new', path: '/lineup/handoff', click: 'Nouveau handoff' },
+];
+
+async function launch() {
+  const options = { headless: true };
+  if (process.env.LINEUP_CHROMIUM) return chromium.launch({ ...options, executablePath: process.env.LINEUP_CHROMIUM });
+  if (process.env.LINEUP_BROWSER_CHANNEL) return chromium.launch({ ...options, channel: process.env.LINEUP_BROWSER_CHANNEL });
+  try {
+    return await chromium.launch(options);
+  } catch {
+    return chromium.launch({ ...options, channel: 'chrome' });
+  }
+}
+
+// `LINEUP_SHOTS=session,search` takes only the screens whose name starts with one of these.
+const ONLY = process.env.LINEUP_SHOTS?.split(',').filter(Boolean) ?? [];
+
+async function shoot(
+  browser,
+  base,
+  { name, path, scheme, width, height, signedIn, scrollToEnd = false, click = null, act, init, settleMs = 300 },
+) {
+  if (ONLY.length > 0 && !ONLY.some((prefix) => name.startsWith(prefix))) return null;
+  const context = await browser.newContext({
+    viewport: { width, height },
+    colorScheme: scheme,
+    locale: 'fr-FR',
+    timezoneId: 'Europe/Paris',
+    // Requests from a service worker would skip the mock below.
+    serviceWorkers: 'block',
+  });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(NOW);
+  if (signedIn) {
+    await page.addInitScript((value) => window.localStorage.setItem('lineup.session.v1', value), JSON.stringify(session));
+  }
+  if (init) await page.addInitScript(init, NOW.getTime());
+  await page.route('**/hub/v1/**', (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const answer = API[`${request.method()} ${url.pathname}`];
+    if (!answer) {
+      return route.fulfill({ status: 404, contentType: 'application/json', body: '{"detail":"Not found.","code":"not_found"}' });
+    }
+    const body = answer(url, request);
+    // A route may answer `{ status, contentType, body }` (an image, a 202).
+    if (body && typeof body === 'object' && !Buffer.isBuffer(body)) return route.fulfill({ contentType: 'application/json', status: 200, ...body });
+    return route.fulfill({ status: 200, contentType: 'application/json', body });
+  });
+  await page.goto(`${base}${path}`);
+  await page.waitForLoadState('networkidle');
+  if (signedIn) await page.getByRole('heading', { level: 1 }).first().waitFor();
+  // Let fonts and the first paint settle: an early capture can repeat a tile of the page.
+  await page.evaluate(() => document.fonts.ready);
+  if (scrollToEnd) {
+    await page.evaluate(() => {
+      const content = document.querySelector('.shell__content');
+      if (content) content.scrollTop = content.scrollHeight;
+    });
+  }
+  // A button to press first, by its accessible name: a dialog's screenshot.
+  if (click) await page.getByRole('button', { name: click, exact: true }).first().click();
+  if (act) {
+    await act(page);
+    await page.waitForLoadState('networkidle');
+  }
+  await page.waitForTimeout(settleMs);
+  const file = join(out, `${name}-${scheme}-${width}.png`);
+  await page.screenshot({ path: file, fullPage: false });
+  await context.close();
+  return file;
+}
+
+const server = await preview({ root, preview: { port: 4173, strictPort: false } });
+const base = server.resolvedUrls.local[0].replace(/\/$/, '').replace(/\/lineup$/, '');
+mkdirSync(out, { recursive: true });
+const browser = await launch();
+const files = [];
+try {
+  for (const scheme of SCHEMES) {
+    for (const [width, height] of SIZES) {
+      files.push(await shoot(browser, base, { name: 'today', path: '/lineup/today', scheme, width, height, signedIn: true }));
+    }
+    files.push(
+      await shoot(browser, base, {
+        name: 'today-end',
+        path: '/lineup/today',
+        scheme,
+        width: 1280,
+        height: 800,
+        signedIn: true,
+        scrollToEnd: true,
+      }),
+    );
+    files.push(await shoot(browser, base, { name: 'pairing', path: '/lineup/pair', scheme, width: 1280, height: 800, signedIn: false }));
+    for (const screen of NOTES_SCREENS) {
+      files.push(await shoot(browser, base, { ...screen, scheme, width: 1280, height: 800, signedIn: true }));
+    }
+    const wide = { scheme, width: 1280, height: 800, signedIn: true };
+    files.push(await shoot(browser, base, { ...wide, name: 'sessions', path: '/lineup/session' }));
+    files.push(await shoot(browser, base, { ...wide, name: 'session-transcript', path: `/lineup/session/${SESSION}?m=6` }));
+    files.push(
+      await shoot(browser, base, {
+        ...wide,
+        name: 'session-find',
+        path: `/lineup/session/${SESSION}`,
+        act: async (page) => {
+          await page.getByRole('button', { name: 'Chercher', exact: true }).click();
+          await page.getByRole('textbox', { name: 'Chercher dans la session' }).fill('import');
+          await page.getByRole('button', { name: 'Sommaire' }).click();
+        },
+      }),
+    );
+    files.push(await shoot(browser, base, { ...wide, name: 'session-agent', path: `/lineup/session/${SESSION}?agent=agent-a7c1` }));
+    files.push(
+      await shoot(browser, base, {
+        ...wide,
+        name: 'session-delegate',
+        path: `/lineup/session/${SESSION}`,
+        act: (page) => page.getByRole('button', { name: 'Confier à Claude' }).first().click(),
+      }),
+    );
+    files.push(await shoot(browser, base, { ...wide, name: 'sessions-search', path: '/lineup/session?q=importer' }));
+    files.push(await shoot(browser, base, { ...wide, name: 'search', path: '/lineup/search?q=import' }));
+    files.push(await shoot(browser, base, { ...wide, name: 'search-empty', path: '/lineup/search' }));
+    files.push(
+      await shoot(browser, base, {
+        ...wide,
+        name: 'palette',
+        path: '/lineup/today',
+        act: async (page) => {
+          await page.keyboard.press('Control+k');
+          await page.keyboard.type('widgets');
+        },
+      }),
+    );
+    // The canvas settles (500 ms) and flies to a deep-linked fiche (450 ms) before the capture.
+    files.push(await shoot(browser, base, { name: 'knowledge', path: '/lineup/note', scheme, width: 1280, height: 800, signedIn: true, settleMs: 1200 }));
+    files.push(
+      await shoot(browser, base, {
+        name: 'knowledge-fiche',
+        path: '/lineup/note/acme-deploy-window',
+        scheme,
+        width: 1280,
+        height: 800,
+        signedIn: true,
+        settleMs: 1500,
+      }),
+    );
+    for (const screen of ASSISTANT_SCREENS) {
+      files.push(await shoot(browser, base, { ...wide, ...screen }));
+    }
+    for (const { narrow, ...screen } of PERSO_SCREENS) {
+      files.push(await shoot(browser, base, { ...wide, ...screen }));
+      if (narrow) files.push(await shoot(browser, base, { ...wide, ...screen, width: 420 }));
+    }
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}
+for (const file of files) if (file) console.log(file);

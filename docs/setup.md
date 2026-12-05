@@ -336,6 +336,12 @@ wasn't verified against the real service.
 | WhatsApp, Telegram | a written conversation with files, voice messages and one-tap approvals; where the agent's own messages arrive | step 5 above | [chat.md](chat.md) |
 | Voice assistants, push, schedulers | Siri, Home Assistant Assist, Google Home, Alexa, ntfy, cron | step 5 above | [integrations.md](integrations.md), [siri-shortcut.md](siri-shortcut.md) |
 
+### Lineup, the app
+
+| Feature | Gives you | Needs | Page |
+|---|---|---|---|
+| Lineup on the web | the hub's app in a browser, installable: today, reminders, handoffs, pull requests, recipes, meals, timers | the hub API, HTTPS (step 4); built into the image | [lineup-web.md](lineup-web.md) |
+
 ### Connectors and hosting
 
 | Feature | Gives you | Needs | Page |
