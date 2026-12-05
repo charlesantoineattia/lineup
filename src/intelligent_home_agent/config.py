@@ -7,6 +7,7 @@ setting with a comment.
 from collections.abc import Callable
 from datetime import date, time
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import AliasChoices, BaseModel, Field, SecretStr, field_validator, model_validator
@@ -541,6 +542,32 @@ class Settings(BaseSettings):
     standing_approvals: bool = False
     standing_approvals_threshold: int = Field(3, ge=2, le=10)
 
+    # --- The hub for the Lineup app (docs/hub.md, docs/hub-api.md) -----------------------
+    # The API the Lineup app (iPhone, Mac) talks to, under /hub/v1 of PUBLIC_URL: paired
+    # devices, the notes of NOTES_REPO, push notifications. Off: every /hub/v1 route is 404.
+    hub_enabled: bool = False
+    # Where it keeps its devices, settings and copies. Empty: DATA_DIR/hub.
+    hub_dir: str = ""
+    # The user's Pro/Perso rule set, until the app changes it (docs/hub-api.md §3). Empty:
+    # everything is Perso. The kinds always Pro (reminder, handoff, task, note, session...),
+    # the reminder groups that are Pro, and the topics of the knowledge base's notes.
+    hub_pro_kinds: CsvList = []
+    hub_pro_groups: CsvList = []
+    hub_kb_pro_topics: CsvList = []
+    hub_kb_perso_topics: CsvList = []
+    # Push notifications: off; direct (your own APNs key, for a Lineup you build and sign
+    # yourself); relay (the published app, through its publisher's relay).
+    hub_push: Literal["off", "direct", "relay"] = "off"
+    # The app's bundle id, the APNs topic: needed for direct, optional for relay.
+    hub_apns_bundle_id: str | None = None
+    # direct: the .p8 key (its PEM text, or that text in base64 on one line), its key id
+    # and your Apple team id.
+    hub_apns_key: SecretStr | None = None
+    hub_apns_key_id: str | None = None
+    hub_apns_team_id: str | None = None
+    # relay: the relay's https address (docs/hub.md says where to get one).
+    hub_push_relay_url: str | None = None
+
     # --- Health: Withings scale (weigh-ins, read-only; docs/health.md) -----------------
     withings_client_id: str | None = None
     withings_client_secret: SecretStr | None = None
@@ -799,6 +826,10 @@ class Settings(BaseSettings):
         "telegram_chat_ids",
         "whisper_languages",
         "subscription_displays",
+        "hub_pro_kinds",
+        "hub_pro_groups",
+        "hub_kb_pro_topics",
+        "hub_kb_perso_topics",
         mode="before",
     )
     @classmethod
@@ -806,6 +837,11 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @property
+    def hub_path(self) -> str:
+        """Where the hub keeps its files: HUB_DIR, else DATA_DIR/hub."""
+        return self.hub_dir or str(Path(self.data_dir) / "hub")
 
     @field_validator("brief_sections")
     @classmethod
@@ -968,6 +1004,21 @@ class Settings(BaseSettings):
     def _tasks_are_usable(self) -> "Settings":
         if self.tasks_store == "github" and not (self.github_token and self.notes_repo):
             raise ValueError("TASKS_STORE=github needs GITHUB_TOKEN and NOTES_REPO")
+        return self
+
+    @model_validator(mode="after")
+    def _hub_push_is_usable(self) -> "Settings":
+        if self.hub_push == "direct":
+            missing = [
+                name.upper()
+                for name in ("hub_apns_key", "hub_apns_key_id", "hub_apns_team_id")
+                + ("hub_apns_bundle_id",)
+                if not getattr(self, name)
+            ]
+            if missing:
+                raise ValueError(f"HUB_PUSH=direct needs {', '.join(missing)}")
+        if self.hub_push == "relay" and not (self.hub_push_relay_url or "").startswith("https://"):
+            raise ValueError("HUB_PUSH=relay needs HUB_PUSH_RELAY_URL, an https address")
         return self
 
     @model_validator(mode="after")

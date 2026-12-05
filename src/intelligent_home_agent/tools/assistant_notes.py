@@ -68,6 +68,8 @@ def _sha_of(resp: httpx.Response) -> str | None:
     except (ValueError, AttributeError):
         return None
     return sha if isinstance(sha, str) else None
+
+
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$")
 _ID = re.compile(r"^\w[\w.-]*$")
 _SECRET = re.compile(

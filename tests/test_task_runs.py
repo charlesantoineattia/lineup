@@ -334,7 +334,7 @@ def test_the_api_serves_the_last_reports(monkeypatch, data_dir):
     base_env(monkeypatch)
     monkeypatch.setenv("NTFY_URL", NTFY_URL)
     get_settings.cache_clear()
-    monkeypatch.setattr(main, "build_agent", lambda settings, ha, http, home=None: StubAgent())
+    monkeypatch.setattr(main, "build_agent", lambda settings, ha, http, home=None, hub=None: StubAgent())
     try:
         with TestClient(main.app) as client:
             assert client.get("/v1/tasks/reports").status_code == 401

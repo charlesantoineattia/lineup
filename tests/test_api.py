@@ -60,7 +60,7 @@ def make_client(monkeypatch):
             monkeypatch.setenv(key, value)
         get_settings.cache_clear()
         stub = StubAgent()
-        monkeypatch.setattr(main, "build_agent", lambda settings, ha, http, home=None: stub)
+        monkeypatch.setattr(main, "build_agent", lambda settings, ha, http, home=None, hub=None: stub)
         test_client = TestClient(main.app)
         test_client.__enter__()
         test_client.stub = stub
@@ -898,7 +898,7 @@ def test_what_the_tools_do_in_the_background_runs_while_the_app_does(monkeypatch
 
     stub = StubAgent()
     stub.tools = SimpleNamespace(jobs=[job])
-    monkeypatch.setattr(main, "build_agent", lambda settings, ha, http, home=None: stub)
+    monkeypatch.setattr(main, "build_agent", lambda settings, ha, http, home=None, hub=None: stub)
     with TestClient(main.app) as client:
         assert client.get("/health").status_code == 200
         assert started == [1] and stopped == []

@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 
 REGISTER_PATH = "/relay/v1/hubs"
 PUSH_PATH = "/relay/v1/push"
-SECRET_FILE = "push-relay.json"
+REGISTRATION_FILE = "push-relay.json"
 
 
 class RelayClient:
@@ -45,7 +45,7 @@ class RelayClient:
         retry_delay: float = RETRY_DELAY_SECONDS,
     ) -> None:
         self.url = url.rstrip("/")
-        self.file = Path(hub_dir) / SECRET_FILE
+        self.file = Path(hub_dir) / REGISTRATION_FILE
         self._http = http
         self.bundle_id = bundle_id
         self.name = name
