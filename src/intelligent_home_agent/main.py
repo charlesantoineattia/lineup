@@ -205,6 +205,7 @@ from intelligent_home_agent.tools.pdf_forms import build_pdf_form_tools
 from intelligent_home_agent.tools.pdf_pages import build_pdf_page_tools
 from intelligent_home_agent.tools.proposals import build_proposal_tools
 from intelligent_home_agent.tools.repos import Repositories, build_repository_tools
+from intelligent_home_agent.tools.ridexp import RideXP
 from intelligent_home_agent.tools.scheduled_tasks import build_task_tools
 from intelligent_home_agent.tools.standing_approvals import build_standing_approval_tools
 from intelligent_home_agent.tools.vpn import Vpn
@@ -394,8 +395,14 @@ def build_registry(
         registry.extend(build_withings_tools(withings, settings.timezone))
         registry.extend(build_withings_health_tools(withings, settings.timezone))
     registry.extend(build_weather_tools(meteo, home=home_today, language=settings.language))
-    registry.extend(build_wind_tools(meteo, settings.wind_spots, model=settings.wind_model))
-    registry.extend(build_surf_tools(meteo, settings.surf_spots, model=settings.wind_model))
+    # RideXP for the spots' wind, waves and tides when turned on, Open-Meteo otherwise.
+    ridexp = RideXP(http, settings.timezone, settings.language) if settings.ridexp_enabled else None
+    registry.extend(
+        build_wind_tools(meteo, settings.wind_spots, model=settings.wind_model, ridexp=ridexp)
+    )
+    registry.extend(
+        build_surf_tools(meteo, settings.surf_spots, model=settings.wind_model, ridexp=ridexp)
+    )
     activities = [CATALOG[key] for key in settings.outdoor_activities]
     registry.extend(
         build_outdoor_tools(meteo, activities, home=home_today, language=settings.language)
@@ -434,6 +441,7 @@ def build_registry(
                 model=settings.wind_model,
                 home=home_today,
                 live=live,
+                ridexp=ridexp,
             ),
             settings.timezone,
             language=settings.language,

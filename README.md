@@ -152,7 +152,8 @@ Everything is off until you configure it, and the assistant only knows about wha
 **Outdoor** ([docs/outdoor.md](docs/outdoor.md))
 
 - Wind per spot, surf per beach, a dry window for a ride, a run or a hike; the wind
-  measured now; a message when a good window is coming.
+  measured now; a message when a good window is coming. Optionally, the spots' wind,
+  waves and harbour tides from RideXP instead of Open-Meteo.
 
 ## Security model
 

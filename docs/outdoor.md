@@ -4,9 +4,9 @@
 |---|---|
 | **What it does** | Looks at the forecast the way each of your activities needs it (wind per spot, waves per beach, a dry window for a ride or a hike), reads the wind measured now near your spots, and tells you when a good window is coming. |
 | **What you need** | Your home location; spots for wind sports and surf. No account: Open-Meteo. A free id for Météo-France's stations; a chat channel or `NTFY_URL` for alerts. |
-| **Settings** | `OUTDOOR_ACTIVITIES`, `WIND_SPOTS`, `SURF_SPOTS`, `LIVE_WIND_SOURCES`, `ACTIVITY_ALERTS`; the wizard's `outdoor` item. All of them: [settings.md](settings.md#outdoor). |
+| **Settings** | `OUTDOOR_ACTIVITIES`, `WIND_SPOTS`, `SURF_SPOTS`, `LIVE_WIND_SOURCES`, `ACTIVITY_ALERTS`, optionally `RIDEXP_ENABLED`; the wizard's `outdoor` item. All of them: [settings.md](settings.md#outdoor). |
 | **Check it works** | `get_outdoor_forecast` (or `get_wind_forecast`, `get_surf_forecast`) is in the startup log's tools; ask "is it a good day for a ride?". |
-| **Verified** | Run against the real service: forecasts (Open-Meteo), beacons (OpenWindMap) and Météo-France stations, in an earlier form of this code. Not run: the airport-report reader, which is new ([below](#what-could-not-be-checked)). |
+| **Verified** | Run against the real service: forecasts (Open-Meteo), beacons (OpenWindMap) and Météo-France stations, and RideXP, in an earlier form of this code. Not run: the airport-report reader, which is new ([below](#what-could-not-be-checked)). |
 
 The agent knows what you do outside and looks at the forecast the way that activity
 needs: wind per spot for a wind sport, waves per beach for surf, a dry and mild window
@@ -54,7 +54,36 @@ regional model can be sharper near a coast (`icon_seamless`, `gfs_seamless`,
 
 **Tides** are an estimate from Open-Meteo's sea-level model, good to about half an hour:
 enough to know whether the tide is rising for a session, not a harbour's tide table. No
-tide table is built in: they are published per country, each with its own terms.
+tide table is built in: they are published per country, each with its own terms. With
+RideXP turned on (below), a spot near a harbour RideXP knows gets that harbour's table.
+
+## RideXP (optional)
+
+[RideXP](https://ridexp.net) is a water-sports forecast site. Its public API (no account,
+no key) serves, for each of its spots, the hourly forecasts of several weather and wave
+models (AROME at 1 km, ARPEGE, ICON, GFS; S-WW3, MF-WAM...) and a series that keeps the
+best one for each hour, plus harbour tide tables with heights and coefficients. Off by
+default; to use it for your wind and surf spots:
+
+```
+RIDEXP_ENABLED=true
+WIND_SPOTS=[{"name":"North Beach","latitude":0.0,"longitude":0.0,"directions":["W"],"ridexp_id":"123456789"}]
+```
+
+- Each spot reads its nearest RideXP spot, or the one in its `ridexp_id` (the id at the
+  end of the spot's page address on ridexp.net). RideXP's spots are where its users ride:
+  look on its map that one is close to yours, and set `ridexp_id` when the nearest isn't
+  the right one. The agent does not check the distance.
+- `get_wind_forecast` and `get_surf_forecast` then give each spot its source: RideXP, its
+  models and the spot's page, or Open-Meteo. A surf spot also says where its tides came
+  from: the harbour's tide table, or the model estimate.
+- Open-Meteo stands in, spot by spot, whenever RideXP doesn't answer, sends something odd,
+  serves an old forecast, or has no waves for that spot (a lake): the forecast never
+  stops because of it. Sunrise and sunset still come from Open-Meteo.
+- Activity alerts read the same source as the tools.
+- What goes out: each spot's coordinates (for the nearest spot) or its RideXP id. Only
+  numbers, compass points, model names and the spot's name (cut short, as plain text)
+  reach the model.
 
 **A home that moves.** `HOME_LATITUDE` and `HOME_LONGITUDE` say where home is. When you
 move, or spend a season elsewhere, add the next homes rather than editing them on the day:
@@ -160,7 +189,7 @@ live.
 ## What could not be checked
 
 The tests replay recorded shapes of each service's answers; none of them was reachable
-from where this was written. Open-Meteo is used as before. The OpenWindMap and
-Météo-France readers ran against the real services in an earlier form of this code; the
+from where this was written. Open-Meteo is used as before. The OpenWindMap, Météo-France
+and RideXP readers ran against the real services in an earlier form of this code; the
 airport-report reader is new, written from what is known of the service's interface, and
 has not met the real service yet: check it on your first `get_live_wind`.

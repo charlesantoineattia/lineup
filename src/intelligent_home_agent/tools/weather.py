@@ -1,7 +1,9 @@
-"""Weather and wind forecasts from Open-Meteo (free, no API key)."""
+"""Weather and wind forecasts from Open-Meteo (free, no API key); RideXP for the wind spots
+when it is turned on (tools/ridexp.py)."""
 
 from __future__ import annotations
 
+import asyncio
 import math
 from datetime import date, datetime
 from typing import Any
@@ -11,6 +13,7 @@ import httpx
 
 from intelligent_home_agent.config import HomeNow, Place, WindSpot, home_now, in_season
 from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError
+from intelligent_home_agent.tools.ridexp import RideXP, covers, gather_spots
 
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
@@ -295,39 +298,62 @@ def spots_now(spots: list[Any], today: date, name: str | None = None) -> list[An
 
 
 async def wind_report(
-    meteo: OpenMeteo, spots: list[WindSpot], *, days: int, model: str
+    meteo: OpenMeteo,
+    spots: list[WindSpot],
+    *,
+    days: int,
+    model: str,
+    ridexp: RideXP | None = None,
 ) -> list[dict[str, Any]]:
     """Each spot's daylight wind and rideable windows, for get_wind_forecast and the
-    activity alerts (activity_alerts.py)."""
-    data = await meteo.forecast(
-        latitude=",".join(str(s.latitude) for s in spots),
-        longitude=",".join(str(s.longitude) for s in spots),
-        forecast_days=days,
-        hourly="wind_speed_10m,wind_gusts_10m,wind_direction_10m",
-        daily="sunrise,sunset",
-        wind_speed_unit="kn",
-        models=model,
+    activity alerts (activity_alerts.py). With RideXP, each spot says its source: RideXP
+    where it serves the spot, Open-Meteo where it doesn't."""
+    # Open-Meteo always answers too: sunrise and sunset, and the wind where RideXP can't.
+    data, rides = await asyncio.gather(
+        meteo.forecast(
+            latitude=",".join(str(s.latitude) for s in spots),
+            longitude=",".join(str(s.longitude) for s in spots),
+            forecast_days=days,
+            hourly="wind_speed_10m,wind_gusts_10m,wind_direction_10m",
+            daily="sunrise,sunset",
+            wind_speed_unit="kn",
+            models=model,
+        ),
+        gather_spots(ridexp, spots),
     )
     # Open-Meteo returns a list for several coordinates, a single object for one.
     locations = data if isinstance(data, list) else [data]
     now = meteo.now_hour()
-    return [
-        {
+
+    def report(spot: WindSpot, location: dict[str, Any], ride: dict[str, Any] | None) -> dict:
+        hourly = location["hourly"]
+        source: dict[str, Any] = {"name": "Open-Meteo", "models": [model]}
+        if ride is not None and ridexp is not None:
+            ride_hourly = ridexp.hourly(ride)
+            if covers(ride_hourly, now, "wind_speed_10m", "wind_direction_10m"):
+                hourly, source = ride_hourly, ridexp.source(ride, "MODEL")
+        found: dict[str, Any] = {
             "name": spot.name,
             "min_knots": spot.min_knots,
             "good_directions": spot.directions or "any",
             "days": [
-                summarize_spot_day(
-                    spot, location["hourly"], sunrise, location["daily"]["sunset"][i], now
-                )
+                summarize_spot_day(spot, hourly, sunrise, location["daily"]["sunset"][i], now)
                 for i, sunrise in enumerate(location["daily"]["sunrise"])
             ],
         }
-        for spot, location in zip(spots, locations, strict=True)
+        if ridexp is not None:
+            found["source"] = source
+        return found
+
+    return [
+        report(spot, location, ride)
+        for spot, location, ride in zip(spots, locations, rides, strict=True)
     ]
 
 
-def build_wind_tools(meteo: OpenMeteo, spots: list[WindSpot], *, model: str) -> list[Tool]:
+def build_wind_tools(
+    meteo: OpenMeteo, spots: list[WindSpot], *, model: str, ridexp: RideXP | None = None
+) -> list[Tool]:
     for spot in spots:
         unknown = [d for d in spot.directions if d.upper() not in COMPASS_POINTS]
         if unknown:
@@ -340,10 +366,14 @@ def build_wind_tools(meteo: OpenMeteo, spots: list[WindSpot], *, model: str) -> 
         today = date.fromisoformat(meteo.now_hour()[:10])
         # The spots in season (near where the user is now), unless they name another one.
         selected = spots_now(spots, today, args.get("spot"))
+        reports = await wind_report(meteo, selected, days=days, model=model, ridexp=ridexp)
+        if ridexp is not None:
+            # Each spot says where its forecast came from.
+            return {"unit": "knots", "spots": reports}
         return {
             "unit": "knots",
             "source": {"name": "Open-Meteo", "model": model},
-            "spots": await wind_report(meteo, selected, days=days, model=model),
+            "spots": reports,
         }
 
     return [
@@ -352,8 +382,14 @@ def build_wind_tools(meteo: OpenMeteo, spots: list[WindSpot], *, model: str) -> 
             description=(
                 "Wind forecast in knots for the user's wind-sport spots (wingfoil, kitesurf, "
                 "windsurf, sailing...), during daylight, with the time windows where the wind "
-                "is strong enough and from a good direction for each spot. Without a spot, "
-                "those in season now. Known spots: "
+                "is strong enough and from a good direction for each spot"
+                + (
+                    ", and each spot's source (RideXP and its models, with the spot's RideXP "
+                    "page, or Open-Meteo)"
+                    if ridexp is not None
+                    else ""
+                )
+                + ". Without a spot, those in season now. Known spots: "
                 f"{', '.join(s.name for s in spots)}."
             ),
             input_schema={
