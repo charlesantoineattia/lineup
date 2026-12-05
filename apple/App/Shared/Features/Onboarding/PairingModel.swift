@@ -100,6 +100,99 @@ final class PairingModel {
         phase = .idle
     }
 
+    // MARK: The hub's address
+
+    enum HubCheck: Equatable {
+        case idle
+        case checking
+        /// A hub answered: `name` is its assistant's, `host` the address as it will be called.
+        case found(host: String, name: String)
+        case failed(String)
+    }
+
+    /// The address typed on the first pairing screen.
+    var hubAddress = ""
+    private(set) var hubCheck: HubCheck = .idle
+
+    /// Checks that `hubAddress` is a hub before any code is asked for: https only (a loopback
+    /// address is a development server), then `GET /about`, or the hub's error envelope when it
+    /// has no such route. A hub found becomes the server a bare code pairs with.
+    func checkHub(model: AppModel) async {
+        guard hubCheck != .checking else { return }
+        let address = hubAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let configuration = Self.hubConfiguration(address) else {
+            hubCheck = .failed(
+                address.lowercased().hasPrefix("http://")
+                    ? OnboardingCopy.string("onboarding.hub.error.https")
+                    : OnboardingCopy.string("onboarding.error.invalid_host"))
+            return
+        }
+        hubCheck = .checking
+        let client: any HubClientProtocol =
+            switch model.mode {
+            case .mock: model.repository.client
+            case .live: HubClient(configuration: configuration, token: { nil })
+            }
+        let display = PairingTarget.displayHost(of: address)
+        switch await Self.probe(client) {
+        case .success(let name):
+            host = address
+            hubCheck = .found(host: display, name: name)
+        case .failure(let message):
+            hubCheck = .failed(message)
+        }
+    }
+
+    func editHubAddress() {
+        if hubCheck != .checking { hubCheck = .idle }
+    }
+
+    /// The client configuration of a typed address, `nil` for one the app will not call: anything
+    /// but https, except a loopback development server.
+    static func hubConfiguration(_ address: String) -> HubClient.Configuration? {
+        guard !address.isEmpty, let configuration = HubClient.Configuration(host: address, appVersion: AppInfo.version) else {
+            return nil
+        }
+        let url = configuration.baseURL
+        let loopback = ["localhost", "127.0.0.1", "::1"].contains(url.host()?.lowercased() ?? "")
+        return url.scheme == "https" || loopback ? configuration : nil
+    }
+
+    enum ProbeResult: Equatable {
+        case success(name: String)
+        case failure(String)
+    }
+
+    /// `GET /about`; without it, an answer in the hub's error envelope still proves a hub.
+    static func probe(_ client: any HubClientProtocol) async -> ProbeResult {
+        do {
+            let about = try await client.send(Routes.Hub.about())
+            return .success(name: about.displayName)
+        } catch {
+            switch error {
+            case .offline, .timedOut, .transport, .cancelled:
+                return .failure(OnboardingCopy.string("onboarding.error.unreachable"))
+            case .server(_, nil, _), .decoding:
+                break
+            default:
+                return .success(name: HubAbout.defaultAssistantName)
+            }
+        }
+        do {
+            _ = try await client.send(Routes.Hub.pairingProbe())
+            return .failure(OnboardingCopy.string("onboarding.hub.error.not_hub"))
+        } catch {
+            switch error {
+            case .invalid, .badRequest, .rateLimited:
+                return .success(name: HubAbout.defaultAssistantName)
+            case .offline, .timedOut, .transport, .cancelled:
+                return .failure(OnboardingCopy.string("onboarding.error.unreachable"))
+            default:
+                return .failure(OnboardingCopy.string("onboarding.hub.error.not_hub"))
+            }
+        }
+    }
+
     /// Pairs this device with the target's server. In mock mode the mock server answers; in
     /// live mode a client of the new host is used once, and the token goes to the Keychain.
     func pair(_ target: PairingTarget, model: AppModel) async {

@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "onboarding.hub.title" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ton hub" } } } },
+    "onboarding.hub.detail" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’adresse https de ton hub, celle où tourne ton assistant." } } } },
+    "onboarding.hub.field" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Adresse du hub" } } } },
+    "onboarding.hub.field.prompt" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "hub.example.com" } } } },
+    "onboarding.hub.check" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Vérifier" } } } },
+    "onboarding.hub.checking" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Vérification…" } } } },
+    "onboarding.hub.found %@ %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ répond sur %2$@." } } } },
+    "onboarding.hub.error.https" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Seule une adresse https est acceptée." } } } },
+    "onboarding.hub.error.not_hub" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce serveur répond, mais ce n’est pas un hub." } } } },
+    "onboarding.hub.have_link" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "J’ai déjà un lien d’appairage" } } } },
     "onboarding.back" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Retour" } } } },
     "onboarding.close" :{ "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fermer" } } } },
     "onboarding.confirm.action" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appairer" } } } },

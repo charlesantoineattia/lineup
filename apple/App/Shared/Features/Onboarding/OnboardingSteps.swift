@@ -182,6 +182,84 @@ struct WelcomeStep: View {
     }
 }
 
+// MARK: 2. Le hub, then the pairing
+
+/// The hub's https address, checked before anything else is asked: a hub found answers with its
+/// assistant's name, and a bare code then pairs with it. A pairing link or QR code carries its
+/// own address, so "J’ai déjà un lien d’appairage" skips the check.
+struct HubAddressStep: View {
+    @Bindable var pairing: PairingModel
+    let next: () -> Void
+
+    @Environment(AppModel.self) private var model
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        OnboardingPage(step: 2, title: OnboardingCopy.string("onboarding.hub.title"),
+                       detail: OnboardingCopy.string("onboarding.hub.detail")) {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text(OnboardingCopy.string("onboarding.hub.field"))
+                    .hubSectionHeaderStyle()
+                TextField(OnboardingCopy.string("onboarding.hub.field"), text: $pairing.hubAddress,
+                          prompt: Text(OnboardingCopy.string("onboarding.hub.field.prompt")))
+                    .textFieldStyle(.plain)
+                    .font(.hub.ref(.body))
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.URL)
+                    #endif
+                    .focused($focused)
+                    .submitLabel(.go)
+                    .onSubmit(primary)
+                    .onChange(of: pairing.hubAddress) { pairing.editHubAddress() }
+                    .padding(.horizontal, Spacing.m)
+                    .frame(minHeight: HubSize.touchTarget)
+                    .background(Color.hubSecondaryGroupedBackground, in: .rect(cornerRadius: Radius.control, style: .continuous))
+                status
+            }
+        } actions: {
+            OnboardingPrimaryButton(
+                title: primaryTitle, isWorking: pairing.hubCheck == .checking,
+                isEnabled: !pairing.hubAddress.trimmingCharacters(in: .whitespaces).isEmpty,
+                action: primary)
+            OnboardingSecondaryButton(title: OnboardingCopy.string("onboarding.hub.have_link"), action: next)
+        }
+        .onAppear { focused = pairing.hubAddress.isEmpty }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch pairing.hubCheck {
+        case .found(let host, let name):
+            Label(OnboardingCopy.text("onboarding.hub.found \(name) \(host)"), systemImage: "checkmark.seal.fill")
+                .font(.hub.footnote)
+                .foregroundStyle(Color.hub.statusOkText)
+        case .failed(let message):
+            Label(message, systemImage: "exclamationmark.circle.fill")
+                .font(.hub.footnote)
+                .foregroundStyle(Color.hub.statusAttentionText)
+        case .idle, .checking:
+            EmptyView()
+        }
+    }
+
+    private var primaryTitle: String {
+        switch pairing.hubCheck {
+        case .found: OnboardingCopy.string("onboarding.continue")
+        case .checking: OnboardingCopy.string("onboarding.hub.checking")
+        default: OnboardingCopy.string("onboarding.hub.check")
+        }
+    }
+
+    private func primary() {
+        if case .found = pairing.hubCheck {
+            next()
+        } else {
+            Task { await pairing.checkHub(model: model) }
+        }
+    }
+}
+
 // MARK: 2. Appairage
 
 struct PairStep: View {

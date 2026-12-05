@@ -69,7 +69,9 @@ struct OnboardingRootView: View {
     @ViewBuilder private var content: some View {
         switch step {
         case .welcome:
-            WelcomeStep { go(to: .pair) }
+            WelcomeStep { go(to: .hub) }
+        case .hub:
+            HubAddressStep(pairing: pairing) { go(to: .pair) }
         case .pair:
             PairStep(pairing: pairing) { target in go(to: .confirm(target)) }
         case .confirm(let target):
@@ -109,7 +111,8 @@ struct OnboardingRootView: View {
 
     private func go(back: Bool) {
         switch step {
-        case .pair: step = .welcome
+        case .hub: step = .welcome
+        case .pair: step = .hub
         case .confirm, .invalidLink: step = .pair
         default: break
         }
@@ -132,6 +135,8 @@ struct OnboardingRootView: View {
 
 enum OnboardingStep: Hashable {
     case welcome
+    /// The hub's address, checked before any code is asked for.
+    case hub
     case pair
     case confirm(PairingTarget)
     /// A link whose host the client would not call.
@@ -160,6 +165,7 @@ enum OnboardingStep: Hashable {
     var id: String {
         switch self {
         case .welcome: "welcome"
+        case .hub: "hub"
         case .pair: "pair"
         case .confirm(let target): "confirm-\(target.link.host)-\(target.link.code)"
         case .invalidLink: "invalid"
@@ -179,7 +185,7 @@ enum OnboardingStep: Hashable {
 
     var allowsBack: Bool {
         switch self {
-        case .pair, .invalidLink: true
+        case .hub, .pair, .invalidLink: true
         default: false
         }
     }
@@ -194,7 +200,7 @@ enum OnboardingStep: Hashable {
     var number: Int {
         switch self {
         case .welcome: 1
-        case .pair, .confirm, .invalidLink, .paired: 2
+        case .hub, .pair, .confirm, .invalidLink, .paired: 2
         case .permissions, .start: 3
         }
     }
