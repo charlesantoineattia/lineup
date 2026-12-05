@@ -87,6 +87,8 @@ Everything is off until you configure it, and the assistant only knows about wha
   that offers them: read-only by default; when you allow it, email drafts, flags, filing,
   and new events. It never sends or deletes an email.
 - When to leave for an appointment (OpenStreetMap), parcels noted from shipping emails.
+- Follow-ups: when nobody answered an email you sent, it asks in the chat and drafts the
+  reminder on your tap ([docs/mail-calendar.md](docs/mail-calendar.md#follow-ups)).
 
 **Files and documents**
 
@@ -317,6 +319,8 @@ was **not run against the real service** yet, collected from the feature pages:
   markets, and no other make exists yet.
 - **Standing approvals**: the code's question and its answer were tested against a
   simulated chat only.
+- **Follow-ups**: the watch over the Sent folder and the inboxes ran against simulated
+  mailboxes and a simulated chat only.
 - **Not recorded**: runs against real services of the model providers other than
   Anthropic, of the search engines (DuckDuckGo, SearXNG, Brave, Tavily), of an
   OpenAI-compatible image server, of the Home Assistant, Google Home and Alexa recipes,

@@ -459,6 +459,11 @@ class Settings(BaseSettings):
 
     # --- Email (IMAP; each account is read-only unless it says "write": true) ----------
     mail_accounts: list[MailAccount] = []
+    # Follow-ups: after a draft that expects an answer, the agent may offer to watch it;
+    # this many days after it was sent without an answer, the code asks in the chat
+    # whether to draft a reminder. Needs an account with "write" and a chat channel.
+    follow_ups: bool = True
+    follow_up_days: int = Field(5, ge=1, le=30)
 
     # --- Travel time from home (OpenStreetMap: Nominatim + OSRM, no key) ---------------
     travel_enabled: bool = True

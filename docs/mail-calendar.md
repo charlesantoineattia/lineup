@@ -123,6 +123,31 @@ unlisted server follows the same rules.
   Gmail, your phone's included). The agent opens at most four per account and waits a
   little when the server says it is full.
 
+### Follow-ups
+
+With an account that has `"write":true` and a chat channel (WhatsApp or Telegram), the
+agent can follow up an email that expects an answer (a quote, a landlord, an
+administration). After saving such a draft, it proposes `follow_up_email`, which waits
+for your go like any write; you can also ask for one on an email you already sent.
+
+From then on the code watches, every half hour between 08:00 and 21:00:
+
+- until you send it: the Sent folder of every account, for an email to that address with
+  the same subject (its `Re:` and `Fwd:` left out). Not sent within 14 days, the
+  follow-up is dropped silently;
+- once sent and `FOLLOW_UP_DAYS` (5) have passed: the inboxes, for any email from that
+  address since. One found closes it silently. None: one choice in the chat, "Draft a
+  follow-up", "Wait 3 days", "Drop it".
+
+"Draft a follow-up" starts a request the code writes from what it stored (never from an
+email): the agent reads your email and saves a short follow-up to that address alone,
+in its thread; a draft to anyone else waits for your go. Nothing is sent: it waits in
+your drafts. "Drop the follow-up for Sam" or "what are you following up?" work at any
+time. The follow-ups are kept in `DATA_DIR/followups.json`; `FOLLOW_UPS=false` turns
+them off.
+
+Without a chat there are no follow-ups: the question needs an answer you tap.
+
 ## Calendar
 
 ```bash

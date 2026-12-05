@@ -49,6 +49,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     "drives": ("tools.drives", "drive_content"),
     "documents": ("tools.documents", "tools.pdf_forms", "tools.pdf_pages"),
     "mail": ("tools.mail",),
+    "follow_ups": ("followups",),
     "whatsapp": ("tools.whatsapp_chats",),
     "connectors": ("tools.connectors",),
     "parcels": ("tools.deliveries",),
@@ -81,6 +82,7 @@ HELPERS = frozenset(
         "tools.base",
         "tools.contacts",
         "tools.drive_trash",
+        "tools.likeness",
         "tools.mcp_client",
         "tools.unlock_codes",
         "tools.vpn",
@@ -98,6 +100,7 @@ WATCHERS = (
     "tasks",
     "nightly_review",
     "standing_approvals",
+    "follow_ups",
 )
 
 MAX_DOES_CHARS = 180
