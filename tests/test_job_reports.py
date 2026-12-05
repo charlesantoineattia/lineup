@@ -16,6 +16,7 @@ from intelligent_home_agent.coder_approvals import Approvals, build_coder_permis
 from intelligent_home_agent.config import Settings, get_settings
 from intelligent_home_agent.conversations import ConversationStore
 from intelligent_home_agent.deliver import Delivery, DeliveryError
+from intelligent_home_agent.job_reports import CUT, MAX_CHARS, ReportWriter, clip, last_message
 from intelligent_home_agent.jobs import DONE, IDLE, Job
 from intelligent_home_agent.tools import ToolContext, ToolRegistry
 from intelligent_home_agent.tools.proposals import build_proposal_tools
@@ -235,3 +236,60 @@ def test_the_coders_hook_reaches_the_agent_with_the_coders_token_only(client):
     assert client.post("/coder/permission", json=[1], headers=coder).json() == {}
     assert "allow_coder_permission" not in client.app.state.agent.tools.names()
     assert JOB_TOOLS <= client.app.state.agent.tools.names()
+
+
+def test_the_last_message_is_the_coders_final_words():
+    assert last_message(["Still reviewing PR #3…", "Approved.", "  "]) == "Approved."
+    assert last_message([]) == ""
+
+
+def test_a_long_report_keeps_its_start_and_is_cut_at_a_line():
+    text = "PR: https://github.com/me/shop/pull/3\n\n" + "\n".join(
+        f"- point {n} fixed." for n in range(400)
+    )
+    cut = clip(text, 300)
+    assert cut.startswith("PR: https://github.com/me/shop/pull/3")
+    assert cut.endswith(CUT) and len(cut) <= 300
+    assert cut.removesuffix(CUT).endswith("fixed.")
+    assert clip("Short.", 300) == "Short."
+
+
+async def test_the_writer_asks_for_a_report_in_the_users_language_from_every_message():
+    calls = []
+
+    async def complete(system: str, material: str) -> str:
+        calls.append((system, material))
+        return "  PR ouverte : https://github.com/me/shop/pull/3\n\nÀ toi : relire.  "
+
+    write = ReportWriter(complete, user="Sam", language="French")
+    text = await write(
+        'Job "Cache" on me/shop',
+        ["Fetching the failing job's log…", "Done: https://github.com/me/shop/pull/3"],
+    )
+
+    assert text == "PR ouverte : https://github.com/me/shop/pull/3\n\nÀ toi : relire."
+    system, material = calls[0]
+    assert "entirely in French" in system and "Sam" in system
+    assert "outcome first" in system and "summarise" in system and "progress notes" in system
+    assert material.startswith('Job "Cache" on me/shop')
+    assert "--- Message 1 ---\nFetching the failing job's log…" in material
+    assert "--- Message 2 ---\nDone: https://github.com/me/shop/pull/3" in material
+
+
+async def test_without_the_model_the_last_message_stands_in_cut_at_its_end():
+    async def down(system: str, material: str) -> str:
+        raise RuntimeError("no model")
+
+    write = ReportWriter(down)
+    final = "Done: https://github.com/me/shop/pull/3. " + "Detail. " * 600
+    text = await write("Job", ["Still reviewing…", final])
+    assert text.startswith("Done: https://github.com/me/shop/pull/3.")
+    assert len(text) <= MAX_CHARS and text.endswith(CUT) and "Still" not in text
+
+
+async def test_an_empty_answer_or_nothing_said_falls_back():
+    async def empty(system: str, material: str) -> str:
+        return " "
+
+    assert await ReportWriter(empty)("Job", ["Note.", "Final report."]) == "Final report."
+    assert await ReportWriter(empty)("Job", ["", "  "]) == ""

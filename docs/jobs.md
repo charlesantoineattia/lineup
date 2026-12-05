@@ -36,8 +36,12 @@ agent would be one more class with the methods of `jobs.Backend`.
 - `start_job` hands the request, with its context (repository, branch, git identity, how
   to open the pull request, what "done" means), to a runner, and returns at once. A
   background task follows the runner's events: each time the coder stops (done, a
-  question, a failure), its last words reach you under a line the code writes with the
-  job's number and status, and the pull request's address once one appears in them.
+  question, a failure), what it said reaches you under a line the code writes with the
+  job's number and status, and the pull request's address once one appears in them. A
+  small model call (`job_reports.py`, on the subscription first when the agent runs on
+  it) rewrites what the coder said in your language, the outcome first, then what you have
+  to do, without its progress notes; when that call fails, the coder's last message goes
+  as it is.
 - **Reports leave the way the agent's own reports do** ([tasks](tasks.md)): in your chat
   when one is set up ([chat.md](chat.md)), where you answer them in the same
   conversation, else as an ntfy push. They are also kept for a client to fetch

@@ -925,6 +925,9 @@ def test_home_and_health_tools_come_with_their_settings(monkeypatch, tmp_path):
         "navigate_tv",
         "get_apple_media_state",
         "get_body_measurements",
+        "get_daily_activity",
+        "get_sleep",
+        "get_health_measures",
         "note_delivery",
         "list_deliveries",
     }
@@ -944,6 +947,9 @@ def test_home_and_health_tools_come_with_their_settings(monkeypatch, tmp_path):
         "unlock_door",
         "get_home_security_status",
         "get_body_measurements",
+        "get_daily_activity",
+        "get_sleep",
+        "get_health_measures",
         "note_delivery",
         "list_deliveries",
     } <= registry.names()

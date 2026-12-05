@@ -414,6 +414,9 @@ class Settings(BaseSettings):
     # still open (a URL can carry data out) are the public services of HOME_COUNTRY
     # (tools/web_pages.py, PUBLIC_SERVICES) plus these domains, subdomains included.
     web_trusted_domains: CsvList = []
+    # France's public open data (data.gouv.fr's official MCP server, no key, read-only),
+    # offered when HOME_COUNTRY is FR.
+    data_gouv_enabled: bool = True
     # Investigating a photo, a document, a link or a site from public registries and
     # archives (RDAP, the Wayback Machine, crt.sh, OpenStreetMap, DNS): no key needed.
     investigations_enabled: bool = False

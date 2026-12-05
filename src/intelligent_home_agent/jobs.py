@@ -40,6 +40,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+from intelligent_home_agent.job_reports import ReportWriter
 from intelligent_home_agent.progress import Run, Tracker
 from intelligent_home_agent.tools.base import ToolError
 
@@ -221,8 +222,12 @@ class JobRunner:
         models: dict[str, str] | None = None,
         reconnect_seconds: float = RECONNECT_SECONDS,
         tracker: Tracker | None = None,
+        writer: ReportWriter | None = None,
     ) -> None:
         self._backend = backend
+        # Rewrites what the coder said into the report the user reads; without one, the
+        # coder's last message is the report.
+        self._writer = writer
         self._tracker = tracker
         # The tracker's run of each job the user waits for, and what its coder last said.
         self._runs: dict[str, Run] = {}
@@ -242,13 +247,20 @@ class JobRunner:
         # The jobs being followed: one object each, shared by the follower and the tools.
         self._live: dict[str, Job] = {}
 
-    def attach(self, report: Reporter | None = None, tracker: Tracker | None = None) -> None:
-        """Where the reports go and who tells the news on the way, once the app is up:
-        the tools are built before it."""
+    def attach(
+        self,
+        report: Reporter | None = None,
+        tracker: Tracker | None = None,
+        writer: ReportWriter | None = None,
+    ) -> None:
+        """Where the reports go, who tells the news on the way and who rewrites the reports,
+        once the app is up: the tools are built before it."""
         if report is not None:
             self._report = report
         if tracker is not None:
             self._tracker = tracker
+        if writer is not None:
+            self._writer = writer
 
     def console_url(self, job: Job) -> str:
         return self._backend.console_url(job.session_id)
@@ -418,6 +430,7 @@ class JobRunner:
             await self._stopped(job, status, said, event.at)
 
     async def _stopped(self, job: Job, status: str, said: list[str], at: str) -> None:
+        messages = list(said)
         text = "\n".join(said).strip()
         said.clear()
         # It stopped to report or to wait for the user: what they waited for is over.
@@ -426,9 +439,13 @@ class JobRunner:
             run.end(ok=status != FAILED)
         for url in PR_URL.findall(text):
             job.pr_url = url
-        if len(text) > MAX_REPORT_CHARS:
-            text = "…" + text[-MAX_REPORT_CHARS:]
         new = not at or at > job.reported_at
+        # A quiet job's words are not shown: kept whole for what reads them (its lessons
+        # come last).
+        if self._writer is not None and not job.quiet and new and text:
+            text = await self._rewritten(self._writer, job, status, messages)
+        elif len(text) > MAX_REPORT_CHARS:
+            text = "…" + text[-MAX_REPORT_CHARS:]
         if text and new:
             job.report = text
         job.reported_at = max(job.reported_at, at)
@@ -442,3 +459,11 @@ class JobRunner:
                 await self._report(job, text)
             except Exception:
                 log.exception("Job %s: could not report", job.id)
+
+    @staticmethod
+    async def _rewritten(writer: ReportWriter, job: Job, status: str, said: list[str]) -> str:
+        about = (
+            f'Job "{job.title}" on {job.repo or "no repository"}, {status}. '
+            f"Pull request: {job.pr_url or 'none'}."
+        )
+        return await writer(about, said)

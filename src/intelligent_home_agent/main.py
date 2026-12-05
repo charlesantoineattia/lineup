@@ -76,6 +76,7 @@ from intelligent_home_agent.home_devices import (
 from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.icloud_web import ICloudWeb, session_dir
 from intelligent_home_agent.icloud_web import available as icloud_available
+from intelligent_home_agent.job_reports import ReportWriter
 from intelligent_home_agent.jobs import DONE as JOB_DONE
 from intelligent_home_agent.jobs import FAILED as JOB_FAILED
 from intelligent_home_agent.jobs import IDLE as JOB_IDLE
@@ -173,6 +174,11 @@ from intelligent_home_agent.tools.browser import available as browser_available
 from intelligent_home_agent.tools.capabilities import build_capability_tools
 from intelligent_home_agent.tools.code_runner import build_code_tools
 from intelligent_home_agent.tools.connectors import Connector, build_connector_tools
+from intelligent_home_agent.tools.data_gouv import (
+    build_data_gouv_tools,
+    data_gouv_client,
+    is_france,
+)
 from intelligent_home_agent.tools.deliveries import Deliveries, build_delivery_tools
 from intelligent_home_agent.tools.documents import FONT_DIR, build_document_tools, paper_for
 from intelligent_home_agent.tools.generation import (
@@ -208,6 +214,7 @@ from intelligent_home_agent.tools.vulnerabilities import (
 )
 from intelligent_home_agent.tools.whatsapp_chats import build_whatsapp_chat_tools
 from intelligent_home_agent.tools.withings import Withings, WithingsAuth, build_withings_tools
+from intelligent_home_agent.tools.withings_health import build_withings_health_tools
 from intelligent_home_agent.transcription import Transcriber, shared_transcriber
 from intelligent_home_agent.transcription import available as voice_available
 from intelligent_home_agent.whatsapp import Waha, WhatsAppChannel
@@ -383,7 +390,9 @@ def build_registry(
             token.get_secret_value() if token else None,
             Path(settings.data_dir) / "withings.json",
         )
-        registry.extend(build_withings_tools(Withings(http, auth), settings.timezone))
+        withings = Withings(http, auth)
+        registry.extend(build_withings_tools(withings, settings.timezone))
+        registry.extend(build_withings_health_tools(withings, settings.timezone))
     registry.extend(build_weather_tools(meteo, home=home_today, language=settings.language))
     registry.extend(build_wind_tools(meteo, settings.wind_spots, model=settings.wind_model))
     registry.extend(build_surf_tools(meteo, settings.surf_spots, model=settings.wind_model))
@@ -575,6 +584,8 @@ def build_registry(
     if settings.web_pages_enabled:
         trusted = trusted_domains(settings.home_country, settings.web_trusted_domains)
         registry.extend(build_web_page_tools(WebPages(trusted), language=settings.language))
+    if settings.data_gouv_enabled and is_france(settings.home_country):
+        registry.extend(build_data_gouv_tools(data_gouv_client(http), settings.language))
     browser = build_browser(settings, http)
     registry.extend(build_browser_tools(browser))
     if browser is not None and browser.vpn is not None:
@@ -1296,6 +1307,32 @@ async def report_coder_session(app: FastAPI, head: str, text: str, data: str) ->
         save_conversation(app.state.store, settings, conv)
 
 
+REPORT_TOKENS = 2000
+
+
+def job_report_writer(app: FastAPI) -> ReportWriter:
+    """What a coder said, rewritten for the user in their language (job_reports.py), on
+    the Claude subscription first when the agent runs on it."""
+    settings: Settings = app.state.settings
+    model = settings.subscription_model or settings.llm_model
+    llm = SubscriptionFirst(subscription_engine(settings, model), app.state.agent.tools.llm)
+
+    async def complete(system: str, material: str) -> str:
+        response = await llm.create(
+            model=settings.llm_model,
+            max_tokens=REPORT_TOKENS,
+            system=system,
+            messages=[{"role": "user", "content": material}],
+        )
+        return "".join(b.get("text", "") for b in response.content if b.get("type") == "text")
+
+    return ReportWriter(
+        complete,
+        user=settings.user_name or "the user",
+        language=strings(settings.language).name,
+    )
+
+
 async def curate_review(app: FastAPI, job: Job, text: str) -> None:
     """The lessons a nightly review ends with become notes of the knowledge base's
     repository (curation.py), when REVIEW_LESSONS_REPO says where. Never in the way of
@@ -1399,7 +1436,11 @@ def start_jobs(app: FastAPI, http: httpx.AsyncClient, background: list) -> JobRu
             settings.language,
         )
         background.append(tracker.run)
-    runner.attach(report=lambda job, text: report_job(app, job, text), tracker=tracker)
+    runner.attach(
+        report=lambda job, text: report_job(app, job, text),
+        tracker=tracker,
+        writer=job_report_writer(app),
+    )
     background.append(runner.resume)
     if settings.jobs_runner == "claude_code":
         approvals = Approvals(

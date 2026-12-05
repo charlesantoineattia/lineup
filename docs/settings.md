@@ -203,6 +203,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `WEB_SEARCH_MAX_USES`, `WEB_SEARCH_RESULTS` | `3`, `5` | Searches per question (`native`); results read per search (the others). |
 | `WEB_PAGES_ENABLED` | `true` | Reading public pages and documents. |
 | `WEB_TRUSTED_DOMAINS` | empty | Sites added to your country's public services, the only ones opened after private content. |
+| `DATA_GOUV_ENABLED` | `true` | France's public open data (data.gouv.fr), offered only with `HOME_COUNTRY=FR`. |
 | `INVESTIGATIONS_ENABLED` | `false` | The investigation tools. |
 | `PUBLIC_URL` | unset | The agent's own public address, for reverse image search. |
 

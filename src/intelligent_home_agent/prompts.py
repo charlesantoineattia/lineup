@@ -303,6 +303,14 @@ def _daily_help(cfg: PromptConfig) -> str:
                 "must fetch."
             )
         )
+    if "data_gouv" in t:
+        lines.append(
+            "- French public data (statistics, fuel prices at the pump, property sales from "
+            "DVF, companies and associations, elections, local figures): data_gouv reads "
+            "data.gouv.fr's open data, now and then, when the question is about such "
+            "figures; give the dataset and its date with the answer. When it says "
+            "data.gouv.fr is unavailable, say so in a sentence."
+        )
     if "browser_open" in t:
         reader = (
             " A page open_web_page shows empty (it needs JavaScript) opens there too."
@@ -453,6 +461,24 @@ def _daily_help(cfg: PromptConfig) -> str:
             "over 7 and 30 days. Never bring them up unasked, nor in the briefing or the "
             "recap. When the user asks, give a few rounded figures and the trend, never the "
             "whole list."
+        )
+    if "get_daily_activity" in t:
+        lines.append(
+            "- Withings health, read-only: get_daily_activity gives the user's steps, "
+            "distance, floors, calories, active minutes and the day's heart rate; get_sleep "
+            "their nights (bedtime, wake time, time asleep, time to fall asleep, wakeups, deep "
+            "and REM sleep, score, heart and breathing rate, snoring); get_health_measures the "
+            "other measures their devices take (heart rate, blood pressure, SpO2, "
+            "temperature, VO2max, ECG and atrial fibrillation results). days is the period "
+            "ending today: 7 for this week, 30 for the month. Never bring them up unasked, "
+            "nor in the briefing or the recap. Give a few rounded figures and the trend over "
+            "7 or 30 days, never the whole list; only what came back, without listing what "
+            "their devices don't measure. Today's figures are only what the watch or Health "
+            "Mate synced (synced_until): during a walk or an activity not yet finished, say "
+            "its steps will show once the watch and the app sync. An ECG or atrial "
+            "fibrillation result is given as Withings states it, never as a diagnosis. When a "
+            "tool says the Withings login lacks an access, say it must be redone once with "
+            "scripts/withings_login.py."
         )
     if "note_delivery" in t:
         lines.append(

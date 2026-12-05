@@ -13,7 +13,7 @@ import json
 import os
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -25,7 +25,25 @@ from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError
 AUTHORIZE_URL = "https://account.withings.com/oauth2_user/authorize2"
 TOKEN_URL = "https://wbsapi.withings.net/v2/oauth2"  # noqa: S105 - an endpoint, not a secret
 MEASURE_URL = "https://wbsapi.withings.net/measure"
-SCOPES = "user.metrics"
+MEASURE_V2_URL = "https://wbsapi.withings.net/v2/measure"
+SLEEP_URL = "https://wbsapi.withings.net/v2/sleep"
+SLEEP_SPAN_DAYS = 7
+HEART_URL = "https://wbsapi.withings.net/v2/heart"
+# user.metrics: the measures (weigh-ins, vitals) and the ECGs; user.activity: the daily
+# activity and the sleep (tools/withings_health.py).
+SCOPES = "user.metrics,user.activity"
+ACTIVITY_FIELDS = (
+    "steps,distance,elevation,soft,moderate,intense,active,calories,totalcalories,"
+    "hr_average,hr_min,hr_max"
+)
+INTRADAY_FIELDS = "steps,elevation,calories,distance"
+SLEEP_FIELDS = (
+    "total_sleep_time,total_timeinbed,sleep_efficiency,sleep_latency,durationtosleep,"
+    "wakeupcount,wakeupduration,waso,lightsleepduration,deepsleepduration,remsleepduration,"
+    "sleep_score,hr_average,hr_min,hr_max,rr_average,rr_min,rr_max,snoring,"
+    "snoringepisodecount,apnea_hypopnea_index,breathing_disturbances_intensity"
+)
+RELOGIN = "run scripts/withings_login.py again."
 # Withings' measure types, by the names the tool gives them.
 MEASURES = {
     1: "weight_kg",
@@ -138,9 +156,9 @@ class WeighIn:
     values: dict[str, float]
 
 
-def weigh_ins_from(groups: list[dict[str, Any]]) -> list[WeighIn]:
-    """One weigh-in per moment, oldest first: the scale may send its measures in several
-    groups for the same weigh-in."""
+def weigh_ins_from(groups: list[dict[str, Any]], names: dict[int, str] = MEASURES) -> list[WeighIn]:
+    """One weigh-in (or reading) per moment, oldest first: a device may send its measures
+    in several groups for the same moment."""
     merged: dict[int, dict[str, float]] = {}
     for group in groups:
         real = group.get("category", _REAL_MEASURES) == _REAL_MEASURES
@@ -148,7 +166,7 @@ def weigh_ins_from(groups: list[dict[str, Any]]) -> list[WeighIn]:
             continue
         values = merged.setdefault(int(group.get("date", 0)), {})
         for measure in group.get("measures", []):
-            name = MEASURES.get(measure.get("type"))
+            name = names.get(measure.get("type"))
             if name is not None:
                 values[name] = round(measure["value"] * 10 ** measure["unit"], 2)
     return [
@@ -164,12 +182,19 @@ class Withings:
         self._auth = auth
 
     async def weigh_ins(self, since: datetime, until: datetime) -> list[WeighIn]:
+        return await self.measures(MEASURES, since, until)
+
+    async def measures(
+        self, names: dict[int, str], since: datetime, until: datetime
+    ) -> list[WeighIn]:
+        """The measures of those types taken in that time, by moment; a type the user's
+        devices never measured is simply absent."""
         groups: list[dict[str, Any]] = []
         offset = 0
         while True:
             params = {
                 "action": "getmeas",
-                "meastypes": ",".join(str(t) for t in MEASURES),
+                "meastypes": ",".join(str(t) for t in names),
                 "category": _REAL_MEASURES,
                 "startdate": int(since.timestamp()),
                 "enddate": int(until.timestamp()),
@@ -179,8 +204,97 @@ class Withings:
             body = await self._post(MEASURE_URL, params)
             groups.extend(body.get("measuregrps") or [])
             if not body.get("more"):
-                return weigh_ins_from(groups)
+                return weigh_ins_from(groups, names)
             offset = int(body.get("offset") or 0)
+
+    async def activity(self, first_day: date, last_day: date) -> list[dict[str, Any]]:
+        """The daily activity summaries of those days (steps, distance, calories, active
+        time, heart rate), as Withings sends them."""
+        params = {
+            "action": "getactivity",
+            "startdateymd": first_day.isoformat(),
+            "enddateymd": last_day.isoformat(),
+            "data_fields": ACTIVITY_FIELDS,
+        }
+        return await self._pages(MEASURE_V2_URL, params, "activities", "the daily activity")
+
+    async def intraday(self, since: datetime, until: datetime) -> dict[int, dict[str, Any]]:
+        """The activity in short slices since then, by the slice's start (Unix time): what
+        the watch synced so far today."""
+        params = {
+            "action": "getintradayactivity",
+            "startdate": int(since.timestamp()),
+            "enddate": int(until.timestamp()),
+            "data_fields": INTRADAY_FIELDS,
+        }
+        body = await self._scoped(MEASURE_V2_URL, params, "the daily activity")
+        series = body.get("series") or {}
+        if not isinstance(series, dict):
+            return {}
+        return {
+            int(stamp): data
+            for stamp, data in series.items()
+            if str(stamp).isdigit() and isinstance(data, dict)
+        }
+
+    async def sleep(self, first_day: date, last_day: date) -> list[dict[str, Any]]:
+        """The nights (and naps) ending on those days, as Withings sums them up. Only a
+        Withings sleep tracker (watch or sleep mat) makes them: Withings' API does not share
+        the nights Health Mate imports from Apple Health."""
+        found: list[dict[str, Any]] = []
+        start = first_day
+        while start <= last_day:
+            # Withings documents a sleep call as spanning 7 days at most.
+            end = min(start + timedelta(days=SLEEP_SPAN_DAYS - 1), last_day)
+            params = {
+                "action": "getsummary",
+                "startdateymd": start.isoformat(),
+                "enddateymd": end.isoformat(),
+                "data_fields": SLEEP_FIELDS,
+            }
+            found.extend(await self._pages(SLEEP_URL, params, "series", "the sleep"))
+            start = end + timedelta(days=1)
+        return found
+
+    async def ecgs(self, since: datetime, until: datetime) -> list[dict[str, Any]]:
+        """The ECG recordings of that time (their atrial fibrillation result, heart rate and
+        blood pressure when measured with them)."""
+        params = {
+            "action": "list",
+            "startdate": int(since.timestamp()),
+            "enddate": int(until.timestamp()),
+        }
+        return await self._pages(HEART_URL, params, "series", "the ECGs", scope="user.metrics")
+
+    async def _pages(
+        self,
+        url: str,
+        params: dict[str, Any],
+        key: str,
+        what: str,
+        scope: str = "user.activity",
+    ) -> list[dict[str, Any]]:
+        found: list[dict[str, Any]] = []
+        params = dict(params)
+        while True:
+            body = await self._scoped(url, params, what, scope)
+            found.extend(item for item in body.get(key) or [] if isinstance(item, dict))
+            if not body.get("more"):
+                return found
+            params["offset"] = int(body.get("offset") or 0)
+
+    async def _scoped(
+        self, url: str, params: dict[str, Any], what: str, scope: str = "user.activity"
+    ) -> dict[str, Any]:
+        try:
+            return await self._post(url, params)
+        except ToolError as exc:
+            if "try again later" in str(exc):
+                raise
+            raise ToolError(
+                f"{exc} Reading {what} needs the {scope} access: if Withings was connected "
+                "without it, " + RELOGIN
+            ) from exc
 
     async def _post(self, url: str, params: dict[str, Any]) -> dict[str, Any]:
         status, body = await self._send(url, params, await self._auth.access_token())

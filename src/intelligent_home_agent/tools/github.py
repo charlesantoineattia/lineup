@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from intelligent_home_agent.github_limits import SEARCH, GitHubLimits, reached
 from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError
 
 API_URL = "https://api.github.com"
@@ -21,22 +22,44 @@ QUERIES = {
 
 
 class GitHub:
-    def __init__(self, http: httpx.AsyncClient, token: str, api_url: str = API_URL) -> None:
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        token: str,
+        api_url: str = API_URL,
+        limits: GitHubLimits | None = None,
+    ) -> None:
         self._http = http
         self._token = token
         self._api_url = api_url.rstrip("/")
+        self.limits = limits if limits is not None else GitHubLimits()
 
     async def search_pull_requests(self, query: str) -> dict[str, Any]:
+        """One search, through the gate the process's searches share (one at a time), and
+        none while GitHub's search limit holds."""
+        if (until := self.limits.blocked(SEARCH)) is not None:
+            raise ToolError(reached(SEARCH, until))
         try:
-            resp = await self._http.get(
-                f"{self._api_url}/search/issues",
-                params={"q": query, "sort": "updated", "order": "desc", "per_page": MAX_PER_GROUP},
-                headers={
-                    "Authorization": f"Bearer {self._token}",
-                    "Accept": "application/vnd.github+json",
-                    "X-GitHub-Api-Version": "2022-11-28",
-                },
-            )
+            async with self.limits.search() as held:
+                if held is not None:
+                    raise ToolError(reached(SEARCH, held))
+                resp = await self._http.get(
+                    f"{self._api_url}/search/issues",
+                    params={
+                        "q": query,
+                        "sort": "updated",
+                        "order": "desc",
+                        "per_page": MAX_PER_GROUP,
+                    },
+                    headers={
+                        "Authorization": f"Bearer {self._token}",
+                        "Accept": "application/vnd.github+json",
+                        "X-GitHub-Api-Version": "2022-11-28",
+                    },
+                )
+            verdict = self.limits.note(resp, "search/issues")
+            if verdict.refused and verdict.until is not None:
+                raise ToolError(reached(verdict.resource, verdict.until))
             resp.raise_for_status()
         except httpx.HTTPError as exc:
             raise ToolError(f"GitHub unavailable: {exc}") from exc
