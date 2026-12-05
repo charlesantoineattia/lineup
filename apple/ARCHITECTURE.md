@@ -1,8 +1,7 @@
 # Lineup app architecture
 
 How the native app, **Lineup** (iPhone, iPhone Duo and Mac), is built. The design is in
-`apple/DESIGN.md`, the API in `docs/hub-api.md`. This file also holds the ordered build
-items for the three tracks: the app, the intelligent-home-agent backend, and the session upload hook.
+`apple/DESIGN.md`, the API in `docs/hub-api.md`. The app talks only to `/hub/v1`.
 
 ## 0. Names
 
@@ -11,13 +10,24 @@ items for the three tracks: the app, the intelligent-home-agent backend, and the
 | Product and display name | **Lineup** |
 | Xcode project | `Lineup` (`apple/Lineup.xcodeproj`, generated, never committed) |
 | App targets and schemes | `Lineup-iOS`, `Lineup-macOS` (both build `Lineup.app`) |
-| Bundle id | `org.example.lineup` (both platforms) |
-| Extension bundle ids | `org.example.lineup.widgets`, `org.example.lineup.notifications` |
-| App group | `group.org.example.lineup` |
-| Keychain service and access group | `org.example.lineup` |
-| Background task id | `org.example.lineup.refresh` |
+| Bundle id | `$(LINEUP_BUNDLE_ID)`, default `org.example.lineup` (both platforms) |
+| Extension bundle ids | `$(LINEUP_BUNDLE_ID).widgets`, `$(LINEUP_BUNDLE_ID).notifications` |
+| App group | `$(LINEUP_APP_GROUP)`, default `group.org.example.lineup` |
+| Keychain service | `$(LINEUP_KEYCHAIN_SERVICE)`, default the bundle id; access group `$(AppIdentifierPrefix)$(LINEUP_BUNDLE_ID)` |
+| Background task id | `$(LINEUP_BUNDLE_ID).refresh` |
+| URL schemes | `hub://` and `lineup://` (the same links) |
+| Universal links host | `$(LINEUP_LINK_HOST)`, empty by default (off) |
 | Deployment targets | iOS 27.0, macOS 27.0 |
-| Toolchain | Xcode 27.2 at `/Applications/Xcode.app`, iOS 27.2 SDK |
+| Toolchain | Xcode 27.2 or later, iOS 27.2 SDK |
+
+**Identifiers come from the build configuration.** `Config/Base.xcconfig` holds the generic
+defaults above; a computer that builds its own signed copy copies
+`Config/Signing.example.xcconfig` to `Config/Signing.xcconfig` (gitignored, read last) and sets
+its team, bundle id and App Group there. The app reads the App Group and the Keychain service
+from its Info.plist (`LineupAppGroup`, `LineupKeychainService`, `HubStore.LineupIdentity`), so
+the app and its extensions always agree; tests and previews use the defaults. Strings that
+are not tied to signing (widget kinds, control kinds, quick action types, log subsystems) use a
+plain `lineup.` prefix.
 
 "Hub" stays where it is a code name and not something a person reads: the package
 `HubKit` and its targets (`HubCore`, `HubAPI`, `HubStore`, `HubDesign`, `HubIntents`),
@@ -180,6 +190,10 @@ what simulators, CI and the snapshot tests need. A computer that signs adds a gi
 `LINEUP_SIGNED = YES`. An unsigned Mac build takes `LineupMacLocal.entitlements` (sandbox,
 network, camera, photos), because an App Group or a Keychain group needs a provisioning
 profile on macOS; a signed one takes `LineupMac.entitlements` with every capability.
+Associated Domains is the one capability that depends on a setting: with
+`LINEUP_UNIVERSAL_LINKS = YES` (and `LINEUP_LINK_HOST` set) the build takes
+`LineupLinks.entitlements` on iOS and `LineupMacLinks.entitlements` on a signed Mac, which add
+`applinks:$(LINEUP_LINK_HOST)`; by default no build asks for it.
 
 ### 3.1 App icon
 
@@ -545,9 +559,26 @@ State/
   hoc signed binary returns `errSecMissingEntitlement` (-34018). That build runs in mock
   mode only; `KeychainError.isMissingEntitlement` lets the pairing screen say "build
   non signée : impossible d’enregistrer l’appairage" instead of failing silently.
-- Pairing: `hub://pair?host=&code=` (QR, link or pasted) → `POST /devices/pair` → token
-  stored → first sync. Unpairing deletes the token, the cache and the local state, and
-  calls `DELETE /devices/{me}`.
+- **Onboarding** (`Features/Onboarding`): Bienvenue, then **the hub's address**, then the
+  pairing, the permissions and the first space. The address step takes an https address
+  (`http://` is refused, except a loopback development server) and checks it is a hub before
+  anything else: `GET /hub/v1/about` (no token) answers with the assistant's name, or, on a hub
+  without that route, any answer in the hub's error envelope proves it, and
+  `POST /devices/pair` with an empty body (`422 invalid`, which costs no pairing attempt) is
+  the last probe (`PairingModel.probe`). A hub found becomes the server a bare code pairs
+  with. "J’ai déjà un lien d’appairage" skips the step: a link carries its own host.
+- Pairing: `lineup://pair?host=&code=` or `hub://pair?host=&code=` (QR, link or pasted) →
+  confirmation showing the host → `POST /devices/pair` → token stored → first sync. Both
+  schemes are registered by every build, so a pairing link works for any hub and any bundle
+  id. Unpairing deletes the token, the cache and the local state, and calls
+  `DELETE /devices/{me}`.
+- **What the hub serves.** `HubCapabilities` (app side) keeps `GET /about`'s
+  `assistant_name` (shown on the assistant's tab, sidebar item and Réglages section; default
+  "Assistant"; sentences in the catalogs say "l’assistant") and which feature groups the hub
+  serves. When `/about` lists `features`, the rest are hidden; otherwise a feature's root list
+  answered `404 not_found` by the hub itself (`FeatureWatchingClient`, `HubFeature`) hides
+  its places, tabs and sidebar items until it answers again. A bare `404` from a proxy hides
+  nothing. Mock mode serves every feature.
 - `AppLock`: optional Face ID / Touch ID gate on the Pro space (LocalAuthentication),
   re-armed after 5 minutes in the background.
 - Text from PRs, issues and transcripts is shown as plain text or parsed markdown with
@@ -573,13 +604,15 @@ State/
   `AppModel.open(_:)` like any link from outside (held during onboarding). Inside the app
   (`InAppLinks`) a universal link to a screen opens in place; any other `https` link goes
   to the browser.
-- **The entitlement.** `com.apple.developer.associated-domains` = `applinks:$(LINEUP_LINK_HOST)`
-  (`Config/Base.xcconfig`, default `hub.example.com`), in `Lineup.entitlements` and
-  `LineupMac.entitlements`; the unsigned Mac build (`LineupMacLocal.entitlements`) has
-  none, as an ad hoc signature cannot carry it. The App ID needs the Associated Domains
-  capability, which automatic signing with `-allowProvisioningUpdates` adds; the server's
-  `apple-app-site-association` and what to check in the developer portal are in
-  `docs/hub.md` §7.
+- **Optional.** Universal links are off unless the build sets `LINEUP_LINK_HOST` and
+  `LINEUP_UNIVERSAL_LINKS = YES`: with no host, `DeepLink` refuses every `https` link and the
+  app works through `lineup://` / `hub://` alone.
+- **The entitlement.** `com.apple.developer.associated-domains` = `applinks:$(LINEUP_LINK_HOST)`,
+  in `LineupLinks.entitlements` and `LineupMacLinks.entitlements`, used only when universal
+  links are on; the unsigned Mac build (`LineupMacLocal.entitlements`) has none, as an ad hoc
+  signature cannot carry it. The App ID needs the Associated Domains capability, which
+  automatic signing with `-allowProvisioningUpdates` adds, and the hub must serve an
+  `apple-app-site-association` naming the build's team and bundle id.
 
 ## 8. Background refresh and notifications
 
@@ -596,6 +629,17 @@ State/
   with `PUT /devices/me/push`. Categories and their actions are declared in
   `Services/Notifications`; an action runs an App Intent that calls the API without
   opening the app (Fait, Acquitter, Répondre with text input).
+- **Who sends the pushes.** The app always registers its APNs token with its own hub, with
+  its bundle id (the APNs topic) and the environment of the build (`development` for Debug,
+  `production` for Release, `LINEUP_APS_ENVIRONMENT`); nothing else changes app-side.
+  - **A copy you build and sign yourself** gets pushes from your hub with **your own** APNs
+    key (an `.p8` of your Apple developer team, set on the hub), for your bundle id.
+  - **The published app** (built and signed by its publisher) can only receive pushes signed
+    with the publisher's key, which no hub operator holds: the hub hands those pushes to the
+    **push relay hosted by the publisher**, which signs and forwards them to APNs. The relay
+    sees the device token and the payload the hub sends (alert pushes of Azure DevOps items and
+    other items marked private carry no title, as for any push).
+  The hub's side (which key, or the relay's address) is the hub's setting, not the app's.
 - **Notification Service Extension**: for an Azure DevOps notification it calls
   `GET /notifications/{n}` and replaces the generic text, unless the device hides Azure DevOps
   titles. On any failure the generic text stays.
@@ -852,31 +896,20 @@ and dark, and the agent looks at each picture before calling the screen done.
 
 ### 9.6 CI and release
 
-CI: the `build` job in `.github/workflows/apple.yml`, triggered only by changes under
-`apple/`, runs `swift test`, `xcodegen generate` and the two `xcodebuild … build`
-commands. It runs on a self-hosted runner on Sam's Mac (label `mac-xcode`, installed in
-`~/actions-runner/intelligent-home-agent` as a login service, that computer only), with that Mac's
-Xcode and xcodegen: GitHub's macOS minutes cost ten times Linux ones. A run waits while
-the Mac sleeps.
+CI: `.github/workflows/apple.yml`, triggered only by changes under `apple/`, runs on
+GitHub's `macos-latest` runner: it picks the newest Xcode there (and fails when it is older
+than 27.2, which the iOS and macOS 27 SDKs need), then runs `swift test`, `xcodegen generate`
+and the two unsigned `xcodebuild … build` commands.
 
-TestFlight builds come from Xcode Cloud (25 compute hours a month come with the developer
-membership): the workflow "TestFlight" archives `Lineup-iOS` on `main` when the app's own
-code changes (`apple/App`, `apple/Extensions`, `apple/Packages/HubKit/Sources`,
-`apple/project.yml`, `apple/Config`), or when started by hand, and hands the build to
-TestFlight's internal testers. `ci_scripts/ci_post_clone.sh` makes what the repository does
-not hold: it installs XcodeGen, writes `Config/Signing.xcconfig` with the team (the
-workflow's secret environment variable `LINEUP_TEAM_ID`), generates the
-project and copies HubKit's `Package.resolved` into it, since Xcode Cloud resolves no package
-by itself. Signing is Xcode Cloud's own, no key lives in the repository. Build numbers are
-set by Xcode Cloud and stay above the hand-made ones (`yyyyMMddHHmm`). A build made by hand
-keeps its `.xcarchive` in `~/Library/Developer/Xcode/Archives` for the crash reports.
-
-The testers' "What to test" comes from `apple/TestFlight/WhatToTest.fr-FR.txt` (Xcode Cloud
-reads `TestFlight/` next to the project). Every pull request that changes the paths above
-adds a short French line at its top, under the day, newest first, and drops the oldest
-lines to stay under 1,000 bytes (TestFlight drops longer notes): the `testflight-notes` job
-of `.github/workflows/apple.yml` fails otherwise. The same text will feed the App Store's
-"What's New" once the app is published.
+A signed build for your own devices or TestFlight: set `Config/Signing.xcconfig` (§0) and
+archive `Lineup-iOS` in Xcode, or use Xcode Cloud. `ci_scripts/ci_post_clone.sh` makes what
+the repository does not hold for Xcode Cloud: it installs XcodeGen, writes
+`Config/Signing.xcconfig` from the workflow's environment variables (`LINEUP_TEAM_ID`
+required; `LINEUP_BUNDLE_ID`, `LINEUP_APP_GROUP` and `LINEUP_LINK_HOST` optional), generates
+the project and copies HubKit's `Package.resolved` into it, since Xcode Cloud resolves no
+package by itself. No key lives in the repository. The testers' "What to test" comes from
+`apple/TestFlight/WhatToTest.fr-FR.txt` (Xcode Cloud reads `TestFlight/` next to the
+project); TestFlight drops notes over 1,000 bytes.
 
 ## 10. Coding conventions
 
@@ -929,174 +962,9 @@ of `.github/workflows/apple.yml` fails otherwise. The same text will feed the Ap
 - Commits: Conventional Commits, scope `hub` (`feat(hub): workout runner`). Branches:
   `feat/hub/<short-description>`.
 
-## 11. Build items: app track
+## 11. Languages
 
-Ordered. Each item is sized for one agent and lives mostly in the folder shown. Items
-A1 to A7 are the foundation: A1 first, then A2 to A6 in parallel, then A7 (the shell).
-After A7, the feature items A8 to A16 and A24 are independent of each other and run
-together as the feature wave, each in its own folder and its own string table (§4.1,
-§10); A17 to A22 build on them. Every item ends with `swift test` green, both
-`xcodebuild … build` commands green, and screenshots of any screen it adds on the
-iPhone Duo folded, unfolded and on the Mac, in light and dark, plus one large text size
-(§9.3 to §9.5). Every feature works on `MockHubClient` fixtures, so the app track does
-not wait for the backend.
-
-| # | Item | Folder | Delivers |
-|---|---|---|---|
-| A1 | Scaffold | `apple/` root, `Config/`, `Packages/HubKit/Package.swift` | `project.yml` with the names of §0 (project `Lineup`, targets `Lineup-iOS` and `Lineup-macOS`, the bundle ids and groups), xcconfigs, entitlements, empty targets that build on both platforms for iOS 27.0 and macOS 27.0, the app icon wired from `Branding/` (§3.1), the CI workflow, `.gitignore` entries for `apple/build/` and the generated `apple/Lineup.xcodeproj` |
-| A2 | Models and fixtures | `HubCore/Models`, `Tests/Fixtures` | Codable types for every object of `docs/hub-api.md`, one fixture per response, decode tests, `Space`, `WaitingCode`, `Attention` |
-| A3 | Ported logic | `HubCore/Workout`, `Meals`, `Time`, `Timers` | `timeline`, `estimate`, `roundsDone`, `draftLog`, `plannedLog`, `finalLog`, `setEffort`, `tapRound`, `effortWord`, `effortHue`, `defaultMoment`, `gauge`, `weekStart`, `startedAt`, duration and clock formatters, feelings, quick notes, moments, timer rules; tests ported from the PWA |
-| A4 | API client | `HubAPI` | `HubClient`, endpoints for every route, ETag, `If-Match`, idempotency keys, `APIError`, `MockHubClient` |
-| A5 | Store layer | `HubStore` | `CacheStore`, `Outbox`, `KeychainStore`, `Preferences`, `LocalState`, `ImageStore`, retention; tests on a temporary directory |
-| A6 | Design system | `HubDesign` | Asset catalog with every token of DESIGN §12, fonts, spacing, `ItemRow`, `StatusGlyph`, `SpaceMarker`, `ScopePicker`, `Chip`, `FreshnessChip`, `SourceBanner`, `UndoToast`, `SkeletonRow`, `EmptyState`, `MarkdownText`, `HubImage`, `AdaptivePanes` and the other Duo helpers behind their availability check (DESIGN §19.3), `Common.xcstrings` and `ErrorCopy`, the Mac snapshot helper (§9.4); a component gallery preview |
-| A7 | App shell and pairing | `App/Shared` (root, `Navigation`, `Stores`, `Features/Onboarding`, one `…Feature.swift` per feature folder), `App/iOS`, `App/macOS`, `SnapshotTests/MacSnapshots` | `AppModel`, the router with its per-tab paths and pane selection, **every** route, deep link, tab, hub row and sidebar entry of the app with a `FeaturePlaceholder` per feature (§4.1), every store's skeleton on the mock, scope, onboarding and pairing, the unpaired banner, the Settings shell, the mock-mode launch arguments `-HubRoute` and `-HubSheet` (§9.2), the first Mac snapshots. Done when the placeholder app can be walked and captured folded, unfolded and on the Mac |
-| A8 | Aujourd'hui | `Features/Today` | The sentence, the sections and their order per device ("Réorganiser les sections"), `PersoHero`, "Tout voir", per-source failure rows (DESIGN §5, §7.1) |
-| A9 | Dev activity | `Features/Dev` | PR list and detail, review requests, pipelines and run detail, issues, ack / park / "Confier à Claude" sheets, host-action dialogs, Azure DevOps handling (DESIGN §6.1 to §6.4) |
-| A10 | Rappels | `Features/Reminders` | List, detail, form with custom repeat and times, done / snooze / stop / restore / delete with undo (DESIGN §6.5) |
-| A11 | Handoffs and the assistant tasks | `Features/Handoffs`, `Features/Tasks` | Lists, detail with markdown, edit, reply composer, new handoff, guarded delete, tasks (DESIGN §6.6, §7.11) |
-| A12 | Sessions | `Features/Sessions` | List with filters, search with snippets, transcript with paging, outline, find, sub-agents (DESIGN §6.7) |
-| A13 | Sport | `Features/Sport` | Sport home, programme, exercise sheet, Historique, `WeekStrip`, `LogCard`, log form with `RoundPicker` and effort pills (DESIGN §7.2, §7.5, §7.6) |
-| A14 | Runner and Bilan | `Features/Runner`, `Services/WorkoutEngine`, `AudioCues`, `Speech`, `Haptics` | `PhaseRing`, controls, cues, `EffortBar` and sheet, persistence and resume, Bilan with the "À noter" queue, landscape and Mac window (DESIGN §7.3, §7.4) |
-| A15 | Recipes, stepper, timers | `Features/Recipes`, `Features/Timers`, `Services/TimerEngine`, `App/iOS/NowBar` | Lists, overview with checklist, cooking stepper, timer engine with alarms, Minuteurs sheet, free timers, the Now bar (DESIGN §7.7 to §7.9) |
-| A16 | Journal alimentaire | `Features/Meals` | Day screen, `BandGauge`, `MealCard`, estimate states, meal sheet with camera and resize, edit, estimate correction, calendar, 7-day strip, photo viewer (DESIGN §7.10) |
-| A17 | Recherche, palette, keyboard | `Features/Search`, `App/macOS/Commands`, `CommandPalettePanel` | The search tab, the palette engine with verbs and reminder parsing, the Mac key map and menus (DESIGN §3.4, §3.5, §8) |
-| A18 | Notifications | `Services/Notifications`, `Extensions/NotificationService` | APNs registration, categories and actions, the Azure DevOps service extension, silent push handling, badge (DESIGN §11.1) |
-| A19 | Intents, widgets, controls | `HubIntents`, `Extensions/Widgets` | App Intents and entities, the widgets and Lock Screen accessories, controls, Spotlight indexing, the Focus filter (DESIGN §11.3, §11.4) |
-| A20 | Live Activities | `Extensions/Widgets/LiveActivities` | `WorkoutActivity` and `TimersActivity` with their intents and Dynamic Island layouts (DESIGN §11.2) |
-| A21 | Menu bar extra | `App/macOS/MenuBarExtra` | Icon with tone, popover, quick add, global hotkey (DESIGN §11.5) |
-| A22 | Réglages complete | `Features/Settings`, `Services/AppLock`, `BackgroundRefresh` | Every settings section, the outbox screen, devices, Face ID lock, background refresh (DESIGN §9.3) |
-| A23 | Quality pass | whole app | Accessibility audit (VoiceOver, AX5, Reduce Motion, contrast), the UI smoke tests, screenshots of every screen on the iPhone Duo folded and unfolded, a plain iPhone and the Mac in both appearances, the fold-in-the-middle checks of DESIGN §19.5, the list of DESIGN §19.6 for Sam's device, TestFlight build notes |
-| A24 | Savoir | `Features/Knowledge` (details below) | The knowledge map, Liste and the fiche of DESIGN §7.12 on `MockHubClient`: models and fixtures, the scene logic in `HubCore/Knowledge`, the three endpoints, the cache keys, the tokens and components, the RealityKit map, search, filters, states, the three layouts |
-
-### A24. Savoir
-
-One agent, in the feature wave after A7, beside A8 to A16. Folder
-`App/Shared/Features/Knowledge/`, plus:
-
-- `HubCore/Models/Knowledge.swift` (`KBGraph`, `KBNode`, `KBCluster`, `KBNote`,
-  `NoteRef`, `KBSearchHit`) and `Tests/Fixtures/kb-graph.json`, `kb-note.json` (a
-  generated synthetic graph of 262 invented notes in 11 groups; never real notes). The
-  search answers are computed by `MockHubClient` from that graph, and the 2,000-note
-  graph of the performance check is generated inside its test, so neither is a file;
-- `HubCore/Knowledge/` (no RealityKit, no SwiftUI, all unit-tested): `OrbitRig`
-  (pivot, distance, yaw, pitch, clamps, fit-to-points, fly-to interpolation, zoom
-  toward a screen point), `Projection`, `Picking` (nearest node within 22 pt),
-  `LabelPlanner` (tiers, priorities, collision rejection, the 40-label cap), `FogRamp`,
-  `KBFilter` (space, type, folder, topic, expired, text match ignoring accents);
-- `HubAPI`: the three endpoints of `docs/hub-api.md` §14.3 to §14.5, their `MockHubClient`
-  answers;
-- `HubStore`: snapshot keys `kb-graph`, `kb-note-<id>`, the neighbour prefetch;
-- `HubDesign`: the `map.*` and `kb.*` tokens with all variants, `NoteCard`, `NoteRow`,
-  `TypeGlyph`, `MapLegend`, `MapLabel`, `MapControls`;
-- `Features/Knowledge/`: `Knowledge.xcstrings` (every string of DESIGN §7.12),
-  `KnowledgeStore` (`Loadable<KBGraph>`, selection, visited trail, filters, search),
-  `KnowledgeScreen` (iPhone sheet layout, the two-pane layout through `AdaptivePanes`,
-  Mac list + map + inspector), `GraphMapView` (RealityKit scene, edges as
-  `LowLevelMesh`, halos, fog tiers, label overlay, gestures, render on demand),
-  `NoteListView`, `KnowledgeFilters`.
-
-Outside its folder A24 adds files only where no other feature item works in the wave:
-its models, fixtures and endpoints, `HubCore/Knowledge/`, its tokens and components.
-The route, the `hub://note/<id>` link, the "Savoir" rows of the two hubs and the
-sidebar item already exist from A7 (§4.1). The "Fiches" group in Recherche and the
-palette, and the Mac key and menu additions of DESIGN §7.12.6, belong to A17's files:
-they land with A17, or as a follow-up that A24 names in its report.
-
-Order inside the item: (1) half-day spike: 2,000 spheres, a line `LowLevelMesh` and
-CPU fog in a bare `RealityView` on an iPhone simulator and a Mac, to confirm the
-renderer or switch to the Metal fallback behind `GraphRenderer`; (2)
-`HubCore/Knowledge` with tests; (3) Liste and the fiche (useful alone, and the
-accessible path); (4) the map; (5) search, filters, states; (6) the three layouts and
-the keyboard.
-
-Dependencies:
-
-- **A1** scaffold; **A2** model and fixture conventions; **A4** `HubClient`, `Endpoint`,
-  `MockHubClient`; **A5** `CacheStore` and retention; **A7** `AppModel`, router, deep
-  links, tab and split views, scope: all required.
-- **A6** design system: required (`ItemRow`, `SpaceMarker`, `Chip`, `FreshnessChip`,
-  `SourceBanner`, `SkeletonRow`, `EmptyState`, `MarkdownText`, `AdaptivePanes`, the
-  asset catalog the new tokens are added to). `MarkdownText` needs one extension here:
-  turning `[[name]]` and `[[name|alias]]` into in-app links.
-- **A3** not needed. **A17** (Recherche, palette, key map) and **A22** (Pro lock):
-  soft. If they are not merged, the "Fiches" search group, the menu entries and the
-  lock behaviour land as a follow-up, and A24 says so in its report.
-- **B15** is not needed to build or test: everything runs on `MockHubClient`. It is
-  needed only for the final check against the real server.
-
-Done when: `swift test` green (rig maths, picking, label planner, filters, decoding,
-the store with the mock: cached, fresh, failed, offline); both `xcodebuild … build`
-commands green; screenshots of Carte, Liste and a fiche on the iPhone Duo folded and
-unfolded (light, dark, one large text size), in the two-pane layout and on the Mac; a
-VoiceOver pass of Liste, the fiche and the map's adjustable element; a frame-time
-capture with the 2,000-note fixture meeting the budget of DESIGN §7.12.4; Reduce Motion
-and Increase Contrast checked. The frame-time capture and the VoiceOver pass need a
-person or a device: when nobody is there, A24 reports them as not done.
-
-## 12. Build items: backend track (intelligent-home-agent)
-
-Ordered. Flat modules in `src/intelligent_home_agent/`, tests in `tests/test_hub_*.py`, each item
-ends with `ruff check .`, `ruff format --check .` and `pytest -q` green. No item changes
-production by itself: Doppler values, the GitHub webhook and deploys wait for a yes.
-
-| # | Item | Files | Delivers |
-|---|---|---|---|
-| B1 | Devices and auth | `hub_store.py`, `hub.py`, `config.py`, `main.py` | `data/hub/hub.sqlite` (devices, pairing codes, idempotency keys), token hashing, `require_device` with kinds, pairing and device routes, the error envelope, `hub_router` wired in `main.py`, settings and `.env.example` |
-| B2 | Shared note model and `space_of` | `claude_notes_model.py`, `hub_space.py`, `claude_notes_app.py` | Parsing and serialising helpers moved out of the path-token router (behaviour unchanged, existing tests still pass), `space_of` with its table of tests, `GET`/`PUT /settings`, and the one-time `space:` pass over the existing reminders as a script that defaults to a dry run and is **not run** (DESIGN §18) |
-| B3 | Config-repo cache | `hub_cache.py`, `tools/assistant_notes.py` | `list_paths`, full read, poll, `cache.json`, `rev` per file, freshness (`sources`), `POST /refresh`, background task in `lifespan` |
-| B4 | Guides, logs, meals under device auth | `hub_guides.py` | The routes of API §9 over `GuideStore` and `MealStore`, `tz` / `local_day` / `local_time`, images, idempotency keys, ETag helper |
-| B5 | Reminders | `hub_notes.py` | API §6.1: list with `state`, `next`, `past`; create and update with `times` and `space`; done, snooze, restore, delete; `If-Match` and the one-retry write |
-| B6 | Handoffs and tasks | `hub_notes.py` | API §6.2 and §6.3: done, cancel, restore, reply, `waits_for_you`, `draft` with sanitising, tasks list, skip, cancel |
-| B7 | Dev activity read and sync writes | `hub_prs.py`, `hub_dev.py` | The pr-watch rules as pure functions (waiting, attention, ack validity, merge order, CI summary) tested against `pr_watch.py status` samples; `GET /dev`, build steps, the writes of API §7.2 |
-| B8 | Overview | `hub_overview.py` | `GET /overview` with severity order, counts, today block, recent sessions |
-| B9 | Sessions | `hub_sessions.py` | `sessions.sqlite` (WAL, FTS5), ingest with offsets, gap and reset, server-side redaction (`redaction.py`, the rules H1 carries byte for byte, `tests/test_redaction.py` and its corpus `tests/fixtures/redaction/`), list, facets, messages with folding, search, `PUT /sessions/open` |
-| B10 | GitHub webhook | `hub_webhook.py` | Signature check, delivery dedupe, debounce, path-scoped refresh, old/new diff into events |
-| B11 | APNs | `hub_apns.py`, `hub_push.py`, `pyproject.toml` | ES256 token with `cryptography`, HTTP/2 client (`httpx[http2]`), push registration, the event table of API §11.3, the reminder-due minute check, `GET /notifications/{n}`, silent pushes |
-| B12 | GitHub host actions and live refresh | `hub_github.py` | Approve, merge, rerun behind `HUB_GITHUB_ACTIONS`; a GitHub-only refresh that updates the PR records as computer `assistant` |
-| B13 | Meal estimate routes and exercise history | `meals.py`, `hub_guides.py` | `POST` and `PUT /meals/{id}/estimate`, `GET /exercises/history` |
-| B14 | Docs and operations | `docs/hub.md`, `README.md`, `.env.example` | Operator notes: pairing the first device, Doppler keys, webhook setup, APNs key, backup of `data/hub`, the pairing agent tool so the assistant can send a `hub://pair` link |
-| B15 | Knowledge graph: kb layout and hub routes | Part 1, public kit: `skills/kb/package/src/kb/layout.py`, `graph.py`, `server.py`, `cli.py`. Part 2, intelligent-home-agent: `hub_kb.py`, `hub_space.py`, `hub.py`, `config.py`, `.env.example`, `docker-compose.yml`, `tests/test_hub_kb.py` | The graph with its 3D layout and groups in kb, and the three `/kb` routes of API §14 (details below) |
-
-Dependencies: B1 first; B2 and B3 before B5 to B8, B10 and B11; B9 needs only B1; B4
-needs only B1 (and the meals branch merged for editing); B15 needs B1 and B2.
-
-### B15. Knowledge graph
-
-Two parts in this order, one agent. If it proves too large, part 1 can be handed off
-as its own item: the seam between the two is the kb graph shape of API §14.2.
-
-| Part | Where | Delivers |
-|---|---|---|
-| **1. kb** | Public kit, `skills/kb/package/src/kb/`: new `layout.py`; `graph.py`, `server.py`, `cli.py`; tests in the package | `layout.py` (neighbour graph, PCA start, full and incremental force layout, normalisation, deterministic k-means with stable ids, group labels; `numpy` only). `kb graph --json`. `GET /graph` with `ETag` / `If-None-Match`. `graph.json` and `layout.json` written by the refresh thread when note hashes change. `extra`, `root`, `rel_path`, `degree`, `weight` on nodes. Tests with the `hash` embedder: determinism (same input, same bytes), the stability bound of API §14.2, the no-vector fallback, dissolved small groups, the route's 304 |
-| **2. hub** | intelligent-home-agent: new `src/intelligent_home_agent/hub_kb.py`; small edits to `hub_space.py`, `hub.py` (router), `config.py`, `.env.example`, `docker-compose.yml` (kit pin); `tests/test_hub_kb.py` | The three routes of API §14.3 to §14.5, the kb client with timeouts, the stored copy and 60 s revalidation, `space_of("note", …)` with its table of tests, the two topic lists in `GET`/`PUT /settings`, `sources.kb`, the `kb` source of `POST /refresh`, id validation, path stripping, the error cases of API §14.6. Tests run against a fake kb server; fixtures are synthetic (invented notes only, never a real note) |
-
-Dependencies on the other backend items:
-
-- **B1** (devices and auth): required. `require_device` with kinds, the error envelope,
-  `hub_router`.
-- **B2** (`space_of`, settings): required for the `space` field and the topic lists.
-- **B3** (config-repo cache): soft. Only its `sources` / `POST /refresh` plumbing is
-  reused; B15 does not read the config repo through it. If B3 is not merged yet, B15
-  ships `sources.kb` on its own routes and the `/refresh` hook lands as a follow-up.
-- **B4**: reuse its ETag helper when present, else a local one of ten lines.
-- Does not need B5 to B14.
-
-Done when: `ruff check .`, `ruff format --check .` and `pytest -q` are green in
-intelligent-home-agent; the kit package's tests are green; `kb graph --json` was run on the Mac
-against the real index and the result was looked at (group count, no overlap pile,
-positions stable across two runs) before any deploy.
-
-Gates that wait for Sam's yes (the item changes no production by itself): pushing
-part 1 to the public kit (and its Azure DevOps mirror if that kit carries kb); enabling or
-redeploying the `kb` profile on the VPS with the new pin; any Doppler value.
-
-## 13. Build item: session upload hook
-
-| # | Item | Files | Delivers |
-|---|---|---|---|
-| H1 | Session uploader | `clients/session_upload/session_upload.py`, `clients/session_upload/README.md`, `tests/test_session_upload.py` | One Python 3 script, standard library only, working on macOS, Linux and Windows (Git Bash). Subcommands: `upload` (called by the Stop hook: scans transcripts changed since the last run, converts lines as in API §8.1, redacts, gzips, posts from the stored offset, handles `409 gap`), `backfill --days N`, `open` (SessionStart / SessionEnd: `PUT /sessions/open`), `status`. State in `~/.claude/session-upload/state.json` and the token in `~/.claude/session-upload/token` (both local to each computer, never synced). It never blocks the session: 5 s budget, errors logged to a local file, exit 0. Tests cover the line conversion, redaction, offsets, the gap answer and Windows paths |
-
-The script's source of truth is this repository. Installing it as a hook (a copy in
-`~/.claude/hooks/` carried by the private sync, the Stop / SessionStart / SessionEnd
-entries in `settings.json`, an uploader token per computer) changes Sam's Claude Code
-setup on each computer and is done with him. It depends on backend items B1 and B9.
+The copy is French only for now: every catalog (`*.xcstrings`) has `fr` and `sourceLanguage: fr`,
+and `Locale.hub` pins French formatting. Adding English means an `en` entry for every key of
+the 25 catalogs and making `Locale.hub` follow the device; nothing in the code assumes French
+otherwise. The hub's `GET /about` reports its `languages`, which the app does not use yet.
