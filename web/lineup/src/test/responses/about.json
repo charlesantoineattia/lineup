@@ -1,0 +1,5 @@
+{
+  "assistant_name": "Sam",
+  "languages": ["fr", "en"],
+  "features": ["dev", "reminders", "handoffs", "sessions", "knowledge", "tasks", "guides", "meals", "requests", "followups", "sentinel", "autonomy"]
+}

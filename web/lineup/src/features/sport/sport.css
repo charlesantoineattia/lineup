@@ -1,0 +1,695 @@
+/* Sport: home, history, programme, log form, exercise sheet (DESIGN §7.2 to §7.6) */
+
+:root {
+  --effort-l: 40%;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --effort-l: 52%;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --effort-l: 32%;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --effort-l: 60%;
+  }
+}
+
+/* --- Shared pieces */
+.sport-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+}
+.sport-chip {
+  gap: var(--space-xs);
+}
+.sport-chip--sport {
+  color: var(--domain-sport);
+  background: color-mix(in srgb, var(--domain-sport) 12%, transparent);
+}
+.sport-chip--running {
+  color: var(--status-pending-text);
+  background: color-mix(in srgb, var(--status-pending) 18%, transparent);
+}
+.sport-toggle {
+  color: var(--label);
+  background: var(--fill-tertiary);
+}
+.chip.chip--button.sport-toggle.is-on {
+  color: var(--tint-contrast);
+  background: var(--tint);
+}
+
+.effort-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.effort-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 20px;
+  padding: 0 var(--space-s);
+  border: 1px solid transparent;
+  border-radius: var(--radius-capsule);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  background: var(--fill-tertiary);
+  color: var(--label-secondary);
+}
+button.effort-pill {
+  cursor: pointer;
+}
+.effort-pill--rated {
+  color: hsl(var(--effort-h) 70% var(--effort-l));
+  background: hsl(var(--effort-h) 70% var(--effort-l) / 0.14);
+}
+.effort-pill--rated .effort-pill__value {
+  font-weight: 700;
+}
+.effort-pill--unrated {
+  background: transparent;
+  border: 1px dashed var(--separator-strong);
+}
+.effort-pill__round {
+  opacity: 0.8;
+}
+
+.effort-track {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  touch-action: none;
+  user-select: none;
+  border-radius: var(--radius-sm);
+}
+.effort-track:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+.effort-track__segment {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  color: hsl(var(--effort-h) 70% var(--effort-l));
+  background: hsl(var(--effort-h) 70% var(--effort-l) / 0.12);
+  transition: background var(--duration) var(--ease);
+}
+.effort-track__segment:hover {
+  background: hsl(var(--effort-h) 70% var(--effort-l) / 0.24);
+}
+.effort-track__segment.is-on {
+  color: #fff;
+  background: hsl(var(--effort-h) 70% var(--effort-l));
+}
+.effort-track__segment.is-value {
+  box-shadow: 0 0 0 2px var(--label) inset;
+}
+.effort-track--large .effort-track__segment {
+  min-height: 56px;
+  font-size: var(--text-title3);
+}
+
+.effort-sheet {
+  display: grid;
+  gap: var(--space-m);
+}
+.effort-sheet__value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-s);
+  min-height: 40px;
+  margin: 0;
+  color: hsl(var(--effort-h, 0) 70% var(--effort-l));
+}
+.effort-sheet__number {
+  font-family: var(--font-rounded);
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.effort-sheet__word {
+  font-weight: 600;
+}
+.effort-sheet__legend {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+.effort-sheet__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.sport-textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.feeling-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: 100%;
+}
+.feeling-picker .segmented__item {
+  padding-inline: var(--space-xs);
+}
+
+.round-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.round-picker__pill {
+  min-height: 28px;
+  padding: 0 var(--space-m);
+  border: 1px solid var(--separator-strong);
+  border-radius: var(--radius-capsule);
+  background: transparent;
+  color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.round-picker__pill.is-done {
+  border-color: transparent;
+  color: var(--tint-contrast);
+  background: var(--domain-sport);
+}
+
+.sport-skeleton {
+  display: grid;
+  gap: var(--space-m);
+  padding: var(--space-m) 0;
+}
+
+/* --- Log card */
+.log-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-m);
+  align-items: start;
+}
+.log-card {
+  display: grid;
+  gap: var(--space-m);
+  width: 100%;
+  padding: var(--space-l);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  color: var(--label);
+  text-align: left;
+  font: inherit;
+}
+.log-card--button {
+  cursor: pointer;
+}
+.log-card--button:hover {
+  border-color: var(--separator-strong);
+}
+.log-card--button:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+.log-card__header,
+.log-card__circuits,
+.log-card__circuit,
+.log-card__exercise {
+  display: grid;
+  gap: var(--space-xs);
+}
+.log-card__circuits {
+  gap: var(--space-m);
+  padding-top: var(--space-m);
+  border-top: 1px solid var(--separator);
+}
+.log-card__circuit-title,
+.log-card__exercise-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+}
+.log-card__circuit-name {
+  font-weight: 600;
+}
+.log-card__exercise-name {
+  min-width: 0;
+  font-size: var(--text-subheadline);
+}
+.log-card__exercise-name.is-not-done,
+.is-not-done {
+  text-decoration: line-through;
+  color: var(--label-secondary);
+}
+.log-card__amount {
+  font-variant-numeric: tabular-nums;
+}
+.log-card__notes {
+  padding-left: var(--space-m);
+  border-left: 4px solid color-mix(in srgb, var(--domain-sport) 50%, transparent);
+  white-space: pre-wrap;
+}
+
+/* --- Week strip */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-xs);
+}
+.week-strip__day {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--space-xs) 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--label);
+  cursor: pointer;
+}
+.week-strip__day:hover:not(:disabled) {
+  background: var(--fill-quaternary);
+}
+.week-strip__day:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.week-strip__letter {
+  color: var(--label-secondary);
+}
+.week-strip__number {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.week-strip__day.is-today .week-strip__number {
+  color: var(--tint);
+}
+.week-strip__day.is-selected {
+  background: var(--fill-selected);
+}
+.week-strip__dot {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+}
+.week-strip__dot.is-on {
+  background: var(--domain-sport);
+}
+
+/* --- Exercise thumbnail */
+.exercise-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--domain-sport) 14%, transparent);
+}
+.exercise-thumb__image,
+.exercise-thumb .hub-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.exercise-thumb__number {
+  font-family: var(--font-rounded);
+  font-size: var(--text-title3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.exercise-thumb__number--badge {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  padding: 0 5px;
+  border-radius: var(--radius-capsule);
+  font-size: 10px;
+  background: var(--bg-elevated);
+}
+
+/* --- Home and history */
+.sport-home__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-l) var(--screen-margin) var(--space-s);
+}
+.sport-home__banners {
+  padding: 0 var(--screen-margin) var(--space-s);
+}
+.sport-latest {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.sport-latest__mark {
+  color: var(--domain-sport);
+}
+
+.sport-page {
+  display: grid;
+  gap: var(--section-gap);
+  max-width: 1100px;
+  align-content: start;
+}
+/* A programme fills the content area on its own (no list beside it). */
+.sport-page.programme {
+  margin: 0 auto;
+  padding: var(--space-xxl) var(--screen-margin) var(--space-4xl);
+}
+@media (max-width: 760px) {
+  .sport-page.programme {
+    padding: var(--space-l) var(--space-s) var(--space-3xl);
+  }
+}
+.sport-page__header {
+  display: grid;
+  gap: var(--space-s);
+}
+.sport-page__header h1 {
+  margin: 0;
+}
+.sport-page__lead {
+  max-width: 68ch;
+  margin: 0;
+}
+.sport-section {
+  display: grid;
+  gap: var(--space-m);
+}
+.sport-section h2 {
+  margin: 0;
+}
+.sport-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+.sport-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  border-radius: var(--radius-capsule);
+  color: var(--tint);
+  font-weight: 600;
+}
+.sport-wide-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  min-height: 40px;
+  color: var(--tint);
+  font-weight: 600;
+}
+
+.history-nav {
+  display: grid;
+  gap: var(--space-m);
+  padding: var(--space-l);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--separator);
+  background: var(--bg-elevated);
+}
+.history-nav__mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.history-nav__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+.history-nav__title {
+  flex: 1;
+  text-align: center;
+}
+.history-nav__title h2,
+.history-nav__title p {
+  margin: 0;
+}
+.history-days {
+  display: grid;
+  gap: var(--space-l);
+}
+.history-day {
+  display: grid;
+  gap: var(--space-s);
+}
+.history-day h3 {
+  margin: 0;
+}
+.previous-weeks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.previous-weeks__row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  cursor: pointer;
+}
+.previous-weeks__row:hover {
+  background: var(--fill-quaternary);
+}
+
+/* --- Programme */
+.resume-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  width: 100%;
+  padding: var(--space-l);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, var(--tint), color-mix(in srgb, var(--tint) 70%, #000));
+  color: var(--tint-contrast);
+  text-align: left;
+  cursor: pointer;
+}
+.resume-card__text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.resume-card__title {
+  font-family: var(--font-rounded);
+  font-weight: 600;
+  font-size: var(--text-headline);
+}
+.resume-card__detail {
+  opacity: 0.8;
+  font-size: var(--text-subheadline);
+}
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: var(--space-l);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .session-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.session-card {
+  display: grid;
+  gap: var(--space-l);
+  padding: var(--space-xl);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--separator);
+  background: var(--bg-elevated);
+}
+.session-card__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-s);
+}
+.session-card__title {
+  margin: 0;
+  font-weight: 700;
+}
+.session-card__start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+  font-weight: 600;
+}
+.circuit-block {
+  display: grid;
+  gap: var(--space-xs);
+}
+.circuit-block__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-s);
+  margin: 0;
+}
+.circuit-block__rest {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+}
+.circuit-block p {
+  margin: 0;
+}
+.exercise-list {
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.exercise-list li + li {
+  border-top: 1px solid var(--separator);
+}
+.exercise-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  width: 100%;
+  padding: var(--space-s) var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--label);
+  text-align: left;
+  cursor: pointer;
+}
+.exercise-row:hover {
+  background: var(--fill-quaternary);
+}
+.exercise-row__main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.exercise-row__name {
+  font-weight: 600;
+}
+.exercise-row__amount {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+  font-variant-numeric: tabular-nums;
+}
+.exercise-row__cue {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.exercise-row__info {
+  flex: none;
+  color: var(--tint);
+}
+
+/* --- Exercise sheet */
+.exercise-sheet {
+  display: grid;
+  gap: var(--space-l);
+}
+.exercise-sheet p {
+  margin: 0;
+}
+.exercise-sheet__image {
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: zoom-in;
+}
+.exercise-sheet__image .hub-image {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 280px;
+  object-fit: contain;
+  transition: transform var(--duration) var(--ease);
+}
+.exercise-sheet__image.is-zoomed {
+  cursor: zoom-out;
+}
+.exercise-sheet__image.is-zoomed .hub-image {
+  transform: scale(2.2);
+}
+.exercise-sheet__amount {
+  font-variant-numeric: tabular-nums;
+}
+.exercise-sheet__instructions {
+  white-space: pre-wrap;
+  user-select: text;
+  line-height: var(--leading-body);
+}
+.exercise-sheet__in {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.last-time__text {
+  display: grid;
+  gap: 2px;
+}
+
+/* --- Log form */
+.log-form .t-kicker {
+  margin: 0;
+}
+.sport-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.log-form__exercise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-xs) var(--space-m);
+  align-items: center;
+  padding: var(--space-s) var(--space-m);
+}
+.log-form__exercise .effort-pills {
+  grid-column: 1 / -1;
+}
+.log-form__done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+.log-form__fields {
+  display: inline-flex;
+  gap: var(--space-xs);
+}
+.log-form__small {
+  width: 96px;
+  min-height: 28px;
+}
+.log-form__delete {
+  justify-self: start;
+  color: var(--status-attention-text);
+}
+@media (max-width: 520px) {
+  .log-form__exercise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

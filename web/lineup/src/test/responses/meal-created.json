@@ -1,0 +1,14 @@
+{
+  "meal": {
+    "id": "6855d7fdb742",
+    "date": "2026-11-26",
+    "time": "15:10",
+    "moment": "snack",
+    "text": "Pomme et une poignée d'amandes",
+    "tz": "Europe/Paris",
+    "photo": "",
+    "estimate": null,
+    "created_at": "2026-11-26T14:30:00Z",
+    "space": "perso"
+  }
+}

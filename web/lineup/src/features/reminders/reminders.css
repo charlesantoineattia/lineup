@@ -1,0 +1,307 @@
+/* Rappels (DESIGN §6.5) */
+.reminders__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: var(--space-xs) var(--space-s) var(--space-s);
+}
+.reminders__banners {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0 var(--space-s) var(--space-m);
+}
+
+.quick-add {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-s);
+  margin: 0 var(--space-s) var(--space-l);
+  padding: 0 var(--space-m);
+  border-radius: var(--radius-sm);
+  background: var(--fill-quaternary);
+  color: var(--label-secondary);
+}
+.quick-add:focus-within {
+  outline: 2px solid var(--tint);
+}
+.quick-add__input {
+  height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  outline: none;
+}
+.quick-add__preview {
+  grid-column: 2;
+  min-height: 0;
+}
+.quick-add__preview:not(:empty) {
+  padding-bottom: var(--space-xs);
+}
+
+.reminders-section {
+  margin-bottom: var(--section-gap);
+}
+.reminders-section__title {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--space-s) var(--space-xs);
+}
+.reminders-section__count {
+  font-variant-numeric: tabular-nums;
+}
+.reminders-section__footer {
+  padding: var(--space-xs) var(--space-s) 0;
+}
+.reminders-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+.reminders-fold > span:first-child {
+  flex: 1;
+  text-align: left;
+}
+.reminders-group + .reminders-group {
+  margin-top: var(--space-s);
+}
+.reminders-group__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-s) 2px;
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+.reminders-footer {
+  padding: 0 var(--space-s) var(--space-l);
+}
+
+/* A row: the round checkbox in front of the link */
+.reminder-row {
+  align-items: flex-start;
+  gap: 0;
+}
+.reminder-row .reminder-row__link {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: var(--space-xs);
+}
+.reminder-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 9px 4px 0 var(--space-s);
+  padding: 0;
+  border: 1.5px solid var(--label-tertiary);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tint-contrast);
+  position: relative;
+}
+.reminder-check::before {
+  /* A 32 px hit area around the 18 px circle */
+  content: '';
+  position: absolute;
+  width: 32px;
+  height: 32px;
+}
+.reminder-check:hover:not(:disabled) {
+  border-color: var(--tint);
+}
+.reminder-check.is-checked {
+  border-color: var(--tint);
+  background: var(--tint);
+}
+.reminder-check:disabled {
+  cursor: default;
+}
+.reminder-check:disabled:not(.is-checked) {
+  opacity: 0.5;
+}
+.reminder-row__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding-top: 3px;
+}
+.reminder-badge {
+  padding: 0 6px;
+  line-height: 16px;
+}
+
+/* Detail */
+.reminder-detail {
+  display: grid;
+  gap: var(--space-l);
+  max-width: 640px;
+}
+.reminder-detail__header {
+  display: grid;
+  gap: var(--space-s);
+}
+.reminder-detail__state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+.reminder-detail__bell {
+  display: inline-flex;
+  color: var(--domain-reminders);
+}
+.reminder-state {
+  gap: 5px;
+  padding-left: 4px;
+}
+.reminder-state--attention {
+  color: var(--status-attention-text);
+}
+.reminder-state--ready {
+  color: var(--status-ok-text);
+}
+.reminder-state .icon {
+  width: 13px;
+  height: 13px;
+}
+.reminder-detail__title {
+  font-size: var(--text-large-title);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+.reminder-detail__primary,
+.reminder-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+.reminder-detail__primary {
+  padding-top: var(--space-xs);
+}
+.button.reminder-detail__destructive {
+  color: var(--status-attention-text);
+}
+.reminder-detail__note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.reminder-detail__details {
+  padding: var(--space-m);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reminder-detail__space {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-xs);
+}
+.facts__title {
+  padding: 0 var(--space-xs);
+}
+.facts__card {
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator);
+}
+.facts__card > li + li {
+  border-top: 1px solid var(--separator);
+}
+.facts__footer {
+  padding: 0 var(--space-xs);
+}
+.fact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  min-height: 36px;
+  padding: var(--space-xs) var(--space-m);
+}
+.fact__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+.fact__label .icon {
+  color: var(--tint);
+}
+.fact__value {
+  color: var(--label-secondary);
+  text-align: right;
+}
+.fact__value--emphasised {
+  color: var(--tint);
+  font-weight: 600;
+}
+
+/* Snooze */
+.snooze {
+  display: grid;
+  gap: var(--space-xs);
+}
+.snooze > .form-section-title {
+  margin-top: var(--space-m);
+}
+.snooze-choice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-m);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-m);
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.snooze-choice:hover {
+  background: var(--fill-quaternary);
+}
+.snooze-choice__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  color: var(--tint);
+  font-weight: 500;
+}
+
+/* Form */
+.weekday-chips {
+  justify-content: flex-start;
+  gap: var(--space-xs);
+}
+.weekday-chip {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--separator-strong);
+  border-radius: 50%;
+  background: transparent;
+  font-weight: 600;
+}
+.weekday-chip.is-on {
+  border-color: var(--tint);
+  background: var(--tint);
+  color: var(--tint-contrast);
+}
+.draft-part {
+  display: grid;
+  min-width: 0;
+}

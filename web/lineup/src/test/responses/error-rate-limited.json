@@ -1,0 +1,4 @@
+{
+  "detail": "Too many pairing attempts: try again in a minute.",
+  "code": "rate_limited"
+}

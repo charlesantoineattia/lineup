@@ -1,0 +1,118 @@
+.settings {
+  display: grid;
+  gap: var(--space-xxl);
+  max-width: 640px;
+  padding: var(--space-xxl) var(--screen-margin);
+}
+.settings__group {
+  display: grid;
+  gap: var(--space-s);
+  justify-items: start;
+}
+.settings__card {
+  display: grid;
+  gap: var(--space-xxs);
+  width: 100%;
+  padding: var(--space-m) var(--space-l);
+  border-radius: var(--radius-md);
+  background: var(--bg-grouped);
+}
+.settings__sign-out {
+  color: var(--status-attention-text);
+}
+
+/* Réglages › the assistant */
+.settings__links {
+  display: grid;
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--bg-grouped);
+  overflow: hidden;
+}
+.settings__link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-xxs) var(--space-m);
+  align-items: center;
+  padding: var(--space-m) var(--space-l);
+  color: inherit;
+  text-decoration: none;
+}
+.settings__link + .settings__link {
+  border-top: 1px solid var(--separator);
+}
+.settings__link:hover {
+  background: var(--fill-selected);
+}
+.settings__link .t-subheadline {
+  grid-column: 1;
+}
+.settings__link .icon {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--label-tertiary);
+}
+.settings__back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.assistant {
+  gap: var(--space-xl);
+}
+.assistant__problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+  color: var(--status-pending-text);
+}
+.assistant__select {
+  min-height: 30px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+.assistant-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-s) var(--space-m);
+  padding: var(--space-s) var(--space-m);
+}
+.assistant-row__text {
+  display: grid;
+  gap: var(--space-xxs);
+  min-width: 0;
+  flex: 1 1 260px;
+  overflow-wrap: anywhere;
+}
+.assistant-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.assistant-row__pending {
+  color: var(--status-pending-text);
+}
+.assistant-row__destructive {
+  color: var(--status-attention-text);
+}
+.assistant-rule__note {
+  padding: 0 var(--space-m) var(--space-s);
+}
+.assistant-status {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+.assistant-status--new {
+  color: var(--status-pending-text);
+}
+.assistant-status--flagged {
+  color: var(--status-attention-text);
+}

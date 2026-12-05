@@ -1,0 +1,8 @@
+{
+  "devices": [
+    {"mac": "BB:00:00:00:00:09", "name": "Pixel de Léa", "label": null, "connection": "wifi", "ip": "192.168.1.42", "first_seen": "2026-11-26T11:00:00Z", "last_seen": "2026-11-26T14:25:00Z", "status": "new", "baseline": false},
+    {"mac": "BB:00:00:00:00:0C", "name": "*android* [7f3e](http://x.invalid)", "label": null, "connection": "guest_wifi", "ip": "192.168.144.12", "first_seen": "2026-11-21T20:14:00Z", "last_seen": "2026-11-22T23:40:00Z", "status": "flagged", "baseline": false},
+    {"mac": "AA:00:00:00:00:01", "name": "iPhone-de-Jo", "label": "iPhone de Jo", "connection": "wifi", "ip": "192.168.1.20", "first_seen": "2026-10-02T09:00:00Z", "last_seen": "2026-11-26T14:29:00Z", "status": "known", "baseline": true},
+    {"mac": "AA:00:00:00:00:02", "name": "Livebox-TV", "label": null, "connection": "ethernet", "ip": null, "first_seen": "2026-10-02T09:00:00Z", "last_seen": "2026-11-25T22:10:00Z", "status": "known", "baseline": true}
+  ]
+}

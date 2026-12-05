@@ -1,0 +1,46 @@
+{
+  "build": {
+    "id": "b_29e80fbb",
+    "space": "pro",
+    "host": "ado",
+    "url": "https://dev.azure.com/contoso/Shop/_build/results?buildId=100",
+    "repo": "Shop",
+    "pipeline": "Deploy shop-api",
+    "number": "20261126.1",
+    "branch": "main",
+    "status": "failed",
+    "requested_by": "Jo",
+    "trigger": "manual",
+    "commit": "Keep the basket across sessions",
+    "queued": "2026-11-26T11:00:00Z",
+    "started": "2026-11-26T11:01:00Z",
+    "ended": "2026-11-26T11:20:00Z",
+    "stale": false,
+    "ack": {
+      "until": "2026-12-02",
+      "note": "connu, ticket ouvert",
+      "at": "2026-11-26T12:00:00Z"
+    },
+    "attention": false,
+    "tone": "quiet",
+    "has_steps": true
+  },
+  "steps": [
+    {
+      "name": "Restore",
+      "job": "Build",
+      "state": "succeeded",
+      "errors": []
+    },
+    {
+      "name": "Test",
+      "job": "Build",
+      "state": "failed",
+      "errors": [
+        "3 tests failed"
+      ]
+    }
+  ],
+  "steps_available": true,
+  "live": false
+}

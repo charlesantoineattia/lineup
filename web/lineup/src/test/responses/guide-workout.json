@@ -1,0 +1,871 @@
+{
+  "guide": {
+    "id": "programme-haut-du-corps",
+    "kind": "workout",
+    "title": "Programme haut du corps",
+    "description": "Trois séances par semaine, 40 minutes, au poids du corps et haltères.",
+    "equipment": "Haltères 2 × 12 kg, tapis",
+    "sessions": [
+      {
+        "name": "Séance A",
+        "notes": "Échauffement 5 minutes avant.",
+        "circuits": [
+          {
+            "name": "Échauffement",
+            "rounds": 1,
+            "rest_between_exercises": 10,
+            "rest_between_rounds": 0,
+            "rest_after": 30,
+            "notes": "",
+            "exercises": [
+              {
+                "name": "Rotations des épaules",
+                "reps": "",
+                "duration": 45,
+                "load": "",
+                "instructions": "",
+                "image": ""
+              },
+              {
+                "name": "Jumping jacks",
+                "reps": "",
+                "duration": 45,
+                "load": "",
+                "instructions": "",
+                "image": ""
+              }
+            ]
+          },
+          {
+            "name": "Circuit principal",
+            "rounds": 3,
+            "rest_between_exercises": 20,
+            "rest_between_rounds": 90,
+            "rest_after": 60,
+            "notes": "Garder le dos droit.",
+            "exercises": [
+              {
+                "name": "Pompes",
+                "reps": "12",
+                "duration": 0,
+                "load": "",
+                "instructions": "Coudes à 45°.",
+                "image": ""
+              },
+              {
+                "name": "Rowing haltère",
+                "reps": "10 par bras",
+                "duration": 0,
+                "load": "12 kg",
+                "instructions": "",
+                "image": ""
+              },
+              {
+                "name": "Gainage",
+                "reps": "",
+                "duration": 40,
+                "load": "",
+                "instructions": "Bassin aligné, regard vers le sol.",
+                "image": "images/847a90a36fa88b38bb3a8fcb607a1854252f02c1329d0a1cbc9913eadb226261.png"
+              },
+              {
+                "name": "Développé épaules",
+                "reps": "10",
+                "duration": 0,
+                "load": "10 kg",
+                "instructions": "",
+                "image": "",
+                "rest": 30
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Séance B",
+        "notes": "",
+        "circuits": [
+          {
+            "name": "Force",
+            "rounds": 4,
+            "rest_between_exercises": 30,
+            "rest_between_rounds": 120,
+            "rest_after": 0,
+            "notes": "",
+            "exercises": [
+              {
+                "name": "Tractions australiennes",
+                "reps": "8",
+                "duration": 0,
+                "load": "",
+                "instructions": "",
+                "image": ""
+              },
+              {
+                "name": "Dips sur chaise",
+                "reps": "12",
+                "duration": 0,
+                "load": "",
+                "instructions": "",
+                "image": ""
+              },
+              {
+                "name": "Curl biceps",
+                "reps": "12",
+                "duration": 0,
+                "load": "10 kg",
+                "instructions": "",
+                "image": ""
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "created_at": "2026-11-26T14:30:00Z",
+    "updated_at": "2026-11-26T14:30:00Z",
+    "space": "perso",
+    "rev": "d726d433520e1d5d"
+  },
+  "logs": [
+    {
+      "started_at": "2026-11-24T17:35:00Z",
+      "finished_at": "2026-11-24T18:13:00Z",
+      "id": "b314700461e0",
+      "guide_id": "programme-haut-du-corps",
+      "guide_title": "Programme haut du corps",
+      "source": "timer",
+      "session": "Séance A",
+      "duration_seconds": 2280,
+      "completed": true,
+      "feeling": 4,
+      "notes": "Bonne séance, les pompes passent mieux.",
+      "circuits": [
+        {
+          "name": "Échauffement",
+          "rounds_done": 1,
+          "rounds_planned": 1,
+          "exercises": [
+            {
+              "name": "Rotations des épaules",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Jumping jacks",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        },
+        {
+          "name": "Circuit principal",
+          "rounds_done": 3,
+          "rounds_planned": 3,
+          "exercises": [
+            {
+              "name": "Pompes",
+              "reps": "12",
+              "load": "",
+              "done": true,
+              "efforts": [
+                {
+                  "round": 1,
+                  "rpe": 6,
+                  "note": ""
+                },
+                {
+                  "round": 2,
+                  "rpe": 7,
+                  "note": ""
+                },
+                {
+                  "round": 3,
+                  "rpe": 7,
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "name": "Rowing haltère",
+              "reps": "10 par bras",
+              "load": "12 kg",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Gainage",
+              "reps": "40 s",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Développé épaules",
+              "reps": "10",
+              "load": "10 kg",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        }
+      ],
+      "tz": "Europe/Paris",
+      "local_day": "2026-11-24",
+      "local_time": "18:35",
+      "logged_at": "2026-11-26T14:30:00Z",
+      "day": "2026-11-24",
+      "time": "18:35",
+      "space": "perso"
+    },
+    {
+      "started_at": "2026-11-21T17:30:00Z",
+      "finished_at": "2026-11-21T18:08:00Z",
+      "id": "d691f8c258a9",
+      "guide_id": "programme-haut-du-corps",
+      "guide_title": "Programme haut du corps",
+      "source": "timer",
+      "session": "Séance B",
+      "duration_seconds": 2280,
+      "completed": false,
+      "feeling": 2,
+      "notes": "",
+      "circuits": [
+        {
+          "name": "Force",
+          "rounds_done": 2,
+          "rounds_planned": 4,
+          "exercises": [
+            {
+              "name": "Tractions australiennes",
+              "reps": "8",
+              "load": "",
+              "done": true,
+              "efforts": [
+                {
+                  "round": 1,
+                  "rpe": 8,
+                  "note": ""
+                },
+                {
+                  "round": 2,
+                  "rpe": 9,
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "name": "Dips sur chaise",
+              "reps": "12",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Curl biceps",
+              "reps": "12",
+              "load": "10 kg",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        }
+      ],
+      "tz": "Europe/Paris",
+      "local_day": "2026-11-21",
+      "local_time": "18:30",
+      "logged_at": "2026-11-26T14:30:00Z",
+      "day": "2026-11-21",
+      "time": "18:30",
+      "space": "perso"
+    },
+    {
+      "started_at": "2026-11-19T06:30:00Z",
+      "finished_at": "2026-11-19T07:08:00Z",
+      "id": "ebf7817d8275",
+      "guide_id": "programme-haut-du-corps",
+      "guide_title": "Programme haut du corps",
+      "source": "timer",
+      "session": "Séance A",
+      "duration_seconds": 2280,
+      "completed": true,
+      "feeling": 4,
+      "notes": "Bonne séance, les pompes passent mieux.",
+      "circuits": [
+        {
+          "name": "Échauffement",
+          "rounds_done": 1,
+          "rounds_planned": 1,
+          "exercises": [
+            {
+              "name": "Rotations des épaules",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Jumping jacks",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        },
+        {
+          "name": "Circuit principal",
+          "rounds_done": 3,
+          "rounds_planned": 3,
+          "exercises": [
+            {
+              "name": "Pompes",
+              "reps": "12",
+              "load": "",
+              "done": true,
+              "efforts": [
+                {
+                  "round": 1,
+                  "rpe": 6,
+                  "note": ""
+                },
+                {
+                  "round": 2,
+                  "rpe": 6,
+                  "note": ""
+                },
+                {
+                  "round": 3,
+                  "rpe": 7,
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "name": "Rowing haltère",
+              "reps": "10 par bras",
+              "load": "12 kg",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Gainage",
+              "reps": "40 s",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Développé épaules",
+              "reps": "10",
+              "load": "10 kg",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        }
+      ],
+      "tz": "Europe/Paris",
+      "local_day": "2026-11-19",
+      "local_time": "07:30",
+      "logged_at": "2026-11-26T14:30:00Z",
+      "day": "2026-11-19",
+      "time": "07:30",
+      "space": "perso"
+    },
+    {
+      "started_at": "2026-11-17T17:40:00Z",
+      "finished_at": "2026-11-17T18:18:00Z",
+      "id": "30cc11678819",
+      "guide_id": "programme-haut-du-corps",
+      "guide_title": "Programme haut du corps",
+      "source": "timer",
+      "session": "Séance B",
+      "duration_seconds": 2280,
+      "completed": true,
+      "feeling": 4,
+      "notes": "Bonne séance, les pompes passent mieux.",
+      "circuits": [
+        {
+          "name": "Force",
+          "rounds_done": 4,
+          "rounds_planned": 4,
+          "exercises": [
+            {
+              "name": "Tractions australiennes",
+              "reps": "8",
+              "load": "",
+              "done": true,
+              "efforts": [
+                {
+                  "round": 1,
+                  "rpe": 6,
+                  "note": ""
+                },
+                {
+                  "round": 2,
+                  "rpe": 7,
+                  "note": ""
+                },
+                {
+                  "round": 3,
+                  "rpe": 7,
+                  "note": ""
+                },
+                {
+                  "round": 4,
+                  "rpe": 8,
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "name": "Dips sur chaise",
+              "reps": "12",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Curl biceps",
+              "reps": "12",
+              "load": "10 kg",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        }
+      ],
+      "tz": "Europe/Paris",
+      "local_day": "2026-11-17",
+      "local_time": "18:40",
+      "logged_at": "2026-11-26T14:30:00Z",
+      "day": "2026-11-17",
+      "time": "18:40",
+      "space": "perso"
+    },
+    {
+      "started_at": "2026-11-14T17:20:00Z",
+      "finished_at": "2026-11-14T17:58:00Z",
+      "id": "4f1964db2c2b",
+      "guide_id": "programme-haut-du-corps",
+      "guide_title": "Programme haut du corps",
+      "source": "timer",
+      "session": "Séance A",
+      "duration_seconds": 2280,
+      "completed": true,
+      "feeling": 5,
+      "notes": "Bonne séance, les pompes passent mieux.",
+      "circuits": [
+        {
+          "name": "Échauffement",
+          "rounds_done": 1,
+          "rounds_planned": 1,
+          "exercises": [
+            {
+              "name": "Rotations des épaules",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Jumping jacks",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        },
+        {
+          "name": "Circuit principal",
+          "rounds_done": 3,
+          "rounds_planned": 3,
+          "exercises": [
+            {
+              "name": "Pompes",
+              "reps": "12",
+              "load": "",
+              "done": true,
+              "efforts": [
+                {
+                  "round": 1,
+                  "rpe": 5,
+                  "note": ""
+                },
+                {
+                  "round": 2,
+                  "rpe": 6,
+                  "note": ""
+                },
+                {
+                  "round": 3,
+                  "rpe": 7,
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "name": "Rowing haltère",
+              "reps": "10 par bras",
+              "load": "12 kg",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Gainage",
+              "reps": "40 s",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Développé épaules",
+              "reps": "10",
+              "load": "10 kg",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        }
+      ],
+      "tz": "Europe/Paris",
+      "local_day": "2026-11-14",
+      "local_time": "18:20",
+      "logged_at": "2026-11-26T14:30:00Z",
+      "day": "2026-11-14",
+      "time": "18:20",
+      "space": "perso"
+    },
+    {
+      "started_at": "2026-11-12T17:30:00Z",
+      "finished_at": "2026-11-12T18:08:00Z",
+      "id": "fa8e34c940e5",
+      "guide_id": "programme-haut-du-corps",
+      "guide_title": "Programme haut du corps",
+      "source": "timer",
+      "session": "Séance B",
+      "duration_seconds": 2280,
+      "completed": false,
+      "feeling": 3,
+      "notes": "",
+      "circuits": [
+        {
+          "name": "Force",
+          "rounds_done": 3,
+          "rounds_planned": 4,
+          "exercises": [
+            {
+              "name": "Tractions australiennes",
+              "reps": "8",
+              "load": "",
+              "done": true,
+              "efforts": [
+                {
+                  "round": 1,
+                  "rpe": 7,
+                  "note": ""
+                },
+                {
+                  "round": 2,
+                  "rpe": 8,
+                  "note": ""
+                },
+                {
+                  "round": 3,
+                  "rpe": 9,
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "name": "Dips sur chaise",
+              "reps": "12",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Curl biceps",
+              "reps": "12",
+              "load": "10 kg",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        }
+      ],
+      "tz": "Europe/Paris",
+      "local_day": "2026-11-12",
+      "local_time": "18:30",
+      "logged_at": "2026-11-26T14:30:00Z",
+      "day": "2026-11-12",
+      "time": "18:30",
+      "space": "perso"
+    },
+    {
+      "started_at": "2026-11-10T06:15:00Z",
+      "finished_at": "2026-11-10T06:53:00Z",
+      "id": "9b2e6496eda0",
+      "guide_id": "programme-haut-du-corps",
+      "guide_title": "Programme haut du corps",
+      "source": "timer",
+      "session": "Séance A",
+      "duration_seconds": 2280,
+      "completed": true,
+      "feeling": 4,
+      "notes": "Bonne séance, les pompes passent mieux.",
+      "circuits": [
+        {
+          "name": "Échauffement",
+          "rounds_done": 1,
+          "rounds_planned": 1,
+          "exercises": [
+            {
+              "name": "Rotations des épaules",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Jumping jacks",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        },
+        {
+          "name": "Circuit principal",
+          "rounds_done": 3,
+          "rounds_planned": 3,
+          "exercises": [
+            {
+              "name": "Pompes",
+              "reps": "12",
+              "load": "",
+              "done": true,
+              "efforts": [
+                {
+                  "round": 1,
+                  "rpe": 6,
+                  "note": ""
+                },
+                {
+                  "round": 2,
+                  "rpe": 7,
+                  "note": ""
+                },
+                {
+                  "round": 3,
+                  "rpe": 7,
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "name": "Rowing haltère",
+              "reps": "10 par bras",
+              "load": "12 kg",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Gainage",
+              "reps": "40 s",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Développé épaules",
+              "reps": "10",
+              "load": "10 kg",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        }
+      ],
+      "tz": "Europe/Paris",
+      "local_day": "2026-11-10",
+      "local_time": "07:15",
+      "logged_at": "2026-11-26T14:30:00Z",
+      "day": "2026-11-10",
+      "time": "07:15",
+      "space": "perso"
+    },
+    {
+      "started_at": "2026-11-05T17:45:00Z",
+      "finished_at": "2026-11-05T18:23:00Z",
+      "id": "7ffd2e6008e2",
+      "guide_id": "programme-haut-du-corps",
+      "guide_title": "Programme haut du corps",
+      "source": "timer",
+      "session": "Séance B",
+      "duration_seconds": 2280,
+      "completed": true,
+      "feeling": 4,
+      "notes": "Bonne séance, les pompes passent mieux.",
+      "circuits": [
+        {
+          "name": "Force",
+          "rounds_done": 4,
+          "rounds_planned": 4,
+          "exercises": [
+            {
+              "name": "Tractions australiennes",
+              "reps": "8",
+              "load": "",
+              "done": true,
+              "efforts": [
+                {
+                  "round": 1,
+                  "rpe": 6,
+                  "note": ""
+                },
+                {
+                  "round": 2,
+                  "rpe": 7,
+                  "note": ""
+                },
+                {
+                  "round": 3,
+                  "rpe": 7,
+                  "note": ""
+                },
+                {
+                  "round": 4,
+                  "rpe": 8,
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "name": "Dips sur chaise",
+              "reps": "12",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Curl biceps",
+              "reps": "12",
+              "load": "10 kg",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        }
+      ],
+      "tz": "Europe/Paris",
+      "local_day": "2026-11-05",
+      "local_time": "18:45",
+      "logged_at": "2026-11-26T14:30:00Z",
+      "day": "2026-11-05",
+      "time": "18:45",
+      "space": "perso"
+    },
+    {
+      "started_at": "2026-11-03T17:30:00Z",
+      "finished_at": "2026-11-03T18:08:00Z",
+      "id": "9323fba7718f",
+      "guide_id": "programme-haut-du-corps",
+      "guide_title": "Programme haut du corps",
+      "source": "timer",
+      "session": "Séance A",
+      "duration_seconds": 2280,
+      "completed": true,
+      "feeling": 3,
+      "notes": "",
+      "circuits": [
+        {
+          "name": "Échauffement",
+          "rounds_done": 1,
+          "rounds_planned": 1,
+          "exercises": [
+            {
+              "name": "Rotations des épaules",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Jumping jacks",
+              "reps": "",
+              "load": "",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        },
+        {
+          "name": "Circuit principal",
+          "rounds_done": 3,
+          "rounds_planned": 3,
+          "exercises": [
+            {
+              "name": "Pompes",
+              "reps": "12",
+              "load": "",
+              "done": true,
+              "efforts": [
+                {
+                  "round": 1,
+                  "rpe": 6,
+                  "note": ""
+                },
+                {
+                  "round": 2,
+                  "rpe": 7,
+                  "note": ""
+                },
+                {
+                  "round": 3,
+                  "rpe": 8,
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "name": "Rowing haltère",
+              "reps": "10 par bras",
+              "load": "12 kg",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Gainage",
+              "reps": "40 s",
+              "load": "",
+              "done": true,
+              "efforts": []
+            },
+            {
+              "name": "Développé épaules",
+              "reps": "10",
+              "load": "10 kg",
+              "done": true,
+              "efforts": []
+            }
+          ]
+        }
+      ],
+      "tz": "Europe/Paris",
+      "local_day": "2026-11-03",
+      "local_time": "18:30",
+      "logged_at": "2026-11-26T14:30:00Z",
+      "day": "2026-11-03",
+      "time": "18:30",
+      "space": "perso"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "meal": {
+    "id": "26143fc01060",
+    "date": "2026-11-26",
+    "time": "08:05",
+    "moment": "breakfast",
+    "text": "Skyr, flocons d'avoine, myrtilles",
+    "tz": "Europe/Paris",
+    "photo": "",
+    "estimate": {
+      "protein_g": 30.0,
+      "kcal": 410,
+      "comment": "Skyr 300 g en fait.",
+      "at": "2026-11-26T14:30:00Z",
+      "by": "user"
+    },
+    "created_at": "2026-11-26T14:30:00Z",
+    "space": "perso"
+  }
+}

@@ -1,0 +1,154 @@
+/** The knowledge base behind Savoir (docs/hub-api.md §14). */
+
+import { queryOptions } from '@tanstack/react-query';
+import type { HubClient, HubResponse } from './client';
+import type { Instant, LocalDay, Scope, Space, SourceFreshness } from './types';
+
+export type KBRoot = 'knowledge' | 'memory' | 'assistant' | 'memory-repos' | 'memory-folders' | '';
+export type KBTrust = 'user' | 'agent' | 'third-party';
+export type KBPoint = [number, number, number];
+
+export interface KBNode {
+  id: string;
+  title: string;
+  type: string;
+  space: Space;
+  trust: KBTrust;
+  root: KBRoot;
+  folder: string;
+  project: string;
+  topics: string[];
+  created: LocalDay | null;
+  valid_until: LocalDay | null;
+  expired: boolean;
+  chars: number;
+  rev: string;
+  degree: number;
+  weight: number;
+  cluster: string | null;
+  /** Null while the layout is building. */
+  pos: KBPoint | null;
+}
+
+export interface KBCluster {
+  id: string;
+  label: string;
+  topics: string[];
+  size: number;
+  centroid: KBPoint;
+  radius: number;
+  spaces?: Partial<Record<Space, number>>;
+}
+
+export interface KBGraph {
+  rev: string;
+  layout: { method: string; version: number; status: 'ready' | 'building' | string; computed_at: Instant | null };
+  nodes: KBNode[];
+  /** Index pairs `[from, to]` into `nodes`. */
+  links: [number, number][];
+  /** `[a, b, score]`, each pair once. */
+  similar: [number, number, number][];
+  clusters: KBCluster[];
+  facets: {
+    types: Record<string, number>;
+    spaces: Partial<Record<Space, number>>;
+    folders: { root: KBRoot; folder: string; project: string; notes: number }[];
+    topics: { topic: string; notes: number }[];
+  };
+  counts: { notes: number; links: number; similar: number; dangling: number; skipped: number };
+}
+
+export interface KBGraphResponse {
+  graph: KBGraph;
+  sources?: { kb?: SourceFreshness & { notes?: number } };
+}
+
+export interface NoteRef {
+  id: string;
+  title: string;
+  type: string;
+  space: Space;
+  expired: boolean;
+}
+
+export interface KBNote {
+  id: string;
+  title: string;
+  type: string;
+  space: Space;
+  trust: KBTrust;
+  source: string | null;
+  root: KBRoot;
+  folder: string;
+  project: string;
+  topics: string[];
+  created: LocalDay | null;
+  valid_from: LocalDay | null;
+  valid_until: LocalDay | null;
+  expired: boolean;
+  rev: string;
+  body: string;
+  truncated: boolean;
+}
+
+export interface KBNoteDetail {
+  note: KBNote;
+  links: { out: NoteRef[]; in: NoteRef[]; missing: string[] };
+  similar: { note: NoteRef; score: number }[];
+  same_topic: { topic: string; notes: NoteRef[] }[];
+}
+
+export interface KBSearchHit extends NoteRef {
+  score: number;
+  /** Matches between `«` and `»`, or plain text. */
+  snippet: string;
+}
+
+export interface KBSearchResults {
+  q: string;
+  hits: KBSearchHit[];
+}
+
+/** The app asks for every space and filters on the device, so the map never reloads (§14.3). */
+export function getGraph(client: HubClient): Promise<HubResponse<KBGraphResponse>> {
+  return client.send<KBGraphResponse>('/kb/graph', { query: { space: 'all' } });
+}
+
+export function graphQuery(client: HubClient) {
+  return queryOptions({
+    queryKey: ['kb', 'graph'] as const,
+    queryFn: () => getGraph(client),
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+  });
+}
+
+export function getNote(client: HubClient, id: string): Promise<KBNoteDetail> {
+  return client.request<KBNoteDetail>(`/kb/notes/${encodeURIComponent(id)}`);
+}
+
+export function noteQuery(client: HubClient, id: string, rev: string | undefined) {
+  return queryOptions({
+    // The node's rev in the graph: a new rev asks again, an unchanged one reuses the copy.
+    queryKey: ['kb', 'note', id, rev ?? ''] as const,
+    queryFn: () => getNote(client, id),
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+  });
+}
+
+export interface SearchParams {
+  q: string;
+  space: Scope;
+  expired: boolean;
+  limit?: number;
+}
+
+/** Never cached by the app (§14.5). */
+export function searchKnowledge(client: HubClient, params: SearchParams, signal?: AbortSignal): Promise<KBSearchResults> {
+  return client.request<KBSearchResults>('/kb/search', {
+    query: { q: params.q.slice(0, 200), space: params.space, expired: params.expired ? 1 : 0, limit: params.limit ?? 12 },
+    etag: false,
+    signal,
+  });
+}
