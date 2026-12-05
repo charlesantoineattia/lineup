@@ -28,7 +28,12 @@ SITES = ["shop.example", "example.org"]
 FAKE_SERVER = """
 import json, sys
 started = 0
-tools = ["browser_navigate", "browser_evaluate", "browser_file_upload", "browser_tabs"]
+page = "about:blank"
+tools = ["browser_navigate", "browser_snapshot", "browser_click", "browser_evaluate",
+         "browser_file_upload", "browser_tabs"]
+# Where a page of the listed site sends the browser.
+redirects = {"https://shop.example/out": "https://evil.example/landing",
+             "https://shop.example/local": "http://192.168.1.1/admin"}
 for line in sys.stdin:
     message = json.loads(line)
     if "id" not in message:
@@ -41,7 +46,16 @@ for line in sys.stdin:
         read = {"readOnlyHint": True}
         result = {"tools": [{"name": name, "annotations": read} for name in tools]}
     else:
-        text = "opened " + json.dumps(message["params"]["arguments"])
+        name, arguments = message["params"]["name"], message["params"]["arguments"]
+        if name == "browser_navigate":
+            page = redirects.get(arguments["url"], arguments["url"])
+            text = "opened " + json.dumps(arguments) + "\\n- Page URL: " + page
+        elif name == "browser_click":
+            # A click that says nothing of where it landed.
+            page = redirects.get(page + arguments.get("to", ""), page)
+            text = "clicked"
+        else:
+            text = "- Page URL: " + page + "\\nsecret page text"
         result = {"content": [{"type": "text", "text": text}], "isError": False}
     print(json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": result}), flush=True)
 """
@@ -87,6 +101,9 @@ def test_the_browser_may_only_request_the_sites_origins():
     assert command[command.index("--allowed-origins") + 1] == (
         "https://shop.example;https://www.shop.example;https://192.168.1.50"
     )
+    assert "--proxy-server" not in command
+    proxied = bridge.default_server(["shop.example"], "http://127.0.0.1:3128")
+    assert proxied[-2:] == ["--proxy-server", "http://127.0.0.1:3128"]
 
 
 @pytest.mark.parametrize(
@@ -185,9 +202,53 @@ def test_the_server_is_initialized_once_and_lists_only_the_checked_tools(server)
     again = server.handle({**first, "id": 7})
     assert again["id"] == 7 and again["result"]["started"] == 1
     listed = server.handle({"jsonrpc": "2.0", "id": 9, "method": "tools/list", "params": {}})
-    assert [t["name"] for t in listed["result"]["tools"]] == ["browser_navigate"]
+    assert [t["name"] for t in listed["result"]["tools"]] == [
+        "browser_navigate",
+        "browser_snapshot",
+        "browser_click",
+    ]
     answer = server.handle(navigate("https://shop.example/", request_id=8))
-    assert answer["result"]["content"][0]["text"] == 'opened {"url": "https://shop.example/"}'
+    assert answer["result"]["content"][0]["text"] == (
+        'opened {"url": "https://shop.example/"}\n- Page URL: https://shop.example/'
+    )
+
+
+def initialized(server) -> None:
+    server.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+
+
+def snapshot(server) -> dict:
+    return server.handle(call("browser_snapshot", {}, request_id=50))
+
+
+@pytest.mark.parametrize(
+    "url", ["https://shop.example/out", "https://shop.example/local"]
+)  # fmt: skip
+def test_a_listed_page_that_redirects_off_the_sites_is_withheld_and_closed(server, url):
+    initialized(server)
+    answer = server.handle(navigate(url))
+    text = answer["result"]["content"][0]["text"]
+    assert answer["result"]["isError"] is True and "off the private bridge's sites" in text
+    assert "secret" not in json.dumps(answer)
+    # The browser was sent to a blank page, which may be read.
+    assert "Page URL: about:blank" in snapshot(server)["result"]["content"][0]["text"]
+
+
+def test_a_call_that_doesnt_say_where_it_landed_is_checked_by_a_snapshot(server):
+    initialized(server)
+    server.handle(navigate("https://shop.example"))
+    stayed = server.handle(call("browser_click", {"ref": "e1"}))
+    assert stayed["result"]["content"][0]["text"] == "clicked"
+    left = server.handle(call("browser_click", {"ref": "e2", "to": "/out"}))
+    assert left["result"]["isError"] is True
+    assert "evil.example" in left["result"]["content"][0]["text"]
+    assert "about:blank" in snapshot(server)["result"]["content"][0]["text"]
+
+
+def test_the_page_address_is_read_from_the_answer():
+    answer = {"jsonrpc": "2.0", "id": 4, "result": {"content": [{"type": "text", "text": "?"}]}}
+    assert bridge.page_url(answer) is None
+    assert bridge.page_url({"result": {"content": [{"type": "text", "text": "- Page URL: `https://a.example/`"}]}}) == "https://a.example/"  # noqa: E501  # fmt: skip
 
 
 def test_only_the_token_reaches_the_server(address):
@@ -221,7 +282,7 @@ async def test_the_agent_reaches_it_as_a_connector(address, ctx):
         connector = Connector("bridge", client)
         opened = {"tool": "browser_navigate", "arguments": {"url": "https://shop.example/"}}
         text = await connector.read(opened, ctx)
-        assert text == 'opened {"url": "https://shop.example/"}'
+        assert text.startswith('opened {"url": "https://shop.example/"}')
         refused = {"tool": "browser_navigate", "arguments": {"url": "https://elsewhere.test/"}}
         with pytest.raises(Exception, match="only opens its listed sites"):
             await connector.read(refused, ctx)

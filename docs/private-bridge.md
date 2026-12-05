@@ -47,7 +47,7 @@ agent (server) ──► tailscale sidecar :1055 ──► your computer :8931 (
 
 The computer is on your home network, next to your router and your devices, and its
 browser is yours. So the bridge assumes the agent may be misled by what it read, and
-holds it to the sites you listed in three independent layers:
+holds it to the sites you listed in four independent layers:
 
 1. **The browser itself.** Playwright's server is started with `--allowed-origins` set to
    each listed site and its `www.` name, over https: the browser requests nothing else, so a
@@ -71,6 +71,22 @@ holds it to the sites you listed in three independent layers:
    private names (`.local`, `.lan`, `.internal`, `.home.arpa`) pass only when a site names
    them exactly. Text typed into a page is scanned too: anything that looks like an address
    off the sites is refused.
+4. **The page each call ended on.** A redirect, a click, a key press or the page's own
+   script may land elsewhere, and the origin filter may not hold every redirect hop. So
+   after every call the bridge reads the address of the page the browser is on (from the
+   call's answer, else from a page snapshot it takes itself) and checks it the same strict
+   way. Off the sites, or when it can't be told: nothing of that page goes back to the
+   agent (no text, no snapshot, no screenshot), the browser is sent to a blank page, and
+   the agent gets a one-line refusal. This layer works with Playwright's server only; with a
+   server of your own it is off.
+
+**What is still open.** The requests a listed page makes by itself as it loads (pictures,
+scripts, calls to other domains) are held by the browser's origin filter alone; the bridge
+sees calls and pages, not each request. A filtering proxy for the browser on the computer
+(only the listed sites go out) would close it. The proxy itself is not built here (one more
+service to run and keep up on the computer); if you run one, `--browser-proxy
+http://127.0.0.1:3128` sends the browser through it (Playwright's `--proxy-server`), the
+four layers above staying on.
 - **`scripts/private_bridge_setup.sh`**, on your computer (macOS and Linux): the token, and
   a service that keeps the bridge running while you are logged in (a LaunchAgent on macOS,
   a systemd user unit on Linux), on the tailnet address it finds. It prints the line to add
@@ -118,9 +134,7 @@ The connector's rules hold ([connectors.md](connectors.md#what-the-agent-may-do)
 
 What it does not cover yet:
 
-- **A click follows the page.** The bridge checks the addresses the agent sends; where a
-  link on a listed site leads is held by the browser's origin filter alone. List sites you
-  trust.
+- **A listed page's own requests.** See "What is still open" above: list sites you trust.
 - **One call at a time, one browser.** The browser is yours to watch while it works; the
   agent and you share it.
 - **Your computer must be on, awake and on the tailnet.** When it isn't, the connector says

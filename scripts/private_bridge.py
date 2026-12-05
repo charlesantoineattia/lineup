@@ -6,10 +6,11 @@ server, whatever browser it runs. This bridge runs, on that computer, an MCP ser
 speaks over stdio (by default Playwright's, which drives a browser there with a profile of
 its own) and serves it as MCP over HTTP (JSON answers, no session) to the agent: on one
 address only (the computer's tailnet address), to a bearer token only, and only for the
-sites you list. Three layers keep it to those sites: the browser is started allowed to
+sites you list. Four layers keep it to those sites: the browser is started allowed to
 request their origins only; only the browser tools whose arguments can be checked whole
-are passed on (no evaluate, no code, no files); and every call's addresses are parsed
-strictly and refused unless on a listed site, before the browser sees them.
+are passed on (no evaluate, no code, no files); every call's addresses are parsed
+strictly and refused unless on a listed site, before the browser sees them; and after
+every call, a page that ended off the sites is withheld and closed.
 
     python3 scripts/private_bridge.py --host 100.64.0.10 --sites shop.example,example.org
     python3 scripts/private_bridge.py --host 100.64.0.10 --sites shop.example \\
@@ -69,10 +70,10 @@ _HOST = re.compile(r"^[a-z0-9.-]+$")
 _PRIVATE_NAMES = ("localhost", ".localhost", ".local", ".internal", ".lan", ".home.arpa")
 
 
-def default_server(sites: list[str]) -> list[str]:
+def default_server(sites: list[str], proxy: str = "") -> list[str]:
     """Playwright's MCP server, driving a browser of its own on this computer, which only
-    requests the listed sites' origins."""
-    return [
+    requests the listed sites' origins (through a filtering proxy of the user's, if any)."""
+    command = [
         "npx",
         "-y",
         "@playwright/mcp",
@@ -81,6 +82,7 @@ def default_server(sites: list[str]) -> list[str]:
         "--allowed-origins",
         ";".join(origins(sites)),
     ]
+    return [*command, "--proxy-server", proxy] if proxy else command
 
 
 def origins(sites: list[str]) -> list[str]:
@@ -194,6 +196,25 @@ def call_problem(name: str, arguments: Any, tools: set[str], sites: list[str]) -
     return None
 
 
+PAGE_TOOL = "browser_snapshot"
+BLANK = "about:blank"
+# How Playwright's server states the page a call ended on, in the call's text.
+_PAGE_URL = re.compile(r"Page URL:\s*(\S+)")
+
+
+def page_url(answer: dict[str, Any]) -> str | None:
+    """The last page address an answer states; None when it states none."""
+    result = answer.get("result")
+    if not isinstance(result, dict):
+        return None
+    found = None
+    for block in result.get("content") or []:
+        if isinstance(block, dict) and block.get("type") == "text":
+            for match in _PAGE_URL.findall(str(block.get("text") or "")):
+                found = match.strip("`'\"")
+    return found
+
+
 def refusal(request_id: Any, text: str) -> dict[str, Any]:
     return {
         "jsonrpc": "2.0",
@@ -207,11 +228,19 @@ class Server:
     at a time: its answers come back on one pipe."""
 
     def __init__(
-        self, command: list[str], sites: list[str], tools: tuple[str, ...] = BROWSER_TOOLS
+        self,
+        command: list[str],
+        sites: list[str],
+        tools: tuple[str, ...] = BROWSER_TOOLS,
+        *,
+        check_pages: bool = True,
     ) -> None:
         self.command = command
         self.sites = sites
         self.tools = set(tools)
+        # Playwright's server: after every call, the page it ended on must be on the sites.
+        self.check_pages = check_pages
+        self._calls = 0
         self.process: subprocess.Popen[str] | None = None
         self.lock = threading.Lock()
         self.initialized: dict[str, Any] | None = None
@@ -291,7 +320,44 @@ class Server:
                 answer["result"]["tools"] = [
                     t for t in listed if isinstance(t, dict) and t.get("name") in self.tools
                 ]
+            if method == "tools/call" and self.check_pages:
+                return self._page_checked(process, message["id"], answer)
             return answer
+
+    def _own_call(
+        self, process: subprocess.Popen[str], name: str, arguments: dict[str, Any]
+    ) -> dict[str, Any]:
+        """A call of the bridge's own, never shown to the agent."""
+        self._calls += 1
+        request_id = f"private-bridge-{self._calls}"
+        params = {"name": name, "arguments": arguments}
+        self._send(
+            process, {"jsonrpc": "2.0", "id": request_id, "method": "tools/call", "params": params}
+        )
+        return self._answer(process, request_id)
+
+    def _page_checked(
+        self, process: subprocess.Popen[str], request_id: Any, answer: dict[str, Any]
+    ) -> dict[str, Any]:
+        """The answer, once the page the browser ended on is known to be on a listed site.
+        A redirect, a click or the page's own script may have led elsewhere whatever the
+        origin filter did: then nothing of that page goes back, and the browser is sent to
+        a blank page. When the page can't be told, nothing goes back either."""
+        url = page_url(answer)
+        if url is None:
+            url = page_url(self._own_call(process, PAGE_TOOL, {}))
+        if url is not None and (url == BLANK or url_problem(url, self.sites) is None):
+            return answer
+        try:
+            self._own_call(process, "browser_navigate", {"url": BLANK})
+        except (OSError, TimeoutError):
+            pass
+        shown = "an unknown page" if url is None else url[:200]
+        return refusal(
+            request_id,
+            f"The browser ended on {shown}, off the private bridge's sites: what it showed is "
+            "withheld and the page was closed.",
+        )
 
 
 def make_handler(server: Server, token: str) -> type[BaseHTTPRequestHandler]:
@@ -371,8 +437,16 @@ def main(argv: list[str] | None = None) -> None:
         help="The server tools passed on, comma separated; default: the browser tools whose "
         "arguments the bridge checks whole. Needed with a server of your own after --.",
     )
+    parser.add_argument(
+        "--browser-proxy",
+        default="",
+        help="A filtering proxy of yours for the browser's own requests, e.g. "
+        "http://127.0.0.1:3128 (Playwright's server only).",
+    )
     args = parser.parse_args(argv)
     sites = parse_sites(args.sites)
+    if args.browser_proxy and not args.browser_proxy.startswith(("http://", "socks5://")):
+        raise SystemExit("private-bridge: --browser-proxy is an http:// or socks5:// address.")
     tools = tuple(t.strip() for t in args.tools.split(",") if t.strip()) or BROWSER_TOOLS
     if command:
         # The bridge can't tell another server to keep to the sites: only its own checks hold.
@@ -380,7 +454,9 @@ def main(argv: list[str] | None = None) -> None:
             "private-bridge: a server of your own: the browser itself is not held to the "
             "sites, only the calls are checked.\n"
         )
-    server = Server(command or default_server(sites), sites, tools)
+    server = Server(
+        command or default_server(sites, args.browser_proxy), sites, tools, check_pages=not command
+    )
     try:
         httpd = ThreadingHTTPServer((args.host, args.port), make_handler(server, read_token()))
     except OSError as exc:
