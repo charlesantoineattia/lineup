@@ -46,7 +46,8 @@ VALUE_LIMIT = 200
 MAX_GRANTS = 50
 MAX_COUNTED = 200
 MAX_ASKS = 20
-SOURCES = ("vote", "message")
+# Who gave a grant: a tap in the code's question, the user's message, the Lineup app.
+SOURCES = ("vote", "message", "app")
 # What the code's question may hold, whatever the chat.
 MAX_QUESTION_CHARS = 250
 
@@ -125,9 +126,12 @@ class Autonomy:
             raise ValueError(f"threshold must be {MIN_THRESHOLD} to {MAX_THRESHOLD}")
         self._file = file
         self._s = strings(language)
-        self.threshold = threshold
         self._clock = clock
-        self.state: dict[str, list[dict[str, Any]]] = {
+        # The app's switch and threshold, once it wrote them; until then, on and the
+        # setting's threshold (STANDING_APPROVALS_THRESHOLD).
+        self._seed_threshold = threshold
+        self.state: dict[str, Any] = {
+            "settings": {},
             "grants": [],
             "counts": [],
             "declined": [],
@@ -142,8 +146,34 @@ class Autonomy:
             saved = None
         if isinstance(saved, dict):
             for key, value in saved.items():
-                if key in self.state and isinstance(value, list):
+                if key in self.state and isinstance(value, type(self.state[key])):
                     self.state[key] = value
+
+    # --- Settings -----------------------------------------------------------------------
+
+    @property
+    def enabled(self) -> bool:
+        """Off: no grant applies and nothing is counted or asked; the grants are kept."""
+        return self.state["settings"].get("enabled", True) is not False
+
+    @property
+    def threshold(self) -> int:
+        value = self.state["settings"].get("threshold", self._seed_threshold)
+        if isinstance(value, bool) or not isinstance(value, int):
+            return self._seed_threshold
+        return min(max(value, MIN_THRESHOLD), MAX_THRESHOLD)
+
+    def settings(self) -> dict[str, Any]:
+        return {"enabled": self.enabled, "threshold": self.threshold}
+
+    def set_settings(self, enabled: bool | None = None, threshold: int | None = None) -> None:
+        if threshold is not None and not MIN_THRESHOLD <= threshold <= MAX_THRESHOLD:
+            raise ValueError(f"threshold must be {MIN_THRESHOLD} to {MAX_THRESHOLD}")
+        if enabled is not None:
+            self.state["settings"]["enabled"] = enabled
+        if threshold is not None:
+            self.state["settings"]["threshold"] = threshold
+        self.save()
 
     def save(self) -> None:
         self._file.parent.mkdir(parents=True, exist_ok=True)
@@ -172,7 +202,7 @@ class Autonomy:
 
     def grant_for(self, tool: str, pattern: Pattern) -> dict[str, Any] | None:
         """The grant that lets this call run without a go now, if any."""
-        if normalized(tool, pattern) != pattern:
+        if not self.enabled or normalized(tool, pattern) != pattern:
             return None
         return self.granted(tool, pattern)
 
@@ -255,7 +285,7 @@ class Autonomy:
 
     def approved(self, tool: str, pattern: Pattern | None) -> None:
         """The user approved this write as shown and it ran: one more toward asking."""
-        if pattern is None or normalized(tool, pattern) != pattern:
+        if not self.enabled or pattern is None or normalized(tool, pattern) != pattern:
             return
         if self.granted(tool, pattern) or self.declined(tool, pattern):
             return
@@ -289,6 +319,8 @@ class Autonomy:
     # --- The question -------------------------------------------------------------------
 
     def pending_asks(self) -> list[dict[str, Any]]:
+        if not self.enabled:
+            return []
         return [a for a in self.state["asks"] if not a.get("asked") and not a.get("answer")]
 
     def question(self, ask: dict[str, Any]) -> str:
@@ -357,5 +389,58 @@ class Autonomy:
             ],
             "never_asked_again": [
                 self.rule(d["tool"], d["pattern"]) for d in valid(self.state["declined"])
+            ],
+        }
+
+    # --- What the Lineup app shows (hub_autonomy.py) ------------------------------------
+
+    def grant_json(self, grant: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "id": grant["id"],
+            "tool": grant["tool"],
+            "label": self.label(grant["tool"]),
+            "pattern": grant["pattern"],
+            "rule": self.rule(grant["tool"], grant["pattern"]),
+            "source": grant.get("source") or "vote",
+            "created_at": grant.get("created"),
+            "uses": int(grant.get("uses") or 0),
+            "last_used_at": grant.get("last_used"),
+        }
+
+    def as_json(self, available: Callable[[str], bool] = lambda _tool: True) -> dict[str, Any]:
+        def valid(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+            return [e for e in entries if normalized(e.get("tool"), e.get("pattern"))]
+
+        return {
+            "settings": self.settings(),
+            "grants": [self.grant_json(g) for g in self.grants()],
+            "counting": [
+                {
+                    "tool": c["tool"],
+                    "pattern": c["pattern"],
+                    "rule": self.rule(c["tool"], c["pattern"]),
+                    "count": int(c.get("count") or 0),
+                    "last_at": c.get("last"),
+                    "asked": self._asking(c["tool"], c["pattern"]),
+                }
+                for c in valid(self.state["counts"])
+            ],
+            "declined": [
+                {
+                    "tool": d["tool"],
+                    "pattern": d["pattern"],
+                    "rule": self.rule(d["tool"], d["pattern"]),
+                    "declined_at": d.get("at"),
+                }
+                for d in valid(self.state["declined"])
+            ],
+            "eligible": [
+                {
+                    "tool": name,
+                    "label": self.label(name),
+                    "pattern_keys": list(spec.keys),
+                    "available": available(name),
+                }
+                for name, spec in ELIGIBLE.items()
             ],
         }
