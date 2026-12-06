@@ -1,0 +1,203 @@
+# XcodeGen spec of the Lineup app (ARCHITECTURE §3). `xcodegen generate` writes
+# Lineup.xcodeproj, which is never committed.
+name: Lineup
+options:
+  bundleIdPrefix: org.example
+  deploymentTarget: { iOS: "27.0", macOS: "27.0" }
+  createIntermediateGroups: true
+  developmentLanguage: fr
+configFiles: { Debug: Config/Debug.xcconfig, Release: Config/Release.xcconfig }
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    GENERATE_INFOPLIST_FILE: YES
+packages:
+  HubKit: { path: Packages/HubKit }
+targets:
+  Lineup-iOS:
+    type: application
+    platform: iOS
+    sources:
+      - App/Shared
+      - path: App/iOS
+        excludes: ["Info.plist"]
+      - path: Branding/Lineup.icon
+        type: file
+        buildPhase: resources
+    dependencies:
+      - { package: HubKit, product: HubCore }
+      - { package: HubKit, product: HubAPI }
+      - { package: HubKit, product: HubStore }
+      - { package: HubKit, product: HubDesign }
+      - { package: HubKit, product: HubIntents }
+      # Debug tooling: the component gallery opens with the -Gallery… launch arguments in
+      # Debug builds only (LineupApp); XcodeGen links a package product in every configuration.
+      - { package: HubKit, product: HubDesignGallery }
+      # A19: the widget extension, embedded in the app.
+      - { target: HubWidgets-iOS }
+      # A18: the Azure DevOps notification service extension, embedded in the app.
+      - { target: HubNotificationService }
+    settings:
+      base:
+        PRODUCT_NAME: Lineup
+        PRODUCT_BUNDLE_IDENTIFIER: $(LINEUP_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_FILE: App/iOS/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Lineup
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        ASSETCATALOG_COMPILER_APPICON_NAME: Lineup
+        CODE_SIGN_ENTITLEMENTS: $(LINEUP_IOS_ENTITLEMENTS_$(LINEUP_UNIVERSAL_LINKS))
+        TARGETED_DEVICE_FAMILY: "1"
+  Lineup-macOS:
+    type: application
+    platform: macOS
+    sources:
+      - App/Shared
+      - path: App/macOS
+        excludes: ["Info.plist"]
+      - path: Branding/Lineup.icon
+        type: file
+        buildPhase: resources
+    dependencies:
+      - { package: HubKit, product: HubCore }
+      - { package: HubKit, product: HubAPI }
+      - { package: HubKit, product: HubStore }
+      - { package: HubKit, product: HubDesign }
+      - { package: HubKit, product: HubIntents }
+      - { package: HubKit, product: HubDesignGallery }
+      # A19: the widget extension, embedded in the app.
+      - { target: HubWidgets-macOS }
+    settings:
+      base:
+        PRODUCT_NAME: Lineup
+        PRODUCT_BUNDLE_IDENTIFIER: $(LINEUP_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_FILE: App/macOS/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Lineup
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        ASSETCATALOG_COMPILER_APPICON_NAME: Lineup
+        CODE_SIGN_ENTITLEMENTS: $(LINEUP_MAC_ENTITLEMENTS_$(LINEUP_SIGNED)_$(LINEUP_UNIVERSAL_LINKS))
+        ENABLE_HARDENED_RUNTIME: YES
+  # A18: rewrites Azure DevOps pushes and picks a reminder's buttons before a push shows (ARCHITECTURE §8).
+  HubNotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/NotificationService
+        excludes: ["Info.plist"]
+    dependencies:
+      - { package: HubKit, product: HubCore }
+      - { package: HubKit, product: HubAPI }
+      - { package: HubKit, product: HubStore }
+      - { package: HubKit, product: HubIntents }
+    settings:
+      base:
+        PRODUCT_NAME: HubNotificationService
+        PRODUCT_BUNDLE_IDENTIFIER: $(LINEUP_BUNDLE_ID).notifications
+        INFOPLIST_FILE: Extensions/NotificationService/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Extensions.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+  MacSnapshots:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [SnapshotTests/MacSnapshots]
+    dependencies:
+      - { target: Lineup-macOS }
+      - { package: HubKit, product: HubDesign }
+      - { package: HubKit, product: HubDesignGallery }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LINEUP_BUNDLE_ID).snapshots
+        GENERATE_INFOPLIST_FILE: YES
+        # The app target's product is Lineup.app, not Lineup-macOS.app, so the host is named here.
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Lineup.app/Contents/MacOS/Lineup"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  # A19: widgets, controls and the Live Activities (A20's code, same extension on iOS).
+  HubWidgets-iOS:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/Widgets
+        excludes: ["Support/**"]
+    dependencies:
+      - { package: HubKit, product: HubCore }
+      - { package: HubKit, product: HubAPI }
+      - { package: HubKit, product: HubStore }
+      - { package: HubKit, product: HubDesign }
+      - { package: HubKit, product: HubIntents }
+    settings:
+      base:
+        PRODUCT_NAME: HubWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(LINEUP_BUNDLE_ID).widgets
+        INFOPLIST_FILE: Extensions/Widgets/Support/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Extensions.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+  HubWidgets-macOS:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Extensions/Widgets
+        excludes: ["Support/**", "LiveActivities/**"]
+    dependencies:
+      - { package: HubKit, product: HubCore }
+      - { package: HubKit, product: HubAPI }
+      - { package: HubKit, product: HubStore }
+      - { package: HubKit, product: HubDesign }
+      - { package: HubKit, product: HubIntents }
+    settings:
+      base:
+        PRODUCT_NAME: HubWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(LINEUP_BUNDLE_ID).widgets
+        INFOPLIST_FILE: Extensions/Widgets/Support/Info.plist
+        CODE_SIGN_ENTITLEMENTS: $(LINEUP_WIDGETS_MAC_ENTITLEMENTS_$(LINEUP_SIGNED))
+        LINEUP_WIDGETS_MAC_ENTITLEMENTS_YES: Extensions/Widgets/Support/WidgetsMac.entitlements
+        LINEUP_WIDGETS_MAC_ENTITLEMENTS_NO: Extensions/Widgets/Support/WidgetsMacLocal.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+  # A19: renders every widget family on the fixtures to PNG files (ARCHITECTURE §9.4, §9.5),
+  # on the iOS Simulator and on the Mac; no host app.
+  WidgetSnapshots-iOS:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SnapshotTests/WidgetSnapshots]
+    dependencies:
+      - { package: HubKit, product: HubCore }
+      - { package: HubKit, product: HubAPI }
+      - { package: HubKit, product: HubDesign }
+      - { package: HubKit, product: HubIntents }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LINEUP_BUNDLE_ID).widget-snapshots
+        GENERATE_INFOPLIST_FILE: YES
+  WidgetSnapshots-macOS:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [SnapshotTests/WidgetSnapshots]
+    dependencies:
+      - { package: HubKit, product: HubCore }
+      - { package: HubKit, product: HubAPI }
+      - { package: HubKit, product: HubDesign }
+      - { package: HubKit, product: HubIntents }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LINEUP_BUNDLE_ID).widget-snapshots
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  WidgetSnapshots-iOS:
+    build: { targets: { WidgetSnapshots-iOS: [test] } }
+    test: { targets: [WidgetSnapshots-iOS] }
+  WidgetSnapshots-macOS:
+    build: { targets: { WidgetSnapshots-macOS: [test] } }
+    test: { targets: [WidgetSnapshots-macOS] }
+  Lineup-iOS:
+    build: { targets: { Lineup-iOS: all } }
+  Lineup-macOS:
+    build: { targets: { Lineup-macOS: all } }
+  Lineup-macOS-Snapshots:
+    build: { targets: { Lineup-macOS: all } }
+    test: { targets: [MacSnapshots] }

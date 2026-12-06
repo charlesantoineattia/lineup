@@ -1,0 +1,296 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "menubar.action.ack" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Acquitter" } } }
+    },
+    "menubar.action.add_minute" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "+1 min" } } }
+    },
+    "menubar.action.done" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fait" } } }
+    },
+    "menubar.action.open" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvrir dans Lineup" } } }
+    },
+    "menubar.action.pause" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pause" } } }
+    },
+    "menubar.action.resume" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre" } } }
+    },
+    "menubar.action.snooze" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reporter à demain" } } }
+    },
+    "menubar.action.stop" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Arrêter" } } }
+    },
+    "menubar.action.finish" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminer" } } }
+    },
+    "menubar.field.label" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chercher ou créer" } } }
+    },
+    "menubar.field.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chercher, ou « rappel demain 9h … »" } } }
+    },
+    "menubar.footer.open_app" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvrir Lineup" } } }
+    },
+    "menubar.footer.refresh" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Actualiser" } } }
+    },
+    "menubar.footer.settings" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réglages…" } } }
+    },
+    "menubar.hotkey.space" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Espace" } } }
+    },
+    "menubar.icon.attention %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "Lineup, %lld PR ou pipeline à traiter" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "Lineup, %lld PR ou pipelines à traiter" } }
+            }
+          }
+        }
+      }
+    },
+    "menubar.icon.pending" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lineup, quelque chose est en cours" } } }
+    },
+    "menubar.icon.quiet" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lineup" } } }
+    },
+    "menubar.icon.ready" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lineup, une PR peut être fusionnée" } } }
+    },
+    "menubar.icon.ringing" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lineup, un minuteur sonne" } } }
+    },
+    "menubar.live.ringing" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "C’est l’heure !" } } }
+    },
+    "menubar.live.paused" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En pause" } } }
+    },
+    "menubar.live.timer" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteur" } } }
+    },
+    "menubar.live.workout" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance" } } }
+    },
+    "menubar.meals %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld repas · %2$lld g prot" } } }
+    },
+    "menubar.meals.band %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "objectif %1$lld à %2$lld g" } } }
+    },
+    "menubar.meals.spoken %lld %lld %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld repas, %2$lld grammes de protéines, objectif %3$lld à %4$lld" } } }
+    },
+    "menubar.next_reminder %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Prochain rappel à %@." } } }
+    },
+    "menubar.checked %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dernière vérification à %@." } } }
+    },
+    "menubar.quick.hint" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "↩ pour créer" } } }
+    },
+    "menubar.quick.missing_title" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Écris ce qu’il faut te rappeler." } } }
+    },
+    "menubar.quick.preview %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel · %1$@ · %2$@" } } }
+    },
+    "menubar.quick.when %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau rappel · %@" } } }
+    },
+    "menubar.quick.today" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "aujourd’hui" } } }
+    },
+    "menubar.quick.tomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "demain" } } }
+    },
+    "menubar.reason.changes_from_us" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modifications demandées" } } }
+    },
+    "menubar.reason.ci_fix" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "CI à réparer" } } }
+    },
+    "menubar.reason.ci_requeue" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "CI à relancer" } } }
+    },
+    "menubar.reason.conflict_fix" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Conflit à résoudre" } } }
+    },
+    "menubar.reason.due" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À faire" } } }
+    },
+    "menubar.reason.failed" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Échec" } } }
+    },
+    "menubar.reason.merge" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Prête à fusionner" } } }
+    },
+    "menubar.reason.needs_you" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Attend ta réponse" } } }
+    },
+    "menubar.reason.open_elsewhere" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvert sur un autre ordinateur" } } }
+    },
+    "menubar.reason.review_requested" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Revue demandée" } } }
+    },
+    "menubar.reason.run_failed" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pipeline échoué" } } }
+    },
+    "menubar.reason.running" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En cours" } } }
+    },
+    "menubar.reason.unread_comment" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau commentaire" } } }
+    },
+    "menubar.results.none %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien ne correspond à « %@ »." } } }
+    },
+    "menubar.section.attention" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À traiter" } } }
+    },
+    "menubar.section.live" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "En cours" } } }
+    },
+    "menubar.section.results" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Résultats" } } }
+    },
+    "menubar.section.today" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aujourd’hui" } } }
+    },
+    "menubar.sentence %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "Une chose t’attend." } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld choses t’attendent." } }
+            }
+          }
+        }
+      }
+    },
+    "menubar.sentence.clear" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien ne t’attend." } } }
+    },
+    "menubar.toast.acked.pr" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "PR acquittée" } } }
+    },
+    "menubar.toast.acked.run" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pipeline acquitté" } } }
+    },
+    "menubar.toast.created" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel créé" } } }
+    },
+    "menubar.toast.done" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel terminé" } } }
+    },
+    "menubar.toast.snoozed" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel reporté à demain" } } }
+    },
+    "menubar.toast.workout_finished" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance terminée" } } }
+    },
+    "menubar.unpaired" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cet appareil n’est pas encore appairé." } } }
+    },
+    "menubar.unpaired.action" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appairer" } } }
+    },
+    "menubar.toast.queued" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Hors ligne : envoyé dès le retour du réseau" } } }
+    },
+    "menubar.label.acked %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Acquittement de %@" } } }
+    },
+    "menubar.label.done %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel « %@ » fait" } } }
+    },
+    "menubar.label.snoozed %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappel « %@ » reporté" } } }
+    },
+    "menubar.label.created %@" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau rappel « %@ »" } } }
+    }
+  },
+  "version" : "1.0"
+}

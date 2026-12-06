@@ -1,0 +1,390 @@
+/**
+ * Dev activity (docs/hub-api.md §7): `GET /dev`, a run's steps, a check's job, the writes to
+ * the sync repo (§7.2) and the GitHub host actions (§7.3).
+ */
+
+import { queryOptions } from '@tanstack/react-query';
+import { newIdempotencyKey, type HubClient, type HubResponse } from './client';
+import type { Tone } from './overview';
+import type { Host, Instant, LocalDay, Sources, Space } from './types';
+
+export type PRStatus = 'open' | 'active' | 'merged' | 'completed' | 'closed' | 'abandoned' | (string & {});
+export type WaitingCode =
+  | 'conflict_fix'
+  | 'ci_requeue'
+  | 'ci_fix'
+  | 'changes_from_us'
+  | 'merge_first'
+  | 'ci'
+  | 'review'
+  | 'review_then_ci_requeue'
+  | 'merge'
+  | 'merged'
+  | 'completed'
+  | 'closed'
+  | 'abandoned'
+  | (string & {});
+export type CIState = 'none' | 'green' | 'running' | 'failed' | (string & {});
+export type CheckState = 'passed' | 'failed' | 'broken' | 'expired' | 'skipped' | 'queued' | 'running' | (string & {});
+export type VoteValue =
+  | 'approved'
+  | 'approved with suggestions'
+  | 'waiting for author'
+  | 'rejected'
+  | 'changes requested'
+  | (string & {});
+export type ChangeKind = 'comment' | 'vote' | 'status' | 'conflict' | 'check' | 'ci_green' | (string & {});
+
+export interface Check {
+  name: string;
+  state: CheckState;
+  required: boolean;
+  link: string | null;
+  can_rerun: boolean;
+}
+
+export interface Vote {
+  reviewer: string;
+  vote: VoteValue;
+}
+
+/** One line of what changed. `excerpt` is someone else's text: plain, never markdown. */
+export interface Change {
+  kind: ChangeKind;
+  text: string;
+  author: string | null;
+  bot: boolean;
+  file: string | null;
+  excerpt: string | null;
+}
+
+export interface Ack {
+  until: LocalDay | null;
+  note: string;
+  at: Instant | null;
+}
+
+export interface Parked {
+  at: Instant | null;
+  why: string | null;
+}
+
+export interface PullRequest {
+  id: string;
+  space: Space;
+  host: Host;
+  url: string;
+  repo: string;
+  number: number;
+  title: string;
+  description: string;
+  status: PRStatus;
+  source: string;
+  target: string;
+  after: number | null;
+  conflicts: boolean;
+  waiting: string;
+  waiting_code: WaitingCode;
+  waiting_for: number | null;
+  ci: string;
+  ci_state: CIState;
+  checks: Check[];
+  votes: Vote[];
+  changes: Change[];
+  unread: number;
+  note: string | null;
+  auto: string | null;
+  reviewed: boolean;
+  parked: Parked | null;
+  ack: Ack | null;
+  attention: boolean;
+  tone: Tone;
+  can_merge: boolean;
+  host_actions: boolean;
+  updated: Instant | null;
+  checked: Instant | null;
+}
+
+export interface ReviewRequest {
+  id: string;
+  space: Space;
+  host: Host;
+  url: string;
+  repo: string;
+  number: number;
+  title: string;
+  author: string;
+  updated: Instant | null;
+  host_actions: boolean;
+}
+
+export type BuildStatus =
+  | 'queued'
+  | 'running'
+  | 'succeeded'
+  | 'partially succeeded'
+  | 'failed'
+  | 'canceled'
+  | (string & {});
+
+export interface Build {
+  id: string;
+  space: Space;
+  host: Host;
+  url: string;
+  repo: string;
+  pipeline: string;
+  number: string;
+  branch: string;
+  status: BuildStatus;
+  requested_by: string;
+  trigger: 'manual' | 'push' | (string & {});
+  commit: string;
+  queued: Instant | null;
+  started: Instant | null;
+  ended: Instant | null;
+  stale: boolean;
+  ack: Ack | null;
+  attention: boolean;
+  tone: Tone;
+  has_steps: boolean;
+}
+
+export type StepState = 'succeeded' | 'issues' | 'failed' | 'canceled' | 'skipped' | 'running' | 'queued' | (string & {});
+
+export interface BuildStep {
+  name: string;
+  job: string;
+  state: StepState;
+  errors: string[];
+}
+
+/** `GET /dev/builds/{id}`: the steps a computer kept, or those the hub reads on GitHub (`live`). */
+export interface BuildDetail {
+  build: Build;
+  steps: BuildStep[];
+  steps_available?: boolean;
+  live?: boolean;
+  ended?: boolean;
+  fetched?: Instant;
+  steps_error?: string;
+}
+
+export interface Issue {
+  id: string;
+  space: Space;
+  url: string;
+  owner: string;
+  repo: string;
+  number: number;
+  title: string;
+  author: string;
+  state: 'open' | 'closed' | (string & {});
+  reason: string;
+  labels: string[];
+  comments: number;
+  changes: Change[];
+  unread: number;
+  updated: Instant | null;
+  closed: Instant | null;
+}
+
+export interface RecentPR {
+  id: string;
+  space: Space;
+  host: Host;
+  url: string;
+  repo: string;
+  number: number;
+  title: string;
+  status: PRStatus;
+  target: string;
+  reviewed: boolean;
+  ended: Instant | null;
+}
+
+export interface DevActivity {
+  prs: PullRequest[];
+  reviews: ReviewRequest[];
+  builds: Build[];
+  issues: Issue[];
+  recent: RecentPR[];
+  sources: Sources;
+}
+
+export type JobState = 'passed' | 'failed' | 'canceled' | 'skipped' | 'running' | 'queued' | (string & {});
+
+export interface JobStep {
+  number: number;
+  name: string;
+  state: JobState;
+  started: Instant | null;
+  completed: Instant | null;
+}
+
+/** `GET /dev/prs/{id}/checks/{name}`: a GitHub Actions job, its steps and its failed step's log. */
+export interface CheckJob {
+  check: Check;
+  job: {
+    id: number;
+    name: string;
+    state: JobState;
+    status: string;
+    conclusion: string | null;
+    started: Instant | null;
+    completed: Instant | null;
+    url: string | null;
+  };
+  steps: JobStep[];
+  failed_step: number | null;
+  log: { step: number | null; text: string; lines: number; truncated: boolean } | null;
+  log_error: string | null;
+  fetched: Instant | null;
+}
+
+const enc = encodeURIComponent;
+
+// --- Reads ---------------------------------------------------------------------------------
+
+export const DEV_KEY = ['dev'] as const;
+
+export function getDev(client: HubClient): Promise<HubResponse<DevActivity>> {
+  return client.send<DevActivity>('/dev');
+}
+
+export function devQuery(client: HubClient) {
+  return queryOptions({
+    queryKey: DEV_KEY,
+    queryFn: () => getDev(client),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+/** How often an open GitHub run still going is read again: the hub keeps a read 10 s. */
+export const LIVE_RUN_POLL_MS = 15_000;
+
+/** Whether a GitHub run's steps may still change: the hub reads them live until it ended. */
+export function runStepsMove(detail: BuildDetail | undefined): boolean {
+  if (!detail || detail.build.host !== 'github') return false;
+  if (detail.live) return detail.ended !== true;
+  return detail.build.status === 'queued' || detail.build.status === 'running';
+}
+
+export function buildQuery(client: HubClient, id: string) {
+  return queryOptions({
+    queryKey: ['dev', 'build', id] as const,
+    queryFn: () => client.request<BuildDetail>(`/dev/builds/${enc(id)}`),
+    staleTime: 10_000,
+    refetchInterval: (query) => (runStepsMove(query.state.data) ? LIVE_RUN_POLL_MS : false),
+  });
+}
+
+export function checkJobQuery(client: HubClient, prId: string, name: string, state: string) {
+  return queryOptions({
+    // The check's state is in the key: the job is read again once a rerun changes it.
+    queryKey: ['dev', 'check', prId, name, state] as const,
+    queryFn: () => client.request<CheckJob>(`/dev/prs/${enc(prId)}/checks/${enc(name)}`),
+    staleTime: 20_000,
+  });
+}
+
+// --- Writes to the sync repo (§7.2) ----------------------------------------------------------
+
+export interface AckBody {
+  until?: LocalDay;
+  note?: string;
+  remind?: { on: string };
+}
+
+type PRAnswer = { pr: PullRequest };
+type BuildAnswer = { build: Build };
+type IssueAnswer = { issue: Issue };
+
+export function markPullRequestRead(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<PRAnswer>(`/dev/prs/${enc(id)}/read`, { method: 'POST', idempotencyKey: key });
+}
+
+export function acknowledgePullRequest(client: HubClient, id: string, body: AckBody, key = newIdempotencyKey()) {
+  return client.request<PRAnswer>(`/dev/prs/${enc(id)}/ack`, { method: 'PUT', body, idempotencyKey: key });
+}
+
+export function unacknowledgePullRequest(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<PRAnswer>(`/dev/prs/${enc(id)}/ack`, { method: 'DELETE', idempotencyKey: key });
+}
+
+export function acknowledgeRepo(client: HubClient, repo: string, host: Host, key = newIdempotencyKey()) {
+  return client.request<{ prs: PullRequest[] }>('/dev/prs/ack-all', {
+    method: 'POST',
+    body: { repo, host },
+    idempotencyKey: key,
+  });
+}
+
+export function parkPullRequest(client: HubClient, id: string, why: string | null, key = newIdempotencyKey()) {
+  return client.request<PRAnswer>(`/dev/prs/${enc(id)}/park`, {
+    method: 'PUT',
+    body: why ? { why } : {},
+    idempotencyKey: key,
+  });
+}
+
+export function unparkPullRequest(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<PRAnswer>(`/dev/prs/${enc(id)}/park`, { method: 'DELETE', idempotencyKey: key });
+}
+
+export function stopWatchingPullRequest(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<void>(`/dev/prs/${enc(id)}`, { method: 'DELETE', idempotencyKey: key });
+}
+
+export function trackReview(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<PRAnswer>(`/dev/reviews/${enc(id)}/track`, { method: 'POST', idempotencyKey: key });
+}
+
+export function acknowledgeBuild(client: HubClient, id: string, note: string | null, key = newIdempotencyKey()) {
+  return client.request<BuildAnswer>(`/dev/builds/${enc(id)}/ack`, {
+    method: 'PUT',
+    body: note ? { note } : {},
+    idempotencyKey: key,
+  });
+}
+
+export function unacknowledgeBuild(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<BuildAnswer>(`/dev/builds/${enc(id)}/ack`, { method: 'DELETE', idempotencyKey: key });
+}
+
+export function markIssueRead(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<IssueAnswer>(`/dev/issues/${enc(id)}/read`, { method: 'POST', idempotencyKey: key });
+}
+
+export function dismissIssue(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<void>(`/dev/issues/${enc(id)}`, { method: 'DELETE', idempotencyKey: key });
+}
+
+/** `repo` is `owner/name`. */
+export function dismissIssuesOfRepo(client: HubClient, repo: string, key = newIdempotencyKey()) {
+  return client.request<void>('/dev/issues', { method: 'DELETE', query: { repo }, idempotencyKey: key });
+}
+
+// --- Host actions (§7.3, GitHub only) -------------------------------------------------------
+
+/** Takes a PR id or a review request id. */
+export function approvePullRequest(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<PRAnswer>(`/dev/prs/${enc(id)}/approve`, { method: 'POST', idempotencyKey: key });
+}
+
+export function mergePullRequest(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<PRAnswer>(`/dev/prs/${enc(id)}/merge`, { method: 'POST', body: {}, idempotencyKey: key });
+}
+
+export function rerunCheck(client: HubClient, id: string, name: string, key = newIdempotencyKey()) {
+  return client.request<PRAnswer>(`/dev/prs/${enc(id)}/checks/rerun`, {
+    method: 'POST',
+    body: { name },
+    idempotencyKey: key,
+  });
+}
+
+export function rerunBuild(client: HubClient, id: string, key = newIdempotencyKey()) {
+  return client.request<BuildAnswer>(`/dev/builds/${enc(id)}/rerun`, { method: 'POST', idempotencyKey: key });
+}

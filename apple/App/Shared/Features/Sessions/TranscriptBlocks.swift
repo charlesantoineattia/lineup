@@ -1,0 +1,351 @@
+import HubCore
+import HubDesign
+import SwiftUI
+
+// The elements of a transcript (DESIGN §6.7): prompts in blocks, replies as plain reading text,
+// one folded line per turn of tools, labelled answers, markers, and sub-agents.
+
+/// What the user typed: a block on the grouped background, "Toi · 14:02", the text selectable.
+/// Slash commands and shell input are monospaced capsules.
+struct PromptBlock: View {
+    let message: Message
+    var inAgent = false
+    private let ages = RelativeAge()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: inAgent ? "arrow.turn.down.right" : "person.fill")
+                    .imageScale(.small)
+                    .accessibilityHidden(true)
+                Text(label)
+            }
+            .font(.hub.meta.weight(.semibold))
+            .foregroundStyle(.secondary)
+            content
+            if message.images > 0 {
+                Label(SessionsCopy.string("sessions.transcript.prompt.images \(message.images)"), systemImage: "photo")
+                    .font(.hub.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, Spacing.xs)
+                    .padding(.horizontal, Spacing.s)
+                    .background(.fill.tertiary, in: .rect(cornerRadius: Radius.thumbnail, style: .continuous))
+            }
+        }
+        .padding(Spacing.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.fill.tertiary, in: .rect(cornerRadius: Radius.card, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var label: String {
+        var parts = [SessionsCopy.role(.user, inAgent: inAgent)]
+        if message.origin == .system || message.origin == .sdk {
+            parts = [SessionsCopy.named("sessions.transcript.origin.\(message.origin?.rawValue ?? "")")]
+        }
+        if let ts = message.ts { parts.append(ages.clock(ts)) }
+        return parts.joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let text = message.text ?? ""
+        switch message.kind {
+        case .command, .shell:
+            HStack(spacing: Spacing.xs) {
+                if message.kind == .shell {
+                    Image(systemName: "terminal").imageScale(.small).foregroundStyle(.secondary)
+                }
+                Text(SessionsCopy.redacted(text))
+                    .font(.hub.ref(.subheadline, weight: .medium))
+                    .lineLimit(4)
+            }
+            .padding(.vertical, Spacing.xs)
+            .padding(.horizontal, Spacing.m)
+            .background(.fill.tertiary, in: .capsule)
+            .textSelection(.enabled)
+        default:
+            if !text.isEmpty {
+                Text(SessionsCopy.redacted(text))
+                    .font(.hub.body)
+                    .foregroundStyle(.primary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// Claude's text: no bubble, markdown rendered natively, links off (third-party text).
+struct ReplyBlock: View {
+    let text: String
+
+    var body: some View {
+        MarkdownText(SessionsCopy.redactedMarkdown(text), links: .disabled)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One collapsed line per turn of tools: "14 outils · Bash 6 · Edit 4 · Read 4". Unfolds to each
+/// call's name, label and ok / erreur mark.
+struct ToolSummaryLine: View {
+    let message: Message
+    /// Said once per transcript, under the first line the reader unfolds.
+    var showsRetentionNote = false
+    var onUnfold: () -> Void = {}
+    var onShownUnfolded: () -> Void = {}
+
+    @State private var isUnfolded = SessionsLaunch.toolsUnfolded
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var tools: [ToolCall] { message.tools ?? [] }
+    private var failures: Int { tools.filter { $0.ok == false }.count }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            Button {
+                withAnimation(HubMotion.adapted(HubMotion.spring, reduceMotion: reduceMotion)) { isUnfolded.toggle() }
+                if isUnfolded { onUnfold() }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Image(systemName: "wrench.and.screwdriver")
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(.secondary)
+                    Text(summary)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(isUnfolded || typeSize.isAccessibilitySize ? 3 : 1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if failures > 0 {
+                        Label(SessionsCopy.string("sessions.transcript.tools.failures \(failures)"), systemImage: "xmark.circle.fill")
+                            .labelStyle(.titleAndIcon)
+                            .foregroundStyle(Color.hub.statusAttentionText)
+                            .fixedSize()
+                    }
+                    Image(systemName: "chevron.down")
+                        .imageScale(.small)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(isUnfolded ? 180 : 0))
+                }
+                .font(.hub.footnote)
+                .padding(.vertical, Spacing.xs)
+                .frame(minHeight: HubSize.touchTarget)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(spoken))
+            .accessibilityValue(Text(isUnfolded ? SessionsCopy.string("sessions.transcript.tools.unfolded") : SessionsCopy.string("sessions.transcript.tools.folded")))
+
+            if isUnfolded {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    ForEach(Array(tools.enumerated()), id: \.offset) { _, tool in
+                        ToolCallRow(tool: tool)
+                    }
+                    if showsRetentionNote {
+                        Text(SessionsCopy.string("sessions.transcript.tools.not_kept"))
+                            .font(.hub.meta)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, Spacing.xxs)
+                    }
+                }
+                .padding(.leading, Spacing.xxl + Spacing.xs)
+                .padding(.bottom, Spacing.xs)
+                .transition(HubMotion.slide(edge: .top, reduceMotion: reduceMotion))
+            }
+        }
+        .onAppear { if isUnfolded { onShownUnfolded() } }
+    }
+
+    private var summary: String {
+        let count = SessionsCopy.string("sessions.transcript.tools.count \(tools.count)")
+        let names = message.toolCounts.prefix(4).map { "\($0.name.isEmpty ? "?" : $0.name) \($0.count)" }
+        return ([count] + names).joined(separator: " · ")
+    }
+
+    private var spoken: String {
+        var text = summary.replacingOccurrences(of: " · ", with: ", ")
+        if failures > 0 { text += ", " + SessionsCopy.string("sessions.transcript.tools.failures \(failures)") }
+        return text
+    }
+}
+
+private struct ToolCallRow: View {
+    let tool: ToolCall
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+            Image(systemName: symbol)
+                .foregroundStyle(color)
+                .imageScale(.small)
+                .accessibilityLabel(Text(status))
+            Text(tool.name ?? "?")
+                .font(.hub.ref(.footnote, weight: .semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            if let label = tool.label, !label.isEmpty {
+                Text(SessionsCopy.redacted(label))
+                    .font(.hub.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var symbol: String {
+        switch tool.ok {
+        case true?: "checkmark.circle.fill"
+        case false?: "xmark.circle.fill"
+        case nil: "circle.dotted"
+        }
+    }
+
+    private var color: Color {
+        switch tool.ok {
+        case true?: Color.hub.statusOk
+        case false?: Color.hub.statusAttention
+        case nil: .secondary
+        }
+    }
+
+    private var status: String {
+        switch tool.ok {
+        case true?: SessionsCopy.string("sessions.transcript.tool.ok")
+        case false?: SessionsCopy.string("sessions.transcript.tool.error")
+        case nil: SessionsCopy.string("sessions.transcript.tool.no_result")
+        }
+    }
+}
+
+/// A sub-agent launched in this turn: "Agent : <description>", which opens its own transcript.
+struct AgentLink: View {
+    let agent: MessageAgent
+    var messages: Int?
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: Spacing.m) {
+                Image(systemName: "arrow.triangle.branch")
+                    .font(Font.hub.body.weight(.medium))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(Color.hub.tint)
+                    .frame(width: HubSize.statusGlyph + Spacing.xs)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(SessionsCopy.string("sessions.transcript.agent.title \(agent.description ?? agent.type ?? agent.stream)"))
+                        .font(.hub.rowTitle.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    HStack(spacing: Spacing.s) {
+                        if let type = agent.type { Text(type).font(.hub.ref(.caption)) }
+                        if let messages { Text(SessionsCopy.string("sessions.transcript.agent.messages \(messages)")) }
+                    }
+                    .font(.hub.meta)
+                    .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: Spacing.s)
+                Image(systemName: "chevron.forward")
+                    .font(.hub.kicker)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.vertical, Spacing.m)
+            .padding(.horizontal, Spacing.m)
+            .frame(maxWidth: .infinity, minHeight: HubSize.touchTarget, alignment: .leading)
+            .background(Color.hubSecondaryGroupedBackground, in: .rect(cornerRadius: Radius.control, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                    .strokeBorder(Color.hub.tint.opacity(0.25), lineWidth: 1)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(SessionsCopy.string("sessions.transcript.agent.hint")))
+    }
+}
+
+/// "Question" and "Plan" answers: a labelled inset block.
+struct LabelledAnswerBlock: View {
+    let message: Message
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            Label(title, systemImage: symbol)
+                .font(.hub.meta.weight(.semibold))
+                .foregroundStyle(.secondary)
+            if let text = message.text, !text.isEmpty {
+                MarkdownText(SessionsCopy.redactedMarkdown(text), links: .disabled)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(Spacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .leading) {
+            Capsule().fill(.tertiary).frame(width: SessionsMetrics.answerRule)
+        }
+        .background(.fill.quaternary, in: .rect(cornerRadius: Radius.control, style: .continuous))
+    }
+
+    private var title: String {
+        switch message.kind {
+        case .question: SessionsCopy.string("sessions.transcript.answer.question")
+        case .plan: SessionsCopy.string("sessions.transcript.answer.plan")
+        default: SessionsCopy.string("sessions.transcript.answer.other")
+        }
+    }
+
+    private var symbol: String {
+        switch message.kind {
+        case .question: "questionmark.bubble"
+        case .plan: "list.bullet.clipboard"
+        default: "text.bubble"
+        }
+    }
+}
+
+/// "Contexte compacté" as a divider, "Tour de 4 min 12" and away summaries as captions.
+struct TranscriptMarker: View {
+    let message: Message
+
+    var body: some View {
+        switch message.kind {
+        case .compact:
+            HStack(spacing: Spacing.m) {
+                line
+                Label(SessionsCopy.string("sessions.transcript.marker.compact"), systemImage: "arrow.down.right.and.arrow.up.left")
+                    .font(.hub.meta.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                line
+            }
+            .padding(.vertical, Spacing.s)
+            .accessibilityElement(children: .combine)
+        case .turn:
+            if let duration = message.durationMS {
+                Text(SessionsCopy.string("sessions.transcript.marker.turn \(Formatters.duration(duration / 1000))"))
+                    .font(.hub.meta)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        case .away:
+            if let text = message.text, !text.isEmpty {
+                Text(SessionsCopy.redacted(text))
+                    .font(.hub.footnote.italic())
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private var line: some View {
+        Rectangle().fill(.separator).frame(height: 1).accessibilityHidden(true)
+    }
+}

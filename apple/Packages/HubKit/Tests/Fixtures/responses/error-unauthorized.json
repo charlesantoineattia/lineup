@@ -1,0 +1,4 @@
+{
+  "detail": "Missing, unknown or revoked token.",
+  "code": "unauthorized"
+}

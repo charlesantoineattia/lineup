@@ -1,0 +1,226 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "core.amount.reps %lld" : {
+      "comment" : "An exercise's amount when its reps are a plain number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld répétition" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld répétitions" } }
+            }
+          }
+        }
+      }
+    },
+    "core.day.today" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aujourd’hui" } } }
+    },
+    "core.day.yesterday" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Hier" } } }
+    },
+    "core.duration.hours %lld" : {
+      "comment" : "A whole number of hours.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld h" } } }
+    },
+    "core.duration.hours-minutes %lld %lld" : {
+      "comment" : "Hours and minutes of a length, minutes on two digits.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld h %2$02lld" } } }
+    },
+    "core.duration.minutes %lld" : {
+      "comment" : "A whole number of minutes.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld min" } } }
+    },
+    "core.duration.minutes-seconds %lld %lld" : {
+      "comment" : "Minutes and seconds of a length, seconds on two digits.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld min %2$02lld" } } }
+    },
+    "core.duration.seconds %lld" : {
+      "comment" : "A length under a minute.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld s" } } }
+    },
+    "core.effort.all-out" : {
+      "comment" : "Effort felt, 10 on 10.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À bloc" } } }
+    },
+    "core.effort.easy" : {
+      "comment" : "Effort felt, 3 and 4 on 10.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Facile" } } }
+    },
+    "core.effort.hard" : {
+      "comment" : "Effort felt, 7 and 8 on 10.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dur" } } }
+    },
+    "core.effort.moderate" : {
+      "comment" : "Effort felt, 5 and 6 on 10.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modéré" } } }
+    },
+    "core.effort.very-easy" : {
+      "comment" : "Effort felt, 1 and 2 on 10.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Très facile" } } }
+    },
+    "core.effort.very-hard" : {
+      "comment" : "Effort felt, 9 on 10.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Très dur" } } }
+    },
+    "core.feeling.easy" : {
+      "comment" : "Overall feeling of a session, 5 on 5.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Facile" } } }
+    },
+    "core.feeling.good" : {
+      "comment" : "Overall feeling of a session, 4 on 5.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bien" } } }
+    },
+    "core.feeling.hard" : {
+      "comment" : "Overall feeling of a session, 2 on 5.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dur" } } }
+    },
+    "core.feeling.okay" : {
+      "comment" : "Overall feeling of a session, 3 on 5.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Correct" } } }
+    },
+    "core.feeling.very-hard" : {
+      "comment" : "Overall feeling of a session, 1 on 5.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Très dur" } } }
+    },
+    "core.gauge.in" : {
+      "comment" : "A daily total inside its target band.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "dans la cible" } } }
+    },
+    "core.gauge.over" : {
+      "comment" : "A daily total above its target band.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "au-dessus" } } }
+    },
+    "core.gauge.under" : {
+      "comment" : "A daily total below its target band.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "sous la cible" } } }
+    },
+    "core.moment.aperitif" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Apéro" } } }
+    },
+    "core.moment.breakfast" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Petit-déjeuner" } } }
+    },
+    "core.moment.dinner" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dîner" } } }
+    },
+    "core.moment.lunch" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Déjeuner" } } }
+    },
+    "core.moment.snack" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Collation" } } }
+    },
+    "core.phase.circuit-rest" : {
+      "comment" : "Workout ring, the rest before the next circuit.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Circuit suivant" } } }
+    },
+    "core.phase.prepare" : {
+      "comment" : "Workout ring, the countdown before the first exercise.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Prêt ?" } } }
+    },
+    "core.phase.rest" : {
+      "comment" : "Workout ring, the rest between two exercises.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Repos" } } }
+    },
+    "core.phase.round-rest" : {
+      "comment" : "Workout ring, the rest between two rounds.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fin du tour" } } }
+    },
+    "core.phase.work" : {
+      "comment" : "Workout ring, an exercise.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Travail" } } }
+    },
+    "core.quick-note.pain" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Douleur" } } }
+    },
+    "core.quick-note.pulls" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ça tire" } } }
+    },
+    "core.quick-note.technique" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Technique à revoir" } } }
+    },
+    "core.quick-note.too-heavy" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Trop lourd" } } }
+    },
+    "core.quick-note.too-light" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Trop léger" } } }
+    },
+    "core.reps.go" : {
+      "comment" : "Workout ring, a reps exercise with no number.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Go" } } }
+    },
+    "core.reps.unit.many" : {
+      "comment" : "Workout ring, the unit under a reps count of 2 or more with nothing after the number.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "répétitions" } } }
+    },
+    "core.reps.unit.one" : {
+      "comment" : "Workout ring, the unit under a reps count of 1 with nothing after the number.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "répétition" } } }
+    },
+    "core.time.hours-minutes %lld %lld" : {
+      "comment" : "A time of day, minutes on two digits: 18 h 30.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld h %2$02lld" } } }
+    },
+    "core.timer.step %lld" : {
+      "comment" : "Label of a recipe step's timer when the step has no title.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Étape %lld" } } }
+    },
+    "core.week.last" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Semaine dernière" } } }
+    },
+    "core.week.of %@" : {
+      "comment" : "Heading of a past week, with its Monday: Semaine du 17 nov.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Semaine du %@" } } }
+    },
+    "core.week.this" : {
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cette semaine" } } }
+    }
+  },
+  "version" : "1.0"
+}

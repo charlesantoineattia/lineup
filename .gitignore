@@ -12,3 +12,10 @@ shortcuts/
 # What the coder was last built from (scripts/update.sh).
 .coder-deployed
 *-credentials.env
+
+# Lineup app (apple/): build output, the generated Xcode project and local signing.
+apple/build/
+apple/Lineup.xcodeproj/
+apple/Config/Signing.xcconfig
+apple/Packages/*/.build/
+apple/Packages/*/.swiftpm/

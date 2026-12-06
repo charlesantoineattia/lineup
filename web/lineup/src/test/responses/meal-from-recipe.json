@@ -1,0 +1,52 @@
+{
+  "meal": {
+    "id": "4e6d123b6924",
+    "date": "2026-11-24",
+    "time": "12:30",
+    "moment": "lunch",
+    "text": "Poulet, riz et brocoli (1,5 portions sur 5)\n- 240 g Filets de poulet\n- 96 g Riz basmati\n- 0,6 têtes Brocoli\n- 0,6 c. à soupe Huile d'olive\n- 0,3 c. à café Paprika fumé\n- 0,3 Citron",
+    "tz": "Europe/Paris",
+    "recipe": {
+      "id": "poulet-riz-brocoli",
+      "title": "Poulet, riz et brocoli",
+      "servings": "5 boîtes",
+      "portions": 1.5,
+      "ingredients": [
+        {
+          "name": "Filets de poulet",
+          "quantity": "800 g",
+          "group": "Protéines"
+        },
+        {
+          "name": "Riz basmati",
+          "quantity": "320 g",
+          "group": "Féculents"
+        },
+        {
+          "name": "Brocoli",
+          "quantity": "2 têtes",
+          "group": "Légumes"
+        },
+        {
+          "name": "Huile d'olive",
+          "quantity": "2 c. à soupe",
+          "group": ""
+        },
+        {
+          "name": "Paprika fumé",
+          "quantity": "1 c. à café",
+          "group": ""
+        },
+        {
+          "name": "Citron",
+          "quantity": "1",
+          "group": ""
+        }
+      ]
+    },
+    "photo": "",
+    "estimate": null,
+    "created_at": "2026-11-26T14:30:00Z",
+    "space": "perso"
+  }
+}

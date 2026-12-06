@@ -1,0 +1,83 @@
+{
+  "guide": {
+    "id": "poulet-riz-brocoli",
+    "kind": "recipe",
+    "title": "Poulet, riz et brocoli",
+    "description": "Le batch du dimanche : quatre boîtes pour la semaine.",
+    "servings": "5 boîtes",
+    "duration_minutes": 45,
+    "ingredients": [
+      {
+        "name": "Filets de poulet",
+        "quantity": "800 g",
+        "group": "Protéines"
+      },
+      {
+        "name": "Riz basmati",
+        "quantity": "320 g",
+        "group": "Féculents"
+      },
+      {
+        "name": "Brocoli",
+        "quantity": "2 têtes",
+        "group": "Légumes"
+      },
+      {
+        "name": "Huile d'olive",
+        "quantity": "2 c. à soupe",
+        "group": ""
+      },
+      {
+        "name": "Paprika fumé",
+        "quantity": "1 c. à café",
+        "group": ""
+      },
+      {
+        "name": "Citron",
+        "quantity": "1",
+        "group": ""
+      }
+    ],
+    "steps": [
+      {
+        "title": "Préchauffer",
+        "text": "Préchauffer le four à 200 °C.",
+        "timer": 0,
+        "timer_label": "",
+        "image": ""
+      },
+      {
+        "title": "Riz",
+        "text": "Rincer le riz, puis le cuire dans deux fois son volume d'eau.",
+        "timer": 660,
+        "timer_label": "Riz",
+        "image": ""
+      },
+      {
+        "title": "Poulet",
+        "text": "Couper le poulet en dés, l'assaisonner et l'enfourner.",
+        "timer": 1200,
+        "timer_label": "Poulet au four",
+        "image": ""
+      },
+      {
+        "title": "Brocoli",
+        "text": "Cuire le brocoli à la vapeur, croquant.",
+        "timer": 300,
+        "timer_label": "Brocoli",
+        "image": ""
+      },
+      {
+        "title": "Boîtes",
+        "text": "Répartir dans quatre boîtes et laisser refroidir.",
+        "timer": 0,
+        "timer_label": "",
+        "image": ""
+      }
+    ],
+    "created_at": "2026-11-26T14:30:00Z",
+    "updated_at": "2026-11-26T14:30:00Z",
+    "space": "perso",
+    "rev": "d247c3123f7a819d"
+  }
+}

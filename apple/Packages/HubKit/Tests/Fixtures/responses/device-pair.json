@@ -1,0 +1,20 @@
+{
+  "device": {
+    "id": "d_162d8f3f",
+    "name": "iPhone",
+    "kind": "app",
+    "platform": "ios",
+    "machine": null,
+    "app_version": "1.0 (1)",
+    "created_at": "2026-11-26T14:30:00Z",
+    "last_seen_at": "2026-11-26T14:30:00Z",
+    "revoked_at": null,
+    "paired_by": "agent",
+    "push": {
+      "registered": false,
+      "environment": null
+    },
+    "is_me": true
+  },
+  "token": "hub_clN0sfQzyvva_JeNtyguhE1lDW6rXRRbr7rz53L3A_R"
+}

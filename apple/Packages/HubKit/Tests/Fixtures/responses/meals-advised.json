@@ -1,0 +1,173 @@
+{
+  "date": "2026-11-26",
+  "meals": [
+    {
+      "id": "26143fc01060",
+      "date": "2026-11-26",
+      "time": "08:05",
+      "moment": "breakfast",
+      "text": "Skyr, flocons d'avoine, myrtilles",
+      "tz": "Europe/Paris",
+      "photo": "",
+      "estimate": {
+        "protein_g": 30.0,
+        "kcal": 410,
+        "comment": "Skyr 300 g en fait.",
+        "at": "2026-11-26T14:30:00Z",
+        "by": "user"
+      },
+      "created_at": "2026-11-26T14:30:00Z",
+      "space": "perso"
+    },
+    {
+      "id": "36246033f836",
+      "date": "2026-11-26",
+      "time": "12:40",
+      "moment": "lunch",
+      "text": "Poulet, riz basmati, brocoli",
+      "tz": "Europe/Paris",
+      "photo": "edd42db4af31034e794dd5fa25aff1bc9be3a6dcbb35481e440ce674acbbbb8c.jpg",
+      "estimate": {
+        "protein_g": 37.5,
+        "kcal": 790,
+        "fat_g": 16.0,
+        "carbs_g": 98.0,
+        "comment": "Poulet 150 g, riz 200 g cuit, brocoli.",
+        "at": "2026-11-26T14:30:00Z",
+        "by": "assistant",
+        "failed": true
+      },
+      "created_at": "2026-11-26T14:30:00Z",
+      "space": "perso"
+    },
+    {
+      "id": "6855d7fdb742",
+      "date": "2026-11-26",
+      "time": "15:30",
+      "moment": "snack",
+      "text": "Pomme et une poignée d'amandes",
+      "tz": "Europe/Paris",
+      "photo": "",
+      "estimate": null,
+      "created_at": "2026-11-26T14:30:00Z",
+      "updated_at": "2026-11-26T14:30:00Z",
+      "space": "perso"
+    }
+  ],
+  "totals": {
+    "protein_g": 67.5,
+    "kcal": 1200,
+    "fat_g": 16.0,
+    "carbs_g": 98.0,
+    "meals": 3,
+    "estimated": 2
+  },
+  "estimating": [],
+  "advice": {
+    "balanced": false,
+    "headline": "Il manque encore une trentaine de grammes de protéines",
+    "summary": "Le petit-déjeuner et le déjeuner sont solides, avec des féculents et du brocoli. La collation reste légère en protéines, le dîner peut compléter la journée.",
+    "suggestions": [
+      {
+        "text": "Un skyr ou un fromage blanc avec la collation",
+        "recipe": null
+      },
+      {
+        "text": "Une belle portion de légumes verts au dîner",
+        "recipe": null
+      },
+      {
+        "text": "Ce soir, une portion de poulet, riz et brocoli",
+        "recipe": {
+          "id": "poulet-riz-brocoli",
+          "title": "Poulet, riz et brocoli"
+        }
+      }
+    ],
+    "at": "2026-11-26T14:30:00Z",
+    "fresh": true
+  },
+  "advising": false,
+  "targets": {
+    "protein_g": [
+      100,
+      125
+    ],
+    "kcal": [
+      2300,
+      2500
+    ]
+  },
+  "moments": {
+    "breakfast": "Petit-déj",
+    "lunch": "Midi",
+    "snack": "Collation",
+    "aperitif": "Apéro",
+    "dinner": "Soir"
+  },
+  "days": [
+    {
+      "date": "2026-11-26",
+      "protein_g": 67.5,
+      "kcal": 1200,
+      "fat_g": 16.0,
+      "carbs_g": 98.0,
+      "meals": 3,
+      "estimated": 2
+    },
+    {
+      "date": "2026-11-25",
+      "protein_g": 70.0,
+      "kcal": 820,
+      "fat_g": 16.0,
+      "carbs_g": 86.0,
+      "meals": 2,
+      "estimated": 2
+    },
+    {
+      "date": "2026-11-24",
+      "protein_g": 91.0,
+      "kcal": 1640,
+      "fat_g": 44.0,
+      "carbs_g": 192.0,
+      "meals": 3,
+      "estimated": 3
+    },
+    {
+      "date": "2026-11-23",
+      "protein_g": 42.0,
+      "kcal": 820,
+      "fat_g": 22.0,
+      "carbs_g": 98.0,
+      "meals": 1,
+      "estimated": 1
+    },
+    {
+      "date": "2026-11-22",
+      "protein_g": 29.0,
+      "kcal": 710,
+      "fat_g": 12.0,
+      "carbs_g": 110.0,
+      "meals": 1,
+      "estimated": 1
+    },
+    {
+      "date": "2026-11-21",
+      "protein_g": 62.0,
+      "kcal": 1370,
+      "fat_g": 54.0,
+      "carbs_g": 140.0,
+      "meals": 2,
+      "estimated": 2
+    },
+    {
+      "date": "2026-11-20",
+      "protein_g": 62.0,
+      "kcal": 1060,
+      "fat_g": 54.0,
+      "carbs_g": 61.0,
+      "meals": 2,
+      "estimated": 2
+    }
+  ]
+}

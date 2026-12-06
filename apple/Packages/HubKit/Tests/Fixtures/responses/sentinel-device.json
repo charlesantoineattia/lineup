@@ -1,0 +1,3 @@
+{
+  "device": {"mac": "BB:00:00:00:00:09", "name": "Pixel de Léa", "label": "Téléphone de Léa", "connection": "wifi", "ip": "192.168.1.42", "first_seen": "2026-11-26T11:00:00Z", "last_seen": "2026-11-26T14:25:00Z", "status": "known", "baseline": false}
+}

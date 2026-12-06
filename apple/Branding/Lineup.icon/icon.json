@@ -1,0 +1,38 @@
+{
+  "fill-specializations" : [
+    { "value" : { "linear-gradient" : [ "srgb:0.45490,0.44314,0.96078,1.00000", "srgb:0.23922,0.22745,0.70588,1.00000" ] } },
+    { "appearance" : "dark", "value" : { "linear-gradient" : [ "srgb:0.10588,0.10980,0.16471,1.00000", "srgb:0.03137,0.03137,0.04706,1.00000" ] } }
+  ],
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            { "value" : { "solid" : "srgb:1.00000,0.47843,0.10196,1.00000" } },
+            { "appearance" : "tinted", "value" : { "solid" : "extended-gray:0.55000,1.00000" } }
+          ],
+          "glass" : false,
+          "image-name" : "apex.svg",
+          "name" : "apex"
+        }
+      ],
+      "shadow" : { "kind" : "none", "opacity" : 0.5 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    },
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            { "value" : { "solid" : "srgb:1.00000,1.00000,1.00000,1.00000" } },
+            { "appearance" : "dark", "value" : { "solid" : "srgb:0.56000,0.55000,1.00000,1.00000" } }
+          ],
+          "image-name" : "line.svg",
+          "name" : "line"
+        }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : { "circles" : [ "watchOS" ], "squares" : "shared" }
+}

@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {"id": "new_device", "title": "Nouvel appareil sur le Wi-Fi", "enabled": true, "available": true, "missing": null, "every_seconds": 300, "last_check": "2026-11-26T14:27:00Z", "last_error": null},
+    {"id": "motion_away", "title": "Mouvement pendant ton absence", "enabled": true, "available": false, "missing": "presence", "every_seconds": 120, "last_check": null, "last_error": null},
+    {"id": "batteries", "title": "Batteries et appareils hors ligne", "enabled": false, "available": true, "missing": null, "every_seconds": 900, "last_check": "2026-11-26T14:15:00Z", "last_error": "Netatmo did not answer in time."}
+  ],
+  "away": false,
+  "alerts": [
+    {"id": "3f9a1c2b4d5e", "rule": "new_device", "at": "2026-11-26T11:00:00Z", "title": "Nouvel appareil (Wi-Fi, 192.168.1.42)", "text": "📶 Nouvel appareil sur le Wi-Fi : « Pixel de Léa » (Wi-Fi, 192.168.1.42) à 12:00."},
+    {"id": "8b2e4f6a1c3d", "rule": "batteries", "at": "2026-11-25T07:30:00Z", "title": "🔋 Serrure « Entrée » : pile faible.", "text": "🔋 Serrure « Entrée » : pile faible."}
+  ]
+}

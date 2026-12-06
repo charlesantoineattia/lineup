@@ -1,0 +1,107 @@
+{
+  "pr": {
+    "id": "widgets-412-117f2240",
+    "space": "pro",
+    "host": "github",
+    "url": "https://github.com/acme/widgets/pull/412",
+    "repo": "widgets",
+    "number": 412,
+    "title": "fix(importer): read the statement dates in Europe/Paris",
+    "description": "The statement dates were parsed as UTC, so a statement exported at 23:30 landed on the previous day. They are now read in Europe/Paris, with a test at 23:30.",
+    "status": "open",
+    "source": "fix/importer/paris-dates",
+    "target": "main",
+    "after": null,
+    "conflicts": false,
+    "waiting": "a CI fix",
+    "waiting_code": "ci_fix",
+    "waiting_for": null,
+    "ci": "CI failed",
+    "ci_state": "failed",
+    "checks": [
+      {
+        "name": "build",
+        "state": "failed",
+        "required": true,
+        "link": "https://github.com/acme/widgets/actions/runs/1/job/11",
+        "can_rerun": true
+      },
+      {
+        "name": "lint",
+        "state": "passed",
+        "required": true,
+        "link": "https://github.com/acme/widgets/actions/runs/2/job/22",
+        "can_rerun": false
+      }
+    ],
+    "votes": [
+      {
+        "reviewer": "bob",
+        "vote": "approved"
+      }
+    ],
+    "changes": [
+      {
+        "kind": "comment",
+        "text": "new comment by jane on src/importer/statements.py: Could you rename parse_day to parse_local_day?",
+        "author": "jane",
+        "bot": false,
+        "file": "src/importer/statements.py",
+        "excerpt": "Could you rename parse_day to parse_local_day?"
+      },
+      {
+        "kind": "vote",
+        "text": "bob voted approved",
+        "author": "bob",
+        "bot": false,
+        "file": null,
+        "excerpt": null
+      },
+      {
+        "kind": "comment",
+        "text": "new comment by renovate (bot): Rebased",
+        "author": "renovate",
+        "bot": true,
+        "file": null,
+        "excerpt": "Rebased"
+      },
+      {
+        "kind": "check",
+        "text": "build passed -> failed https://github.com/acme/widgets/actions/runs/1/job/11",
+        "author": null,
+        "bot": false,
+        "file": null,
+        "excerpt": null
+      },
+      {
+        "kind": "check",
+        "text": "lint running -> passed",
+        "author": null,
+        "bot": false,
+        "file": null,
+        "excerpt": null
+      },
+      {
+        "kind": "check",
+        "text": "CI failed",
+        "author": null,
+        "bot": false,
+        "file": null,
+        "excerpt": null
+      }
+    ],
+    "unread": 6,
+    "note": "opened by you",
+    "auto": "opened",
+    "reviewed": false,
+    "review_requested": false,
+    "parked": null,
+    "ack": null,
+    "attention": true,
+    "tone": "attention",
+    "can_merge": false,
+    "host_actions": true,
+    "updated": "2026-11-26T14:20:00Z",
+    "checked": "2026-11-26T14:30:00Z"
+  }
+}

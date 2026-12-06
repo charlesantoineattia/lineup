@@ -1,0 +1,92 @@
+/**
+ * A session in a list (DESIGN §6.7), in the grammar of `ItemRow`: title, context
+ * (`repo@worktree · branch · machine`), the last prompt on a third line, the age, the PR
+ * capsules, and a green dot while the session is open on a computer. The capsules sit after
+ * the row's link, so a click on one opens its PR and never the session.
+ */
+
+import { Link } from 'react-router';
+import type { SessionSummary } from '../../api/overview';
+import { compactAge, parseInstant } from '../../shared/format';
+import { sessionsCopy } from './copy';
+import { displayTitle, lastPromptLine, prLabel, safeUrl, sessionContext, sessionTitle } from './model';
+
+export function SessionRow({
+  session,
+  to,
+  now,
+  selected = false,
+  showsLastPrompt = true,
+}: {
+  session: SessionSummary;
+  to: string;
+  now: Date;
+  selected?: boolean;
+  showsLastPrompt?: boolean;
+}) {
+  const at = parseInstant(session.last_at) ?? parseInstant(session.started_at);
+  const prompt = showsLastPrompt ? lastPromptLine(session) : null;
+  const context = sessionContext(session);
+  const untitled = displayTitle(session) === null;
+  const prs = Math.min(session.prs.length, 3);
+  return (
+    <li className="row session-row">
+      <Link
+        to={to}
+        className={`row__link${selected ? ' is-selected' : ''}`}
+        data-list-row
+        aria-current={selected ? 'true' : undefined}
+      >
+        <span className="row__lead">
+          {session.open ? (
+            <span className="session-row__open" role="img" aria-label={sessionsCopy.row.openNow} title={sessionsCopy.row.openNow} />
+          ) : null}
+        </span>
+        <span className="row__main">
+          <span className="row__title-line">
+            <span className={`row__title${untitled ? ' t-secondary' : ''}`}>{sessionTitle(session)}</span>
+          </span>
+          <span className="session-row__context" style={prs > 0 ? { paddingRight: prs * 46 } : undefined}>
+            {context.map((part, index) => (
+              <span key={index}>
+                {index > 0 ? (
+                  <span className="row__sep" aria-hidden="true">
+                    ·
+                  </span>
+                ) : null}
+                <span className={part.mono ? 't-mono' : undefined}>{part.text}</span>
+              </span>
+            ))}
+          </span>
+          {prompt ? <span className="session-row__prompt">{prompt}</span> : null}
+        </span>
+        <span className="row__meta">{at ? <span className="row__trailing t-caption">{compactAge(at, now)}</span> : null}</span>
+      </Link>
+      {session.prs.length > 0 ? (
+        <span className="row__accessory session-row__prs">
+          {session.prs.slice(0, 3).map((pr) => {
+            const url = safeUrl(pr.url);
+            const label = prLabel(pr);
+            return url ? (
+              <a
+                key={`${pr.repo}#${pr.number}`}
+                className="capsule capsule--tint t-mono"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={sessionsCopy.row.openPr(label)}
+                title={`${pr.repo} ${label}`}
+              >
+                {label}
+              </a>
+            ) : (
+              <span key={`${pr.repo}#${pr.number}`} className="capsule t-mono" title={pr.repo}>
+                {label}
+              </span>
+            );
+          })}
+        </span>
+      ) : null}
+    </li>
+  );
+}

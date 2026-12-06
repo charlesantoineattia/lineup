@@ -1,3 +1,12 @@
+# Lineup's web app (web/lineup), built apart: only its dist/ reaches the agent's image.
+FROM node:22.23.4-slim AS lineup-web
+WORKDIR /web
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+COPY web/lineup/package.json web/lineup/package-lock.json web/lineup/.npmrc ./
+RUN npm ci --no-audit --no-fund
+COPY web/lineup/ ./
+RUN npm run build
+
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -25,6 +34,8 @@ RUN if [ -n "$FONT_PACKAGES$SYSTEM_PACKAGES" ]; then apt-get update \
     && rm -rf /var/lib/apt/lists/*; fi
 COPY pyproject.toml README.md ./
 COPY src ./src
+# Served at /lineup/ (lineup_web.py, LINEUP_WEB_DIR).
+COPY --from=lineup-web /web/dist ./web/lineup/dist
 # claude-agent-sdk only as a wheel: its source package has no Claude Code in it.
 RUN pip install --only-binary=claude-agent-sdk ".[crypt,hub${EXTRAS:+,$EXTRAS}]" && useradd --create-home --uid 10001 agent \
     && mkdir /app/data && chown agent /app/data

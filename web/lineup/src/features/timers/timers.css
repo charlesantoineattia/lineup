@@ -1,0 +1,255 @@
+/* Minuteurs (DESIGN §7.8) */
+.timers {
+  max-width: 720px;
+  padding: var(--space-l) var(--screen-margin) var(--space-3xl);
+}
+.timers__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  margin-bottom: var(--space-m);
+}
+.timers-section {
+  margin-bottom: var(--section-gap);
+}
+.timers-section__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0 var(--space-s) var(--space-xs);
+}
+.timers-section__title--ringing {
+  color: var(--timer-alarm);
+}
+.timers-section__rows {
+  display: grid;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--separator);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.timers-section__rows > li + li {
+  border-top: 1px solid var(--separator);
+}
+.timers__empty {
+  margin-bottom: var(--section-gap);
+}
+.timers__empty .empty-state {
+  padding-bottom: 0;
+}
+.timers__empty-detail {
+  padding: var(--space-xs) var(--space-s) 0;
+}
+
+.timer-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-m);
+  min-height: 60px;
+  padding: var(--space-s) var(--space-m);
+  outline: none;
+}
+.timer-row:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--tint);
+}
+.timer-row.is-ringing {
+  background: color-mix(in srgb, var(--timer-alarm) 14%, transparent);
+  animation: timer-wiggle 2.5s var(--ease) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .timer-row.is-ringing {
+    animation: none;
+  }
+}
+@keyframes timer-wiggle {
+  0%,
+  40%,
+  100% {
+    transform: none;
+  }
+  3%,
+  15%,
+  27% {
+    transform: rotate(0.6deg);
+  }
+  9%,
+  21%,
+  33% {
+    transform: rotate(-0.6deg);
+  }
+}
+.timer-row__ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.timer-row__ring > svg {
+  position: absolute;
+  inset: 0;
+}
+.timer-row__glyph {
+  display: inline-flex;
+  color: var(--domain-recipes);
+}
+.timer-row.is-ringing .timer-row__glyph {
+  color: var(--timer-alarm);
+}
+.timer-row.is-paused .timer-row__glyph {
+  color: var(--label-secondary);
+}
+.timer-row__main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.timer-row__label {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.timer-row__subtitle {
+  color: var(--label-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.timer-row.is-ringing .timer-row__subtitle {
+  color: var(--timer-alarm);
+}
+.timer-row__guide {
+  color: inherit;
+}
+.timer-row__guide:hover {
+  color: var(--tint);
+}
+.timer-row__clock {
+  font-family: var(--font-rounded);
+  font-size: var(--text-title2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.timer-row.is-paused .timer-row__clock {
+  color: var(--label-secondary);
+}
+.timer-row.is-ringing .timer-row__clock {
+  color: var(--timer-alarm);
+}
+.timer-row__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+@media (max-width: 560px) {
+  .timer-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .timer-row__controls {
+    grid-column: 2 / -1;
+    justify-content: flex-end;
+  }
+}
+
+.timer-row__button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill-tertiary);
+  color: var(--tint);
+}
+.timer-row__button:hover {
+  filter: brightness(1.05);
+}
+.timer-row__button--prominent {
+  background: var(--tint);
+  color: var(--tint-contrast);
+}
+.timer-pill {
+  height: 26px;
+  padding: 0 var(--space-m);
+  border: 0;
+  border-radius: var(--radius-capsule);
+  background: var(--fill-selected);
+  color: var(--tint);
+  font-size: var(--text-subheadline);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.timers-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-m);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--separator);
+  background: var(--bg-elevated);
+}
+.timer-preset {
+  min-height: 28px;
+  padding: 0 var(--space-m);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.timer-preset.is-on {
+  background: var(--tint);
+  color: var(--tint-contrast);
+}
+.timers-quick__other {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.timer-ring__track {
+  stroke: var(--fill-tertiary);
+}
+.timer-ring__fill {
+  stroke: var(--domain-recipes);
+  transition: stroke-dashoffset 250ms linear;
+}
+.timer-ring--paused .timer-ring__fill {
+  stroke: var(--label-tertiary);
+}
+.timer-ring--ringing .timer-ring__fill {
+  stroke: var(--timer-alarm);
+}
+
+/* Nouveau minuteur */
+.new-timer__duration {
+  padding: var(--space-m);
+  justify-items: center;
+  gap: var(--space-s);
+}
+.form-card.new-timer__duration > * + * {
+  border-top: 0;
+}
+.new-timer__clock {
+  font-family: var(--font-rounded);
+  font-size: 34px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+.new-timer__units {
+  display: flex;
+  gap: var(--space-l);
+}
+.new-timer__unit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.new-timer__number {
+  width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,29 @@
+{
+  "handoff": {
+    "id": "2026-11-26-ajouter-deux-secrets-en-prd",
+    "rev": "4e98180103d54bc307942f957d1e868c97ea684d",
+    "space": "pro",
+    "state": "open",
+    "title": "Ajouter deux secrets en prd",
+    "from": "iphone",
+    "date": "2026-11-26 15:30",
+    "repo": null,
+    "branch": null,
+    "for": "mac",
+    "run": "now",
+    "scope": "push",
+    "status": "needs-you",
+    "run_by": "mac",
+    "started": null,
+    "ended": "2026-11-26 15:20",
+    "closed": null,
+    "editable": false,
+    "launchable": false,
+    "signed": true,
+    "rescopable": true,
+    "copyable": true,
+    "waits_for_you": true,
+    "assistant_job": null,
+    "body": "## Goal\n\nAjouter les deux secrets puis redéployer.\n\n## Next steps\n\nRedéployer.\n\n## Run on mac, 2026-11-26 15:20 · needs-you\n\nLa portée push n'autorise pas la production : il faut la note signée de nouveau en ops."
+  }
+}

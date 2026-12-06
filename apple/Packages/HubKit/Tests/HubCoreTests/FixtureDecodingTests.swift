@@ -1,0 +1,294 @@
+import Foundation
+import HubCore
+import HubFixtures
+import Testing
+
+/// Each fixture's model. A new fixture without a line here fails `everyFixtureHasAModel`.
+nonisolated(unsafe) private let models: [String: any Codable.Type] = [
+    "device-me": DeviceResponse.self,
+    "device-pair": PairResponse.self,
+    "device-update": DeviceResponse.self,
+    "device-push": DeviceResponse.self,
+    "devices": DevicesResponse.self,
+    "pairing-code": PairingCode.self,
+    "notification": NotificationText.self,
+    "push-alert": AlertPush.self,
+    "push-alert-work": AlertPush.self,
+    "push-silent": SilentPush.self,
+    "settings": HubSettings.self,
+    "settings-updated": HubSettings.self,
+    // Written by hand from docs/hub-api.md §15.
+    "location-zones": LocationZonesResponse.self,
+    "location-tasks": ZoneTasksResponse.self,
+    // Written by hand from the follow-ups, sentinel and standing approvals of docs/hub-api.md
+    // (hub_followups.py, hub_sentinel.py, hub_autonomy.py).
+    "followups": FollowUpsResponse.self,
+    "followups-settings": FollowUpSettings.self,
+    "followup-updated": FollowUpResponse.self,
+    "sentinel": SentinelOverview.self,
+    "sentinel-devices": NetworkDevicesResponse.self,
+    "sentinel-device": NetworkDeviceResponse.self,
+    "autonomy": AutonomyOverview.self,
+    "autonomy-settings": AutonomySettings.self,
+    "autonomy-grant": GrantResponse.self,
+    "refresh": RefreshResponse.self,
+    "overview": Overview.self,
+    "overview-pro": Overview.self,
+    "overview-perso": Overview.self,
+    "overview-mac": Overview.self,
+    "overview-dev-down": Overview.self,
+    "overview-stale": Overview.self,
+    "overview-empty": Overview.self,
+    "reminders": RemindersResponse.self,
+    "reminders-empty": RemindersResponse.self,
+    "reminder": ReminderResponse.self,
+    "reminder-plain": ReminderResponse.self,
+    "reminder-created": ReminderResponse.self,
+    "reminder-updated": ReminderResponse.self,
+    "reminder-snoozed": ReminderResponse.self,
+    "reminder-done": ReminderResponse.self,
+    "reminder-done-today": ReminderResponse.self,
+    "reminder-restored": ReminderResponse.self,
+    "handoffs": HandoffsResponse.self,
+    "handoffs-mac": HandoffsResponse.self,
+    "handoffs-empty": HandoffsResponse.self,
+    "handoff": HandoffResponse.self,
+    "handoff-created": HandoffResponse.self,
+    "handoff-updated": HandoffResponse.self,
+    "handoff-done": HandoffResponse.self,
+    "handoff-canceled": HandoffResponse.self,
+    "handoff-restored": HandoffResponse.self,
+    "handoff-launched": HandoffResponse.self,
+    "handoff-rescopable": HandoffResponse.self,
+    "handoff-rescoped": HandoffResponse.self,
+    "handoff-moved": HandoffResponse.self,
+    "handoff-copied": HandoffResponse.self,
+    "repos": ReposResponse.self,
+    "handoff-replied": HandoffResponse.self,
+    "handoff-sent-to-assistant": HandoffAssistantResponse.self,
+    "handoff-draft": HandoffDraft.self,
+    "tasks": TasksResponse.self,
+    "tasks-empty": TasksResponse.self,
+    "task-skipped": TaskResponse.self,
+    "task-canceled": TaskResponse.self,
+    "task-moved": TaskResponse.self,
+    "dev": DevActivity.self,
+    "dev-stale": DevActivity.self,
+    "dev-empty": DevActivity.self,
+    "dev-build": BuildDetail.self,
+    "dev-build-no-steps": BuildDetail.self,
+    "dev-build-acked": BuildResponse.self,
+    "dev-build-unacked": BuildResponse.self,
+    "dev-build-rerun": BuildResponse.self,
+    "dev-check-job": CheckJob.self,
+    "dev-check-job-passed": CheckJob.self,
+    "dev-pr-acked": PRResponse.self,
+    "dev-pr-unacked": PRResponse.self,
+    "dev-pr-parked": PRResponse.self,
+    "dev-pr-parked-no-reason": PRResponse.self,
+    "dev-pr-read": PRResponse.self,
+    "dev-pr-unparked": PRResponse.self,
+    "dev-pr-approved": PRResponse.self,
+    "dev-pr-merged": PRResponse.self,
+    "dev-check-rerun": PRResponse.self,
+    "dev-prs-ack-all": PRsResponse.self,
+    "dev-issue-read": IssueResponse.self,
+    "dev-review-tracked": PRResponse.self,
+    "sessions": SessionsPage.self,
+    "sessions-empty": SessionsPage.self,
+    "sessions-automation": SessionsPage.self,
+    "sessions-facets": SessionFacets.self,
+    "session": SessionDetail.self,
+    "session-messages": MessagesPage.self,
+    "session-messages-agent": MessagesPage.self,
+    "sessions-search": SessionSearch.self,
+    "sessions-search-empty": SessionSearch.self,
+    "sessions-ingest": IngestResult.self,
+    "sessions-open": OpenSessions.self,
+    "guides": GuidesResponse.self,
+    "guides-empty": GuidesResponse.self,
+    "guide-workout": GuideResponse.self,
+    "guide-recipe": GuideResponse.self,
+    "guide-steps": GuideResponse.self,
+    "guide-updated": GuideSaved.self,
+    "guide-restored": GuideSaved.self,
+    "assistant-request": AssistantRequestResponse.self,
+    "assistant-request-done": AssistantRequestResponse.self,
+    "log": LogDetail.self,
+    "log-created": LogResponse.self,
+    "log-updated": LogResponse.self,
+    "logs": LogsPeriod.self,
+    "logs-empty": LogsPeriod.self,
+    "exercise-history": ExerciseHistory.self,
+    "meals": MealsDay.self,
+    "meals-empty": MealsDay.self,
+    "meals-estimating": MealsDay.self,
+    "meals-estimate-failed": MealsDay.self,
+    "meal-created": MealResponse.self,
+    "meal-updated": MealResponse.self,
+    "meal-estimating": MealResponse.self,
+    "meal-estimate-corrected": MealResponse.self,
+    "meal-from-recipe": MealResponse.self,
+    "meals-advised": MealsDay.self,
+    "meals-advice-stale": MealsDay.self,
+    "meal-advice-asked": MealAdviceResponse.self,
+    // Written by hand from docs/hub-api.md §14.4 until B15 ships the routes.
+    "kb-graph": KBGraphResponse.self,
+    "kb-note": KBNoteDetail.self,
+    "error-changed-elsewhere": ErrorBody.self,
+    "error-disabled": ErrorBody.self,
+    "error-gap": ErrorBody.self,
+    "error-guide-changed": ErrorBody.self,
+    "error-host-refused": ErrorBody.self,
+    "error-host-unreachable": ErrorBody.self,
+    "error-not-github": ErrorBody.self,
+    "error-invalid": ErrorBody.self,
+    "error-not-editable": ErrorBody.self,
+    "error-not-found": ErrorBody.self,
+    "error-rate-limited": ErrorBody.self,
+    "error-runs-by-itself": ErrorBody.self,
+    "error-too-large": ErrorBody.self,
+    "error-unauthorized": ErrorBody.self,
+    "error-upstream": ErrorBody.self,
+]
+
+@Test func everyFixtureHasAModel() {
+    let names = Fixtures.names
+    #expect(names.count >= 110)
+    #expect(Set(names).subtracting(models.keys).isEmpty, "fixtures without a model")
+    #expect(Set(models.keys).subtracting(names).isEmpty, "models without a fixture")
+}
+
+@Test(arguments: models.keys.sorted())
+func fixtureDecodes(_ name: String) throws {
+    _ = try decode(name)
+}
+
+/// Decoding then encoding again keeps every key and value of the server's answer: the model
+/// drops no field, misspells no key and knows every enum value the server sends.
+@Test(arguments: models.keys.sorted())
+func fixtureSurvivesARoundTrip(_ name: String) throws {
+    let original = try HubJSON.decode(JSONValue.self, from: Fixtures.data(name))
+    let model = try decode(name)
+    let again = try HubJSON.decode(JSONValue.self, from: HubJSON.encode(model))
+    var differences: [String] = []
+    compare(original, again, at: name, into: &differences)
+    #expect(differences.isEmpty, "\(differences.joined(separator: "\n"))")
+}
+
+/// The fields the server answers `null` for in some states (`| None` in hub_dev.py,
+/// hub_sessions.py, hub_notes.py, hub_overview.py), as `parent.key`: every such key under an
+/// object (or the objects of a list) reached by `parent`.
+private let nullable: [String: Set<String>] = [
+    "parked": ["at", "why"],
+    "ack": ["at", "until"],
+    "prs": ["updated", "checked", "after", "waiting_for", "note", "auto"],
+    "pr": ["updated", "checked", "after", "waiting_for", "note", "auto"],
+    "builds": ["queued", "started", "ended"],
+    "build": ["queued", "started", "ended"],
+    "reviews": ["updated"],
+    "issues": ["updated", "closed"],
+    "issue": ["updated", "closed"],
+    "recent": ["ended"],
+    "checks": ["link"],
+    "changes": ["author", "file", "excerpt"],
+    "attention": ["ref", "host", "at"],
+    "running": ["ref", "host", "at"],
+    "news": ["ref", "host", "at"],
+    "since_yesterday": ["ref", "host", "at"],
+    "ready": ["ref", "host", "at"],
+    "sessions": [
+        "title", "repo", "worktree", "branch", "last_prompt", "entrypoint", "version", "started_at", "last_at",
+    ],
+    "recent_sessions": ["title", "repo", "worktree", "branch", "last_prompt", "started_at", "last_at"],
+    "session": ["title", "repo", "worktree", "branch", "last_prompt", "entrypoint", "version", "last_at"],
+    "messages": ["ts", "text", "origin", "tools", "agent", "duration_ms"],
+    "tools": ["name", "label", "ok", "agent"],
+    "agents": ["type", "description", "launched_at_index"],
+    "outline": ["ts"],
+    "hits": ["ts"],
+    "github": ["refreshed_at", "refreshed_by"],
+    "ado": ["refreshed_at", "refreshed_by"],
+    "notes": ["refreshed_at", "refreshed_by", "commit"],
+    "machines": ["last_upload_at"],
+    // The paired apps (§2.3) and the sentinel's network devices share these two keys.
+    "devices": ["machine", "app_version", "last_seen_at", "revoked_at", "label", "connection", "ip", "first_seen", "last_seen"],
+    "device": ["machine", "app_version", "last_seen_at", "revoked_at", "label", "connection", "ip", "first_seen", "last_seen"],
+    "followups": ["name", "sent_at", "account", "due", "asked_at", "closed_at"],
+    "followup": ["name", "sent_at", "account", "due", "asked_at", "closed_at"],
+    "rules": ["missing", "last_check", "last_error"],
+    "grants": ["created_at", "last_used_at"],
+    "grant": ["created_at", "last_used_at"],
+    "counting": ["last_at"],
+    "declined": ["declined_at"],
+    "estimate": ["at", "by", "fat_g", "carbs_g"],
+    "suggestions": ["recipe"],
+    "handoffs": ["assistant_job"],
+    "handoff": ["assistant_job"],
+    "job": ["conclusion", "started", "completed", "url"],
+    "steps": ["started", "completed"],
+    "log": ["step"],
+    "request": ["finished_at"],
+]
+
+private func withNulls(_ value: JSONValue, under parent: String? = nil) -> JSONValue {
+    switch value {
+    case .object(let fields):
+        let nulled = parent.flatMap { nullable[$0] } ?? []
+        var out: [String: JSONValue] = [:]
+        for (key, field) in fields {
+            out[key] = nulled.contains(key) ? .null : withNulls(field, under: key)
+        }
+        return .object(out)
+    case .array(let items):
+        return .array(items.map { withNulls($0, under: parent) })
+    default:
+        return value
+    }
+}
+
+/// Every key the server can send `null` is `null` at once: the models still decode.
+@Test(arguments: models.keys.sorted())
+func fixtureDecodesWithEveryNullableKeyNull(_ name: String) throws {
+    let type = try #require(models[name])
+    let original = try HubJSON.decode(JSONValue.self, from: Fixtures.data(name))
+    let nulled = withNulls(original)
+    _ = try HubJSON.decode(type, from: HubJSON.encode(nulled))
+}
+
+private func decode(_ name: String) throws -> any Codable {
+    let type = try #require(models[name])
+    return try HubJSON.decode(type, from: Fixtures.data(name))
+}
+
+private func compare(_ original: JSONValue, _ again: JSONValue, at path: String, into differences: inout [String]) {
+    switch (original, again) {
+    case let (.object(lhs), .object(rhs)):
+        for (key, value) in lhs {
+            guard let other = rhs[key] else {
+                if value != .null { differences.append("\(path).\(key) dropped") }
+                continue
+            }
+            compare(value, other, at: "\(path).\(key)", into: &differences)
+        }
+        for key in rhs.keys where lhs[key] == nil {
+            differences.append("\(path).\(key) added")
+        }
+    case let (.array(lhs), .array(rhs)):
+        guard lhs.count == rhs.count else {
+            differences.append("\(path): \(lhs.count) items became \(rhs.count)")
+            return
+        }
+        for (i, pair) in zip(lhs, rhs).enumerated() {
+            compare(pair.0, pair.1, at: "\(path)[\(i)]", into: &differences)
+        }
+    case let (.string(lhs), .string(rhs)) where lhs != rhs:
+        // An instant written with an offset (`+00:00`) comes back with a `Z`: the same moment.
+        if let a = Instant.parse(lhs), let b = Instant.parse(rhs), a == b, lhs.contains("T") { return }
+        differences.append("\(path): \(original) became \(again)")
+    default:
+        if original != again {
+            differences.append("\(path): \(original) became \(again)")
+        }
+    }
+}

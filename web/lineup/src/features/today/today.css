@@ -1,0 +1,198 @@
+.today {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--space-xxl) var(--screen-margin) var(--space-4xl);
+}
+.today__header {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0 var(--space-s) var(--section-gap);
+}
+.today__sentence {
+  margin-top: var(--space-xxs);
+}
+.today__detail {
+  font-size: var(--text-subheadline);
+}
+.today__banners {
+  display: grid;
+  gap: var(--space-xs);
+  margin-bottom: var(--section-gap);
+}
+.today__see-all {
+  margin: var(--space-xxs) 0 0 calc(var(--space-s) + 20px + var(--space-s) - var(--space-xs));
+  font-size: var(--text-subheadline);
+  min-height: 28px;
+}
+.today__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: var(--space-s) var(--space-s) 0;
+}
+
+.today-failure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-height: var(--row-comfortable);
+  padding: 6px var(--space-s);
+  color: var(--label-secondary);
+}
+.today-failure__text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.today-ready__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  width: 100%;
+  padding: 6px var(--space-s);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  color: var(--label-secondary);
+}
+.today-ready__toggle:hover {
+  background: var(--fill-quaternary);
+}
+.today-ready__lines {
+  flex: 1;
+  display: grid;
+  gap: var(--space-xxs);
+  color: var(--label);
+}
+.today-ready__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+.today-ready__line .glyph {
+  width: 20px;
+  justify-content: center;
+}
+
+.today-gauges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s) var(--space-l);
+  margin-top: var(--space-xs);
+}
+.today-gauge {
+  display: grid;
+  gap: var(--space-xxs);
+  width: 120px;
+}
+.today-camera {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--fill-selected);
+  color: var(--tint);
+}
+.today-camera:hover {
+  filter: brightness(1.05);
+}
+
+/* The Perso hero card (DESIGN §7.1) */
+.perso-hero {
+  --hero-tint: var(--domain-sport);
+  display: grid;
+  gap: var(--space-l);
+  margin: 0 0 var(--section-gap);
+  padding: var(--space-l) var(--space-xl);
+  border-radius: var(--radius-xl);
+  background: var(--fill-quaternary);
+}
+.perso-hero--recipes {
+  --hero-tint: var(--domain-recipes);
+}
+.perso-hero--meals {
+  --hero-tint: var(--domain-meals);
+}
+.perso-hero--alarm {
+  --hero-tint: var(--timer-alarm);
+}
+.perso-hero__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-m);
+  color: inherit;
+  border-radius: var(--radius-md);
+}
+.perso-hero__head:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 4px;
+}
+.perso-hero__badge {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--hero-tint);
+  background: color-mix(in srgb, var(--hero-tint) 16%, transparent);
+}
+.perso-hero--recipes .perso-hero__badge:has(svg.timer-ring),
+.perso-hero--alarm .perso-hero__badge:has(svg.timer-ring) {
+  background: transparent;
+}
+.perso-hero__badge > .timer-ring {
+  position: absolute;
+  inset: 0;
+}
+.perso-hero__text {
+  display: grid;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+.perso-hero__title {
+  font-family: var(--font-rounded);
+  font-size: var(--text-title2);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+.perso-hero__subtitle {
+  color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.perso-hero--alarm .perso-hero__subtitle {
+  color: var(--timer-alarm);
+}
+.perso-hero__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+.perso-hero__button {
+  border-radius: var(--radius-capsule);
+  padding: 0 var(--space-l);
+  font-weight: 600;
+}
+.button.perso-hero__button:not(.button--primary) {
+  color: var(--tint);
+}
+.button.perso-hero__icon-button {
+  border-radius: 50%;
+  background: var(--fill-tertiary);
+  color: var(--tint);
+}
+
+@media (max-width: 760px) {
+  .today {
+    padding: var(--space-l) var(--space-s) var(--space-3xl);
+  }
+  .perso-hero {
+    padding: var(--space-l);
+  }
+}

@@ -1,0 +1,4 @@
+#include "Base.xcconfig"
+
+// TestFlight and release builds register for APNs production (ARCHITECTURE §8).
+LINEUP_APS_ENVIRONMENT = production

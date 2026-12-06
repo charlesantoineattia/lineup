@@ -1,0 +1,50 @@
+{
+  "messages": [
+    {
+      "index": 0,
+      "ts": "2026-11-26T13:11:18Z",
+      "role": "user",
+      "kind": "prompt",
+      "text": "Check the other importers for the same timezone bug.",
+      "origin": "human",
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 1,
+      "ts": "2026-11-26T13:11:42Z",
+      "role": "assistant",
+      "kind": "tools",
+      "text": null,
+      "origin": null,
+      "images": 0,
+      "tools": [
+        {
+          "name": "Grep",
+          "label": "Find fromisoformat in the importers",
+          "ok": true,
+          "agent": null
+        }
+      ],
+      "agent": null,
+      "duration_ms": null
+    },
+    {
+      "index": 2,
+      "ts": "2026-11-26T13:14:18Z",
+      "role": "assistant",
+      "kind": "text",
+      "text": "Only `statements.py` parsed dates without a zone.",
+      "origin": null,
+      "images": 0,
+      "tools": null,
+      "agent": null,
+      "duration_ms": null
+    }
+  ],
+  "first_index": 0,
+  "last_index": 2,
+  "total": 3
+}

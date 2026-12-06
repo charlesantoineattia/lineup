@@ -1,0 +1,29 @@
+{
+  "note": {
+    "id": "acme-deploy-window", "title": "Acme deploys only on Tuesdays", "type": "decision", "space": "pro",
+    "trust": "user", "source": "pr:acme/widgets#398",
+    "root": "memory-repos", "folder": "github.com/acme/widgets", "project": "widgets", "topics": ["release"],
+    "created": "2026-02-01", "valid_from": null, "valid_until": "2027-01-01", "expired": false,
+    "rev": "8e0fde271b7f",
+    "body": "Deploys of widgets go out on **Tuesdays** between 10:00 and 12:00, so support is staffed when users see the change.\n\n- A hotfix may ship any day, with a note in the release channel.\n- The freeze runs from 20 December to 2 January.\n\nSee [[acme-rollback]] for the way back, and [[acme-old-runbook]] for the old process.",
+    "truncated": false
+  },
+  "links": {
+    "out": [
+      {"id": "acme-rollback", "title": "How to roll back a widgets release", "type": "project", "space": "pro", "expired": false}
+    ],
+    "in": [
+      {"id": "release-notes-from-prs", "title": "Release notes come from merged PR titles", "type": "feedback", "space": "pro", "expired": false}
+    ],
+    "missing": ["acme-old-runbook"]
+  },
+  "similar": [
+    {"note": {"id": "toolchain-image-pin", "title": "Pin the CI toolchain image by digest", "type": "decision", "space": "pro", "expired": false}, "score": 0.63}
+  ],
+  "same_topic": [
+    {"topic": "release", "notes": [
+      {"id": "release-notes-from-prs", "title": "Release notes come from merged PR titles", "type": "feedback", "space": "pro", "expired": false},
+      {"id": "acme-old-runbook-summary", "title": "Old runbook, kept for the history", "type": "reference", "space": "pro", "expired": true}
+    ]}
+  ]
+}

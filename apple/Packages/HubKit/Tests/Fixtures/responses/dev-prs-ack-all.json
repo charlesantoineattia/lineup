@@ -1,0 +1,174 @@
+{
+  "prs": [
+    {
+      "id": "shop-api-77-4dfef293",
+      "space": "pro",
+      "host": "ado",
+      "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/77",
+      "repo": "shop-api",
+      "number": 77,
+      "title": "Paginate the order history",
+      "description": "The order history loads 50 orders at a time instead of all of them.",
+      "status": "active",
+      "source": "feature/order-history-pages",
+      "target": "develop",
+      "after": null,
+      "conflicts": false,
+      "waiting": "CI to be queued again",
+      "waiting_code": "ci_requeue",
+      "waiting_for": null,
+      "ci": "CI failed (optional failed: sonar)",
+      "ci_state": "failed",
+      "checks": [
+        {
+          "name": "build-validation",
+          "state": "expired",
+          "required": true,
+          "link": "https://dev.azure.com/contoso/Shop/_build/results?buildId=9",
+          "can_rerun": false
+        },
+        {
+          "name": "sonar",
+          "state": "failed",
+          "required": false,
+          "link": null,
+          "can_rerun": false
+        }
+      ],
+      "votes": [
+        {
+          "reviewer": "Jane Doe",
+          "vote": "approved"
+        }
+      ],
+      "changes": [],
+      "unread": 0,
+      "note": "opened by you",
+      "auto": "opened",
+      "reviewed": false,
+      "review_requested": false,
+      "parked": null,
+      "ack": {
+        "until": null,
+        "note": "",
+        "at": "2026-11-26T14:30:00Z"
+      },
+      "attention": false,
+      "tone": "quiet",
+      "can_merge": false,
+      "host_actions": false,
+      "updated": "2026-11-26T09:25:00Z",
+      "checked": "2026-11-26T11:00:00Z"
+    },
+    {
+      "id": "shop-api-79-4c67ba3c",
+      "space": "pro",
+      "host": "ado",
+      "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/79",
+      "repo": "shop-api",
+      "number": 79,
+      "title": "Search the products by reference",
+      "description": "",
+      "status": "active",
+      "source": "feature/search-by-reference",
+      "target": "develop",
+      "after": null,
+      "conflicts": false,
+      "waiting": "a review, then CI queued again",
+      "waiting_code": "review_then_ci_requeue",
+      "waiting_for": null,
+      "ci": "CI failed",
+      "ci_state": "failed",
+      "checks": [
+        {
+          "name": "build-validation",
+          "state": "expired",
+          "required": true,
+          "link": null,
+          "can_rerun": false
+        }
+      ],
+      "votes": [],
+      "changes": [
+        {
+          "kind": "comment",
+          "text": "new comment by Jane Doe on /src/search/reference.ts: One more thing: the search should ignore accents.",
+          "author": "Jane Doe",
+          "bot": false,
+          "file": "/src/search/reference.ts",
+          "excerpt": "One more thing: the search should ignore accents."
+        }
+      ],
+      "unread": 1,
+      "note": null,
+      "auto": null,
+      "reviewed": false,
+      "review_requested": false,
+      "parked": null,
+      "ack": {
+        "until": null,
+        "note": "",
+        "at": "2026-11-26T14:30:00Z"
+      },
+      "attention": false,
+      "tone": "quiet",
+      "can_merge": false,
+      "host_actions": false,
+      "updated": "2026-11-26T09:25:00Z",
+      "checked": "2026-11-26T12:00:00Z"
+    },
+    {
+      "id": "shop-api-80-6076d2f9",
+      "space": "pro",
+      "host": "ado",
+      "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/80",
+      "repo": "shop-api",
+      "number": 80,
+      "title": "Export the orders as CSV",
+      "description": "",
+      "status": "active",
+      "source": "feature/orders-csv-export",
+      "target": "develop",
+      "after": null,
+      "conflicts": false,
+      "waiting": "a CI fix",
+      "waiting_code": "ci_fix",
+      "waiting_for": null,
+      "ci": "CI failed",
+      "ci_state": "failed",
+      "checks": [
+        {
+          "name": "build-validation",
+          "state": "failed",
+          "required": true,
+          "link": null,
+          "can_rerun": false
+        }
+      ],
+      "votes": [
+        {
+          "reviewer": "Jane Doe",
+          "vote": "waiting for author"
+        }
+      ],
+      "changes": [],
+      "unread": 0,
+      "note": null,
+      "auto": null,
+      "reviewed": false,
+      "review_requested": false,
+      "parked": null,
+      "ack": {
+        "until": null,
+        "note": "",
+        "at": "2026-11-26T14:30:00Z"
+      },
+      "attention": false,
+      "tone": "quiet",
+      "can_merge": false,
+      "host_actions": false,
+      "updated": "2026-11-26T09:25:00Z",
+      "checked": "2026-11-26T11:00:00Z"
+    }
+  ]
+}

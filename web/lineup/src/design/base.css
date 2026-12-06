@@ -1,0 +1,223 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--label);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--fill-selected);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Text styles (DESIGN §12.2) */
+.t-large-title {
+  font-size: var(--text-large-title);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+}
+.t-title2 {
+  font-size: var(--text-title2);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+.t-title3 {
+  font-size: var(--text-title3);
+  font-weight: 600;
+}
+.t-headline {
+  font-size: var(--text-headline);
+  font-weight: 600;
+}
+.t-body {
+  font-size: var(--text-body);
+}
+.t-subheadline {
+  font-size: var(--text-subheadline);
+  color: var(--label-secondary);
+}
+.t-footnote {
+  font-size: var(--text-footnote);
+}
+.t-caption {
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+.t-secondary {
+  color: var(--label-secondary);
+}
+.t-rounded {
+  font-family: var(--font-rounded);
+}
+.t-mono {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+}
+.t-kicker {
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+.t-section-header {
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--label-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Controls */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-m);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--fill-tertiary);
+  color: var(--label);
+  font-weight: 500;
+  white-space: normal;
+  text-align: center;
+}
+.button:hover {
+  background: var(--fill-selected);
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.button--primary {
+  background: var(--tint);
+  color: var(--tint-contrast);
+}
+.button--primary:hover {
+  background: var(--tint);
+  filter: brightness(1.08);
+}
+.button--plain {
+  background: transparent;
+  color: var(--tint);
+  padding: 0 var(--space-xs);
+}
+.button--plain:hover {
+  background: var(--fill-quaternary);
+}
+.button--icon {
+  width: var(--touch-target);
+  padding: 0;
+  background: transparent;
+  color: var(--label-secondary);
+}
+.button--icon:hover {
+  background: var(--fill-tertiary);
+  color: var(--label);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-xs);
+}
+.field__label {
+  font-size: var(--text-subheadline);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+.field__input {
+  min-height: 36px;
+  padding: 0 var(--space-m);
+  border: 1px solid var(--separator-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+.field__input:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 0;
+  border-color: transparent;
+}
+.field__help {
+  font-size: var(--text-subheadline);
+  color: var(--label-secondary);
+}
+.field__error {
+  font-size: var(--text-subheadline);
+  color: var(--status-attention-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

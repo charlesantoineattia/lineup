@@ -1,0 +1,152 @@
+import HubCore
+import HubDesign
+import SwiftUI
+
+/// "Tout voir": every row of one section of Aujourd'hui, in the same order and with the same
+/// actions (DESIGN §5). On the Mac the inbox unfolds its sections in place; this screen still
+/// serves a deep link there, with the same selection and keys as the inbox.
+struct TodaySectionScreen: View {
+    let section: TodaySection
+    @Environment(AppModel.self) private var model
+    @Environment(OverviewStore.self) private var overview
+    @Environment(RemindersStore.self) private var reminders
+    @Environment(Router.self) private var router
+    @Environment(ToastCenter.self) private var toasts
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var writes = 0
+    @State private var confirmation: TodayConfirmation?
+    @State private var selection: String?
+    /// iPhone: what an action opens, pushed on this screen's stack like a tapped row.
+    @State private var pushed: Route?
+
+    var body: some View {
+        Group {
+            if let value = overview.state.value {
+                let items = items(in: value)
+                if items.isEmpty {
+                    EmptyState(TodayCopy.string("today.section.empty"))
+                } else {
+                    list(items, value: value)
+                        .listStyle(.plain)
+                        .animation(HubMotion.adapted(HubMotion.rowClear, reduceMotion: reduceMotion), value: items.map(\.id))
+                }
+            } else if let error = overview.state.error {
+                TodayErrorState(error: error) { Task { await overview.refresh(scope: model.scope) } }
+            } else {
+                List {
+                    ForEach(0..<6, id: \.self) { SkeletonRow(seed: $0) }
+                }
+                .listStyle(.plain)
+            }
+        }
+        .navigationTitle(title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .refreshable { await overview.refresh(scope: model.scope) }
+        .sensoryFeedback(.impact(weight: .light), trigger: writes)
+        .confirmationDialog(
+            TodayActions.confirmationTitle(confirmation),
+            isPresented: Binding { confirmation != nil } set: { if !$0 { confirmation = nil } },
+            titleVisibility: .visible, presenting: confirmation
+        ) { confirmation in
+            actions.confirmationButtons(confirmation)
+        }
+        .task {
+            if overview.state.value == nil { await overview.refresh(scope: model.scope) }
+            if reminders.state.value == nil { await reminders.refresh() }
+        }
+    }
+
+    @ViewBuilder
+    private func list(_ items: [AttentionItem], value: Overview) -> some View {
+        #if os(macOS)
+        List(selection: $selection) {
+            ForEach(items) { item in
+                label(item, value: value)
+                    .tag(item.id)
+                    .itemActions(leading: actions.leading(for: item), trailing: actions.trailing(for: item))
+            }
+        }
+        .itemKeyboard(focused: selection) { id in
+            items.first { $0.id == id }.map { actions.all(for: $0) } ?? []
+        }
+        .onChange(of: selection) { _, id in
+            let route = id.flatMap { id in items.first { $0.id == id } }.flatMap(TodayMapping.route(for:))
+            if router.detail != route { router.showDetail(route) }
+        }
+        .menuBarActions(\.itemActions, selection.flatMap { id in items.first { $0.id == id } }.map { actions.itemActions(for: $0) })
+        #else
+        List {
+            ForEach(items) { item in
+                Group {
+                    if let route = TodayMapping.route(for: item) {
+                        NavigationLink(value: route) { label(item, value: value) }
+                    } else {
+                        label(item, value: value)
+                    }
+                }
+                .itemActions(leading: actions.leading(for: item), trailing: actions.trailing(for: item))
+                .listRowSeparator(item.id == items.first?.id ? .hidden : .automatic, edges: .top)
+            }
+        }
+        .navigationDestination(item: $pushed) { RouteView(route: $0) }
+        #endif
+    }
+
+    private func label(_ item: AttentionItem, value: Overview) -> some View {
+        TodayItemRow(
+            item: item, showsSpace: model.scope == .all,
+            asLastSeen: TodayMapping.freshness(.ado, in: value.sources)?.level(now: HubClock.now) == .stale)
+    }
+
+    private var actions: TodayActions {
+        TodayActions(
+            router: router, overview: overview, toasts: toasts,
+            open: { route in
+                guard route.presentation == .push else {
+                    router.open(route)
+                    return
+                }
+                #if os(iOS)
+                // This screen is the detail itself: replacing `router.detail` would drop it.
+                pushed = route
+                #else
+                router.showDetail(route)
+                #endif
+            },
+            repeats: { item in reminders.todayRepeats(item, in: overview.state.value) },
+            reminderTime: { item in reminders.todayTime(item, in: overview.state.value) },
+            confirm: { confirmation = $0 },
+            willClear: { item in moveSelection(awayFrom: item) },
+            onWrite: { writes += 1 })
+    }
+
+    private func moveSelection(awayFrom item: AttentionItem) {
+        guard selection == item.id, let value = overview.state.value else { return }
+        let ids = items(in: value).map(\.id)
+        guard let index = ids.firstIndex(of: item.id) else { return }
+        selection = ids.indices.contains(index + 1) ? ids[index + 1] : ids.indices.contains(index - 1) ? ids[index - 1] : nil
+    }
+
+    private func items(in value: Overview) -> [AttentionItem] {
+        let scope = model.scope
+        return switch section {
+        case .attention: value.attention.inScope(scope)
+        case .running: value.running.inScope(scope)
+        case .news: value.news.inScope(scope)
+        case .sinceYesterday: value.sinceYesterday.inScope(scope)
+        case .ready: value.ready.inScope(scope)
+        }
+    }
+
+    private var title: String {
+        switch section {
+        case .attention: TodayCopy.string("today.section.attention")
+        case .running: TodayCopy.string("today.section.running")
+        case .news: TodayCopy.string("today.section.news")
+        case .sinceYesterday: TodayCopy.string("today.section.since_yesterday")
+        case .ready: TodayCopy.string("today.section.ready")
+        }
+    }
+}

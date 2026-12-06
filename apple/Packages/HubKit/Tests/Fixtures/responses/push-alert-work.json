@@ -1,0 +1,19 @@
+{
+  "aps": {
+    "alert": {
+      "title": "Azure DevOps",
+      "body": "Une PR demande ton attention"
+    },
+    "category": "pr.attention",
+    "thread-id": "work",
+    "interruption-level": "active",
+    "mutable-content": 1,
+    "badge": 4,
+    "sound": "default"
+  },
+  "hub": {
+    "n": "n_255f3a9d4c26a78096a8ce5b",
+    "kind": "pr.attention",
+    "space": "pro"
+  }
+}

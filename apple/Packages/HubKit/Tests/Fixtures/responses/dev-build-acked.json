@@ -1,0 +1,28 @@
+{
+  "build": {
+    "id": "b_96f8c7ec",
+    "space": "pro",
+    "host": "github",
+    "url": "https://github.com/acme/widgets/actions/runs/501",
+    "repo": "widgets",
+    "pipeline": "Release",
+    "number": "501",
+    "branch": "main",
+    "status": "queued",
+    "requested_by": "Sam",
+    "trigger": "manual",
+    "commit": "chore(release): 2.5.0",
+    "queued": "2026-11-26T14:27:00Z",
+    "started": null,
+    "ended": null,
+    "stale": false,
+    "ack": {
+      "until": null,
+      "note": "connu",
+      "at": "2026-11-26T14:30:00Z"
+    },
+    "attention": false,
+    "tone": "pending",
+    "has_steps": false
+  }
+}

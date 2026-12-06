@@ -1,0 +1,3 @@
+Nouveautés
+
+• Première version de Lineup : l’adresse de ton hub, l’appairage par code, puis tes listes.

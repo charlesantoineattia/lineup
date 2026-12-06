@@ -1,0 +1,48 @@
+{
+  "space": "all",
+  "generated_at": "2026-11-26T14:30:00Z",
+  "counts": {
+    "attention": 0,
+    "pro_attention": 0,
+    "perso_attention": 0
+  },
+  "attention": [],
+  "running": [],
+  "news": [],
+  "since_yesterday": [],
+  "ready": [],
+  "today": {
+    "reminders_later": [],
+    "tasks": [],
+    "meals": {
+      "date": "2026-11-26",
+      "meals": 0,
+      "protein_g": 0,
+      "kcal": 0,
+      "targets": {
+        "protein_g": [
+          100,
+          125
+        ],
+        "kcal": [
+          2300,
+          2500
+        ]
+      }
+    },
+    "last_workout": null
+  },
+  "recent_sessions": [],
+  "sources": {
+    "notes": {
+      "refreshed_at": "2026-11-26T14:30:00Z",
+      "refreshed_by": "startup",
+      "stale": false,
+      "commit": "b6589fc",
+      "errors": []
+    },
+    "sessions": {
+      "machines": []
+    }
+  }
+}

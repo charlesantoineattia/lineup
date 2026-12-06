@@ -1,0 +1,4 @@
+#include "Base.xcconfig"
+
+// Debug builds register for APNs sandbox (ARCHITECTURE §8).
+LINEUP_APS_ENVIRONMENT = development

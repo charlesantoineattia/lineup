@@ -1,0 +1,606 @@
+import Foundation
+import HubCore
+
+/// Every route the app calls (`docs/hub-api.md` §13), one function each.
+///
+/// Creating `POST`s carry a fresh `Idempotency-Key`; pass `idempotencyKey:` to reuse the outbox's.
+/// Writes on a config-repo note take the item's `rev` for `If-Match`; `nil` applies the write to
+/// whatever is there (one-tap actions such as "done").
+public enum Routes {
+    // MARK: The hub itself, before pairing
+
+    public enum Hub {
+        /// `GET /about`, no token: the assistant's name, the languages and, when the hub lists
+        /// them, its features. A hub without the route answers `404`.
+        public static func about() -> Endpoint<HubAbout> {
+            Endpoint(method: .get, path: "/about", requiresAuth: false, timeout: .seconds(10), decode: Endpoint.jsonDecoder)
+        }
+
+        /// `POST /devices/pair` with an empty body: a hub answers `422 invalid` in its error
+        /// envelope, which costs no pairing attempt (§2.2). Used only to tell a hub from any other
+        /// server when `GET /about` is missing.
+        public static func pairingProbe() -> Endpoint<NoContent> {
+            .send(.post, "/devices/pair", body: [String: String](), requiresAuth: false, timeout: .seconds(10))
+        }
+    }
+
+    // MARK: Pairing and devices (§2)
+
+    public enum Devices {
+        public static func pairingCode(kind: DeviceKind, name: String? = nil) -> Endpoint<PairingCode> {
+            .send(.post, "/pairing-codes", body: PairingCodeRequest(kind: kind, name: name))
+        }
+
+        public static func pair(_ request: PairRequest) -> Endpoint<PairResponse> {
+            .send(.post, "/devices/pair", body: request, requiresAuth: false)
+        }
+
+        public static func list() -> Endpoint<DevicesResponse> { .get("/devices") }
+
+        public static func me() -> Endpoint<DeviceResponse> { .get("/devices/me") }
+
+        public static func updateMe(_ update: DeviceUpdate) -> Endpoint<DeviceResponse> {
+            .send(.patch, "/devices/me", body: update)
+        }
+
+        /// Revokes a device. With the device's own id, this unpairs. `cascade` also revokes the
+        /// devices it paired (`paired_by`), and the ones those paired.
+        public static func delete(id: String, cascade: Bool = false) -> Endpoint<NoContent> {
+            .send(.delete, "/devices/\(segment(id))", query: cascade ? [QueryItem("cascade", "true")] : [])
+        }
+
+        public static func registerPush(_ registration: PushRegistration) -> Endpoint<DeviceResponse> {
+            .send(.put, "/devices/me/push", body: registration)
+        }
+
+        public static func unregisterPush() -> Endpoint<NoContent> { .send(.delete, "/devices/me/push") }
+    }
+
+    // MARK: Settings, overview, freshness (§3 to §5)
+
+    public static func settings() -> Endpoint<HubSettings> { .get("/settings") }
+
+    public static func updateSettings(_ update: SettingsUpdate) -> Endpoint<HubSettings> {
+        .send(.put, "/settings", body: update)
+    }
+
+    public static func overview(space: Scope = .all) -> Endpoint<Overview> {
+        .get("/overview", query: [QueryItem("space", space.rawValue)])
+    }
+
+    public static func refresh(_ sources: [Source]) -> Endpoint<RefreshResponse> {
+        .send(.post, "/refresh", body: RefreshRequest(sources: sources))
+    }
+
+    public static func notification(_ id: String) -> Endpoint<NotificationText> {
+        .get("/notifications/\(segment(id))")
+    }
+
+    // MARK: Reminders (§6.1)
+
+    public enum Reminders {
+        public static func list(space: Scope = .all, includePast: Bool = false) -> Endpoint<RemindersResponse> {
+            var query = [QueryItem("space", space.rawValue)]
+            if includePast { query.append(QueryItem("include", "past")) }
+            return .get("/reminders", query: query)
+        }
+
+        public static func get(_ id: String) -> Endpoint<ReminderResponse> { .get("/reminders/\(segment(id))") }
+
+        public static func create(_ draft: ReminderForm, idempotencyKey: String? = nil) -> Endpoint<ReminderResponse> {
+            Endpoint.send(.post, "/reminders", body: draft, creating: true).reusing(idempotencyKey)
+        }
+
+        public static func update(_ id: String, _ draft: ReminderForm, rev: String?) -> Endpoint<ReminderResponse> {
+            Endpoint.send(.put, "/reminders/\(segment(id))", body: draft).ifMatch(rev)
+        }
+
+        public static func done(_ id: String, stop: Bool = false) -> Endpoint<ReminderResponse> {
+            .send(.post, "/reminders/\(segment(id))/done", body: ReminderDone(stop: stop))
+        }
+
+        /// `on` is `YYYY-MM-DD` or `YYYY-MM-DD HH:MM`.
+        public static func snooze(_ id: String, until on: String) -> Endpoint<ReminderResponse> {
+            .send(.post, "/reminders/\(segment(id))/snooze", body: ReminderSnooze(on: on))
+        }
+
+        public static func restore(_ id: String) -> Endpoint<ReminderResponse> {
+            .send(.post, "/reminders/\(segment(id))/restore")
+        }
+
+        public static func delete(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/reminders/\(segment(id))") }
+    }
+
+    // MARK: Handoffs (§6.2)
+
+    public enum Handoffs {
+        public static func list(includeDone: Bool = false) -> Endpoint<HandoffsResponse> {
+            .get("/handoffs", query: includeDone ? [QueryItem("include", "done")] : [])
+        }
+
+        public static func get(_ id: String) -> Endpoint<HandoffResponse> { .get("/handoffs/\(segment(id))") }
+
+        public static func create(_ handoff: NewHandoff, idempotencyKey: String? = nil) -> Endpoint<HandoffResponse> {
+            Endpoint.send(.post, "/handoffs", body: handoff, creating: true).reusing(idempotencyKey)
+        }
+
+        public static func update(_ id: String, _ edit: HandoffEdit, rev: String?) -> Endpoint<HandoffResponse> {
+            Endpoint.send(.put, "/handoffs/\(segment(id))", body: edit).ifMatch(rev)
+        }
+
+        /// The computer a note is for, and whether it runs there by itself now or later (the hub
+        /// signs it). Made against the version shown, so a run a computer started is never moved.
+        public static func launch(_ id: String, _ launch: HandoffLaunch, rev: String?) -> Endpoint<HandoffResponse> {
+            Endpoint.send(.post, "/handoffs/\(segment(id))/launch", body: launch).ifMatch(rev)
+        }
+
+        /// Runs a note that came back asking again with another scope, repo or branch (the hub
+        /// signs it again; another checkout goes on under a new id, `replaces` naming the old
+        /// one). Made against the version shown, so the go answers the report the user read.
+        public static func rescope(_ id: String, _ rescope: HandoffRescope, rev: String?) -> Endpoint<HandoffResponse> {
+            Endpoint.send(.post, "/handoffs/\(segment(id))/scope", body: rescope).ifMatch(rev)
+        }
+
+        /// The note again for another repo, written as a new one.
+        public static func copy(_ id: String, _ copy: HandoffCopy, idempotencyKey: String? = nil) -> Endpoint<HandoffResponse> {
+            Endpoint.send(.post, "/handoffs/\(segment(id))/copy", body: copy, creating: true).reusing(idempotencyKey)
+        }
+
+        /// The repos a handoff may work in: the user's GitHub ones first, then the notes'.
+        public static func repos() -> Endpoint<ReposResponse> { .get("/repos") }
+
+        public static func done(_ id: String) -> Endpoint<HandoffResponse> { .send(.post, "/handoffs/\(segment(id))/done") }
+
+        public static func cancel(_ id: String) -> Endpoint<HandoffResponse> {
+            .send(.post, "/handoffs/\(segment(id))/cancel")
+        }
+
+        public static func restore(_ id: String) -> Endpoint<HandoffResponse> {
+            .send(.post, "/handoffs/\(segment(id))/restore")
+        }
+
+        /// Carries an `Idempotency-Key`, so a reply the outbox sends again is written once.
+        public static func reply(_ id: String, text: String, idempotencyKey: String? = nil) -> Endpoint<HandoffResponse> {
+            Endpoint.send(.post, "/handoffs/\(segment(id))/reply", body: HandoffReply(text: text), creating: true)
+                .reusing(idempotencyKey)
+        }
+
+        public static func delete(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/handoffs/\(segment(id))") }
+
+        /// "Envoyer à l’assistant": a coding job starts on the note at once. Carries an
+        /// `Idempotency-Key`, so a tap sent again never starts a second job; starting one can
+        /// take a while, hence the longer timeout.
+        public static func sendToAssistant(_ id: String, idempotencyKey: String? = nil) -> Endpoint<HandoffAssistantResponse> {
+            Endpoint.send(.post, "/handoffs/\(segment(id))/assistant", creating: true, timeout: .seconds(60))
+                .reusing(idempotencyKey)
+        }
+
+        /// "Confier à Claude": the server proposes a note; nothing is written.
+        public static func draft(_ request: HandoffDraftRequest) -> Endpoint<HandoffDraft> {
+            .send(.post, "/handoffs/draft", body: request)
+        }
+    }
+
+    // MARK: Assistant tasks (§6.3)
+
+    public enum Tasks {
+        public static func list(includePast: Bool = false) -> Endpoint<TasksResponse> {
+            .get("/tasks", query: includePast ? [QueryItem("include", "past")] : [])
+        }
+
+        public static func skip(_ id: String) -> Endpoint<TaskResponse> { .send(.post, "/tasks/\(segment(id))/skip") }
+
+        public static func cancel(_ id: String) -> Endpoint<TaskResponse> {
+            .send(.post, "/tasks/\(segment(id))/cancel")
+        }
+
+        public static func setSpace(_ id: String, _ space: Space) -> Endpoint<TaskResponse> {
+            .send(.put, "/tasks/\(segment(id))/space", body: SpaceChange(space: space))
+        }
+    }
+
+    // MARK: Dev activity (§7)
+
+    public enum Dev {
+        public static func activity() -> Endpoint<DevActivity> { .get("/dev") }
+
+        public static func build(_ id: String) -> Endpoint<BuildDetail> { .get("/dev/builds/\(segment(id))") }
+
+        /// A GitHub Actions check's job, steps and failed step's log. The name is one segment,
+        /// a `/` in it encoded.
+        public static func checkJob(pr id: String, check name: String) -> Endpoint<CheckJob> {
+            .get("/dev/prs/\(segment(id))/checks/\(segment(name))")
+        }
+
+        public static func markRead(pr id: String) -> Endpoint<PRResponse> { .send(.post, "/dev/prs/\(segment(id))/read") }
+
+        /// Carries an `Idempotency-Key`: an ack with `reply` writes a handoff reply once.
+        public static func ack(
+            pr id: String, _ request: AckRequest = AckRequest(), idempotencyKey: String? = nil
+        ) -> Endpoint<PRResponse> {
+            Endpoint.send(.put, "/dev/prs/\(segment(id))/ack", body: request, creating: true).reusing(idempotencyKey)
+        }
+
+        public static func unack(pr id: String) -> Endpoint<PRResponse> { .send(.delete, "/dev/prs/\(segment(id))/ack") }
+
+        /// Acks every PR of `repo` on `host` that needs attention. Answers the PRs it changed.
+        /// Without a host, the same-named repos of every host and owner are acked.
+        public static func ackAll(repo: String, host: DevHost? = nil) -> Endpoint<PRsResponse> {
+            .send(.post, "/dev/prs/ack-all", body: AckAllRequest(repo: repo, host: host))
+        }
+
+        public static func park(pr id: String, why: String? = nil) -> Endpoint<PRResponse> {
+            .send(.put, "/dev/prs/\(segment(id))/park", body: ParkRequest(why: why))
+        }
+
+        public static func unpark(pr id: String) -> Endpoint<PRResponse> { .send(.delete, "/dev/prs/\(segment(id))/park") }
+
+        /// Stops watching: the record goes and its URL is dismissed.
+        public static func stopWatching(pr id: String) -> Endpoint<NoContent> { .send(.delete, "/dev/prs/\(segment(id))") }
+
+        public static func track(review id: String) -> Endpoint<PRResponse> {
+            .send(.post, "/dev/reviews/\(segment(id))/track")
+        }
+
+        public static func ack(build id: String, note: String? = nil) -> Endpoint<BuildResponse> {
+            .send(.put, "/dev/builds/\(segment(id))/ack", body: BuildAckRequest(note: note))
+        }
+
+        public static func unack(build id: String) -> Endpoint<BuildResponse> {
+            .send(.delete, "/dev/builds/\(segment(id))/ack")
+        }
+
+        public static func markRead(issue id: String) -> Endpoint<IssueResponse> {
+            .send(.post, "/dev/issues/\(segment(id))/read")
+        }
+
+        public static func dismiss(issue id: String) -> Endpoint<NoContent> { .send(.delete, "/dev/issues/\(segment(id))") }
+
+        /// `repo` is `owner/name`.
+        public static func dismissIssues(repo: String) -> Endpoint<NoContent> {
+            .send(.delete, "/dev/issues", query: [QueryItem("repo", repo)])
+        }
+
+        // Host actions (§7.3): GitHub only, always behind a confirmation dialog.
+
+        public static func approve(pr id: String) -> Endpoint<PRResponse> { .send(.post, "/dev/prs/\(segment(id))/approve") }
+
+        public static func merge(pr id: String, method: MergeRequest.Method? = nil) -> Endpoint<PRResponse> {
+            .send(.post, "/dev/prs/\(segment(id))/merge", body: MergeRequest(method: method))
+        }
+
+        public static func rerun(check name: String, pr id: String) -> Endpoint<PRResponse> {
+            .send(.post, "/dev/prs/\(segment(id))/checks/rerun", body: RerunCheckRequest(name: name))
+        }
+
+        public static func rerun(build id: String) -> Endpoint<BuildResponse> {
+            .send(.post, "/dev/builds/\(segment(id))/rerun")
+        }
+    }
+
+    // MARK: Sessions (§8.3)
+
+    public enum Sessions {
+        public struct Filter: Sendable, Hashable {
+            public var kind: SessionKindFilter
+            public var repo: String?
+            public var machine: String?
+            public var branch: String?
+            /// Local days, `YYYY-MM-DD`.
+            public var from: String?
+            public var to: String?
+
+            public init(
+                kind: SessionKindFilter = .interactive, repo: String? = nil, machine: String? = nil,
+                branch: String? = nil, from: String? = nil, to: String? = nil
+            ) {
+                self.kind = kind
+                self.repo = repo
+                self.machine = machine
+                self.branch = branch
+                self.from = from
+                self.to = to
+            }
+
+            var query: [QueryItem] {
+                var items = [QueryItem("kind", kind.rawValue)]
+                if let repo { items.append(QueryItem("repo", repo)) }
+                if let machine { items.append(QueryItem("machine", machine)) }
+                if let branch { items.append(QueryItem("branch", branch)) }
+                if let from { items.append(QueryItem("from", from)) }
+                if let to { items.append(QueryItem("to", to)) }
+                return items
+            }
+        }
+
+        public enum Anchor: Sendable, Hashable {
+            case after(Int)
+            case before(Int)
+            case around(Int)
+        }
+
+        public enum SearchScope: String, Sendable, Hashable {
+            case all, titles, messages
+        }
+
+        public static func list(_ filter: Filter = Filter(), limit: Int = 50, cursor: String? = nil) -> Endpoint<SessionsPage> {
+            var query = filter.query.filter { $0.name != "branch" }
+            query.append(QueryItem("limit", String(clamp(limit, 1, 200))))
+            if let cursor { query.append(QueryItem("cursor", cursor)) }
+            return .get("/sessions", query: query)
+        }
+
+        public static func facets() -> Endpoint<SessionFacets> { .get("/sessions/facets") }
+
+        public static func get(_ id: String) -> Endpoint<SessionDetail> { .get("/sessions/\(segment(id))") }
+
+        public static func messages(
+            _ id: String, stream: String = "main", anchor: Anchor? = nil, limit: Int = 100
+        ) -> Endpoint<MessagesPage> {
+            var query = [QueryItem("stream", stream)]
+            switch anchor {
+            case .after(let index): query.append(QueryItem("after", String(index)))
+            case .before(let index): query.append(QueryItem("before", String(index)))
+            case .around(let index): query.append(QueryItem("around", String(index)))
+            case nil: break
+            }
+            query.append(QueryItem("limit", String(clamp(limit, 1, 500))))
+            return .get("/sessions/\(segment(id))/messages", query: query)
+        }
+
+        public static func search(
+            _ text: String, in scope: SearchScope = .all, filter: Filter = Filter(kind: .all), limit: Int = 20,
+            cursor: String? = nil
+        ) -> Endpoint<SessionSearch> {
+            var query = [QueryItem("q", String(text.prefix(200))), QueryItem("in", scope.rawValue)]
+            query += filter.query
+            query.append(QueryItem("limit", String(clamp(limit, 1, 200))))
+            if let cursor { query.append(QueryItem("cursor", cursor)) }
+            return .get("/sessions/search", query: query)
+        }
+    }
+
+    // MARK: Guides, logs, exercise history (§9.1)
+
+    public enum Guides {
+        public static func list() -> Endpoint<GuidesResponse> { .get("/guides") }
+
+        public static func get(_ id: String) -> Endpoint<GuideResponse> { .get("/guides/\(segment(id))") }
+
+        /// A recipe whole, on the `rev` its editor started from (`412` with the current one).
+        public static func update(_ id: String, _ edit: RecipeEdit, rev: String?) -> Endpoint<GuideSaved> {
+            Endpoint.send(.put, "/guides/\(segment(id))", body: edit).ifMatch(rev)
+        }
+
+        /// Moves the guide to the server's trash for 30 days; `restore` takes it back.
+        public static func delete(_ id: String, rev: String? = nil) -> Endpoint<NoContent> {
+            Endpoint.send(.delete, "/guides/\(segment(id))").ifMatch(rev)
+        }
+
+        public static func restore(_ id: String) -> Endpoint<GuideSaved> { .send(.post, "/guides/\(segment(id))/restore") }
+
+        public static func addLog(guide id: String, _ log: LogIn, idempotencyKey: String? = nil) -> Endpoint<LogResponse> {
+            Endpoint.send(.post, "/guides/\(segment(id))/logs", body: log, creating: true).reusing(idempotencyKey)
+        }
+
+        /// `from` defaults to `to` on the server; the two are at most 62 days apart.
+        public static func logs(from: String? = nil, to: String) -> Endpoint<LogsPeriod> {
+            var query = [QueryItem("to", to)]
+            if let from { query.insert(QueryItem("from", from), at: 0) }
+            return .get("/logs", query: query)
+        }
+
+        public static func log(_ id: String) -> Endpoint<LogDetail> { .get("/logs/\(segment(id))") }
+
+        public static func updateLog(_ id: String, _ log: LogIn) -> Endpoint<LogResponse> {
+            .send(.put, "/logs/\(segment(id))", body: log)
+        }
+
+        public static func deleteLog(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/logs/\(segment(id))") }
+
+        public static func exerciseHistory(name: String, guideId: String? = nil, limit: Int = 20) -> Endpoint<ExerciseHistory> {
+            var query = [QueryItem("name", name)]
+            if let guideId { query.append(QueryItem("guide_id", guideId)) }
+            query.append(QueryItem("limit", String(max(1, limit))))
+            return .get("/exercises/history", query: query)
+        }
+    }
+
+    // MARK: Meals (§9.2). Uploads get 60 s (ARCHITECTURE §6).
+
+    public enum Meals {
+        public static func day(_ date: String) -> Endpoint<MealsDay> { .get("/meals", query: [QueryItem("date", date)]) }
+
+        /// A meal without a photo sends `"photo": ""`, as the API writes it; `.keep` only means
+        /// something on `PUT`.
+        public static func create(_ meal: MealIn, idempotencyKey: String? = nil) -> Endpoint<MealResponse> {
+            var body = meal
+            if case .keep = body.photo { body.photo = .empty }
+            return Endpoint.send(.post, "/meals", body: body, creating: true, timeout: .seconds(60)).reusing(idempotencyKey)
+        }
+
+        public static func update(_ id: String, _ meal: MealIn) -> Endpoint<MealResponse> {
+            .send(.put, "/meals/\(segment(id))", body: meal, timeout: .seconds(60))
+        }
+
+        public static func delete(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/meals/\(segment(id))") }
+
+        public static func estimate(_ id: String) -> Endpoint<MealResponse> {
+            .send(.post, "/meals/\(segment(id))/estimate")
+        }
+
+        public static func correctEstimate(_ id: String, _ correction: EstimateCorrection) -> Endpoint<MealResponse> {
+            .send(.put, "/meals/\(segment(id))/estimate", body: correction)
+        }
+
+        /// A new advice on the day (`202`); the one it has stays until the new one is written.
+        public static func advise(_ date: String) -> Endpoint<MealAdviceResponse> {
+            .send(.post, "/meals/advice", query: [QueryItem("date", date)])
+        }
+    }
+
+    // MARK: Requests to the assistant (§9.5)
+
+    public enum Assistant {
+        /// The user's own words; the assistant answers in WhatsApp. Carries an `Idempotency-Key`, so a
+        /// request sent again from the outbox is asked once.
+        public static func send(_ text: String, idempotencyKey: String? = nil) -> Endpoint<AssistantRequestResponse> {
+            Endpoint.send(.post, "/assistant/requests", body: AssistantRequestIn(text: text), creating: true).reusing(idempotencyKey)
+        }
+
+        public static func get(_ id: String) -> Endpoint<AssistantRequestResponse> { .get("/assistant/requests/\(segment(id))") }
+    }
+
+    // MARK: Images (§9.4), fetched with the bearer token and stored by `ImageStore`.
+
+    public enum Images {
+        /// `name` as the guide holds it: `images/<sha256>.<ext>` or the bare file name.
+        public static func guide(_ name: String) -> Endpoint<Data> {
+            let file = name.hasPrefix("images/") ? String(name.dropFirst("images/".count)) : name
+            return .raw("/images/\(segment(file))")
+        }
+
+        public static func mealPhoto(_ name: String) -> Endpoint<Data> { .raw("/meal-photos/\(segment(name))") }
+    }
+
+    // MARK: Knowledge base (§14.4)
+
+    public enum Knowledge {
+        /// The app always asks for `all` and filters on the device.
+        public static func graph(space: Scope = .all) -> Endpoint<KBGraphResponse> {
+            .get("/kb/graph", query: [QueryItem("space", space.rawValue)])
+        }
+
+        public static func note(_ id: String) -> Endpoint<KBNoteDetail> { .get("/kb/notes/\(segment(id))") }
+
+        public static func search(
+            _ text: String, limit: Int = 12, space: Scope = .all, types: [String] = [],
+            includeExpired: Bool = false, mode: KBSearchMode = .auto
+        ) -> Endpoint<KBSearchResults> {
+            var query = [
+                QueryItem("q", String(text.prefix(200))), QueryItem("limit", String(clamp(limit, 1, 30))),
+                QueryItem("space", space.rawValue),
+            ]
+            query += types.map { QueryItem("type", $0) }
+            query.append(QueryItem("expired", includeExpired ? "1" : "0"))
+            query.append(QueryItem("mode", mode.rawValue))
+            return .get("/kb/search", query: query)
+        }
+    }
+}
+
+public enum SessionKindFilter: String, Sendable, Hashable {
+    case interactive, automation, all
+}
+
+extension Endpoint {
+    fileprivate func reusing(_ key: String?) -> Endpoint {
+        guard let key else { return self }
+        return idempotencyKey(key)
+    }
+}
+
+private func clamp(_ value: Int, _ low: Int, _ high: Int) -> Int { min(max(value, low), high) }
+
+// Where the user is (§15): what the iPhone sends, never read back by the app; the places
+// and the tasks waiting for them, which the app lists and changes.
+extension Routes {
+    public enum Location {
+        public static func zones() -> Endpoint<LocationZonesResponse> { .get("/location/zones") }
+        public static func update(_ fix: LocationFix) -> Endpoint<LocationResponse> { .send(.put, "/location", body: fix) }
+        public static func transition(_ transition: ZoneTransitionIn) -> Endpoint<LocationResponse> {
+            .send(.post, "/location/transitions", body: transition)
+        }
+        public static func forget() -> Endpoint<NoContent> { .send(.delete, "/location") }
+
+        public static func addZone(_ place: LocationPlaceForm, idempotencyKey: String? = nil) -> Endpoint<LocationZoneResponse> {
+            Endpoint.send(.post, "/location/zones", body: place, creating: true).reusing(idempotencyKey)
+        }
+
+        public static func updateZone(_ id: String, _ place: LocationPlaceForm) -> Endpoint<LocationZoneResponse> {
+            .send(.put, "/location/zones/\(segment(id))", body: place)
+        }
+
+        public static func deleteZone(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/location/zones/\(segment(id))") }
+
+        public static func tasks() -> Endpoint<ZoneTasksResponse> { .get("/location/tasks") }
+
+        public static func addTask(_ task: ZoneTaskForm, idempotencyKey: String? = nil) -> Endpoint<ZoneTaskResponse> {
+            Endpoint.send(.post, "/location/tasks", body: task, creating: true).reusing(idempotencyKey)
+        }
+
+        public static func updateTask(_ id: String, _ task: ZoneTaskForm, rev: String?) -> Endpoint<ZoneTaskResponse> {
+            Endpoint.send(.put, "/location/tasks/\(segment(id))", body: task).ifMatch(rev)
+        }
+
+        /// Turns a task, or the hub's departure check, on or off without changing it.
+        public static func setTaskEnabled(_ id: String, _ enabled: Bool) -> Endpoint<ZoneTaskResponse> {
+            .send(.put, "/location/tasks/\(segment(id))/enabled", body: ZoneTaskSwitch(enabled: enabled))
+        }
+
+        /// Starts the task now, as if its place had just been entered or left: to try it.
+        public static func runTask(_ id: String) -> Endpoint<ZoneTaskRunResponse> {
+            .send(.post, "/location/tasks/\(segment(id))/run")
+        }
+
+        public static func deleteTask(_ id: String, rev: String?) -> Endpoint<NoContent> {
+            Endpoint.send(.delete, "/location/tasks/\(segment(id))").ifMatch(rev)
+        }
+    }
+}
+
+// What the assistant does by herself, set in Réglages › the assistant: the emails she follows up, the home
+// sentinel, and the standing approvals. Their writes are safe to repeat (`PATCH`, `PUT`,
+// `DELETE`): only a new grant carries an `Idempotency-Key`, and none takes `If-Match`.
+extension Routes {
+    public enum FollowUps {
+        public static func list() -> Endpoint<FollowUpsResponse> { .get("/followups") }
+
+        public static func settings() -> Endpoint<FollowUpSettings> { .get("/followups/settings") }
+
+        public static func updateSettings(_ update: FollowUpSettingsUpdate) -> Endpoint<FollowUpSettings> {
+            .send(.put, "/followups/settings", body: update)
+        }
+
+        public static func change(_ id: String, _ change: FollowUpChange) -> Endpoint<FollowUpResponse> {
+            .send(.patch, "/followups/\(segment(id))", body: change)
+        }
+    }
+
+    public enum Sentinel {
+        public static func overview() -> Endpoint<SentinelOverview> { .get("/sentinel") }
+
+        public static func setRule(_ id: String, enabled: Bool) -> Endpoint<SentinelRuleResponse> {
+            .send(.patch, "/sentinel/rules/\(segment(id))", body: SentinelRuleSwitch(enabled: enabled))
+        }
+
+        public static func devices() -> Endpoint<NetworkDevicesResponse> { .get("/sentinel/devices") }
+
+        public static func updateDevice(_ mac: String, _ update: NetworkDeviceUpdate) -> Endpoint<NetworkDeviceResponse> {
+            .send(.patch, "/sentinel/devices/\(segment(mac))", body: update)
+        }
+
+        /// Its next sighting is a new device again, alerted.
+        public static func forgetDevice(_ mac: String) -> Endpoint<NoContent> {
+            .send(.delete, "/sentinel/devices/\(segment(mac))")
+        }
+    }
+
+    public enum Autonomy {
+        public static func overview() -> Endpoint<AutonomyOverview> { .get("/autonomy") }
+
+        public static func settings() -> Endpoint<AutonomySettings> { .get("/autonomy/settings") }
+
+        public static func updateSettings(_ update: AutonomySettingsUpdate) -> Endpoint<AutonomySettings> {
+            .send(.put, "/autonomy/settings", body: update)
+        }
+
+        /// `201` with the new grant, `200` with the one already there.
+        public static func grant(_ form: GrantForm, idempotencyKey: String? = nil) -> Endpoint<GrantResponse> {
+            Endpoint.send(.post, "/autonomy/grants", body: form, creating: true).reusing(idempotencyKey)
+        }
+
+        /// The assistant asks every time again, and never asks about that pattern again.
+        public static func revoke(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/autonomy/grants/\(segment(id))") }
+    }
+}

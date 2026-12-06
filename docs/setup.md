@@ -337,6 +337,12 @@ wasn't verified against the real service.
 | Voice assistants, push, schedulers | Siri, Home Assistant Assist, Google Home, Alexa, ntfy, cron | step 5 above | [integrations.md](integrations.md), [siri-shortcut.md](siri-shortcut.md) |
 | The Lineup app | your reminders and handoff notes on the iPhone and the Mac, paired from a link the agent sends, with push notifications | `PUBLIC_URL` (step 4); a notes repository for the notes | [hub.md](hub.md), its API in [hub-api.md](hub-api.md) |
 
+### Lineup, the app
+
+| Feature | Gives you | Needs | Page |
+|---|---|---|---|
+| Lineup on the web | the hub's app in a browser, installable: today, reminders, handoffs, pull requests, recipes, meals, timers | the hub API, HTTPS (step 4); built into the image | [lineup-web.md](lineup-web.md) |
+
 ### Connectors and hosting
 
 | Feature | Gives you | Needs | Page |

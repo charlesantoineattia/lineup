@@ -1,0 +1,213 @@
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: start center;
+  padding: 8vh var(--space-l) var(--space-l);
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.22);
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 84vh;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--separator);
+  background: var(--bg-grouped);
+  box-shadow: var(--shadow-float);
+}
+.dialog--alert {
+  width: min(400px, 100%);
+  background: var(--bg-elevated);
+}
+.dialog__title {
+  padding: var(--space-l) var(--space-xl) var(--space-s);
+}
+.dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-s) var(--space-xl) var(--space-l);
+}
+.dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-s);
+  padding: var(--space-m) var(--space-xl);
+  border-top: 1px solid var(--separator);
+}
+/* Grouped forms inside a dialog (the native inset grouped `Form`) */
+.dialog-form {
+  display: grid;
+  gap: var(--space-l);
+}
+.form-section {
+  display: grid;
+  gap: var(--space-xs);
+}
+.form-section-title {
+  padding: 0 var(--space-xs);
+}
+.form-card {
+  display: grid;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator);
+  overflow: hidden;
+}
+.form-card > * + * {
+  border-top: 1px solid var(--separator);
+}
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  min-height: 40px;
+  padding: var(--space-xs) var(--space-m);
+}
+.form-row > label,
+.form-row > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+.form-row .icon {
+  color: var(--tint);
+}
+.form-row__end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.form-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--tint);
+}
+.form-field {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-m);
+}
+.form-input {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-s) 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.form-input--title {
+  font-weight: 500;
+}
+.form-input--number {
+  width: 80px;
+}
+.form-input--end {
+  text-align: right;
+}
+.form-textarea {
+  display: block;
+  padding: var(--space-s) var(--space-m);
+  resize: vertical;
+  line-height: var(--leading-body);
+}
+.form-input::placeholder,
+.form-textarea::placeholder,
+.field__input::placeholder {
+  color: var(--label-tertiary);
+}
+.form-chips {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.chip.chip--button {
+  border: 0;
+  color: var(--tint);
+  background: var(--fill-selected);
+  cursor: pointer;
+}
+.chip.chip--button:hover {
+  filter: brightness(1.05);
+}
+.form-problem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0 var(--space-m) var(--space-s);
+}
+.form-card > .form-problem {
+  border-top: 0;
+}
+.form-footnote {
+  padding: 0 var(--space-xs);
+}
+.form-counter {
+  font-size: var(--text-caption);
+  color: var(--status-pending-text);
+  font-variant-numeric: tabular-nums;
+}
+.form-counter--full {
+  color: var(--status-attention-text);
+}
+
+/* The "Plus" menu (Menu.tsx) */
+.menu {
+  position: relative;
+}
+.menu__list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 35;
+  display: grid;
+  min-width: 240px;
+  padding: var(--space-xs);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--separator);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-float);
+}
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-height: 30px;
+  padding: 0 var(--space-s);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+}
+.menu__item:hover,
+.menu__item:focus-visible {
+  background: var(--fill-selected);
+  outline: none;
+}
+.menu__item:disabled {
+  opacity: 0.45;
+}
+.menu__item--destructive {
+  color: var(--status-attention-text);
+}
+.menu__divider {
+  height: 1px;
+  margin: var(--space-xs) 0;
+  background: var(--separator);
+}
+
+.button.button--destructive {
+  background: var(--status-attention);
+  color: #fff;
+}
+.button.button--destructive:hover {
+  background: var(--status-attention);
+  filter: brightness(1.08);
+}

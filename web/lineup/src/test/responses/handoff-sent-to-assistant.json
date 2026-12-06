@@ -1,0 +1,31 @@
+{
+  "handoff": {
+    "id": "2026-11-25-payments-review",
+    "rev": "61f028e1d315e7bdef86353fb02d90408997cd85",
+    "space": "pro",
+    "state": "open",
+    "title": "Continuer la revue des remboursements",
+    "from": "windows",
+    "date": "2026-11-25 18:40",
+    "repo": "contoso/shop-api",
+    "branch": "feat/payments/refunds",
+    "for": "assistant",
+    "run": null,
+    "scope": null,
+    "status": null,
+    "run_by": null,
+    "started": null,
+    "ended": null,
+    "closed": null,
+    "editable": true,
+    "launchable": false,
+    "signed": false,
+    "rescopable": false,
+    "copyable": true,
+    "waits_for_you": false,
+    "assistant_job": "3f2a",
+    "body": "## Goal\nFinish the review of the refunds module.\n\n## Where it stands\nThe happy path is read; the partial refunds are not.\n\n## Next steps\n- Read `refunds/partial.py`.\n- Answer Jane's question on rounding.\n\n## Replies\n\n- 2026-11-26 15:30 · iphone: Envoyé à Sam : job 3f2a"
+  },
+  "job": "3f2a",
+  "started": true
+}

@@ -1,0 +1,23 @@
+{
+  "meal": {
+    "id": "36246033f836",
+    "date": "2026-11-26",
+    "time": "12:40",
+    "moment": "lunch",
+    "text": "Poulet, riz basmati, brocoli",
+    "tz": "Europe/Paris",
+    "photo": "edd42db4af31034e794dd5fa25aff1bc9be3a6dcbb35481e440ce674acbbbb8c.jpg",
+    "estimate": {
+      "protein_g": 37.5,
+      "kcal": 790,
+      "fat_g": 16.0,
+      "carbs_g": 98.0,
+      "comment": "Poulet 150 g, riz 200 g cuit, brocoli.",
+      "at": "2026-11-26T14:30:00Z",
+      "by": "assistant"
+    },
+    "created_at": "2026-11-26T14:30:00Z",
+    "space": "perso"
+  },
+  "estimating": true
+}

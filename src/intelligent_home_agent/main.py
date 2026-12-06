@@ -95,6 +95,7 @@ from intelligent_home_agent.jobs import STOPPED as JOB_STOPPED
 from intelligent_home_agent.jobs import Backend, Job, JobRunner, JobStore
 from intelligent_home_agent.jobs_claude_code import ClaudeCodeBackend
 from intelligent_home_agent.journal import Journal
+from intelligent_home_agent.lineup_web import router as lineup_web_router
 from intelligent_home_agent.llm import ANTHROPIC, LLMClient, LLMError, build_llm_client
 from intelligent_home_agent.notify import NotifyError, Ntfy
 from intelligent_home_agent.pet_alerts import PetAlerts
@@ -2434,6 +2435,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+app.include_router(lineup_web_router)
 _bearer = HTTPBearer(auto_error=False)
 # The hub for the Lineup app, under /hub/v1 (docs/hub-api.md): 404 while HUB_ENABLED is off.
 install_hub(app)
