@@ -6,6 +6,7 @@ ALL_TOOLS = {
     "revoke_standing_approval",
     "grant_standing_approval",
     "what_i_can_do",
+    "send_hub_pairing_link",
     "follow_up_email",
     "list_follow_ups",
     "cancel_follow_up",

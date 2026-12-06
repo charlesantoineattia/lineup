@@ -8,6 +8,7 @@ from intelligent_home_agent import main
 from intelligent_home_agent.agent import AgentReply
 from intelligent_home_agent.config import get_settings
 from intelligent_home_agent.conversations import Attachment
+from intelligent_home_agent.hub_store import HubStore
 from intelligent_home_agent.llm import LLMError
 
 NTFY_URL = "https://ntfy.example.com/some-random-topic"
@@ -202,7 +203,7 @@ def test_briefing_is_pushed_to_ntfy(make_client, respx_mock):
     assert request.headers["authorization"] == "Bearer tk_secret"
 
 
-def test_registry_only_has_configured_tools(monkeypatch):
+def test_registry_only_has_configured_tools(monkeypatch, tmp_path):
     base_env(monkeypatch)
     monkeypatch.setenv(
         "WIND_SPOTS",
@@ -347,6 +348,13 @@ def test_registry_only_has_configured_tools(monkeypatch):
     granting = main.build_registry(main.Settings(_env_file=None), ha=None, http=None, llm=None)
     assert {"list_standing_approvals", "grant_standing_approval"} <= granting.names()
     assert granting.autonomy is not None
+    # The Lineup app's pairing link: with the hub's store and a public address only.
+    assert "send_hub_pairing_link" not in names
+    monkeypatch.setenv("PUBLIC_URL", "https://agent.example.com")
+    hub = HubStore(tmp_path / "hub" / "hub.sqlite")
+    paired = main.build_registry(main.Settings(_env_file=None), None, None, None, hub=hub)
+    assert "send_hub_pairing_link" in paired.names()
+    hub.close()
 
 
 def test_documents_pictures_and_the_sandbox_follow_their_settings(monkeypatch):
