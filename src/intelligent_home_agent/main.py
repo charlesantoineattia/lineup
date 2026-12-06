@@ -76,6 +76,8 @@ from intelligent_home_agent.home_devices import (
 from intelligent_home_agent.hub import install as install_hub
 from intelligent_home_agent.hub import open_hub
 from intelligent_home_agent.hub_apns import build_apns
+from intelligent_home_agent.hub_assistant import open_assistant
+from intelligent_home_agent.hub_assistant import router as hub_assistant_router
 from intelligent_home_agent.hub_autonomy import router as hub_autonomy_router
 from intelligent_home_agent.hub_cache import HubCache
 from intelligent_home_agent.hub_cache import router as hub_cache_router
@@ -1785,6 +1787,22 @@ async def run_digest(
     return wants_clean
 
 
+async def ask_from_app(app: FastAPI, text: str) -> None:
+    """A request the user wrote in the Lineup app (hub_assistant.py): answered in the
+    first chat as a message they typed there, under a copy of it, since the chat never
+    showed it."""
+    session: ChatSession | None = next(iter(app.state.chats.values()), None)
+    if session is None:
+        return
+    heading = strings(app.state.settings.language).app_request_heading
+    quoted = "\n".join(f"> {line}" for line in text.splitlines())
+    try:
+        await session.channel.send(f"{heading}\n{quoted}")
+    except httpx.HTTPError as exc:
+        log.warning("Could not show the app's request in the chat (%s): %s", session.name, exc)
+    await session.request(text)
+
+
 def build_hub_push(settings: Settings, app: FastAPI) -> PushCenter:
     """The push center; without a usable transport (HUB_PUSH=off, a key that does not
     load) it sends nothing and the push routes answer 503 (docs/hub.md)."""
@@ -2366,6 +2384,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Coding jobs, the coder's permission prompts and the nightly review (docs/jobs.md).
     app.state.coder_approvals = None
     job_runner = start_jobs(app, http, background)
+    if app.state.hub is not None:
+        # What the Lineup app hands to the assistant: a request answered in the chat, a
+        # handoff sent to a coding job (hub_assistant.py).
+        ask = (lambda text: ask_from_app(app, text)) if app.state.chats else None
+        app.state.hub_features |= open_assistant(app, ask, job_runner)
     jobs = [asyncio.create_task(job()) for job in background]
     # Home devices: the departure check and the pet supplies watch (docs/home-devices.md).
     devices = getattr(registry, "devices", {})
@@ -2430,6 +2453,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         for job in jobs:
             job.cancel()
         await asyncio.gather(*jobs, return_exceptions=True)
+        if (requests := getattr(app.state, "assistant_requests", None)) is not None:
+            await requests.aclose()
         await stop_hub(app, hub_tasks)
         if job_runner is not None:
             await job_runner.aclose()
@@ -2459,6 +2484,7 @@ install_hub(app)
 app.include_router(hub_space_router)
 app.include_router(hub_cache_router)
 app.include_router(hub_notes_router)
+app.include_router(hub_assistant_router)
 app.include_router(hub_push_router)
 app.include_router(hub_autonomy_router)
 app.include_router(hub_followups_router)

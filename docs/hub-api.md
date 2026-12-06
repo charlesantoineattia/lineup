@@ -8,7 +8,8 @@ The sections keep the numbers of the app's full contract, so a section this serv
 not serve yet is missing here rather than renumbered. Served today: §1 (basics), §2
 (devices and pairing), §3 (the `space` field and `/settings`), §4 (freshness, for the
 notes repository), §6 (reminders, handoffs and assistant tasks, without signed runs),
-§10 (the copy of the notes repository), §11 (push notifications),
+§9.5 (requests to the assistant), §10 (the copy of the notes repository), §11 (push
+notifications),
 §16 (the home sentinel), §17 (standing approvals) and §18 (follow-ups).
 A route of the full contract that is not listed in §13 answers `404 not_found`, which the
 app reads as "not set up on this server".
@@ -157,8 +158,9 @@ Device = {
 - `features`: the resources this hub serves, so the app offers only those screens. A
   route of a feature not listed answers `404 not_found`. Today: `devices` and `settings`
   always, `push` with `HUB_PUSH` on, `reminders`, `handoffs` and `tasks` (§6) with a
-  notes repository, and `autonomy` (§17), `followups` (§18) and `sentinel` (§16) when the
-  server runs them.
+  notes repository, `requests` (§9.5) with a chat, `jobs` (a handoff sent to a coding
+  job, §6.2) with coding jobs on, and `autonomy` (§17), `followups` (§18) and `sentinel`
+  (§16) when the server runs them.
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
   there (`h_…`, §11.4), and only when the call carries an `app` token. Not a secret, but
   the app shows only the relayed pushes that carry it, so it keeps the id only from an
@@ -351,8 +353,28 @@ Handoff = {
   open plain note whose `from` differs from that machine and whose `for` is empty or that
   machine; a run note whose `status` is `done`, `needs-you` or `failed`; a note sent to a
   coding job whose `status` is `needs-you` or `failed`.
-- `assistant_job` is the coding job the note was sent to, from the front matter field of
-  that name.
+- `assistant_job` is the coding job the note was sent to (`POST /handoffs/{id}/assistant`),
+  from the front matter field of that name.
+- **Sending to a coding job** (`hub_assistant.py`) hands the open note to a coding job as
+  the chat's `start_job` does (`JobRunner.start`, complexity `normal`, its news told in
+  the chat): the title, `repo` and `branch` come from the front matter (a branch that is
+  not a plain git ref is dropped), the request is the note's body under a constraint
+  sentence for its `scope` (`read`: report only; `review`: one review posted on the PR,
+  blocker and major problems only, else an approval; `edit`: commits, no push; `push`:
+  may push and open a PR; a missing `scope` is `edit`, an unknown one `read`). `read` and
+  `review` jobs are graded on a report or a review rubric, not the pull request one. The
+  request is at most 6000 characters: a longer note loses whole sections, the last ones
+  first, never `Goal` nor `Next steps`, and the request names the ones left out; when
+  those two alone are too long, `422 too_long` and nothing starts. The job is recorded on
+  the note: `assistant_job: <id>`, `for: <the assistant>` (so no computer takes it), and a
+  reply line `Sent to <assistant>: job <id>`. A job that started but whose record failed is
+  kept in memory, so the retry records it instead of starting another.
+- **The job comes back to the note.** Each stop of the job adds what it said as a reply
+  line from the assistant (key shapes masked). A job that waits for the user sets
+  `status: needs-you`, a failed one `status: failed`: either makes the note wait for you,
+  and the reply written in the app then goes to the job too and clears `status` (a job
+  that no longer takes answers only gets the line). A job that ended closes the note into
+  `done/`.
 - `repos` lists the `owner/name` repos the notes name, for the form's suggestions.
 - **Replies**: a reply goes at the end of the note's `## Replies` section (added at the
   end when missing) as `- <YYYY-MM-DD HH:MM> · <machine or iphone>: <text on one line>`,
@@ -371,6 +393,7 @@ Handoff = {
 | `POST /handoffs/{id}/cancel` | | Same, marked `canceled: yes` |
 | `POST /handoffs/{id}/restore` | | `{"handoff": Handoff}` |
 | `POST /handoffs/{id}/reply` | `{"text": string (1-6000)}`, `Idempotency-Key` | `{"handoff": Handoff}` |
+| `POST /handoffs/{id}/assistant` | No body; `Idempotency-Key`, `If-Match` | `{"handoff": Handoff, "job": string, "started": bool}`. `started: false` when the note already had a job, which is answered and nothing is started. `409 runs_by_itself`, `409 needs_repo` (no `owner/name` repo), `409 ops_scope` (an `ops` note runs on a computer, never in a coding job), `422 too_long`, `503 jobs_off`, `502 upstream` when the job did not start |
 | `DELETE /handoffs/{id}` | `If-Match` names the open or the done one | `204`. Allowed on any handoff |
 
 ### 6.3 Assistant tasks
@@ -403,6 +426,35 @@ Task = {
   times with several.
 - A task past its `until` never runs again: it is `past`, with `closed: null`.
 - `on_zone` is always `null`: this server's tasks start on time only.
+
+## 9.5 Requests to the assistant
+
+`hub_assistant.py`. The app's "Ask the assistant" sends the user's own words; the
+assistant answers in the chat (the first chat channel set up, [chat.md](chat.md)).
+
+| Method + path | Request | Response |
+|---|---|---|
+| `POST /assistant/requests` | `{"text": string (1-2000)}`, `Idempotency-Key` | `202 {"request": AssistantRequest}` |
+| `GET /assistant/requests/{id}` | | `{"request": AssistantRequest}` |
+
+```json
+AssistantRequest = {"id": "r_<12 hex>", "status": "queued" | "running" | "done" | "failed",
+  "created_at": instant, "finished_at": instant | null, "guides": []}
+```
+
+- The body holds `text` and nothing else: any other field answers `422` with that field,
+  so the app can never pass a context, a plan, a delivery mode or a file through it.
+  `text` loses its invisible characters and keeps its line breaks.
+- An app device's request is the user's own message (the device was paired by them), so
+  it runs as a message typed in the chat: clean, neither scheduled nor tainted, and what
+  waits for the user's go still waits for it there. The chat first shows a copy of the
+  request ("📱 From Lineup", then the text quoted), since it never saw it typed.
+- Requests run one at a time, in the order sent. `guides` is always empty: this server
+  keeps no guides. States are kept in memory for the latest 50: after a restart an id
+  answers `404`, and the app stops asking.
+- At most 3 requests a minute per device (`429 rate_limited` with `Retry-After`); a
+  replay of an `Idempotency-Key` spends nothing and starts nothing. Without a chat both
+  routes answer `503 disabled`.
 
 ## 10. The copy of the notes repository
 
@@ -567,6 +619,8 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /reminders`, `POST /reminders`, `GET`/`PUT`/`DELETE /reminders/{id}`, `POST /reminders/{id}/done`, `/snooze`, `/restore` | `app` | §6.1 |
 | `GET /handoffs`, `POST /handoffs`, `GET`/`PUT`/`DELETE /handoffs/{id}`, `POST /handoffs/{id}/done`, `/cancel`, `/restore`, `/reply` | `app` | §6.2 |
 | `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |
+| `POST /handoffs/{id}/assistant` | `app` | §6.2 |
+| `POST /assistant/requests`, `GET /assistant/requests/{id}` | `app` | §9.5 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |
 | `GET /notifications/{n}` | `app` | §11.2 |
 | `GET /sentinel`, `PATCH /sentinel/rules/{rule}` | `app` | §16 |

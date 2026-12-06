@@ -1320,6 +1320,15 @@ async def restore_handoff(note_id: str, request: Request, me: AppDevice) -> Resp
     return respond(request, {"handoff": written})
 
 
+# Where a reply goes besides the note (hub_assistant: the job the note was sent to); True
+# once it went there.
+ReplyHook = Callable[[Request, str, str], Awaitable[bool]]
+
+
+async def _reply_goes_nowhere_else(request: Request, path: str, reply: str) -> bool:
+    return False
+
+
 def reply_line(request: Request, device: Device, text: str) -> str:
     return f"- {_now(request):{STAMP}} · {who(device)}: {text}"
 
@@ -1339,6 +1348,7 @@ async def reply_handoff(note_id: str, request: Request, me: AppDevice) -> Respon
     cache = cache_of(request)
     _checked_id(note_id, "handoff")
     body = await read_json(request)
+    forward: ReplyHook = getattr(request.app.state, "hub_reply_hook", _reply_goes_nowhere_else)
 
     async def add() -> tuple[int, Any]:
         path = open_handoff(cache, note_id)
@@ -1347,11 +1357,15 @@ async def reply_handoff(note_id: str, request: Request, me: AppDevice) -> Respon
         reply = " ".join(redact(typed).split())
         _no_secret("text", reply)
         entry = reply_line(request, me, reply)
+        answered = await forward(request, path, reply)
 
         async def change(current: RepoFile) -> tuple[str, str]:
             editable(current.text, "handoff")
             meta, _ = parse(current.text)
             note = with_reply(current.text, entry)
+            if answered:
+                # The job took the answer and works again: the note no longer waits.
+                note = without_field(note, "status")
             if runs_by_itself(meta):
                 if _field(meta, "status") not in CAME_BACK:
                     raise HubError(

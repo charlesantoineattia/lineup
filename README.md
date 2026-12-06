@@ -72,7 +72,8 @@ Everything is off until you configure it, and the assistant only knows about wha
   ([docs/chat.md](docs/chat.md)).
 - The Lineup app on the iPhone and the Mac: paired from a link the agent sends, your
   reminders, handoff notes and the assistant's tasks (read, added, edited, closed) in a
-  Pro and a Perso space you define, push notifications
+  Pro and a Perso space you define, requests to the assistant answered in your chat, a
+  handoff note sent to a coding job, push notifications
   through the app's relay or your own APNs key; off by default
   ([docs/hub.md](docs/hub.md)).
 
@@ -245,7 +246,7 @@ Each feature adds its own rules on top, described on its page:
 | [Private bridge](docs/private-bridge.md#what-the-agent-may-and-may-not-do) | Listens on your computer's tailnet address only, to a token only. The browser may only request the sites you listed; only browser tools whose arguments can be checked pass (no scripts, no files), and every address is parsed strictly and refused off those sites. A connector: reading taints, every page opened and every click waits for your yes. |
 | [Tasks and notes](docs/tasks.md#what-the-assistant-may-do-with-tasks) | Scheduled only in a clean request or on your go; only your own message changes or deletes one. |
 | [Standing approvals](docs/standing-approvals.md#where-a-rule-applies) | Off by default. Only filing or flagging an email and ticking a reminder, for the exact folder, account or list you allowed, by your tap in the code's own question or your own message; never after a page or a text that speaks to an assistant. |
-| [The hub for the Lineup app](docs/hub.md#what-it-may-not-do) | Off by default. Each device has its own token, stored only as a hash and revocable; a pairing code lives 10 minutes, once, and only your own clean message makes the agent mint one, which the model never sees. Relayed pushes carry no text. |
+| [The hub for the Lineup app](docs/hub.md#what-it-may-not-do) | Off by default. Each device has its own token, stored only as a hash and revocable; a pairing code lives 10 minutes, once, and only your own clean message makes the agent mint one, which the model never sees. Relayed pushes carry no text. A request from the app is plain text, run as your own chat message; a note sent to a coding job carries its scope as a constraint, and key shapes are refused or masked in every note the app writes. |
 | [Coding jobs](docs/jobs.md#guardrails), [nightly review](docs/review.md) | The coder has none of the agent's secrets and can touch only what its GitHub token can. What its sessions say is data, and only your own message is passed to one. The review hands a day of your conversations to the coder, and only to a private repository. |
 | [Claude subscription](docs/subscription.md#what-claude-code-may-do-here) | Claude Code is used as the model only: its own tools are off, the agent's tools and rules apply. |
 

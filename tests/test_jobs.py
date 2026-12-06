@@ -16,6 +16,7 @@ from intelligent_home_agent.jobs import (
     FAILED,
     GONE,
     IDLE,
+    REPORT_RUBRIC,
     RUNNING,
     STOPPED,
     Event,
@@ -137,6 +138,27 @@ async def test_a_job_briefs_the_coder_and_reports_when_it_stops(tmp_path):
     assert kept.reported_at == "2026-10-23T10:00:00Z" and kept.session_id == f"s-{job.id}"
     assert kept.model == "claude-opus-5-5" and kept.summary()["model"] == "claude-opus-5-5"
     assert jobs.console_url(kept) == f"http://coder/jobs/s-{job.id}"
+
+
+async def test_a_job_takes_another_rubric_and_its_stops_are_heard(tmp_path):
+    backend, reports = FakeBackend(), Reports()
+    jobs = runner(tmp_path, backend, reports)
+    heard: list[tuple[str, str]] = []
+
+    async def listener(job: Job) -> None:
+        heard.append((job.id, job.status))
+
+    async def broken(job: Job) -> None:
+        raise RuntimeError("a listener that fails")
+
+    jobs.on_stop(broken)
+    jobs.on_stop(listener)
+    job = await jobs.start("Read", "Find the bug.", "me/shop", rubric=REPORT_RUBRIC)
+    backend.feed(job.session_id, Event("said", "Found it in a.py."), stopped())
+    await reports.wait()
+    await jobs.aclose()
+    assert backend.started[0]["rubric"] == REPORT_RUBRIC.format(repo="me/shop")
+    assert heard == [(job.id, IDLE)]
 
 
 async def test_a_writer_rewrites_the_report_from_every_message(tmp_path):
