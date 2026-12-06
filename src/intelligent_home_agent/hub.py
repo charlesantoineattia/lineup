@@ -695,6 +695,10 @@ async def about(request: Request) -> Response:
         "languages": languages,
         "features": sorted(features),
     }
+    center = getattr(request.app.state, "hub_push", None)
+    relay_hub = getattr(getattr(center, "transport", None), "hub_id", None)
+    if isinstance(relay_hub, str):
+        content["relay_hub"] = relay_hub
     return respond(request, content)
 
 

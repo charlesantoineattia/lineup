@@ -206,11 +206,17 @@ def test_a_direct_push_carries_its_text_and_its_item():
 
 def test_a_relayed_push_carries_a_generic_text_and_the_reference_only():
     payload = alert_payload(EVENT, "n_1", Prefs.of({}), None, EN, relayed=True)
-    assert payload["aps"]["alert"] == {"title": "Lineup", "body": "Something new for you"}
-    assert payload["aps"]["mutable-content"] == 1
-    assert payload["aps"]["thread-id"] == HIDDEN_THREAD and "category" not in payload["aps"]
-    assert payload["hub"] == {"n": "n_1"}
-    assert "Release" not in str(payload) and "handoff" not in str(payload["hub"])
+    assert payload == {
+        "aps": {
+            "alert": {"title": "Lineup", "body": "Something new for you"},
+            "mutable-content": 1,
+            "category": "handoff.new",
+            "sound": "default",
+        },
+        "ref": "n_1",
+    }
+    hidden = alert_payload(EVENT, "n_1", Prefs.of({"hide_titles": True}), None, EN)
+    assert hidden["aps"]["thread-id"] == HIDDEN_THREAD and "category" not in hidden["aps"]
 
 
 def test_a_pro_item_never_carries_its_text_and_is_fetched_only_when_allowed():

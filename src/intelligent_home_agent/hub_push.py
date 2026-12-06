@@ -50,6 +50,7 @@ from intelligent_home_agent.hub import (
 )
 from intelligent_home_agent.hub_apns import MAX_PAYLOAD_BYTES, ApnsResult, Push
 from intelligent_home_agent.hub_cache import CachedFile, Change, HubCache
+from intelligent_home_agent.hub_relay import RelayClient, relay_payload
 from intelligent_home_agent.hub_store import HubStore, PushTarget
 from intelligent_home_agent.i18n import Strings, strings
 from intelligent_home_agent.tools.assistant_reminders import DEFAULT_AT, is_due, runs_on, times_of
@@ -471,6 +472,8 @@ def alert_payload(
         aps["thread-id"] = HIDDEN_THREAD
         if prefs.fetches(event):
             aps["mutable-content"] = 1
+        if relayed:
+            aps["category"] = event.kind
     else:
         alert = {"title": _plain(event.title, TITLE_LIMIT)}
         if event.subtitle:
@@ -484,6 +487,8 @@ def alert_payload(
         aps["badge"] = badge
     if level != "passive":
         aps["sound"] = "default"
+    if relayed:
+        return relay_payload({"aps": aps, "ref": notification_id})
     hub: dict[str, Any] = {"n": notification_id}
     if not hidden:
         hub.update({"kind": event.kind, "space": event.space, "id": event.item_id})
@@ -941,12 +946,26 @@ async def register_push(request: Request, me: AppDevice) -> Response:
     if device is None:
         raise not_found("No such device.")
     log.info("Hub device %s registered for %s pushes", me.id, environment)
-    return respond(request, {"device": device.as_json(me=me.id)})
+    content: dict[str, Any] = {"device": device.as_json(me=me.id)}
+    relay = center.transport if isinstance(center.transport, RelayClient) else None
+    if relay is not None:
+        # Never fails the registration: a token the relay missed is registered again when a
+        # push to it is refused.
+        await relay.add_device(token)
+        if relay.hub_id:
+            content["relay_hub"] = relay.hub_id
+    return respond(request, content)
 
 
 @router.delete("/devices/me/push")
 async def unregister_push(request: Request, me: AppDevice) -> Response:
-    push_center(request)
+    center = push_center(request)
+    if isinstance(center.transport, RelayClient):
+        token = next(
+            (t.token for t in hub_store(request).push_targets() if t.device_id == me.id), None
+        )
+        if token:
+            await center.transport.remove_device(token)
     hub_store(request).clear_push(me.id)
     log.info("Hub device %s unregistered from pushes", me.id)
     return no_content()
