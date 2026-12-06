@@ -41,8 +41,6 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 import httpx  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from intelligent_home_agent.guides import GuideStore, validate_guide  # noqa: E402
-from intelligent_home_agent.hub_assistant import AssistantRequests  # noqa: E402
-from intelligent_home_agent.hub_assistant import router as assistant_router  # noqa: E402
 from intelligent_home_agent.hub_dev import PrSnapshot, open_dev  # noqa: E402
 from intelligent_home_agent.hub_dev import router as dev_router  # noqa: E402
 from intelligent_home_agent.hub_github import GitHubHost, HubGitHub, pull_ref  # noqa: E402
@@ -68,6 +66,8 @@ from intelligent_home_agent import (  # noqa: E402
 )
 from intelligent_home_agent import meals as meals_module  # noqa: E402
 from intelligent_home_agent.hub import install, open_hub  # noqa: E402
+from intelligent_home_agent.hub_assistant import AssistantRequests  # noqa: E402
+from intelligent_home_agent.hub_assistant import router as assistant_router  # noqa: E402
 from intelligent_home_agent.hub_cache import HubCache  # noqa: E402
 from intelligent_home_agent.hub_cache import router as cache_router  # noqa: E402
 from intelligent_home_agent.hub_notes import router as notes_router  # noqa: E402

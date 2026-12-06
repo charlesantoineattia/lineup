@@ -250,6 +250,11 @@ class Strings:
     job_stop_summary: str
     job_label: str
     job_news_title: str
+    # The Lineup app: a request typed there, shown in the chat; a handoff sent to a job.
+    app_request_heading: str
+    handoff_sent_to_job: str
+    job_said_nothing: str
+    job_said_masked: str
     job_head: str
     job_idle_head: str
     job_done_head: str
@@ -629,6 +634,10 @@ LANGUAGES: dict[str, Strings] = {
         job_stop_summary="Stop job {job}",
         job_label="Job {id}",
         job_news_title="Coding jobs",
+        app_request_heading="📱 From Lineup",
+        handoff_sent_to_job="Sent to {assistant}: job {id}",
+        job_said_nothing="(said nothing)",
+        job_said_masked="(answer masked: it looked like a key or token)",
         job_head='🛠️ Job {id} "{title}"',
         job_idle_head='🛠️ Job {id} "{title}" waits for your answer',
         job_done_head='✅ Job {id} "{title}" is done',
@@ -1121,6 +1130,10 @@ LANGUAGES: dict[str, Strings] = {
         job_stop_summary="Arrêter le job {job}",
         job_label="Job {id}",
         job_news_title="Jobs de code",
+        app_request_heading="📱 Depuis Lineup",
+        handoff_sent_to_job="Envoyé à {assistant}\N{NARROW NO-BREAK SPACE}: job {id}",
+        job_said_nothing="(rien dit)",
+        job_said_masked="(réponse masquée : elle ressemblait à une clé ou un jeton)",
         job_head="🛠️ Job {id} « {title} »",
         job_idle_head="🛠️ Job {id} « {title} » attend ta réponse",
         job_done_head="✅ Job {id} « {title} » terminé",

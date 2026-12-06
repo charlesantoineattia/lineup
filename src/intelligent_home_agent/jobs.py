@@ -85,6 +85,22 @@ RUBRIC = """# Pull request rubric
 - The diff holds no secret, token or key.
 - The final message says what was done, how it was verified, and anything left open.
 """
+# What a job that changes nothing is graded on: a report, or one review posted on a PR.
+REPORT_RUBRIC = """# Report rubric
+- Nothing was committed, pushed or opened on {repo}: no branch, no pull request.
+- The final message answers the request: what was found, where (files and lines), and how
+  it was checked.
+- The final message holds no secret, token or key.
+"""
+REVIEW_RUBRIC = """# Review rubric
+- Nothing was committed or pushed to {repo} and no pull request was opened.
+- Exactly one review was posted on the pull request named in the request: when there were
+  blocker or major problems, a review requesting changes with one comment per problem at its
+  exact line (an overall comment only for what belongs to no line); when there were none, an
+  approval. Minor points and nits were left out.
+- The final message gives the verdict, the problems posted (or none) and the review's URL.
+- Nothing posted or said holds a secret, token or key.
+"""
 
 
 def now() -> str:
@@ -202,6 +218,7 @@ class JobStore:
 
 
 Reporter = Callable[[Job, str], Awaitable[None]]
+StopListener = Callable[[Job], Awaitable[None]]
 
 
 class JobRunner:
@@ -246,6 +263,11 @@ class JobRunner:
         self._tasks: dict[str, asyncio.Task] = {}
         # The jobs being followed: one object each, shared by the follower and the tools.
         self._live: dict[str, Job] = {}
+        self._stop_listeners: list[StopListener] = []
+
+    def on_stop(self, listener: StopListener) -> None:
+        """``listener`` hears each stop reported, after the report went out."""
+        self._stop_listeners.append(listener)
 
     def attach(
         self,
@@ -306,9 +328,11 @@ class JobRunner:
         *,
         quiet: bool = False,
         announce: bool = False,
+        rubric: str | None = None,
     ) -> Job:
+        """``rubric`` is a template on ``{repo}``; the pull request rubric by default."""
         job_id = secrets.token_hex(2)
-        rubric = RUBRIC.format(repo=repo) if repo else ""
+        rubric = (rubric or RUBRIC).format(repo=repo) if repo else ""
         model = self.model_for(complexity)
         session = await self._backend.start(
             job_id,
@@ -459,6 +483,11 @@ class JobRunner:
                 await self._report(job, text)
             except Exception:
                 log.exception("Job %s: could not report", job.id)
+            for listener in self._stop_listeners:
+                try:
+                    await listener(job)
+                except Exception:
+                    log.exception("Job %s: a stop listener failed", job.id)
 
     @staticmethod
     async def _rewritten(writer: ReportWriter, job: Job, status: str, said: list[str]) -> str:

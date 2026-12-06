@@ -79,6 +79,17 @@ back (which drops the signature the answer broke, so the run starts again only o
 trusted computer signs it). It never writes a note that runs by itself, and the app's
 "launch", "run again with other settings" and "copy for another repo" are not served.
 
+## Handing things to the assistant
+
+- **A request typed in the app** ("Ask the assistant") is answered in your chat, as if you
+  had typed it there, under a copy of it ("📱 From Lineup"). It needs a chat channel
+  ([chat.md](chat.md)); only text goes through, at most 3 requests a minute per device.
+- **A handoff note sent to a coding job** starts a job on the note's repository, as
+  `start_job` does in the chat ([jobs.md](jobs.md)); the note's `scope` is a constraint
+  of the job (read, review, edit, push). What the job says comes back under the note, and
+  your answer in the app goes to the job. It needs coding jobs on and a note that names
+  an `owner/name` repo; a note with scope `ops` runs on a computer only.
+
 ## The agent's own switches
 
 The app also shows and changes what the agent already runs, each only when it is on:
