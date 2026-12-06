@@ -79,6 +79,16 @@ back (which drops the signature the answer broke, so the run starts again only o
 trusted computer signs it). It never writes a note that runs by itself, and the app's
 "launch", "run again with other settings" and "copy for another repo" are not served.
 
+## The knowledge base
+
+With the `kb` container (`compose/kb.yml`, `KB_URL` and `KB_TOKEN`, [knowledge.md](knowledge.md))
+the app shows the knowledge base as a 3D map, opens a note with its links and look-alikes,
+and searches it ([hub-api.md](hub-api.md#14-knowledge-base)). The hub only relays: kb
+computes the map, and the hub keeps its last copy in `HUB_DIR/kb-graph.json` so the map
+still opens while kb is down. A computer that asks for one space never gets a note of the
+other. The map needs the kb version `compose/kb.yml` pins; rebuild the `kb` service when
+the pin moves (`docker compose build kb`).
+
 ## Handing things to the assistant
 
 - **A request typed in the app** ("Ask the assistant") is answered in your chat, as if you
@@ -129,7 +139,8 @@ device picks its categories and whether its icon counts everything, Pro only or 
 Everything is under `HUB_DIR` (`DATA_DIR/hub` by default), a folder the agent makes
 readable by its own user only: `hub.sqlite` (devices and token hashes, push
 registrations, the last 7 days of notification texts, idempotency keys), `settings.json`,
-`cache.json` (the copy of the notes repository, decrypted when it is encrypted) and
+`cache.json` (the copy of the notes repository, decrypted when it is encrypted),
+`kb-graph.json` (the last map of the knowledge base, no note's text in it) and
 `push-relay.json`. Back it up with `DATA_DIR`; losing it unpairs every device.
 
 ## What it may not do

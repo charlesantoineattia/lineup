@@ -14,7 +14,7 @@ services:
       kb:
 
   kb:
-    build: https://github.com/robinalexandre/claude-code-kit.git#930a4934327deb3a7740259676d411233bf159ff:skills/kb/package
+    build: https://github.com/robinalexandre/claude-code-kit.git#eb7d16e9575600dd4e66f14221a4c08f81518b55:skills/kb/package
     environment:
       KB_TOKEN: ${KB_TOKEN:?Set KB_TOKEN in .env}
       KB_REPO: ${KB_REPO:?Set KB_REPO in .env}

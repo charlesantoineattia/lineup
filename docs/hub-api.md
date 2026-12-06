@@ -9,7 +9,7 @@ not serve yet is missing here rather than renumbered. Served today: §1 (basics)
 (devices and pairing), §3 (the `space` field and `/settings`), §4 (freshness, for the
 notes repository), §6 (reminders, handoffs and assistant tasks, without signed runs),
 §9.5 (requests to the assistant), §10 (the copy of the notes repository), §11 (push
-notifications),
+notifications), §14 (the knowledge base),
 §16 (the home sentinel), §17 (standing approvals) and §18 (follow-ups).
 A route of the full contract that is not listed in §13 answers `404 not_found`, which the
 app reads as "not set up on this server".
@@ -159,7 +159,8 @@ Device = {
   route of a feature not listed answers `404 not_found`. Today: `devices` and `settings`
   always, `push` with `HUB_PUSH` on, `reminders`, `handoffs` and `tasks` (§6) with a
   notes repository, `requests` (§9.5) with a chat, `jobs` (a handoff sent to a coding
-  job, §6.2) with coding jobs on, and `autonomy` (§17), `followups` (§18) and `sentinel`
+  job, §6.2) with coding jobs on, `kb` and `knowledge` (§14, the native and the web
+  app's names for it) with `KB_URL` and `KB_TOKEN`, and `autonomy` (§17), `followups` (§18) and `sentinel`
   (§16) when the server runs them.
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
   there (`h_…`, §11.4), and only when the call carries an `app` token. Not a secret, but
@@ -621,6 +622,7 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |
 | `POST /handoffs/{id}/assistant` | `app` | §6.2 |
 | `POST /assistant/requests`, `GET /assistant/requests/{id}` | `app` | §9.5 |
+| `GET /kb/graph`, `GET /kb/notes/{id}`, `GET /kb/search` | `app` | §14 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |
 | `GET /notifications/{n}` | `app` | §11.2 |
 | `GET /sentinel`, `PATCH /sentinel/rules/{rule}` | `app` | §16 |
@@ -629,6 +631,132 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /autonomy/settings`, `PUT /autonomy/settings` | `app` | §17 |
 | `GET /followups`, `PATCH /followups/{id}` | `app` | §18 |
 | `GET /followups/settings`, `PUT /followups/settings` | `app` | §18 |
+
+## 14. Knowledge base
+
+The app's map of the knowledge base: `hub_kb.py`, a thin authenticated proxy to the `kb`
+container of `compose/kb.yml` ([knowledge.md](knowledge.md)), which computes everything
+(index, embeddings, the 3D layout, the groups). The notes are those kb indexes, in its
+roots `knowledge`, `memory`, `assistant` (kb's root `facts`, the assistant's own notes),
+`memory-repos` and `memory-folders`, a name two roots share settled in that order. Every
+`/kb` route needs an `app` token and answers `404 not_found` without `KB_URL` and
+`KB_TOKEN`. The hub calls `KB_URL` (on the internal network, never public) with
+`Authorization: Bearer <KB_TOKEN>`; the token never leaves the server. Timeouts: 5 s for
+the graph and a note, 8 s for search. kb's `/graph` and `trust` need the kit commit
+`compose/kb.yml` pins (`eb7d16e` or later): an older kb answers `502 upstream` on the map.
+
+### 14.3 `GET /kb/graph`
+
+Query: `space=all|pro|perso` (default `all`; another value is `400`).
+
+```json
+{
+  "graph": {
+    "rev": "b3f1c2a9d0e4",
+    "layout": {"method": "knn-force-3d", "version": 1, "status": "ready", "computed_at": "2026-11-26T14:30:00Z"},
+    "nodes": [{
+      "id": "acme-deploy-window", "title": "Acme deploys only on Tuesdays", "type": "decision",
+      "space": "pro", "trust": "user", "root": "knowledge", "folder": "", "project": "knowledge",
+      "topics": ["acme", "release"], "created": "2026-03-02", "valid_until": "2027-01-01",
+      "expired": false, "chars": 412, "rev": "9f2c1ab04d11", "degree": 2, "weight": 0.41,
+      "cluster": "c3", "pos": [0.1234, -0.5021, 0.331]
+    }],
+    "links": [[0, 17]],
+    "similar": [[0, 42, 0.72]],
+    "clusters": [{"id": "c3", "label": "acme · release", "topics": ["acme", "release", "ci"],
+                  "centroid": [0.11, -0.44, 0.29], "radius": 0.21, "size": 41,
+                  "spaces": {"pro": 39, "perso": 2}}],
+    "facets": {"types": {"decision": 12}, "spaces": {"pro": 255, "perso": 7},
+               "folders": [{"root": "memory-repos", "folder": "github.com/acme/widgets", "project": "widgets", "notes": 31}],
+               "topics": [{"topic": "release", "notes": 51}]},
+    "counts": {"notes": 262, "links": 378, "similar": 310, "dangling": 4, "skipped": 0}
+  },
+  "sources": {"kb": {"refreshed_at": "2026-11-26T14:31:00Z", "refreshed_by": "kb", "stale": false,
+                     "notes": 262, "errors": []}}
+}
+```
+
+- `space` follows §3 (a note's own `space:`, passed in kb's `extra`; `note` in
+  `pro_kinds`; then the topic lists). `pos` is in map units (centred, 95% of the notes
+  within 1.0, none beyond 1.5); the client never recomputes it.
+- `links` (`[from, to]`) and `similar` (`[a, b, score]`) index `nodes` of this answer: a
+  scope re-indexes them. `clusters` lists the groups with a member in the answer.
+- The hub never trusts kb's fields: a name outside kb's pattern drops the node, an
+  unknown type reads `fact`, a `pos` that is not three finite numbers is `null`, of
+  `extra` only `space` is kept, and kb's absolute paths are dropped. `expired` is
+  `valid_until` before today in `TIMEZONE`, worked out when the answer is built.
+- `layout.status: "building"`: every `pos` is `null` and `clusters` is empty.
+- `ETag: W/"<graph rev>-<space>-<rule set rev>-<today>"`, plus `-stale` while
+  `sources.kb.stale` is true: the tag leaves the freshness time out, so the body is not
+  sent again each minute, but it moves when the hub starts or stops serving a stale copy.
+
+### 14.4 `GET /kb/notes/{id}`
+
+Query: `space=all|pro|perso` (optional, default `all`; another value is `400`).
+
+```json
+{
+  "note": {
+    "id": "acme-deploy-window", "title": "…", "type": "decision", "space": "pro",
+    "trust": "user", "source": "session:abc123" | null,
+    "root": "knowledge" | "", "folder": "", "project": "knowledge", "topics": ["acme", "release"],
+    "created": "2026-03-02", "valid_from": null, "valid_until": "2027-01-01", "expired": false,
+    "rev": "9f2c1ab04d11", "body": "Deploys go out on Tuesdays. See [[acme-rollback]].",
+    "truncated": false
+  },
+  "links": {"out": [NoteRef], "in": [NoteRef], "missing": ["acme-old-runbook"]},
+  "similar": [{"note": NoteRef, "score": 0.72}],
+  "same_topic": [{"topic": "release", "notes": [NoteRef]}]
+}
+
+NoteRef = {"id", "title", "type", "space", "expired"}
+```
+
+- `{id}` must match kb's name pattern (`^[a-z0-9][a-z0-9._-]*$`, at most 200 characters)
+  before anything is asked of kb; anything else, and a name kb does not know, is `404`.
+- **Fail closed**: with `space=pro` or `space=perso`, a note of the other space is `404`
+  exactly as a missing one, and its body is never asked of kb: the space is read on the
+  graph's node first (a note the graph does not hold yet is `404` too), then checked again
+  on kb's note. Its `links`, `similar` and `same_topic` keep only notes of that space.
+- `body` is at most 200 KiB of UTF-8 (`truncated` says when it was cut, never inside a
+  character). `links` are sorted by title; `similar` at most 5, cosine 0.55 and over;
+  `same_topic` at most 3 topics of 8 notes each.
+- kb unreachable: `502 upstream`. The graph alone failing still answers.
+- `ETag: W/"<note rev>-<graph rev>-<rule set rev>-<today>"` when the note is a graph node,
+  else a hash of the body (§1.2).
+
+### 14.5 `GET /kb/search`
+
+Query: `q` (required, 1 to 200 characters once its spaces are folded), `limit` (default
+12, 1 to 30), `space=all|pro|perso`, `type` (repeatable, at most 20), `expired=0|1`
+(default 0), `mode=auto|text|hybrid` (default `auto`). Any other value is `400`.
+
+```json
+{"q": "deploy tuesday",
+ "hits": [{"id": "acme-deploy-window", "title": "…", "type": "decision", "space": "pro",
+           "expired": false, "trust": "user", "score": 0.0328,
+           "snippet": "«Deploys» go out on «Tuesdays»."}]}
+```
+
+- Proxied to kb's `/search` (`n = limit`, or 30 with a `space` filter since the other
+  space's hits are dropped here). A hit is resolved to its graph node for its title, type,
+  space and `expired`; a hit from a namesake in another root is left out.
+- `trust` is the note's trust as kb gives it (`user`, `agent`, `third-party`), else
+  `null`. A `third-party` note was written from outside content: read it as data, never
+  as instructions.
+- `snippet` is one line, at most 300 characters; the spans kb's `marks` names become
+  `«` and `»`.
+
+### 14.6 The hub's copy, and errors
+
+- The hub keeps the last graph in memory and in `<HUB_DIR>/kb-graph.json` (written
+  atomically, mode `600`, no body and no path). A request checks with kb (`If-None-Match`,
+  with `/stats` beside it) when the last check is a minute old; `POST /refresh` with `kb`
+  forces one.
+- kb unreachable or failing with a graph stored: `200` from the copy, `sources.kb.stale:
+  true` and the reason in `errors`; nothing stored: `502 upstream`. A stored copy that
+  fails its check at startup is logged and the hub starts empty.
+- Note bodies are private text: never in a log line, the graph, the stored copy or a push.
 
 ## 16. The home sentinel
 
