@@ -55,7 +55,6 @@ from intelligent_home_agent.hub_sessions import router as sessions_router  # noq
 from intelligent_home_agent.meals import MealStore  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 from pydantic import SecretStr  # noqa: E402
-from tests.test_hub_cache import CRYPT  # noqa: E402
 from tests.test_hub_dev import DATA, Repo, sample_files  # noqa: E402
 from tests.test_hub_github import FakeHost  # noqa: E402
 
@@ -76,6 +75,7 @@ from intelligent_home_agent.hub_push import router as push_router  # noqa: E402
 from intelligent_home_agent.hub_space import SpaceSettings  # noqa: E402
 from intelligent_home_agent.hub_space import router as space_router  # noqa: E402
 from intelligent_home_agent.tools.assistant_notes import ConfigRepoWriter  # noqa: E402
+from tests.test_hub_cache import CRYPT  # noqa: E402
 
 BASE = "/hub/v1"
 NOW = datetime(2026, 11, 26, 14, 30, tzinfo=UTC)
