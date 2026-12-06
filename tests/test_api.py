@@ -60,7 +60,9 @@ def make_client(monkeypatch):
             monkeypatch.setenv(key, value)
         get_settings.cache_clear()
         stub = StubAgent()
-        monkeypatch.setattr(main, "build_agent", lambda settings, ha, http, home=None, hub=None: stub)
+        monkeypatch.setattr(
+            main, "build_agent", lambda settings, ha, http, home=None, hub=None: stub
+        )
         test_client = TestClient(main.app)
         test_client.__enter__()
         test_client.stub = stub
