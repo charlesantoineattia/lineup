@@ -80,6 +80,7 @@ from intelligent_home_agent.hub_autonomy import router as hub_autonomy_router
 from intelligent_home_agent.hub_cache import HubCache
 from intelligent_home_agent.hub_cache import router as hub_cache_router
 from intelligent_home_agent.hub_followups import router as hub_followups_router
+from intelligent_home_agent.hub_notes import router as hub_notes_router
 from intelligent_home_agent.hub_push import PushCenter
 from intelligent_home_agent.hub_push import router as hub_push_router
 from intelligent_home_agent.hub_relay import build_relay
@@ -1862,6 +1863,8 @@ def start_hub(
         for name in ("autonomy", "followups", "sentinel")
         if getattr(app.state, name) is not None
     }
+    if app.state.hub_cache is not None:
+        features |= {"reminders", "handoffs", "tasks"}
     app.state.hub_features = features
     return tasks
 
@@ -2455,6 +2458,7 @@ _bearer = HTTPBearer(auto_error=False)
 install_hub(app)
 app.include_router(hub_space_router)
 app.include_router(hub_cache_router)
+app.include_router(hub_notes_router)
 app.include_router(hub_push_router)
 app.include_router(hub_autonomy_router)
 app.include_router(hub_followups_router)

@@ -1247,6 +1247,8 @@ def test_the_app_runs_the_cache_over_the_writer_the_tools_use(env, tmp_path):
         assert cache.file(path) == hub_cache.CachedFile(path, "a" * 40, REMINDER)
         client.portal.call(cache.writer._tell, path, None, None)
         assert cache.file(path) is None
+        features = client.get(f"{BASE}/about").json()["features"]
+        assert {"reminders", "handoffs", "tasks"} <= set(features)
 
 
 def test_without_a_notes_repository_the_app_has_no_cache_and_refresh_skips_the_notes(env):

@@ -7,7 +7,8 @@ are named "hub" (`/hub/v1`, `HUB_*`, `hub*.py`, the `hub://` links).
 The sections keep the numbers of the app's full contract, so a section this server does
 not serve yet is missing here rather than renumbered. Served today: §1 (basics), §2
 (devices and pairing), §3 (the `space` field and `/settings`), §4 (freshness, for the
-notes repository), §10 (the copy of the notes repository), §11 (push notifications),
+notes repository), §6 (reminders, handoffs and assistant tasks, without signed runs),
+§10 (the copy of the notes repository), §11 (push notifications),
 §16 (the home sentinel), §17 (standing approvals) and §18 (follow-ups).
 A route of the full contract that is not listed in §13 answers `404 not_found`, which the
 app reads as "not set up on this server".
@@ -155,8 +156,9 @@ Device = {
 - `languages`: the server's `LANGUAGE` first, then the others it speaks.
 - `features`: the resources this hub serves, so the app offers only those screens. A
   route of a feature not listed answers `404 not_found`. Today: `devices` and `settings`
-  always, `push` with `HUB_PUSH` on, and `autonomy` (§17), `followups` (§18) and
-  `sentinel` (§16) when the server runs them.
+  always, `push` with `HUB_PUSH` on, `reminders`, `handoffs` and `tasks` (§6) with a
+  notes repository, and `autonomy` (§17), `followups` (§18) and `sentinel` (§16) when the
+  server runs them.
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
   there (`h_…`, §11.4), and only when the call carries an `app` token. Not a secret, but
   the app shows only the relayed pushes that carry it, so it keeps the id only from an
@@ -215,6 +217,192 @@ Routes that show data read elsewhere carry a `sources` object. Today one source:
   `"not_configured"`. An unknown name answers `422` with `field: "sources"`. The answer
   waits up to 5 seconds for the read; one still running is in `pending`. A pull to
   refresh within 10 seconds of a good read is answered from the copy.
+
+## 6. Reminders, handoffs, assistant tasks
+
+These live in `NOTES_REPO`: the reminders folder (`ASSISTANT_REMINDERS_PATH`, closed ones
+in its `past/`), the handoffs folder (`HANDOFFS_PATH`, closed ones in its `done/`) and the
+tasks folders (the server's own with `TASKS_STORE=github`, and those `agents.json` names,
+each with its `past/`). The hub serves them from its copy (§10) and writes them through
+the same `NotesRepo` the agent's tools use (`hub_notes.py`). The routes answer `404
+not_found` without a notes repository.
+
+- Every write on an item (edit, done, snooze, restore, cancel, reply, skip, space, delete)
+  is made against the file as GitHub has it at that moment, never the copy, and accepts
+  `If-Match`. The `current` of a `412` is built from GitHub's version, which the copy then
+  takes. A write that loses a race on GitHub is made once more on the new version before
+  it answers `412`. A note GitHub no longer has answers `404`.
+- `POST /reminders`, `POST /handoffs` and `POST /handoffs/{id}/reply` accept
+  `Idempotency-Key` (§1.3): a reply sent again with its key is not added twice.
+- A field that holds a key or token shape (`ghp_…`, `github_pat_…`, `sk-ant-…`, `sk-proj-…`,
+  `AKIA…`, `xoxb-…`, a private key header) is `422` on that field. A reply has them
+  replaced by `[redacted]` instead. Every write checks the whole text it would commit: a
+  note that already holds one (written on a computer) answers `422 invalid` to any change.
+  `502 upstream` is kept for GitHub's own failures; the writer's refusals are `422` (a key
+  or token, no front matter) or `409 name_taken`.
+- A move (done, cancel, restore) that finds the note changed takes its copy back, so a
+  note is never in both folders. The moved note keeps its file name, with `-2`… when the
+  target folder has one of that name already: the item answered carries the new `id`.
+- Moves and deletes are safe to send again: a move whose note is no longer in its folder,
+  while the folder it goes to has the note of that id, answers `200` with that note and
+  writes nothing; a `DELETE` of a note the server no longer has answers `204`.
+- **One id, two notes**: the server never gives an open note and a closed one the same
+  id. Computers may still make such twins: then `GET /{kind}/{id}` and every route but
+  `DELETE` address the open one. `DELETE` removes the one whose `rev` `If-Match` names;
+  without `If-Match`, the open one. When `If-Match` names neither, the open one answers
+  `412`; with no open note left, the `DELETE` is taken as one sent again after its answer
+  was lost: `204`, and the closed twin stays.
+- A note with CRLF line ends is edited as LF and written back so. A change of the front
+  matter on a file whose front matter the edit helpers cannot find answers `422` ("change
+  it on a computer").
+
+Note ids match `^\w[\w.-]{0,120}$` (the file stem).
+
+### 6.1 Reminders
+
+```json
+Reminder = {
+  "id": "2026-11-26-call-the-accountant",
+  "rev": "5d0c…",
+  "space": "perso",
+  "state": "due" | "later" | "expired" | "past",
+  "title": "Call the accountant",
+  "on": "2026-12-05" | "2026-12-05 09:00",
+  "until": "2026-12-05" | null,
+  "every": "friday" | null,
+  "times": ["08:00", "14:00"] | null,
+  "next": "2026-11-27 09:00" | null,
+  "done": "2026-11-26" | null,
+  "closed": "2026-11-26 17:02" | null,
+  "group": "Acme" | null,
+  "where": "dev/shop" | null,
+  "machine": "windows" | null,
+  "editable": true,
+  "details": "Free text."
+}
+```
+
+- `state`: `due` from `on` (a bare date means the start of the day), `expired` after
+  `until`, `past` once closed. `editable` is `false` for a file without front matter.
+- `next` is set on repeating reminders only: the first of its times after now, on a day it
+  comes, skipping the day it was done. A repeating reminder that never comes again before
+  its `until` is `expired`, and so is a one-off whose `until` is before its `on`.
+- `until`, `group`, `where` and `machine` written `none` are `null`.
+- `every`: `day`, `weekday`, `month`, `"N days"`, or weekday names separated by commas.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /reminders?space=&include=past` | `past` adds the closed ones (60 days) | `{"reminders": [Reminder], "groups": [string], "sources": {"notes": …}}`. Due first, then not expired, then expired, each by `on` and title. `groups` lists the groups of the open reminders, each once |
+| `GET /reminders/{id}` | | `{"reminder": Reminder}` |
+| `POST /reminders` | `{"title" (required, ≤200), "on" (required), "until"?, "every"?, "times"?: [HH:MM], "group"? (≤80), "details"? (≤4000), "space"?}` | `201 {"reminder": Reminder}` |
+| `PUT /reminders/{id}` | The same fields; `where` and `machine` are kept. Clearing `every` removes `times` and `done` | `{"reminder": Reminder}` |
+| `POST /reminders/{id}/done` | `{"stop": bool}` | `{"reminder": Reminder}`. One-off or `stop`: moved to `past/` with `closed`. Repeating: `done` set to today |
+| `POST /reminders/{id}/snooze` | `{"on": "YYYY-MM-DD"[ " HH:MM"]}` | `{"reminder": Reminder}` |
+| `POST /reminders/{id}/restore` | | `{"reminder": Reminder}` (moved back from `past/`, `closed` removed) |
+| `DELETE /reminders/{id}` | `If-Match` names the open or the closed one | `204` |
+
+Validation errors (`422`, with `field`): missing title or `on`; a date that is not a real
+one; `until` before the day of `on`; malformed `every` or `times`; an edit on a
+non-editable reminder (`field: null`, "change it on a computer").
+
+### 6.2 Handoffs
+
+```json
+Handoff = {
+  "id": "2026-11-26-continue-the-importer",
+  "rev": "77aa…",
+  "space": "perso",
+  "state": "open" | "done" | "canceled",
+  "title": "Continue the importer on the Mac",
+  "from": "mac",
+  "date": "2026-11-26 17:00",
+  "repo": "acme/widgets" | null,
+  "branch": "feat/x/y" | null,
+  "for": "windows" | null,
+  "run": "now" | "2026-11-27 08:00" | null,
+  "scope": "read" | "review" | "edit" | "push" | "ops" | null,
+  "status": "queued" | "running" | "done" | "needs-you" | "failed" | null,
+  "run_by": "windows" | null,
+  "started": "2026-11-26 17:05" | null,
+  "ended": null,
+  "closed": null,
+  "editable": true,
+  "launchable": false,
+  "signed": false,
+  "rescopable": false,
+  "copyable": false,
+  "waits_for_you": true,
+  "assistant_job": null,
+  "body": "## Goal\n…"
+}
+```
+
+- A **run note** is one with any `run` that is not empty (`run: none` shows `run: null`
+  but is still one): a computer runs it by itself once it trusts the signature the note
+  carries. `editable` is `false` for a run note and for a file without front matter.
+- `signed` is `true` when the note carries `signed_by` and `signature`. The server never
+  checks a signature (the computer the note is for does).
+- **No signing here.** This server holds no signing key, so it never writes a run note,
+  and `launchable`, `rescopable` and `copyable` are always `false`: the routes that
+  launch a note on a computer, run it again with another scope or checkout, or copy it
+  for another repo (`/handoffs/{id}/launch`, `/scope`, `/copy`, `/handoff-key`) are not
+  served, nor are `GET /repos` and `POST /handoffs/draft`.
+- `waits_for_you`, for the requesting device (its `machine`, `iphone` on a phone): an
+  open plain note whose `from` differs from that machine and whose `for` is empty or that
+  machine; a run note whose `status` is `done`, `needs-you` or `failed`; a note sent to a
+  coding job whose `status` is `needs-you` or `failed`.
+- `assistant_job` is the coding job the note was sent to, from the front matter field of
+  that name.
+- `repos` lists the `owner/name` repos the notes name, for the form's suggestions.
+- **Replies**: a reply goes at the end of the note's `## Replies` section (added at the
+  end when missing) as `- <YYYY-MM-DD HH:MM> · <machine or iphone>: <text on one line>`,
+  key and token shapes masked. Only an open note takes one (else `404`). On a run note
+  that came back, the reply keeps `status` and drops the signature it broke (`signed:
+  false`); a run note that has not come back yet (`status` `null`, `queued` or
+  `running`) takes none (`409 runs_by_itself`).
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /handoffs?space=&include=done` | `done` adds `done/` (60 days) | `{"handoffs": [Handoff], "repos": [string], "sources": {"notes": …}}`, newest `date` first |
+| `GET /handoffs/{id}` | | `{"handoff": Handoff}` |
+| `POST /handoffs` | `{"title" (required, ≤200), "repo"? ("owner/name"), "branch"? (≤200), "goal" (required, ≤6000), "where_it_stands"? (≤6000), "next_steps" (required, ≤6000), "for"?: string, "space"?, "scope"?: "read" \| "review" \| "edit" \| "push" \| "ops", "pr"?: string}` | `201 {"handoff": Handoff}`. Written with `from` the device's `machine` (`iphone` on a phone), `scope` `read` when absent, `pr` (a GitHub or Azure DevOps pull request link, required with `scope` `review`). Body sections `## Goal`, `## Where it stands`, `## Next steps`. A `run` is `422` (`field: "run"`) |
+| `PUT /handoffs/{id}` | `{"title" (required), "body" (required, ≤20000)}` | `{"handoff": Handoff}`. `409 runs_by_itself` on a run note |
+| `POST /handoffs/{id}/done` | | `{"handoff": Handoff}` (moved to `done/`, `closed` set) |
+| `POST /handoffs/{id}/cancel` | | Same, marked `canceled: yes` |
+| `POST /handoffs/{id}/restore` | | `{"handoff": Handoff}` |
+| `POST /handoffs/{id}/reply` | `{"text": string (1-6000)}`, `Idempotency-Key` | `{"handoff": Handoff}` |
+| `DELETE /handoffs/{id}` | `If-Match` names the open or the done one | `204`. Allowed on any handoff |
+
+### 6.3 Assistant tasks
+
+```json
+Task = {
+  "id": "2026-11-20-morning-briefing", "rev": "…", "space": "perso", "agent": "assistant",
+  "state": "later" | "due" | "past",
+  "title": "Morning briefing", "on": "2026-11-20 08:00", "until": null,
+  "every": "day", "times": ["08:00"], "on_zone": null, "next": "2026-11-27 08:00",
+  "done": null, "digest": true, "digest_of": 3, "folded_into": null, "closed": null,
+  "details": "…"
+}
+```
+
+| Method + path | Response |
+|---|---|
+| `GET /tasks?space=&include=past` | `{"tasks": [Task], "sources": {"notes": …}}`. Due first, then by their next time |
+| `POST /tasks/{id}/skip` | `{"task": Task}` (`done` = today on a repeating task; a one-off one is `422`: cancel it) |
+| `POST /tasks/{id}/cancel` | `{"task": Task}` (moved to `past/`) |
+| `PUT /tasks/{id}/space` with `{"space": "pro" \| "perso"}` | `{"task": Task}` |
+
+- `id` is the file stem; a route looks for it in the server's own tasks folder first,
+  then in those `agents.json` lists. `agent` names the assistant whose folder holds it:
+  `assistant` for the server's own.
+- `digest` is `true` for `digest: yes`. `digest_of` (a digest only, else `null`) counts
+  the repeating tasks of the same assistant due at one of its times, which go into its
+  one message; `digest: no` and `fresh: yes` tasks never join one (docs/tasks.md).
+  `folded_into` is the id of the digest a task goes into, the earliest when it shares
+  times with several.
+- A task past its `until` never runs again: it is `past`, with `closed: null`.
+- `on_zone` is always `null`: this server's tasks start on time only.
 
 ## 10. The copy of the notes repository
 
@@ -376,6 +564,9 @@ opaque `ref`, never a title, a body or an item id.
 | `DELETE /devices/{id}` | `app` | §2.3 |
 | `GET /settings`, `PUT /settings` | `app` | §3 |
 | `POST /refresh` | `app` | §4 |
+| `GET /reminders`, `POST /reminders`, `GET`/`PUT`/`DELETE /reminders/{id}`, `POST /reminders/{id}/done`, `/snooze`, `/restore` | `app` | §6.1 |
+| `GET /handoffs`, `POST /handoffs`, `GET`/`PUT`/`DELETE /handoffs/{id}`, `POST /handoffs/{id}/done`, `/cancel`, `/restore`, `/reply` | `app` | §6.2 |
+| `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |
 | `GET /notifications/{n}` | `app` | §11.2 |
 | `GET /sentinel`, `PATCH /sentinel/rules/{rule}` | `app` | §16 |
