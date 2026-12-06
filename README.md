@@ -73,7 +73,7 @@ Everything is off until you configure it, and the assistant only knows about wha
 - The Lineup app on the iPhone and the Mac: paired from a link the agent sends, your
   reminders, handoff notes and the assistant's tasks (read, added, edited, closed) in a
   Pro and a Perso space you define, requests to the assistant answered in your chat, a
-  handoff note sent to a coding job, push notifications
+  handoff note sent to a coding job, the knowledge base as a map, push notifications
   through the app's relay or your own APNs key; off by default
   ([docs/hub.md](docs/hub.md)).
 

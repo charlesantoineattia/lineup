@@ -90,7 +90,7 @@ voice = ["faster-whisper>=1.1", "av>=11,<19"]
 # curator of the public claude-code-kit's kb tool, pinned to the commit compose/kb.yml
 # builds. Without it the lessons are not curated.
 curation = [
-    "kb @ https://github.com/robinalexandre/claude-code-kit/archive/930a4934327deb3a7740259676d411233bf159ff.zip#subdirectory=skills/kb/package",
+    "kb @ https://github.com/robinalexandre/claude-code-kit/archive/eb7d16e9575600dd4e66f14221a4c08f81518b55.zip#subdirectory=skills/kb/package",
 ]
 # Animations as MP4 videos (PyAV brings its own FFmpeg, some 40 MB); GIFs without it.
 video = ["av>=11"]
