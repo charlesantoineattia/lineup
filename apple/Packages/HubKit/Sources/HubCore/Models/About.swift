@@ -10,16 +10,20 @@ public struct HubAbout: Codable, Hashable, Sendable {
     public var languages: [String]?
     /// The feature groups the hub serves (`HubFeature` raw values), when it lists them.
     public var features: [String]?
+    /// The hub's id at the push relay, when it pushes through one (hub-api.md §11.4).
+    public var relayHub: String?
 
-    public init(assistantName: String? = nil, languages: [String]? = nil, features: [String]? = nil) {
+    public init(assistantName: String? = nil, languages: [String]? = nil, features: [String]? = nil, relayHub: String? = nil) {
         self.assistantName = assistantName
         self.languages = languages
         self.features = features
+        self.relayHub = relayHub
     }
 
     enum CodingKeys: String, CodingKey {
         case assistantName = "assistant_name"
         case languages, features
+        case relayHub = "relay_hub"
     }
 
     public static let defaultAssistantName = "Assistant"

@@ -1,17 +1,29 @@
 """Pushes through the published app's relay (hub_relay.py, docs/hub-api.md §11.4): one
-registration kept for the owner only, the push handed over with the hub's secret, and
-nothing of the item's text in what the relay gets."""
+registration kept for the owner only, each device token registered, the push handed over
+with the hub's secret in the relay's fixed payload, and nothing of the item's text in what
+the relay gets."""
 
+import asyncio
 import json
 import stat
 import sys
 
 import httpx
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
+from intelligent_home_agent.hub import install
+from intelligent_home_agent.hub import router as hub_router
 from intelligent_home_agent.hub_apns import Push
-from intelligent_home_agent.hub_push import Event, Prefs, alert_payload
-from intelligent_home_agent.hub_relay import REGISTRATION_FILE, RelayClient, build_relay
+from intelligent_home_agent.hub_push import Event, Prefs, PushCenter, alert_payload, router
+from intelligent_home_agent.hub_relay import (
+    REGISTRATION_FILE,
+    RelayClient,
+    build_relay,
+    relay_payload,
+)
+from intelligent_home_agent.hub_store import HubStore
 from intelligent_home_agent.i18n import strings
 
 RELAY = "https://relay.example.com"
@@ -19,28 +31,44 @@ TOKEN = "ab" * 32
 
 
 class FakeRelay:
+    """The relay's contract (docs/hub-api.md §11.4): registration, device tokens, pushes."""
+
     def __init__(self) -> None:
-        self.registrations = 0
+        self.registrations: list[dict] = []
         self.pushes: list[httpx.Request] = []
-        self.secrets = {"s_1"}
+        self.devices: list[tuple[str, dict]] = []
+        self.secrets = {"relay_1"}
+        self.owned: set[str] = set()
         self.answers: list[httpx.Response] = []
         self.down = False
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         if self.down:
             raise httpx.ConnectError("down")
+        body = json.loads(request.content or b"{}")
         if request.url.path == "/relay/v1/hubs":
-            self.registrations += 1
-            secret = f"s_{self.registrations}"
-            self.secrets.add(secret)
-            return httpx.Response(201, json={"hub_id": f"h_{self.registrations}", "secret": secret})
-        assert request.url.path == "/relay/v1/push"
-        self.pushes.append(request)
+            self.registrations.append(body)
+            n = len(self.registrations)
+            self.secrets.add(f"relay_{n}")
+            hub = {"id": f"h_{n}", "name": body["name"], "created_at": "2026-12-06T10:00:00Z"}
+            return httpx.Response(201, json={"hub": hub, "secret": f"relay_{n}"})
         if request.headers["authorization"].removeprefix("Bearer ") not in self.secrets:
-            return httpx.Response(401, json={"reason": "UnknownHub"})
+            return httpx.Response(401, json={"detail": "unknown", "code": "unauthorized"})
+        if request.url.path == "/relay/v1/devices":
+            self.devices.append((request.method, body))
+            if request.method == "POST":
+                self.owned.add(body["device_token"])
+                return httpx.Response(201, json={"device": "0123456789ab"})
+            self.owned.discard(body["device_token"])
+            return httpx.Response(204)
+        assert request.url.path == "/relay/v1/push"
+        assert set(body) == {"device_token", "environment", "payload"}
+        self.pushes.append(request)
+        if body["device_token"] not in self.owned:
+            return httpx.Response(403, json={"detail": "register", "code": "forbidden"})
         if self.answers:
             return self.answers.pop(0)
-        return httpx.Response(200, headers={"apns-id": "id-1"})
+        return httpx.Response(200, json={"apns_id": "id-1"})
 
 
 def client_for(relay: FakeRelay, tmp_path, **kwargs) -> RelayClient:
@@ -52,35 +80,62 @@ def push(payload=None) -> Push:
     return Push(TOKEN, "production", payload or {"aps": {"badge": 1}}, collapse_id="badge")
 
 
-async def test_the_hub_registers_once_and_keeps_its_secret_for_its_owner(tmp_path):
+async def test_the_hub_registers_once_and_keeps_its_id_and_secret_for_its_owner(tmp_path):
     relay = FakeRelay()
     client = client_for(relay, tmp_path, bundle_id="com.example.lineup")
+    assert client.hub_id is None
     assert (await client.send(push())).ok
     assert (await client.send(push())).ok
-    assert relay.registrations == 1
+    assert relay.registrations == [{"name": "Home hub"}] and client.hub_id == "h_1"
     saved = json.loads((tmp_path / REGISTRATION_FILE).read_text())
-    assert saved == {"url": RELAY, "hub_id": "h_1", "secret": "s_1"}
+    assert saved == {"url": RELAY, "hub_id": "h_1", "secret": "relay_1"}
     if sys.platform != "win32":
         assert stat.S_IMODE((tmp_path / REGISTRATION_FILE).stat().st_mode) == 0o600
     # After a restart the kept secret is used, with no new registration.
     again = client_for(relay, tmp_path)
-    assert (await again.send(push())).ok and relay.registrations == 1
+    assert again.hub_id == "h_1"
+    assert (await again.send(push())).ok and len(relay.registrations) == 1
 
 
-async def test_a_push_carries_the_token_the_environment_and_the_payload_only(tmp_path):
+async def test_a_token_the_relay_does_not_hold_is_registered_then_pushed(tmp_path):
     relay = FakeRelay()
-    await client_for(relay, tmp_path).send(push())
-    [sent] = relay.pushes
-    assert sent.headers["authorization"] == "Bearer s_1" and sent.headers["x-hub-id"] == "h_1"
-    assert json.loads(sent.content) == {
+    result = await client_for(relay, tmp_path).send(push())
+    assert result.ok and result.apns_id == "id-1"
+    assert relay.devices == [("POST", {"device_token": TOKEN})] and len(relay.pushes) == 2
+    [first, second] = relay.pushes
+    assert second.headers["authorization"] == "Bearer relay_1"
+    assert json.loads(second.content) == {
         "device_token": TOKEN,
         "environment": "production",
-        "payload": {"aps": {"badge": 1}},
-        "push_type": "alert",
-        "priority": 10,
-        "expiration": 0,
-        "collapse_id": "badge",
+        "payload": {"aps": {"badge": 1, "content-available": 1}},
     }
+
+
+def test_the_payload_keeps_only_what_the_relay_takes():
+    direct = {
+        "aps": {
+            "alert": {"title": "Lineup", "subtitle": "x", "body": "Something new"},
+            "thread-id": "hub",
+            "interruption-level": "active",
+            "category": "reminder.due",
+            "mutable-content": 1,
+            "sound": "default",
+            "badge": 2,
+        },
+        "hub": {"n": "n_1"},
+    }
+    assert relay_payload(direct) == {
+        "aps": {
+            "alert": {"title": "Lineup", "body": "Something new"},
+            "category": "reminder.due",
+            "mutable-content": 1,
+            "sound": "default",
+            "badge": 2,
+        },
+        "ref": "n_1",
+    }
+    silent = {"aps": {"content-available": 1}, "hub": {"changed": ["reminders"], "cleared": []}}
+    assert relay_payload(silent) == {"aps": {"content-available": 1}}
 
 
 async def test_what_the_relay_gets_holds_no_text_of_the_item(tmp_path):
@@ -88,9 +143,10 @@ async def test_what_the_relay_gets_holds_no_text_of_the_item(tmp_path):
     event = Event("reminder.due", "call-jo", "perso", "Call Jo", body="About the lease")
     payload = alert_payload(event, "n_1", Prefs.of({}), 2, strings("en"), relayed=True)
     await client_for(relay, tmp_path).send(push(payload))
-    sent = relay.pushes[0].content.decode()
-    assert "Call Jo" not in sent and "lease" not in sent and "call-jo" not in sent
-    assert '"n":"n_1"' in sent.replace(" ", "")
+    sent = json.loads(relay.pushes[-1].content)["payload"]
+    assert "Call Jo" not in str(sent) and "lease" not in str(sent) and "call-jo" not in str(sent)
+    assert sent["ref"] == "n_1" and sent["aps"]["category"] == "reminder.due"
+    assert sent["aps"]["mutable-content"] == 1 and "hub" not in sent
 
 
 async def test_a_secret_the_relay_forgot_registers_again_once(tmp_path):
@@ -99,34 +155,87 @@ async def test_a_secret_the_relay_forgot_registers_again_once(tmp_path):
     await client.send(push())
     relay.secrets.clear()
     assert (await client.send(push())).ok
-    assert relay.registrations == 2
+    assert len(relay.registrations) == 2 and client.hub_id == "h_2"
 
 
 async def test_a_gone_token_and_a_transient_failure_answer_as_apple_would(tmp_path):
     relay = FakeRelay()
+    relay.owned.add(TOKEN)
     client = client_for(relay, tmp_path)
-    relay.answers = [httpx.Response(410, json={"reason": "Unregistered"})]
+    relay.answers = [httpx.Response(410, json={"code": "device_gone", "reason": "Unregistered"})]
     assert (await client.send(push())).gone
-    relay.answers = [httpx.Response(503), httpx.Response(200)]
+    relay.answers = [httpx.Response(502, json={"code": "upstream"}), httpx.Response(200)]
     assert (await client.send(push())).ok and len(relay.pushes) == 3
 
 
 async def test_a_relay_that_does_not_answer_is_a_result_never_an_exception(tmp_path):
     relay = FakeRelay()
     relay.down = True
-    result = await client_for(relay, tmp_path).send(push())
+    client = client_for(relay, tmp_path)
+    result = await client.send(push())
     assert result.status == 0 and not (tmp_path / REGISTRATION_FILE).exists()
+    assert await client.add_device(TOKEN) is False
 
 
 async def test_another_relays_secret_is_not_used(tmp_path):
     (tmp_path / REGISTRATION_FILE).write_text(
-        json.dumps({"url": "https://other.example.com", "hub_id": "h_9", "secret": "s_9"})
+        json.dumps({"url": "https://other.example.com", "hub_id": "h_9", "secret": "relay_9"})
     )
     relay = FakeRelay()
     await client_for(relay, tmp_path).send(push())
-    assert relay.registrations == 1
+    assert len(relay.registrations) == 1
 
 
 @pytest.mark.parametrize("url", [None, "", "http://relay.example.com"])
 def test_a_relay_without_an_https_address_is_off(tmp_path, url):
     assert build_relay(url, tmp_path, None, None) is None
+
+
+# --- The app learns its hub's relay id ----------------------------------------------------
+
+
+@pytest.fixture
+def relayed_app(tmp_path):
+    store = HubStore(tmp_path / "hub.sqlite")
+    relay = FakeRelay()
+    app = FastAPI()
+    install(app)
+    app.include_router(router)
+    app.include_router(hub_router)
+    app.state.hub = store
+    app.state.hub_push = PushCenter(store, client_for(relay, tmp_path), "UTC", relayed=True)
+    yield app, store, relay
+    store.close()
+
+
+def test_registering_for_pushes_claims_the_token_and_names_the_relay_hub(relayed_app):
+    app, store, relay = relayed_app
+    code = store.mint_code("app", None, "agent").code
+    _, token = store.pair(code, None, "ios", None, None, "iPhone")
+    auth = {"Authorization": f"Bearer {token}"}
+    client = TestClient(app)
+    answer = client.put(
+        "/hub/v1/devices/me/push",
+        json={"apns_token": TOKEN, "environment": "production"},
+        headers=auth,
+    )
+    assert answer.status_code == 200 and answer.json()["relay_hub"] == "h_1"
+    assert relay.devices == [("POST", {"device_token": TOKEN})]
+    assert client.delete("/hub/v1/devices/me/push", headers=auth).status_code == 204
+    assert relay.devices[-1] == ("DELETE", {"device_token": TOKEN})
+
+
+def test_about_names_the_relay_hub_to_a_paired_app_once_registered(relayed_app):
+    app, store, _ = relayed_app
+    app.state.settings = type("S", (), {"language": "en", "assistant_name": "Assistant"})()
+    code = store.mint_code("app", None, "agent").code
+    _, token = store.pair(code, None, "ios", None, None, "iPhone")
+    auth = {"Authorization": f"Bearer {token}"}
+    client = TestClient(app)
+    assert "relay_hub" not in client.get("/hub/v1/about", headers=auth).json()
+    asyncio.run(app.state.hub_push.transport.register())
+    assert client.get("/hub/v1/about", headers=auth).json()["relay_hub"] == "h_1"
+    # Without a token, or with a wrong one, nobody learns it: the app trusts only its own answer.
+    assert "relay_hub" not in client.get("/hub/v1/about").json()
+    wrong = {"Authorization": "Bearer hub_wrong"}
+    assert "relay_hub" not in client.get("/hub/v1/about", headers=wrong).json()

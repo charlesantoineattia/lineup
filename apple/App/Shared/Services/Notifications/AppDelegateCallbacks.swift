@@ -1,5 +1,6 @@
 import Foundation
 import HubCore
+import HubIntents
 
 #if os(iOS)
     import UIKit
@@ -25,7 +26,8 @@ import HubCore
         @objc func application(
             _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]
         ) async -> UIBackgroundFetchResult {
-            guard let refresh = SilentRefresh(userInfo: userInfo) else { return .noData }
+            let relayHub = NotificationActionContext.pairedRelayHub()
+            guard let refresh = SilentRefresh(userInfo: userInfo, pairedRelayHub: relayHub) else { return .noData }
             await SilentPushInbox.shared.receive(refresh)
             return refresh.changed.isEmpty ? .noData : .newData
         }
@@ -50,7 +52,8 @@ import HubCore
         }
 
         func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
-            guard let refresh = SilentRefresh(userInfo: userInfo) else { return }
+            let relayHub = NotificationActionContext.pairedRelayHub()
+            guard let refresh = SilentRefresh(userInfo: userInfo, pairedRelayHub: relayHub) else { return }
             Task { await SilentPushInbox.shared.receive(refresh) }
         }
     }

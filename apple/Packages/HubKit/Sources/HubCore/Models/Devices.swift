@@ -99,9 +99,17 @@ public struct DevicesResponse: Codable, Hashable, Sendable {
 /// `GET /devices/me`, `PATCH /devices/me`, `PUT /devices/me/push`
 public struct DeviceResponse: Codable, Hashable, Sendable {
     public var device: Device
+    /// `PUT /devices/me/push` on a hub that pushes through the relay (§19): its relay id.
+    public var relayHub: String?
 
-    public init(device: Device) {
+    public init(device: Device, relayHub: String? = nil) {
         self.device = device
+        self.relayHub = relayHub
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case device
+        case relayHub = "relay_hub"
     }
 }
 

@@ -17,6 +17,10 @@ public enum NotificationCopy {
     /// The follow-up notification when an answer from the Lock Screen could not be sent.
     public static var failureTitle: String { string("notifications.failure.title") }
 
+    /// What shows instead of a relayed push from a hub this device is not paired with.
+    public static var foreignTitle: String { string("notifications.foreign.title") }
+    public static var foreignBody: String { string("notifications.foreign.body") }
+
     /// The screen's message, except where it points at a screen the notification does not have.
     public static func failureBody(_ error: APIError) -> String {
         switch ErrorCase(notificationError: error) {

@@ -642,7 +642,17 @@ State/
   The hub's side (which key, or the relay's address) is the hub's setting, not the app's.
 - **Notification Service Extension**: for an Azure DevOps notification it calls
   `GET /notifications/{n}` and replaces the generic text, unless the device hides Azure DevOps
-  titles. On any failure the generic text stays.
+  titles. On any failure the generic text stays. A push the hub sent through the push relay
+  (docs/hub-api.md §11.4) carries `relay_hub` and `ref` instead of `hub`
+  (`HubIntents.PushSource`): it is the paired hub's only when `relay_hub` equals the id kept
+  with the pairing (`KeychainStore.Pairing.relayHub`, from the answer to
+  `PUT /devices/me/push`, or `GET /about` sent with the device token, asked again once when
+  a push names another id; kept only when the paired host is https). Then `ref` is fetched
+  like `n`, and the `hub` object is written into the notification so a tap and the buttons
+  work as for a direct push. Another hub's push shows a fixed line with no sound, badge or
+  buttons (the extension cannot hide it without the filtering entitlement), is not
+  presented while the app is in front, and its silent pushes are ignored; a relayed silent
+  push from the paired hub refreshes every list.
 - **Local notifications**: timers (AlarmKit when authorised, else a time-sensitive
   notification at the end instant) and workout phase changes while backgrounded. Both
   are rescheduled on pause, resume and cancel.

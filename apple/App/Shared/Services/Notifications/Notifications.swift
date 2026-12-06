@@ -128,7 +128,8 @@ final class Notifications {
             locale: "fr-FR", categories: preferences.categories,
             hideWorkTitles: preferences.hideWorkTitles, badge: preferences.badge)
         do {
-            _ = try await model.repository.client.send(Routes.Devices.registerPush(registration))
+            let answer = try await model.repository.client.send(Routes.Devices.registerPush(registration))
+            if let relayHub = answer.relayHub { try? model.repository.stores.keychain.saveRelayHub(relayHub) }
             isRegistered = true
             registrationError = nil
         } catch {
@@ -155,7 +156,8 @@ final class Notifications {
 
     /// A silent push: refresh what `hub.changed` names, clear what `hub.cleared` names.
     func handleSilentPush(_ userInfo: [AnyHashable: Any]) async {
-        guard let refresh = SilentRefresh(userInfo: userInfo) else { return }
+        let relayHub = NotificationActionContext.pairedRelayHub()
+        guard let refresh = SilentRefresh(userInfo: userInfo, pairedRelayHub: relayHub) else { return }
         await apply(refresh)
     }
 

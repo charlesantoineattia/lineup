@@ -16,6 +16,12 @@ public enum Routes {
             Endpoint(method: .get, path: "/about", requiresAuth: false, timeout: .seconds(10), decode: Endpoint.jsonDecoder)
         }
 
+        /// `GET /about` sent with the device's token, for a paired device: the relay id it
+        /// keeps is read only from an answer to its own token (hub-api.md §2.4).
+        public static func aboutAsDevice() -> Endpoint<HubAbout> {
+            Endpoint(method: .get, path: "/about", requiresAuth: true, timeout: .seconds(10), decode: Endpoint.jsonDecoder)
+        }
+
         /// `POST /devices/pair` with an empty body: a hub answers `422 invalid` in its error
         /// envelope, which costs no pairing attempt (§2.2). Used only to tell a hub from any other
         /// server when `GET /about` is missing.

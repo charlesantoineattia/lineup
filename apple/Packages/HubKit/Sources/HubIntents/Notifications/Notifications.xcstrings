@@ -155,6 +155,28 @@
         }
       }
     },
+    "notifications.foreign.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une notification d’un hub auquel cet appareil n’est pas jumelé a été ignorée."
+          }
+        }
+      }
+    },
+    "notifications.foreign.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre hub"
+          }
+        }
+      }
+    },
     "notifications.failure.title" : {
       "extractionState" : "manual",
       "localizations" : {

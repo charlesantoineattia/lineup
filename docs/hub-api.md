@@ -157,6 +157,10 @@ Device = {
   route of a feature not listed answers `404 not_found`. Today: `devices` and `settings`
   always, `push` with `HUB_PUSH` on, and `autonomy` (§17), `followups` (§18) and
   `sentinel` (§16) when the server runs them.
+- `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
+  there (`h_…`, §11.4), and only when the call carries an `app` token. Not a secret, but
+  the app shows only the relayed pushes that carry it, so it keeps the id only from an
+  answer to its own token over https. Absent otherwise.
 - Nothing else: no device, no setting, nothing about the user but the assistant's name.
 
 ## 3. The `space` field
@@ -234,7 +238,7 @@ sent.
 
 | Method + path | Request | Response |
 |---|---|---|
-| `PUT /devices/me/push` | Below | `{"device": Device}` |
+| `PUT /devices/me/push` | Below | `{"device": Device, "relay_hub"?: "h_…"}` |
 | `DELETE /devices/me/push` | | `204` |
 
 ```json
@@ -259,6 +263,12 @@ sent.
   the device that registers it, so nothing is sent twice. Unpairing clears it. A token
   Apple reports as gone (`410`, `BadDeviceToken`, `Unregistered`,
   `DeviceTokenNotForTopic`) is cleared.
+- With `HUB_PUSH=relay`, the hub registers the token with the relay (§11.4) and answers
+  `relay_hub`, its id at the relay, as `GET /about` does to an `app` token (§2.4): the app
+  keeps it with the pairing (over https only) and drops a relayed push whose `relay_hub`
+  is another hub's. `relay_hub` is
+  absent while the relay has not answered the hub's registration. `DELETE` releases the
+  token at the relay.
 
 ### 11.2 Payload
 
@@ -279,7 +289,7 @@ sent.
 - `apns-collapse-id` is `<kind family>:<item id>`, so an update replaces the previous
   notification of that item (hashed past Apple's 64 bytes). The texts are in the server's
   `LANGUAGE`.
-- **Without its text.** A relayed push, a push about a Pro item, and any push to a device
+- **Without its text.** A relayed push (in the relay's own shape, §11.4), a push about a Pro item, and any push to a device
   with `hide_titles`, carries a generic alert ("Lineup", "Something new for you"),
   `thread-id` `hub`, a collapse id that hashes the item id, and `hub` holds only `n`. It
   sets `mutable-content` unless the device has `hide_titles`, or the item is Pro and the
@@ -317,16 +327,41 @@ sent.
 
 With `HUB_PUSH=relay` the hub talks to the relay at `HUB_PUSH_RELAY_URL`:
 
-- `POST /relay/v1/hubs` with `{"bundle_id"?}`, once: the relay answers `{"hub_id",
-  "secret"}`, kept in `HUB_DIR/push-relay.json` (mode 600) and asked again only when the
-  relay no longer knows the secret (`401`).
-- `POST /relay/v1/push` with `Authorization: Bearer <secret>`, `X-Hub-Id: <hub_id>` and
-  `{"device_token", "environment", "payload", "push_type", "priority", "expiration",
-  "collapse_id"?}`. The relay answers as Apple would: `200`, or an error status with
-  `{"reason"}` (`410` and the reasons above clear the token).
+- `POST /relay/v1/hubs` with `{"name": "Home hub"}`, once: the relay answers `{"hub":
+  {"id": "h_…", …}, "secret": "relay_…"}`, kept in `HUB_DIR/push-relay.json` (mode 600)
+  and asked again only when the relay no longer knows the secret (`401`).
+- `POST /relay/v1/devices` with `Authorization: Bearer <secret>` and `{"device_token"}`,
+  when a device registers for pushes (§11.1), and again when a push to it is refused with
+  `403` (the relay pushes only to the tokens a hub registered); `DELETE /relay/v1/devices`
+  with the same body when it unregisters.
+- `POST /relay/v1/push` with `Authorization: Bearer <secret>` and `{"device_token",
+  "environment", "payload"}`. The relay answers `200 {"apns_id"}`, or an error with
+  `{"code", "reason"?}` (`410` clears the token).
 
-The payload it gets is the one without its text (§11.2): the relay sees a device token, a
-generic alert, a badge count and an opaque `n`, never a title, a body or an item id.
+The relay takes a fixed payload: `aps` with only `alert` (`title`, `body`), `badge`,
+`sound`, `category`, `mutable-content` or `content-available`, and `ref`, nothing else. So a
+relayed alert is the generic one of §11.2 with its `category`, and `ref` is the
+notification's id (`n_…`, what `hub.n` holds in a direct push):
+
+```json
+{
+  "aps": {
+    "alert": {"title": "Lineup", "body": "Something new for you"},
+    "category": "reminder.due",
+    "mutable-content": 1,
+    "sound": "default"
+  },
+  "ref": "n_7c1e…"
+}
+```
+
+A badge-only push goes as `{"aps": {"badge": 3, "content-available": 1}}`, and a silent
+refresh as `{"aps": {"content-available": 1}}`, without `hub.changed` and `hub.cleared`: the
+app refreshes every list. The relay adds `"relay_hub": "h_…"`, this hub's id; the app shows
+a relayed push only when it is the id its hub gave (§2.4, §11.1), then fetches
+`GET /notifications/{ref}` and swaps the text in, keeping the generic one when that fails.
+The relay sees a device token, a generic alert, a kind of event, a badge count and an
+opaque `ref`, never a title, a body or an item id.
 
 ## 13. Route index
 
