@@ -33,6 +33,7 @@ from fastapi.responses import PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from intelligent_home_agent.hub_store import KINDS, PLATFORMS, TOKEN_PREFIX, Device, HubStore, iso
+from intelligent_home_agent.i18n import LANGUAGES
 
 log = logging.getLogger(__name__)
 
@@ -673,6 +674,25 @@ async def pair_device(request: Request) -> Response:
     device, token = paired
     log.info("Hub device %s (%s, %s) paired from %s", device.id, device.kind, platform, client)
     return respond(request, {"device": device.as_json(me=device.id), "token": token}, 201)
+
+
+# --- About the hub (API §2.4) ------------------------------------------------------------
+
+
+@router.get("/about")
+async def about(request: Request) -> Response:
+    """What the app shows before pairing and which of its screens to offer: no token, and
+    nothing about the user but the assistant's name."""
+    hub_store(request)
+    settings = request.app.state.settings
+    languages = [settings.language, *(lang for lang in LANGUAGES if lang != settings.language)]
+    features = {"devices", *getattr(request.app.state, "hub_features", set())}
+    content = {
+        "assistant_name": settings.assistant_name,
+        "languages": languages,
+        "features": sorted(features),
+    }
+    return respond(request, content)
 
 
 # --- Devices (API §2.3) ------------------------------------------------------------------

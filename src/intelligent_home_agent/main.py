@@ -1846,6 +1846,8 @@ def start_hub(
             tasks.append(asyncio.create_task(cache.run()))
     app.state.hub_push = build_hub_push(settings, app)
     app.state.hub_push.start()
+    # What GET /hub/v1/about lists, so the app offers only the screens served here.
+    app.state.hub_features = {"settings"} | ({"push"} if app.state.hub_push.enabled else set())
     return tasks
 
 

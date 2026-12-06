@@ -4,7 +4,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
-# Optional parts of the agent (pyproject.toml): "documents" for PDFs, forms and drawings.
+# Always installed: "crypt" (git-crypt repositories) and "hub" (the Lineup app's pushes
+# straight to Apple). Optional parts of the agent (pyproject.toml): "documents" for PDFs, forms and drawings.
 # Add "video" for MP4 animations (some 40 MB more): --build-arg EXTRAS=documents,video.
 # Add "subscription" for Claude on a Claude plan (docs/subscription.md; Claude Code
 # itself, some 400 MB): EXTRAS=documents,subscription.
@@ -25,7 +26,7 @@ RUN if [ -n "$FONT_PACKAGES$SYSTEM_PACKAGES" ]; then apt-get update \
 COPY pyproject.toml README.md ./
 COPY src ./src
 # claude-agent-sdk only as a wheel: its source package has no Claude Code in it.
-RUN pip install --only-binary=claude-agent-sdk ".[crypt${EXTRAS:+,$EXTRAS}]" && useradd --create-home --uid 10001 agent \
+RUN pip install --only-binary=claude-agent-sdk ".[crypt,hub${EXTRAS:+,$EXTRAS}]" && useradd --create-home --uid 10001 agent \
     && mkdir /app/data && chown agent /app/data
 
 USER agent
