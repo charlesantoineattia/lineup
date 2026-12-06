@@ -168,6 +168,10 @@ class NotesRepo:
         params: dict[str, str] | None = None,
     ) -> Any:
         if url is None:
+            try:
+                path.encode()
+            except UnicodeEncodeError as exc:
+                raise ToolError(f"Not a path of the notes repository: {path!r}") from exc
             if any(part in (".", "..") for part in path.split("/")):
                 raise ToolError(f"Not a path of the notes repository: {path!r}")
             # Quoted so a "?", "#" or "%" in a file name stays part of the path.
@@ -226,8 +230,17 @@ class NotesRepo:
         if resp.is_error:
             raise ToolError(f"GitHub could not read {path}: HTTP {resp.status_code}")
         current = _answer(resp)
-        if not isinstance(current, dict) or not isinstance(current.get("content"), str):
+        if isinstance(current, list):
             return None  # a folder, not a file
+        if (
+            not isinstance(current, dict)
+            or not isinstance(current.get("content"), str)
+            or not isinstance(current.get("sha"), str)
+        ):
+            raise ToolError(ODD_ANSWER)
+        if current.get("encoding") == "none":
+            # Over a megabyte the contents API leaves the text out: its blob has it.
+            return current["sha"], await self.blob(current["sha"])
         return current["sha"], self._decode(current["content"])[0]
 
     async def files(self, folder: str, recursive: bool = True) -> list[str]:
