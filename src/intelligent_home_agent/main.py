@@ -76,11 +76,14 @@ from intelligent_home_agent.home_devices import (
 from intelligent_home_agent.hub import install as install_hub
 from intelligent_home_agent.hub import open_hub
 from intelligent_home_agent.hub_apns import build_apns
+from intelligent_home_agent.hub_autonomy import router as hub_autonomy_router
 from intelligent_home_agent.hub_cache import HubCache
 from intelligent_home_agent.hub_cache import router as hub_cache_router
+from intelligent_home_agent.hub_followups import router as hub_followups_router
 from intelligent_home_agent.hub_push import PushCenter
 from intelligent_home_agent.hub_push import router as hub_push_router
 from intelligent_home_agent.hub_relay import build_relay
+from intelligent_home_agent.hub_sentinel import router as hub_sentinel_router
 from intelligent_home_agent.hub_space import open_space_settings
 from intelligent_home_agent.hub_space import router as hub_space_router
 from intelligent_home_agent.hub_store import HubStore
@@ -1847,8 +1850,19 @@ def start_hub(
             tasks.append(asyncio.create_task(cache.run()))
     app.state.hub_push = build_hub_push(settings, app)
     app.state.hub_push.start()
+    # The agent's own stores the app shows and changes (hub_autonomy.py, hub_followups.py,
+    # hub_sentinel.py): each is there when its feature is on.
+    app.state.autonomy = getattr(registry, "autonomy", None)
+    app.state.followups = getattr(registry, "followups", None)
+    app.state.sentinel = getattr(registry, "sentinel", None)
     # What GET /hub/v1/about lists, so the app offers only the screens served here.
-    app.state.hub_features = {"settings"} | ({"push"} if app.state.hub_push.enabled else set())
+    features = {"settings"} | ({"push"} if app.state.hub_push.enabled else set())
+    features |= {
+        name
+        for name in ("autonomy", "followups", "sentinel")
+        if getattr(app.state, name) is not None
+    }
+    app.state.hub_features = features
     return tasks
 
 
@@ -2442,6 +2456,9 @@ install_hub(app)
 app.include_router(hub_space_router)
 app.include_router(hub_cache_router)
 app.include_router(hub_push_router)
+app.include_router(hub_autonomy_router)
+app.include_router(hub_followups_router)
+app.include_router(hub_sentinel_router)
 
 
 def require_api_docs(request: Request) -> None:
