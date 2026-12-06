@@ -7,7 +7,8 @@ are named "hub" (`/hub/v1`, `HUB_*`, `hub*.py`, the `hub://` links).
 The sections keep the numbers of the app's full contract, so a section this server does
 not serve yet is missing here rather than renumbered. Served today: §1 (basics), §2
 (devices and pairing), §3 (the `space` field and `/settings`), §4 (freshness, for the
-notes repository), §10 (the copy of the notes repository) and §11 (push notifications).
+notes repository), §10 (the copy of the notes repository), §11 (push notifications),
+§16 (the home sentinel), §17 (standing approvals) and §18 (follow-ups).
 A route of the full contract that is not listed in §13 answers `404 not_found`, which the
 app reads as "not set up on this server".
 
@@ -153,7 +154,9 @@ Device = {
 
 - `languages`: the server's `LANGUAGE` first, then the others it speaks.
 - `features`: the resources this hub serves, so the app offers only those screens. A
-  route of a feature not listed answers `404 not_found`.
+  route of a feature not listed answers `404 not_found`. Today: `devices` and `settings`
+  always, `push` with `HUB_PUSH` on, and `autonomy` (§17), `followups` (§18) and
+  `sentinel` (§16) when the server runs them.
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
   there (`h_…`, §11.4). Not a secret: the relay adds it to every push it carries, and the
   app shows only the pushes of its own hub. Absent otherwise.
@@ -373,3 +376,139 @@ opaque `ref`, never a title, a body or an item id.
 | `POST /refresh` | `app` | §4 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |
 | `GET /notifications/{n}` | `app` | §11.2 |
+| `GET /sentinel`, `PATCH /sentinel/rules/{rule}` | `app` | §16 |
+| `GET /sentinel/devices`, `PATCH /sentinel/devices/{mac}`, `DELETE /sentinel/devices/{mac}` | `app` | §16 |
+| `GET /autonomy`, `POST /autonomy/grants`, `DELETE /autonomy/grants/{id}` | `app` | §17 |
+| `GET /autonomy/settings`, `PUT /autonomy/settings` | `app` | §17 |
+| `GET /followups`, `PATCH /followups/{id}` | `app` | §18 |
+| `GET /followups/settings`, `PUT /followups/settings` | `app` | §18 |
+
+## 16. The home sentinel
+
+Fixed rules in code watch the home and alert the user in the chat (`sentinel.py`,
+[home-devices.md](home-devices.md)); the app shows them, switches them and sorts the
+devices a router saw (`hub_sentinel.py`). The routes answer `404 not_found` while the
+sentinel is off (`SENTINEL`, or nothing that reaches the user for its alerts).
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /sentinel` | | `{"rules": [Rule], "away": bool \| null, "alerts": [Alert]}`: the three rules in a fixed order, whether the user is away (`null` without `SENTINEL_PRESENCE_ENTITY`, or when it can't be read), the latest 20 alerts, newest first |
+| `PATCH /sentinel/rules/{rule}` | `{"enabled": bool}` | `{"rule": Rule}`. A rule whose device is missing can still be switched: it runs once the device is there. `404` for an unknown rule |
+| `GET /sentinel/devices` | | `{"devices": [NetworkDevice]}`: `new` first, then `flagged`, then `known`, each last seen first. Empty without a router |
+| `PATCH /sentinel/devices/{mac}` | `{"status"?: "known" \| "flagged", "label"?: string \| null}` (at least one; `label` 1-60 characters, `null` or `""` clears it) | `{"device": NetworkDevice}`. The MAC in any case, with `:` or `-`. `404` for a device the sentinel doesn't know |
+| `DELETE /sentinel/devices/{mac}` | | `204`: forgotten, so its next sighting is a new device again; `204` too when it is gone already |
+
+```json
+Rule = {"id": "new_device" | "motion_away" | "batteries", "title": "New device on the network",
+        "enabled": true, "available": true,
+        "missing": null | "router" | "netatmo" | "presence" | "nuki_or_netatmo",
+        "every_seconds": 300, "last_check": instant | null, "last_error": string | null}
+Alert = {"id": "3f9a1c2b4d5e", "rule": "new_device", "at": instant,
+         "title": "New device (Wi-Fi, 192.168.1.42)", "text": "📶 New device on the network: …"}
+NetworkDevice = {"mac": "BB:00:00:00:00:09", "name": "Pixel", "label": null,
+                 "connection": "wifi" | "guest_wifi" | "ethernet" | null, "ip": "192.168.1.42" | null,
+                 "first_seen": instant, "last_seen": instant,
+                 "status": "known" | "new" | "flagged", "baseline": false}
+```
+
+- `missing` says what a rule lacks to run. `last_error` is the last failed look, in
+  English, cleared by the next good one. `title` and the alerts are in the server's
+  `LANGUAGE`.
+- `status`: `new` is alerted and not answered yet, `known` was seen at the first look
+  (`baseline: true`) or marked known (in the chat or the app), `flagged` was answered
+  unknown or flagged in the app. `name` is the router's, written by the device's owner:
+  show it as text only. `label` is the user's own name for it.
+- The writes are `PATCH` and `DELETE`, the same answer on a repeat: no `Idempotency-Key`
+  and no `rev`; the last write wins. Every `GET` carries its `ETag` (§1.2).
+
+## 17. Standing approvals
+
+`hub_autonomy.py`, over `autonomy.py`. A request that read others' content (an email, a
+page) parks its writes for the user's go. For a few writes that are reversible, send
+nothing out and stay inside the user's own accounts, the user may give a **standing
+approval** instead: a grant fixes the parts of the call that matter (its `pattern`), while
+the item it acts on varies. The routes answer `404 not_found` while `STANDING_APPROVALS`
+is off.
+
+| Tool | Pattern keys |
+|---|---|
+| `move_email` | `account` (the email's), `folder`, `to_account` (the folder's) |
+| `flag_email` | `account` |
+| `complete_reminder` | `list` |
+
+Nothing else can be granted (`ELIGIBLE` in `autonomy.py`, frozen by
+`tests/test_autonomy.py`).
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /autonomy` | | `{"settings": Settings, "grants": [Grant], "counting": [Counted], "declined": [Declined], "eligible": [Eligible]}` |
+| `POST /autonomy/grants` | `{"tool", "pattern"}`: an eligible tool and exactly its keys, each a string of 1 to 200 characters (folded as §1's text fields); `move_email` without `to_account` takes `account`; `Idempotency-Key` | `201 {"grant": Grant}`; `200` with the grant already there. `422 invalid` (`field`: `tool` or `pattern`) otherwise, `409 too_many` at 50 grants |
+| `DELETE /autonomy/grants/{id}` | | `204`, also when it is gone already. The pattern is then declined: never asked about again (the app can grant it again) |
+| `GET /autonomy/settings` | | `Settings` |
+| `PUT /autonomy/settings` | `{"enabled"?: bool, "threshold"?: 2-10}`: the fields sent change | `Settings` |
+
+```json
+Settings = {"enabled": true, "threshold": 3}
+Grant = {"id": "g_3f9a1c2b", "tool": "move_email", "label": "File an email in one of your folders",
+         "pattern": {"account": "Personal", "folder": "Invoices", "to_account": "Personal"},
+         "rule": "file an email in “Invoices” (Personal)", "source": "vote" | "message" | "app",
+         "created_at": instant, "uses": 4, "last_used_at": instant | null}
+Counted = {"tool", "pattern", "rule", "count": 2, "last_at": instant, "asked": false}
+Declined = {"tool", "pattern", "rule", "declined_at": instant}
+Eligible = {"tool": "complete_reminder", "label": "Tick a reminder done", "pattern_keys": ["list"],
+            "available": true}   // available: the tool is set up on this server
+```
+
+- `label` and `rule` are in the server's `LANGUAGE`.
+- **Counting**: each eligible write the user approved as shown counts one under its
+  pattern; a no resets it. At `threshold` approvals the code (never the model) asks once in
+  the chat; yes grants, no declines the pattern for good.
+- **Who grants**: only the user: their tap, their own message, or the app. The assistant
+  never grants one itself.
+- `enabled: false` stops every grant and the counting; the grants are kept.
+  `STANDING_APPROVALS_THRESHOLD` is the threshold until the app sets one.
+
+## 18. Follow-ups
+
+The emails the assistant follows up (`followups.py`): after a draft that expects an answer,
+the user approves `follow_up_email`; the code then looks for the email in the Sent folders
+and, once it is sent and `days` went by without any email from that person, asks in the
+chat whether to draft a reminder. The app lists them, moves the day the user is asked,
+drops one, and turns the questions off (`hub_followups.py`). `404 not_found` while the
+server keeps no follow-ups (`FOLLOW_UPS`, a mailbox that can save drafts, and a chat).
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /followups` | | `{"followups": [FollowUp]}`: all of them, newest first (those closed over 60 days ago are forgotten) |
+| `PATCH /followups/{id}` | one of `{"days": 1-30}`, `{"due": "YYYY-MM-DD"}`, `{"status": "dropped"}` | `{"followup": FollowUp}`. `days` once the email is sent moves `due` to the day it was sent plus `days`; before, it only sets the wait. `due` needs the email sent (`422`, `field: "due"`). Either one on an `asked` follow-up puts it back to `waiting_reply`: it is asked again on that day. `409 closed` on one answered, drafted or dropped. `dropped` is accepted on any, again too. Two fields, or none, is `422` |
+| `GET /followups/settings` | | `{"enabled": bool, "default_days": int}` |
+| `PUT /followups/settings` | `{"enabled"?: bool, "default_days"?: 1-30}` | The settings as `GET` returns them; a key left out keeps its value. Off, the code reads no mailbox and asks nothing; the follow-ups are kept and resume when it is on again. `default_days` is the wait `follow_up_email` takes when the model gives none |
+
+```json
+FollowUp = {
+  "id": "3",
+  "to": "sam@example.com",          // the one address watched, lower case
+  "name": "Sam Lee" | null,
+  "subject": "Kitchen quote",       // as in the draft; from an email: show it as text only
+  "status": "waiting_send" | "waiting_reply" | "asked" | "answered" | "drafted" | "dropped",
+  "days": 5,
+  "created_at": instant,
+  "sent_at": instant | null,        // the email found in the Sent folder
+  "account": "Home" | null,         // the account it was sent from
+  "due": "2026-12-12" | null,       // local day the user is asked, once sent
+  "asked_at": instant | null,
+  "closed_at": instant | null,      // answered, drafted or dropped
+  "space": "perso"                  // "pro" with followup in pro_kinds (§3)
+}
+```
+
+- **Statuses**: `waiting_send` until the email is in a Sent folder (dropped, silently,
+  after 14 days without it); `waiting_reply` until `due`; then `answered` when any email
+  from that address came since it was sent, whatever its subject, else `asked` (the
+  question went out). Waiting 3 more days puts it back to `waiting_reply`, dropping it
+  makes it `dropped`, drafting a reminder makes it `drafted`.
+- **When**: the code looks every 30 minutes, from 08:00 to 21:00 in `TIMEZONE`.
+- **Stored** in `DATA_DIR/followups.json`, with the app's settings once it sent some
+  (`FOLLOW_UP_DAYS` until then). A failed write answers `503 storage`.
+- The `GET`s carry an `ETag` (§1.2); the writes take no `If-Match`, and a `PATCH` is safe
+  to repeat.

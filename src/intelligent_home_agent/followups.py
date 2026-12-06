@@ -156,7 +156,9 @@ class FollowUps:
         self._mailboxes = mailboxes
         self._tz = ZoneInfo(timezone)
         self._clock = clock
-        self.default_days = default_days
+        self._seed = {"enabled": True, "default_days": default_days}
+        # The app's own choices, written only once it sent one.
+        self._settings: dict[str, Any] = {}
         self._s = strings(language)
         self.entries: list[FollowUp] = []
         try:
@@ -174,10 +176,24 @@ class FollowUps:
                 self.entries.append(FollowUp(**{k: v for k, v in item.items() if k in known}))
             except (TypeError, AttributeError) as exc:
                 log.warning("A follow-up is unreadable, left out: %s", exc)
+        if isinstance(data.get("settings"), dict):
+            self._settings = data["settings"]
 
     @property
     def mailboxes(self) -> list[MailSource]:
         return self._mailboxes
+
+    @property
+    def settings(self) -> dict[str, Any]:
+        return {**self._seed, **self._settings}
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.settings["enabled"])
+
+    @property
+    def default_days(self) -> int:
+        return int(self.settings["default_days"])
 
     def options(self) -> list[str]:
         s = self._s
@@ -188,12 +204,21 @@ class FollowUps:
         self.entries = [
             e for e in self.entries if not (e.closed_at and _instant(e.closed_at) < cutoff)
         ]
-        data = {"followups": [asdict(e) for e in self.entries]}
+        data: dict[str, Any] = {"followups": [asdict(e) for e in self.entries]}
+        if self._settings:
+            data["settings"] = self._settings
         self._file.parent.mkdir(parents=True, exist_ok=True)
         tmp = self._file.with_name(self._file.name + ".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         os.chmod(tmp, 0o600)
         tmp.replace(self._file)
+
+    def set_settings(self, *, enabled: bool | None = None, default_days: int | None = None) -> None:
+        if enabled is not None:
+            self._settings["enabled"] = enabled
+        if default_days is not None:
+            self._settings["default_days"] = default_days
+        self.save()
 
     def _today(self) -> date:
         return self._clock().astimezone(self._tz).date()
@@ -254,6 +279,23 @@ class FollowUps:
         if entry.status != DROPPED:
             self._close(entry, DROPPED)
             self.save()
+
+    def _rearm(self, entry: FollowUp) -> None:
+        if entry.status == ASKED:
+            entry.status = WAITING_REPLY
+
+    def set_days(self, entry: FollowUp, days: int) -> None:
+        """Waits ``days`` after the email was sent; known once it is, the due day follows."""
+        entry.days = days
+        if entry.sent_at:
+            entry.due = (self._local_day(entry.sent_at) + timedelta(days=days)).isoformat()
+            self._rearm(entry)
+        self.save()
+
+    def set_due(self, entry: FollowUp, day: date) -> None:
+        entry.due = day.isoformat()
+        self._rearm(entry)
+        self.save()
 
     def answer(self, poll_id: str, selected: list[str]) -> Vote | None:
         """A tap in a follow-up's choice; None when the choice is no follow-up's."""
@@ -351,7 +393,7 @@ class FollowUps:
     async def check(self, ask: Ask) -> list[int]:
         """One look at every follow-up waiting; the ids of those asked about."""
         now = self._clock()
-        if not FROM_HOUR <= now.astimezone(self._tz).hour < TO_HOUR:
+        if not self.enabled or not FROM_HOUR <= now.astimezone(self._tz).hour < TO_HOUR:
             return []
         today = self._today().isoformat()
         asked = []

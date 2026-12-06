@@ -64,6 +64,15 @@ and handoffs folders (and of the tasks folders of the assistants listed in
 `agents.json`), refreshed every 10 minutes and at once after the agent's own writes, so
 the app never waits for GitHub. The app's pull to refresh reads it again.
 
+## The agent's own switches
+
+The app also shows and changes what the agent already runs, each only when it is on:
+the standing approvals (`STANDING_APPROVALS`), the follow-ups (`FOLLOW_UPS`) and the home
+sentinel (`SENTINEL`). Their switches set from the app (turned off, a threshold, the days
+waited by default) are kept with each one's own file in `DATA_DIR` and win over the
+settings. `GET /hub/v1/about` lists which of them this server serves, so the app shows
+only those screens.
+
 ## Push notifications
 
 `HUB_PUSH` picks how pushes leave:
