@@ -71,7 +71,8 @@ Everything is off until you configure it, and the assistant only knows about wha
   write, send files and voice messages, approve what it proposes with a tap
   ([docs/chat.md](docs/chat.md)).
 - The Lineup app on the iPhone and the Mac: paired from a link the agent sends, your
-  reminders and handoff notes in a Pro and a Perso space you define, push notifications
+  reminders, handoff notes and the assistant's tasks (read, added, edited, closed) in a
+  Pro and a Perso space you define, push notifications
   through the app's relay or your own APNs key; off by default
   ([docs/hub.md](docs/hub.md)).
 

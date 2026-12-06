@@ -55,6 +55,38 @@ class RepoTree:
     truncated: bool = False
 
 
+@dataclass(frozen=True)
+class RepoFile:
+    """A file as GitHub has it now: what a conditional write is made against."""
+
+    path: str
+    sha: str
+    text: str
+    # Found encrypted (git-crypt): it stays so whatever the perimeter.
+    encrypted: bool
+
+
+class StaleFile(ToolError):
+    """GitHub refused a write made against a version of the file that is no longer its own:
+    someone changed or removed it in between."""
+
+
+class NoteRefused(ToolError):
+    """The writer will not write this note: the refusal is about the note, not GitHub."""
+
+
+class HoldsSecret(NoteRefused):
+    """The note looks like it holds a key or token."""
+
+
+class NoFreeName(NoteRefused):
+    """Every file name tried for a new or moved note is taken."""
+
+
+class NoFrontMatter(NoteRefused):
+    """The note has no front matter for its fields to go in."""
+
+
 def _answer(resp: httpx.Response) -> Any:
     try:
         return resp.json()
@@ -88,9 +120,21 @@ def one_line(value: str) -> str:
     return " ".join(value.split())
 
 
+REDACTED = "[redacted]"
+
+
+def holds_secret(text: str) -> bool:
+    return _SECRET.search(text) is not None
+
+
+def redact(text: str) -> str:
+    """``text`` with each key or token shape replaced by ``[redacted]``."""
+    return _SECRET.sub(REDACTED, text)
+
+
 def refuse_secrets(text: str) -> None:
-    if _SECRET.search(text):
-        raise ToolError("This looks like it contains a key or token: leave it out.")
+    if holds_secret(text):
+        raise HoldsSecret("This looks like it contains a key or token: leave it out.")
 
 
 def note_id(value: Any, source: str) -> str:
@@ -191,9 +235,19 @@ class NotesRepo:
         except httpx.HTTPError as exc:
             raise ToolError(f"GitHub unavailable: {exc}") from exc
 
-    async def _add(self, stem: str, text: str, encrypted: bool = False) -> str:
+    async def _add(
+        self,
+        stem: str,
+        text: str,
+        encrypted: bool = False,
+        taken: Callable[[str], bool] | None = None,
+    ) -> str:
+        """``taken`` names a file name used elsewhere (``2026-11-26-x.md``), skipped as one
+        GitHub already has in the folder."""
         for attempt in range(1, MAX_ATTEMPTS + 1):
             path = f"{stem}.md" if attempt == 1 else f"{stem}-{attempt}.md"
+            if taken is not None and taken(path.rpartition("/")[2]):
+                continue
             message = f"chore(sync): add {path} from {self.author}"
             content = self._encode(path, text, encrypted)
             resp = await self._call("PUT", path, {"message": message, "content": content})
@@ -203,12 +257,20 @@ class NotesRepo:
                 raise ToolError(f"GitHub refused the note: HTTP {resp.status_code}")
             await self._tell(path, text, _sha_of(resp))
             return path
-        raise ToolError("Could not find a free file name for this note.")
+        raise NoFreeName("Could not find a free file name for this note.")
 
-    async def create(self, folder: str, title: str, text: str, today: str) -> str:
-        """Commit ``text`` as a new file and return its path; never overwrites a file."""
+    async def create(
+        self,
+        folder: str,
+        title: str,
+        text: str,
+        today: str,
+        taken: Callable[[str], bool] | None = None,
+    ) -> str:
+        """Commit ``text`` as a new file and return its path; never overwrites a file, nor
+        takes a name ``taken`` says is used elsewhere."""
         refuse_secrets(text)
-        return await self._add(f"{folder}/{today}-{slugify(title)}", text)
+        return await self._add(f"{folder}/{today}-{slugify(title)}", text, taken=taken)
 
     async def _read(self, path: str) -> tuple[str, str, bool]:
         """The file's version, text, and whether it was encrypted."""
@@ -312,13 +374,16 @@ class NotesRepo:
 
     async def blob(self, sha: str) -> str:
         """A file's text by its blob sha, decrypted when it is encrypted."""
+        return (await self._blob(sha))[0]
+
+    async def _blob(self, sha: str) -> tuple[str, bool]:
         resp = await self._call("GET", "", url=f"{self._repo_url}/git/blobs/{quote(sha, safe='')}")
         if resp.is_error:
             raise ToolError(f"GitHub could not read blob {sha[:7]}: HTTP {resp.status_code}")
         found = _answer(resp)
         if not isinstance(found, dict) or not isinstance(found.get("content"), str):
             raise ToolError(ODD_ANSWER)
-        return self._decode(found["content"])[0]
+        return self._decode(found["content"])
 
     async def put(self, path: str, text: str, why: str) -> None:
         """Write ``path``, a new file or in place of the one there, which keeps its format
@@ -381,6 +446,78 @@ class NotesRepo:
         if resp.is_error:
             raise ToolError(f"GitHub refused to close {path} for {day}: HTTP {resp.status_code}")
         await self._tell(path, closed, _sha_of(resp))
+
+    # --- Conditional writes: made against the version read, refused once it changed ------
+
+    async def get(self, path: str) -> RepoFile | None:
+        """The file as GitHub has it now; None when there is none."""
+        resp = await self._call("GET", path)
+        if resp.status_code == 404:
+            return None
+        if resp.is_error:
+            raise ToolError(f"GitHub could not read {path}: HTTP {resp.status_code}")
+        current = _answer(resp)
+        if isinstance(current, list):
+            return None  # a folder
+        if not isinstance(current, dict) or not isinstance(current.get("sha"), str):
+            raise ToolError(ODD_ANSWER)
+        content = current.get("content")
+        if not isinstance(content, str) or current.get("encoding", "base64") != "base64":
+            # Over a megabyte the contents API leaves the text out: its blob has it.
+            text, encrypted = await self._blob(current["sha"])
+        else:
+            text, encrypted = self._decode(content)
+        return RepoFile(path, current["sha"], text, encrypted)
+
+    async def replace(self, current: RepoFile, text: str, why: str) -> None:
+        """Writes ``text`` over ``current``; ``StaleFile`` when the file is no longer it."""
+        refuse_secrets(text)
+        body = {
+            "message": f"chore(sync): {why} {current.path} from {self.author}",
+            "content": self._encode(current.path, text, current.encrypted),
+            "sha": current.sha,
+        }
+        resp = await self._call("PUT", current.path, body)
+        if resp.status_code in (404, 409):
+            raise StaleFile(f"{current.path} changed on GitHub since it was read.")
+        if resp.is_error:
+            raise ToolError(f"GitHub refused to write {current.path}: HTTP {resp.status_code}")
+        await self._tell(current.path, text, _sha_of(resp))
+
+    async def remove(self, current: RepoFile, why: str = "delete") -> None:
+        """Removes ``current``; ``StaleFile`` when the file is no longer it."""
+        message = f"chore(sync): {why} {current.path} from {self.author}"
+        resp = await self._call("DELETE", current.path, {"message": message, "sha": current.sha})
+        if resp.status_code in (404, 409):
+            raise StaleFile(f"{current.path} changed on GitHub since it was read.")
+        if resp.is_error:
+            raise ToolError(f"GitHub refused to delete {current.path}: HTTP {resp.status_code}")
+        await self._tell(current.path, None, None)
+
+    async def move(
+        self,
+        current: RepoFile,
+        folder: str,
+        text: str,
+        why: str,
+        taken: Callable[[str], bool] | None = None,
+    ) -> str:
+        """Moves ``current`` into ``folder`` with ``text`` (its name, or ``-2``… when taken
+        there or by ``taken``) and returns the new path. When the old file changed
+        meanwhile, the copy is taken back and ``StaleFile`` raised, so a note never ends up
+        in both places."""
+        refuse_secrets(text)
+        stem = current.path.rpartition("/")[2].removesuffix(".md")
+        moved = await self._add(f"{folder.strip('/')}/{stem}", text, current.encrypted, taken)
+        try:
+            await self.remove(current, why)
+        except ToolError:
+            try:
+                await self.delete(moved)
+            except ToolError:
+                log.warning("could not take back %s after a failed move of %s", moved, current.path)
+            raise
+        return moved
 
 
 class NoteFolder(Protocol):
@@ -506,14 +643,33 @@ class RepoFolder:
         await self._repo.close_for_day(self._file(name), day)
 
 
+def _lf(text: str) -> str:
+    """A note written on Windows may keep CRLF line ends: the helpers below edit it as LF."""
+    return text.replace("\r\n", "\n")
+
+
+def has_front_matter(text: str) -> bool:
+    """Whether the helpers below find a front matter to edit in ``text``."""
+    text = _lf(text)
+    return text.startswith("---\n") and "\n---" in text[3:]
+
+
+def _head(text: str, end: int) -> list[str]:
+    """The front matter's lines, split on LF only as ``parse`` splits them: a U+2028 or a
+    form feed inside a value never makes a new field."""
+    inner = text[4:end]
+    return inner.split("\n") if inner else []
+
+
 def with_field(text: str, key: str, value: str) -> str:
     """``text`` with ``key: value`` in its front matter, in place of the field when it is
     already there; unchanged when it has no front matter."""
-    if not text.startswith("---\n") or "\n---" not in text[3:]:
+    text = _lf(text)
+    if not has_front_matter(text):
         return text
     end = text.index("\n---", 3)
     field = f"{key}: {value}"
-    head = text[4:end].splitlines()
+    head = _head(text, end)
     if any(line.startswith(f"{key}:") for line in head):
         head = [field if line.startswith(f"{key}:") else line for line in head]
     else:
@@ -521,12 +677,37 @@ def with_field(text: str, key: str, value: str) -> str:
     return "---\n" + "\n".join(head) + text[end:]
 
 
+def without_field(text: str, key: str) -> str:
+    """``text`` without ``key`` in its front matter."""
+    text = _lf(text)
+    if not has_front_matter(text):
+        return text
+    end = text.index("\n---", 3)
+    head = [line for line in _head(text, end) if not line.startswith(f"{key}:")]
+    return "---\n" + "\n".join(head) + text[end:]
+
+
 def with_body(text: str, body: str) -> str:
     """``text`` with ``body`` in place of what follows its front matter."""
-    if not text.startswith("---\n") or "\n---" not in text[3:]:
-        raise ToolError("This file has no front matter to keep.")
+    text = _lf(text)
+    if not has_front_matter(text):
+        raise NoFrontMatter("This file has no front matter to keep.")
     end = text.index("\n---", 3)
     return f"{text[:end]}\n---\n\n{body.strip()}\n"
+
+
+def with_reply(text: str, entry: str) -> str:
+    """``text`` with ``entry`` at the end of its ``## Replies`` section, the section added
+    at the end when it has none."""
+    text = _lf(text)
+    lines = text.split("\n")
+    if "## Replies" not in lines:
+        return f"{text.rstrip(chr(10))}\n\n## Replies\n\n{entry}\n"
+    start = lines.index("## Replies")
+    after = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), None)
+    if after is None:
+        return f"{text.rstrip(chr(10))}\n{entry}\n"
+    return "\n".join([*lines[:after], entry, "", *lines[after:]])
 
 
 def front_matter(fields: dict[str, str | None]) -> str:

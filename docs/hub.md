@@ -64,6 +64,21 @@ and handoffs folders (and of the tasks folders of the assistants listed in
 `agents.json`), refreshed every 10 minutes and at once after the agent's own writes, so
 the app never waits for GitHub. The app's pull to refresh reads it again.
 
+The app also writes them, through the same token, in the formats the notes already use
+([hub-api.md](hub-api.md#6-reminders-handoffs-assistant-tasks)): it adds, edits, snoozes,
+closes, restores and deletes reminders; adds, edits, answers, closes, restores and deletes
+handoff notes; skips, cancels and moves the assistant's tasks between Pro and Perso. Each
+write is made against the file as GitHub has it then, so a change made on a computer
+meanwhile is never overwritten: the app is shown the note as it is now. The token needs
+write access to the repository (`NOTES_WRITE` is about the agent's own tools, not the
+app's writes).
+
+The hub holds no signing key. A handoff note that runs by itself on a computer is signed
+there; the hub shows it, can close or delete it, and can add an answer once its run came
+back (which drops the signature the answer broke, so the run starts again only once a
+trusted computer signs it). It never writes a note that runs by itself, and the app's
+"launch", "run again with other settings" and "copy for another repo" are not served.
+
 ## The agent's own switches
 
 The app also shows and changes what the agent already runs, each only when it is on:

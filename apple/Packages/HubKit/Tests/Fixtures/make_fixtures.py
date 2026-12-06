@@ -48,7 +48,6 @@ from intelligent_home_agent.hub_dev import router as dev_router  # noqa: E402
 from intelligent_home_agent.hub_github import GitHubHost, HubGitHub, pull_ref  # noqa: E402
 from intelligent_home_agent.hub_github import router as github_router  # noqa: E402
 from intelligent_home_agent.hub_guides import router as guides_router  # noqa: E402
-from intelligent_home_agent.hub_notes import router as notes_router  # noqa: E402
 from intelligent_home_agent.hub_overview import router as overview_router  # noqa: E402
 from intelligent_home_agent.hub_sessions import SessionStore  # noqa: E402
 from intelligent_home_agent.hub_sessions import router as sessions_router  # noqa: E402
@@ -71,6 +70,7 @@ from intelligent_home_agent import meals as meals_module  # noqa: E402
 from intelligent_home_agent.hub import install, open_hub  # noqa: E402
 from intelligent_home_agent.hub_cache import HubCache  # noqa: E402
 from intelligent_home_agent.hub_cache import router as cache_router  # noqa: E402
+from intelligent_home_agent.hub_notes import router as notes_router  # noqa: E402
 from intelligent_home_agent.hub_push import router as push_router  # noqa: E402
 from intelligent_home_agent.hub_space import SpaceSettings  # noqa: E402
 from intelligent_home_agent.hub_space import router as space_router  # noqa: E402
