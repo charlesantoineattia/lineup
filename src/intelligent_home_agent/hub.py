@@ -586,6 +586,7 @@ def pair_url(host: str, code: str) -> str:
 async def mint_pairing_code(request: Request) -> Response:
     """Not idempotent on purpose: a replay would have to keep the code in clear, and
     minting twice is harmless."""
+    hub_store(request)
     minter = _minter(request)
     body = await read_json(request)
     kind = choice_field(body, "kind", KINDS)
@@ -649,6 +650,7 @@ def _note_failed_attempt(request: Request, client: str) -> None:
 
 @router.post("/devices/pair")
 async def pair_device(request: Request) -> Response:
+    hub_store(request)
     client = _client(request)
     state = request.app.state
     key = _budget_key(client)
