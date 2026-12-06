@@ -207,6 +207,29 @@ def test_a_local_model_reached_over_tailscale(tmp_path):
         assert (ROOT / file).is_file()
 
 
+def test_the_lineup_app_with_pushes_through_the_relay(tmp_path):
+    answers = essentials(access=("caddy", "agent.example.com"), features="hub")
+    # Pushes through the relay: an address that is not https is asked again.
+    answers += ["relay", "http://relay.example.com", "https://relay.example.com"]
+    env, output = run_with(tmp_path, answers, ["sk-secret"])
+    assert env["HUB_ENABLED"] == "true" and env["HUB_PUSH"] == "relay"
+    assert env["HUB_PUSH_RELAY_URL"] == "https://relay.example.com"
+    assert "add PUBLIC_URL" not in output
+
+
+def test_the_lineup_app_with_your_own_push_key(tmp_path):
+    answers = essentials(features="hub")
+    answers += ["direct", "KEY1234567", "TEAM123456", "com.example.lineup"]
+    env, output = run_with(tmp_path, answers, ["sk-secret", "cGVt"])
+    assert env["HUB_PUSH"] == "direct" and env["HUB_APNS_KEY"] == "cGVt"
+    assert env["HUB_APNS_BUNDLE_ID"] == "com.example.lineup"
+    assert "add PUBLIC_URL to .env" in output and "cGVt" not in output
+    # Without the key, pushes stay off and nothing half done is written.
+    answers = essentials(features="hub") + ["direct", "", "", ""]
+    env, _ = run_with(tmp_path / "again", answers, ["sk-secret", ""])
+    assert env["HUB_PUSH"] == "off" and "HUB_APNS_KEY_ID" not in env
+
+
 def test_own_domain_with_another_server_and_missing_secrets(tmp_path):
     answers = essentials(
         model=("openai-compatible", "http://10.0.0.5:8080/v1", "m"),
