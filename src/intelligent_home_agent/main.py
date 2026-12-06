@@ -79,9 +79,11 @@ from intelligent_home_agent.hub_apns import build_apns
 from intelligent_home_agent.hub_autonomy import router as hub_autonomy_router
 from intelligent_home_agent.hub_cache import HubCache
 from intelligent_home_agent.hub_cache import router as hub_cache_router
+from intelligent_home_agent.hub_followups import router as hub_followups_router
 from intelligent_home_agent.hub_push import PushCenter
 from intelligent_home_agent.hub_push import router as hub_push_router
 from intelligent_home_agent.hub_relay import build_relay
+from intelligent_home_agent.hub_sentinel import router as hub_sentinel_router
 from intelligent_home_agent.hub_space import open_space_settings
 from intelligent_home_agent.hub_space import router as hub_space_router
 from intelligent_home_agent.hub_store import HubStore
@@ -2455,6 +2457,8 @@ app.include_router(hub_space_router)
 app.include_router(hub_cache_router)
 app.include_router(hub_push_router)
 app.include_router(hub_autonomy_router)
+app.include_router(hub_followups_router)
+app.include_router(hub_sentinel_router)
 
 
 def require_api_docs(request: Request) -> None:

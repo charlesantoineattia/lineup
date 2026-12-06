@@ -56,6 +56,9 @@ NEW_DEVICE, MOTION_AWAY, BATTERIES = "new_device", "motion_away", "batteries"
 RULES = (NEW_DEVICE, MOTION_AWAY, BATTERIES)
 EVERY_SECONDS = {NEW_DEVICE: 300, MOTION_AWAY: 120, BATTERIES: 900}
 KNOWN, NEW, FLAGGED = "known", "new", "flagged"
+# What the user can mark a device from the app.
+STATUSES = (KNOWN, FLAGGED)
+MAX_LABEL_CHARS = 60
 MAX_NAME_CHARS = 60
 # More new devices than this in one look get one message instead of a choice each.
 MAX_POLLS_PER_LOOK = 3
@@ -283,6 +286,7 @@ class Sentinel:
             "enabled": self.enabled(rule),
             "available": self.available(rule),
             "missing": self.missing(rule),
+            "every_seconds": EVERY_SECONDS[rule],
             "last_check": self.state["checks"].get(rule) or None,
             "last_error": self.state["errors"].get(rule) or None,
         }
@@ -437,6 +441,54 @@ class Sentinel:
 
     def device(self, mac: str) -> dict[str, Any] | None:
         return self.state["devices"].get(normal_mac(mac))
+
+    def device_item(self, device: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "mac": device["mac"],
+            "name": device.get("name") or device["mac"],
+            "label": device.get("label"),
+            "connection": device.get("connection") or None,
+            "ip": device.get("ip") or None,
+            "first_seen": device.get("first_seen"),
+            "last_seen": device.get("last_seen"),
+            "status": device.get("status", KNOWN),
+            "baseline": bool(device.get("baseline")),
+        }
+
+    def devices(self) -> list[dict[str, Any]]:
+        """New first, then flagged, then known; the latest seen first within each."""
+        order = {NEW: 0, FLAGGED: 1, KNOWN: 2}
+        items = [self.device_item(d) for d in self.state["devices"].values()]
+        items.sort(key=lambda d: d["last_seen"] or "", reverse=True)
+        items.sort(key=lambda d: order.get(d["status"], 3))
+        return items
+
+    def update_device(
+        self, mac: str, *, status: str | None = None, label: str | None | bool = False
+    ) -> dict[str, Any] | None:
+        """``label``: False leaves it, None or "" clears it."""
+        device = self.device(mac)
+        if device is None:
+            return None
+        if status is not None:
+            device["status"] = status
+        if label is not False:
+            device["label"] = plain(label, MAX_LABEL_CHARS) or None
+        self.save()
+        return self.device_item(device)
+
+    def forget_device(self, mac: str) -> None:
+        if self.state["devices"].pop(normal_mac(mac), None) is not None:
+            self.save()
+
+    async def away(self) -> bool | None:
+        """Whether the user is away now; None when no presence is set or it can't be read."""
+        if self.presence is None:
+            return None
+        try:
+            return await self.presence.away_since() is not None
+        except ToolError:
+            return None
 
     def how_to_block(self, device: dict[str, Any]) -> str:
         url = getattr(self._router, "admin_url", "") or ""
