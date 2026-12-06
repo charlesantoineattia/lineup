@@ -158,8 +158,9 @@ Device = {
   always, `push` with `HUB_PUSH` on, and `autonomy` (§17), `followups` (§18) and
   `sentinel` (§16) when the server runs them.
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
-  there (`h_…`, §11.4). Not a secret: the relay adds it to every push it carries, and the
-  app shows only the pushes of its own hub. Absent otherwise.
+  there (`h_…`, §11.4), and only when the call carries an `app` token. Not a secret, but
+  the app shows only the relayed pushes that carry it, so it keeps the id only from an
+  answer to its own token over https. Absent otherwise.
 - Nothing else: no device, no setting, nothing about the user but the assistant's name.
 
 ## 3. The `space` field
@@ -263,8 +264,9 @@ sent.
   Apple reports as gone (`410`, `BadDeviceToken`, `Unregistered`,
   `DeviceTokenNotForTopic`) is cleared.
 - With `HUB_PUSH=relay`, the hub registers the token with the relay (§11.4) and answers
-  `relay_hub`, its id at the relay, as `GET /about` does (§2.4): the app keeps it with the
-  pairing and drops a relayed push whose `relay_hub` is another hub's. `relay_hub` is
+  `relay_hub`, its id at the relay, as `GET /about` does to an `app` token (§2.4): the app
+  keeps it with the pairing (over https only) and drops a relayed push whose `relay_hub`
+  is another hub's. `relay_hub` is
   absent while the relay has not answered the hub's registration. `DELETE` releases the
   token at the relay.
 

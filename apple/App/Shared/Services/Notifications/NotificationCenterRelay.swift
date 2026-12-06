@@ -21,7 +21,7 @@ struct NotificationResponse: Sendable {
         isDefaultTap = response.actionIdentifier == UNNotificationDefaultActionIdentifier
         action = NotificationAction(rawValue: response.actionIdentifier)
         category = NotificationCategory(rawValue: content.categoryIdentifier)
-        payload = PushPayload(userInfo: content.userInfo)
+        payload = NotificationActionContext.source(of: content.userInfo).payload
         title = content.title
         threadID = content.threadIdentifier
         text = (response as? UNTextInputNotificationResponse)?.userText
@@ -104,15 +104,21 @@ final class NotificationCenterRelay: NSObject, UNUserNotificationCenterDelegate 
 
     /// In the foreground the banner shows, since the app may be on another screen, except for
     /// what the app already says: a kitchen timer or a workout step it rings for itself, and a
-    /// push about the item on screen. Those go to the Notification Center quietly.
+    /// push about the item on screen. Those go to the Notification Center quietly. A relayed
+    /// push from a hub this device is not paired with does not show at all.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         let content = notification.request.content
         let category = NotificationCategory(rawValue: content.categoryIdentifier)
-        let payload = PushPayload(userInfo: content.userInfo)
+        let source = NotificationActionContext.source(of: content.userInfo)
+        let payload = source.payload
         nonisolated(unsafe) let done = completionHandler
+        if source.isForeign {
+            done([])
+            return
+        }
         Task { @MainActor in
             let quiet = category == .timerDone || category == .workoutStep || self.notifications?.isShowing(payload) == true
             done(quiet ? [.list] : [.banner, .list, .sound, .badge])

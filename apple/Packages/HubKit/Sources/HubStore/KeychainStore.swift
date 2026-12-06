@@ -1,4 +1,5 @@
 import Foundation
+import HubAPI
 import Security
 import os
 
@@ -18,11 +19,15 @@ public struct KeychainStore: Sendable {
         public var token: String
         /// The id `POST /devices/pair` gave this device, for `DELETE /devices/{me}`.
         public var deviceID: String?
+        /// The paired hub's id at the push relay (docs/hub-api.md §11.4), from
+        /// `PUT /devices/me/push` or `GET /about`: a relayed push from any other hub is dropped.
+        public var relayHub: String?
 
-        public init(host: String, token: String, deviceID: String? = nil) {
+        public init(host: String, token: String, deviceID: String? = nil, relayHub: String? = nil) {
             self.host = host
             self.token = token
             self.deviceID = deviceID
+            self.relayHub = relayHub
         }
     }
 
@@ -54,6 +59,17 @@ public struct KeychainStore: Sendable {
 
     public func save(_ pairing: Pairing) throws {
         try storage.set(try JSONEncoder().encode(pairing), for: Self.account)
+    }
+
+    /// Keeps the paired hub's relay id with the pairing; nothing when unpaired or unchanged. The
+    /// id decides which relayed pushes show, so it is taken only from a hub reached over https:
+    /// a development server over plain http could be answered by anyone in between.
+    public func saveRelayHub(_ relayHub: String) throws {
+        guard var pairing = try pairing(), pairing.relayHub != relayHub,
+            HubClient.Configuration(host: pairing.host)?.baseURL.scheme == "https"
+        else { return }
+        pairing.relayHub = relayHub
+        try save(pairing)
     }
 
     public func clear() throws {

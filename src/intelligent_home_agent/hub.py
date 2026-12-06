@@ -697,9 +697,19 @@ async def about(request: Request) -> Response:
     }
     center = getattr(request.app.state, "hub_push", None)
     relay_hub = getattr(getattr(center, "transport", None), "hub_id", None)
-    if isinstance(relay_hub, str):
+    # Only to a paired app: the id decides which relayed pushes it shows, so it trusts only
+    # an answer to its own token.
+    if isinstance(relay_hub, str) and _app_token(request):
         content["relay_hub"] = relay_hub
     return respond(request, content)
+
+
+def _app_token(request: Request) -> bool:
+    token = _bearer(request)
+    if not token or not _TOKEN.fullmatch(token):
+        return False
+    device = hub_store(request).authenticate(token)
+    return device is not None and device.kind == "app"
 
 
 # --- Devices (API §2.3) ------------------------------------------------------------------

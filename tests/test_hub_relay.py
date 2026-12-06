@@ -225,10 +225,17 @@ def test_registering_for_pushes_claims_the_token_and_names_the_relay_hub(relayed
     assert relay.devices[-1] == ("DELETE", {"device_token": TOKEN})
 
 
-def test_about_names_the_relay_hub_once_registered(relayed_app):
-    app, _, _ = relayed_app
+def test_about_names_the_relay_hub_to_a_paired_app_once_registered(relayed_app):
+    app, store, _ = relayed_app
     app.state.settings = type("S", (), {"language": "en", "assistant_name": "Assistant"})()
+    code = store.mint_code("app", None, "agent").code
+    _, token = store.pair(code, None, "ios", None, None, "iPhone")
+    auth = {"Authorization": f"Bearer {token}"}
     client = TestClient(app)
-    assert "relay_hub" not in client.get("/hub/v1/about").json()
+    assert "relay_hub" not in client.get("/hub/v1/about", headers=auth).json()
     asyncio.run(app.state.hub_push.transport.register())
-    assert client.get("/hub/v1/about").json()["relay_hub"] == "h_1"
+    assert client.get("/hub/v1/about", headers=auth).json()["relay_hub"] == "h_1"
+    # Without a token, or with a wrong one, nobody learns it: the app trusts only its own answer.
+    assert "relay_hub" not in client.get("/hub/v1/about").json()
+    wrong = {"Authorization": "Bearer hub_wrong"}
+    assert "relay_hub" not in client.get("/hub/v1/about", headers=wrong).json()
