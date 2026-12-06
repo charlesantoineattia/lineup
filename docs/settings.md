@@ -236,7 +236,6 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `sentinel.json` | The sentinel's rules, what it saw last and its latest alerts. |
 | `journal/` | One line per request, one file per day. |
 | `conversations/`, `files/` | Chats in progress and their files. |
-| `hub/` | The hub's paired devices, settings and copies (unless `HUB_DIR` is set). |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |
