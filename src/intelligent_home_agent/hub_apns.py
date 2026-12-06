@@ -17,13 +17,12 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
-from cryptography.exceptions import UnsupportedAlgorithm
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+
+if TYPE_CHECKING:
+    from cryptography.hazmat.primitives.asymmetric import ec
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +48,11 @@ class ApnsKeyError(ValueError):
 def load_key(value: str) -> ec.EllipticCurvePrivateKey:
     """The ``.p8`` key: its PEM text as base64 on one line (``HUB_APNS_KEY``), or the PEM
     text itself."""
+    # Imported here: only HUB_PUSH=direct needs it (the "hub" extra).
+    from cryptography.exceptions import UnsupportedAlgorithm
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
     text = value.strip()
     if not text.startswith("-----BEGIN"):
         try:
@@ -71,6 +75,10 @@ def _b64url(data: bytes) -> str:
 def provider_token(key: ec.EllipticCurvePrivateKey, key_id: str, team_id: str, at: int) -> str:
     """A JWT signed with ES256: JOSE wants the raw ``r || s`` pair, not the DER signature
     the library returns."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+
     header = _b64url(json.dumps({"alg": "ES256", "kid": key_id}, separators=(",", ":")).encode())
     claims = _b64url(json.dumps({"iss": team_id, "iat": at}, separators=(",", ":")).encode())
     signing_input = f"{header}.{claims}".encode()
@@ -212,6 +220,9 @@ def build_apns(
         return None
     try:
         loaded = load_key(key)
+    except ImportError:
+        log.error("Hub push notifications off: HUB_PUSH=direct needs the hub extra.")
+        return None
     except ApnsKeyError as exc:
         log.error("Hub push notifications off: %s", exc)
         return None

@@ -335,6 +335,7 @@ wasn't verified against the real service.
 |---|---|---|---|
 | WhatsApp, Telegram | a written conversation with files, voice messages and one-tap approvals; where the agent's own messages arrive | step 5 above | [chat.md](chat.md) |
 | Voice assistants, push, schedulers | Siri, Home Assistant Assist, Google Home, Alexa, ntfy, cron | step 5 above | [integrations.md](integrations.md), [siri-shortcut.md](siri-shortcut.md) |
+| The Lineup app | your reminders and handoff notes on the iPhone and the Mac, paired from a link the agent sends, with push notifications | `PUBLIC_URL` (step 4); a notes repository for the notes | [hub.md](hub.md), its API in [hub-api.md](hub-api.md) |
 
 ### Lineup, the app
 

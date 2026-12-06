@@ -70,6 +70,10 @@ Everything is off until you configure it, and the assistant only knows about wha
 - A chat in WhatsApp (through a WAHA gateway you run) or Telegram (a bot of your own):
   write, send files and voice messages, approve what it proposes with a tap
   ([docs/chat.md](docs/chat.md)).
+- The Lineup app on the iPhone and the Mac: paired from a link the agent sends, your
+  reminders and handoff notes in a Pro and a Perso space you define, push notifications
+  through the app's relay or your own APNs key; off by default
+  ([docs/hub.md](docs/hub.md)).
 
 **Home devices**
 
@@ -240,6 +244,7 @@ Each feature adds its own rules on top, described on its page:
 | [Private bridge](docs/private-bridge.md#what-the-agent-may-and-may-not-do) | Listens on your computer's tailnet address only, to a token only. The browser may only request the sites you listed; only browser tools whose arguments can be checked pass (no scripts, no files), and every address is parsed strictly and refused off those sites. A connector: reading taints, every page opened and every click waits for your yes. |
 | [Tasks and notes](docs/tasks.md#what-the-assistant-may-do-with-tasks) | Scheduled only in a clean request or on your go; only your own message changes or deletes one. |
 | [Standing approvals](docs/standing-approvals.md#where-a-rule-applies) | Off by default. Only filing or flagging an email and ticking a reminder, for the exact folder, account or list you allowed, by your tap in the code's own question or your own message; never after a page or a text that speaks to an assistant. |
+| [The hub for the Lineup app](docs/hub.md#what-it-may-not-do) | Off by default. Each device has its own token, stored only as a hash and revocable; a pairing code lives 10 minutes, once, and only your own clean message makes the agent mint one, which the model never sees. Relayed pushes carry no text. |
 | [Coding jobs](docs/jobs.md#guardrails), [nightly review](docs/review.md) | The coder has none of the agent's secrets and can touch only what its GitHub token can. What its sessions say is data, and only your own message is passed to one. The review hands a day of your conversations to the coder, and only to a private repository. |
 | [Claude subscription](docs/subscription.md#what-claude-code-may-do-here) | Claude Code is used as the model only: its own tools are off, the agent's tools and rules apply. |
 
@@ -345,6 +350,9 @@ was **not run against the real service** yet, collected from the feature pages:
 - **Withings activity, sleep and other measures**: not run from this repository; the tests
   follow Withings' documented answers.
 - **data.gouv.fr**: not run from this repository against its MCP server.
+- **The hub for the Lineup app**: ported from a private deployment where it runs daily;
+  from this repository it ran against a simulated GitHub, Apple push service and relay
+  only, and the relay client never met a real relay.
 - **Not recorded**: runs against real services of the model providers other than
   Anthropic, of the search engines (DuckDuckGo, SearXNG, Brave, Tavily), of an
   OpenAI-compatible image server, of the Home Assistant, Google Home and Alexa recipes,

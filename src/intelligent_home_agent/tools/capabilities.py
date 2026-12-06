@@ -72,7 +72,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
         "tools.turned_down",
     ),
     "standing_approvals": ("tools.standing_approvals",),
-    "hub": ("tools.hub_pairing",),
+    "lineup": ("tools.hub_pairing",),
     "assistant": ("tools.general", "tools.proposals", "tools.long_results", "tools.capabilities"),
 }
 

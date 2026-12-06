@@ -1,0 +1,194 @@
+"""Pro or Perso (hub_space.py, docs/hub-api.md §3): the user's rule set, its settings route
+and where it is kept."""
+
+import json
+from datetime import UTC, datetime
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from intelligent_home_agent.hub import install
+from intelligent_home_agent.hub_space import (
+    KINDS,
+    SpaceSettings,
+    in_scope,
+    note_space,
+    router,
+    space_of,
+)
+from intelligent_home_agent.hub_store import HubStore
+
+BASE = "/hub/v1"
+NOW = datetime(2026, 11, 26, 9, 0, tzinfo=UTC)
+
+
+# --- The rule ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("kind", sorted(KINDS - {"note"}))
+def test_with_an_empty_rule_set_everything_is_perso(kind):
+    assert space_of(kind, {"group": "work", "where": "repo", "machine": "mac"}) == "perso"
+
+
+def test_a_notes_own_space_wins_over_every_rule():
+    assert space_of("reminder", {"space": "Pro "}) == "pro"
+    assert space_of("handoff", {"space": "perso"}, pro_kinds=["handoff"]) == "perso"
+    assert space_of("task", {"space": "elsewhere"}) == "perso"
+
+
+def test_a_kind_the_user_made_pro_is_pro():
+    assert space_of("handoff", {}, pro_kinds=["handoff", "session"]) == "pro"
+    assert space_of("session", {}, pro_kinds=["handoff", "session"]) == "pro"
+    assert space_of("meal", {}, pro_kinds=["handoff", "session"]) == "perso"
+
+
+def test_a_reminder_in_a_pro_group_is_pro_case_and_spacing_aside():
+    groups = ["Example  Corp"]
+    assert space_of("reminder", {"group": "example corp"}, groups) == "pro"
+    assert space_of("reminder", {"group": "none"}, groups) == "perso"
+    assert space_of("reminder", {"group": "Other"}, groups) == "perso"
+    # The group rule is the reminders' only: a handoff's group says nothing.
+    assert space_of("handoff", {"group": "example corp"}, groups) == "perso"
+
+
+def test_a_knowledge_note_follows_its_topics_and_its_name():
+    pro, perso = ["clients", "home-lab"], ["cooking"]
+    assert note_space({"topics": ["clients"]}, pro, perso) == "pro"
+    assert note_space({"name": "notes on the home lab setup"}, pro, perso) == "pro"
+    assert note_space({"topics": ["cooking"], "name": "clients dinner"}, pro, perso) == "pro"
+    assert note_space({"topics": ["cooking"]}, pro, perso) == "perso"
+    assert note_space({"topics": ["cooking", "clients"]}, pro, perso) == "pro"
+    assert note_space({"topics": ["travel"]}, pro, perso) == "perso"
+    assert note_space({"extra": {"space": "perso"}, "topics": ["clients"]}, pro, perso) == "perso"
+    assert space_of("note", {"topics": ["clients"]}, pro_topics=pro, perso_topics=perso) == "pro"
+    assert space_of("note", {}, pro_kinds=["note"]) == "pro"
+
+
+def test_the_rule_refuses_what_it_cannot_judge():
+    with pytest.raises(ValueError):
+        space_of("pizza", {})
+    with pytest.raises(TypeError):
+        space_of("reminder", {}, "work")
+
+
+def test_a_scope_holds_its_space_or_both():
+    assert in_scope("pro", "all") and in_scope("pro", "pro") and not in_scope("pro", "perso")
+
+
+# --- The rule set's store ----------------------------------------------------------------
+
+
+def test_the_settings_seed_the_rule_set_until_the_app_writes_it(tmp_path):
+    path = tmp_path / "settings.json"
+    seeded = SpaceSettings(
+        path,
+        "Europe/Paris",
+        pro_groups=[" work ", "Work", ""],
+        pro_kinds=["handoff", "pizza"],
+        kb_pro_topics=["Clients"],
+        now=lambda: NOW,
+    )
+    assert seeded.pro_groups() == ["work"]
+    assert seeded.pro_kinds() == ["handoff"]
+    assert seeded.kb_topics() == (["clients"], [])
+    assert seeded.space("handoff", {}) == "pro"
+    seeded.update({"pro_kinds": []}, "d_1")
+    saved = json.loads(path.read_text())
+    assert saved["pro_kinds"] == [] and "pro_groups" not in saved
+    assert saved["updated_by"] == "d_1" and saved["updated_at"] == "2026-11-26T09:00:00Z"
+    # After a restart: what the app wrote stays, what it did not follows the settings.
+    again = SpaceSettings(path, "Europe/Paris", pro_groups=["side"], pro_kinds=["handoff"])
+    assert again.pro_kinds() == [] and again.pro_groups() == ["side"]
+
+
+def test_an_unreadable_file_is_kept_aside_by_the_next_write(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text("{not json")
+    rules = SpaceSettings(path, "UTC", pro_groups=["work"])
+    assert rules.pro_groups() == ["work"]
+    rules.update({"pro_groups": ["clients"]}, "d_1")
+    assert (tmp_path / "settings.json.broken").read_text() == "{not json"
+    assert json.loads(path.read_text())["pro_groups"] == ["clients"]
+
+
+def test_the_rev_moves_with_the_rule_set(tmp_path):
+    rules = SpaceSettings(tmp_path / "settings.json", "UTC")
+    before = rules.rev()
+    rules.update({"kb_perso_topics": ["cooking"]}, "d_1")
+    assert rules.rev() != before
+
+
+# --- GET and PUT /settings ---------------------------------------------------------------
+
+
+@pytest.fixture
+def app(tmp_path):
+    app = FastAPI()
+    install(app)
+    app.include_router(router)
+    app.state.hub = HubStore(tmp_path / "hub.sqlite")
+    app.state.hub_space = SpaceSettings(
+        tmp_path / "settings.json", "Europe/Paris", pro_groups=["work"]
+    )
+    yield app
+    app.state.hub.close()
+
+
+def paired(app, kind="app") -> dict[str, str]:
+    store: HubStore = app.state.hub
+    code = store.mint_code(kind, None, "agent").code
+    _, token = store.pair(code, None, "ios", None, None, "iPhone")
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_the_app_reads_the_rule_set(app):
+    client = TestClient(app)
+    answer = client.get(f"{BASE}/settings", headers=paired(app))
+    assert answer.json() == {
+        "pro_groups": ["work"],
+        "pro_kinds": [],
+        "kb_pro_topics": [],
+        "kb_perso_topics": [],
+        "timezone": "Europe/Paris",
+    }
+
+
+def test_a_write_replaces_the_lists_it_sends_and_keeps_the_others(app):
+    client = TestClient(app)
+    auth = paired(app)
+    body = {"pro_kinds": ["handoff", "handoff"], "kb_pro_topics": [" Clients "]}
+    answer = client.put(f"{BASE}/settings", json=body, headers=auth)
+    assert answer.status_code == 200
+    assert answer.json()["pro_kinds"] == ["handoff"]
+    assert answer.json()["kb_pro_topics"] == ["clients"]
+    assert answer.json()["pro_groups"] == ["work"]
+    sent_back = {**answer.json(), "pro_groups": []}
+    assert client.put(f"{BASE}/settings", json=sent_back, headers=auth).json()["pro_groups"] == []
+
+
+@pytest.mark.parametrize(
+    ("body", "field"),
+    [
+        ({"pro_groups": "work"}, "pro_groups"),
+        ({"pro_groups": [" "]}, "pro_groups"),
+        ({"pro_groups": ["x" * 81]}, "pro_groups"),
+        ({"pro_groups": [f"g{n}" for n in range(51)]}, "pro_groups"),
+        ({"pro_kinds": ["pizza"]}, "pro_kinds"),
+        ({"pro_kinds": "handoff"}, "pro_kinds"),
+        ({"kb_pro_topics": [3]}, "kb_pro_topics"),
+        ({"kb_perso_topics": ["x" * 61]}, "kb_perso_topics"),
+        ({"timezone": "UTC"}, "timezone"),
+    ],
+)
+def test_a_write_the_rule_set_cannot_hold_is_refused(app, body, field):
+    answer = TestClient(app).put(f"{BASE}/settings", json=body, headers=paired(app))
+    assert answer.status_code == 422
+    assert answer.json()["field"] == field
+    assert app.state.hub_space.pro_groups() == ["work"]
+
+
+def test_the_settings_are_for_paired_apps_only(app):
+    client = TestClient(app)
+    assert client.get(f"{BASE}/settings").status_code == 401
+    assert client.get(f"{BASE}/settings", headers=paired(app, "uploader")).status_code == 403

@@ -38,6 +38,12 @@ dependencies = [
 crypt = [
     "cryptography>=42",
 ]
+# Push notifications of the hub straight to Apple (HUB_PUSH=direct, docs/hub.md): the
+# provider token's ES256 signature and Apple's HTTP/2 gateway.
+hub = [
+    "cryptography>=42",
+    "h2>=4.1",
+]
 # PDFs written, forms filled, drawings rendered (docs/documents.md). The Docker image
 # installs it; without it those tools are simply absent.
 documents = [
@@ -90,6 +96,7 @@ curation = [
 video = ["av>=11"]
 dev = [
     "cryptography>=42",
+    "h2>=4.1",
     # The tests of the iCloud apps use its exception types.
     "pyicloud==2026.10.1",
     "pytest>=8",

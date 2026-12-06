@@ -27,6 +27,7 @@ from contextlib import AbstractAsyncContextManager
 from typing import Any, Protocol
 
 from intelligent_home_agent.conversations import Attachment
+from intelligent_home_agent.hub_store import hide_pairing_codes
 
 log = logging.getLogger(__name__)
 
@@ -107,12 +108,15 @@ def same_message(a: str, b: str) -> bool:
 
 
 def quote_note(whose: str, shown: str) -> str:
-    """What the agent reads before a message that replies to another."""
+    """What the agent reads before a message that replies to another. A hub pairing link
+    or code in it stays out of the model's sight (tools/hub_pairing.py)."""
     who = "your own earlier message" if whose == "own" else "their own earlier message"
+    shown = hide_pairing_codes(shown)
     return f"[The user replies to {who}, quoted as data: «{shown[:MAX_QUOTE_CHARS]}»]\n\n"
 
 
 def reaction_note(emoji: str, shown: str) -> str:
+    shown = hide_pairing_codes(shown)
     return (
         f"[The user reacts {emoji} to your own earlier message, quoted as data: "
         f"«{shown[:MAX_QUOTE_CHARS]}»]\n\n{emoji}"

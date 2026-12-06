@@ -244,11 +244,11 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `sentinel.json` | The sentinel's rules, what it saw last and its latest alerts. |
 | `journal/` | One line per request, one file per day. |
 | `conversations/`, `files/` | Chats in progress and their files. |
-| `hub/` | The hub's paired devices, settings and copies (unless `HUB_DIR` is set). |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |
 | `car.json` | The car's renewed login. |
+| `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret). |
 | `icloud-web/`, `whisper/`, `claude/`, `drive-trash/` | The iCloud session, the speech model, Claude Code's transcripts, copies of files deleted from a drive. |
 
 ### Tasks and alerts
@@ -271,18 +271,19 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 
 ### The hub for the Lineup app
 
-The API the Lineup app (iPhone, Mac) talks to, under `/hub/v1` of `PUBLIC_URL`.
+[hub.md](hub.md), [hub-api.md](hub-api.md).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `HUB_ENABLED` | `false` | Turn on the hub: paired devices, the notes of `NOTES_REPO`, push notifications. Off, every `/hub/v1` route is 404. |
-| `HUB_DIR` | unset | Where it keeps its devices, settings and copies. Empty: `DATA_DIR/hub`. |
-| `HUB_PRO_KINDS`, `HUB_PRO_GROUPS` | unset | Your Pro/Perso rule set until the app changes it: the kinds always Pro (`reminder`, `handoff`, `task`...) and the reminder groups that are Pro. Empty: everything is Perso. |
-| `HUB_KB_PRO_TOPICS`, `HUB_KB_PERSO_TOPICS` | unset | The topics of the knowledge base's notes that are Pro, and those that are Perso. |
-| `HUB_PUSH` | `off` | Push notifications: `off`, `direct` (your own APNs key, for a Lineup you build and sign yourself) or `relay` (the published app, through its publisher's relay). |
+| `HUB_ENABLED` | `false` | The API the Lineup app talks to, under `PUBLIC_URL/hub/v1`. Off: every hub route answers 404. |
+| `HUB_DIR` | `DATA_DIR/hub` | Its devices, rule set, copy of the notes repository and push registration. |
+| `HUB_PRO_KINDS` | empty | Kinds of items always Pro (`reminder`, `handoff`, `task`, `note`, `session`...). |
+| `HUB_PRO_GROUPS` | `work` | Reminder groups that are Pro. |
+| `HUB_KB_PRO_TOPICS`, `HUB_KB_PERSO_TOPICS` | empty | Topics that make a knowledge base note Pro or Perso. The four lists are the rule set until the app changes it; by default only the reminders of the group `work` are Pro. |
+| `HUB_PUSH` | `off` | Push notifications: `off`, `direct` (your own APNs key) or `relay` (the published app's relay). |
 | `HUB_APNS_BUNDLE_ID` | unset | The app's bundle id, the APNs topic: needed for `direct`, optional for `relay`. |
-| `HUB_APNS_KEY`, `HUB_APNS_KEY_ID`, `HUB_APNS_TEAM_ID` | unset | `direct`: the `.p8` key (its PEM text, or that text in base64 on one line), its key id and your Apple team id. |
-| `HUB_PUSH_RELAY_URL` | unset | `relay`: the relay's `https` address. |
+| `HUB_APNS_KEY`, `HUB_APNS_KEY_ID`, `HUB_APNS_TEAM_ID` | unset | `direct`: your `.p8` key (PEM, or its base64 on one line), its key id and your Apple team id. |
+| `HUB_PUSH_RELAY_URL` | unset | `relay`: the relay's `https://` address. |
 
 ### Connectors and hosting
 

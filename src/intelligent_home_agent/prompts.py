@@ -231,6 +231,11 @@ def _daily_help(cfg: PromptConfig) -> str:
             "in that order on the user's go. flag_email marks an email you acted on, so the "
             "user sees which ones you handled."
         )
+    if "send_hub_pairing_link" in t:
+        lines.append(
+            "- The Lineup app (iPhone, Mac): send_hub_pairing_link only when the user asks to "
+            "pair a device. The code writes the link under your reply; you never see it."
+        )
     if "read_whatsapp_chats" in t:
         lines.append(
             "- Other WhatsApp chats: read_whatsapp_chats, only when the user asks about a "

@@ -548,11 +548,12 @@ class Settings(BaseSettings):
     hub_enabled: bool = False
     # Where it keeps its devices, settings and copies. Empty: DATA_DIR/hub.
     hub_dir: str = ""
-    # The user's Pro/Perso rule set, until the app changes it (docs/hub-api.md §3). Empty:
-    # everything is Perso. The kinds always Pro (reminder, handoff, task, note, session...),
-    # the reminder groups that are Pro, and the topics of the knowledge base's notes.
+    # The user's Pro/Perso rule set, until the app changes it (docs/hub-api.md §3): the
+    # kinds always Pro (reminder, handoff, task, note, session...), the reminder groups that
+    # are Pro, and the topics of the knowledge base's notes. By default only the reminders
+    # of the group "work" are Pro; everything else is Perso.
     hub_pro_kinds: CsvList = []
-    hub_pro_groups: CsvList = []
+    hub_pro_groups: CsvList = ["work"]
     hub_kb_pro_topics: CsvList = []
     hub_kb_perso_topics: CsvList = []
     # Push notifications: off; direct (your own APNs key, for a Lineup you build and sign

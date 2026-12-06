@@ -206,6 +206,7 @@ SECRET_KEYS = {
     "MAIL_ACCOUNTS",
     "GITHUB_TOKEN",
     "NTFY_TOKEN",
+    "HUB_APNS_KEY",
     "METEOFRANCE_APPLICATION_ID",
     "GENERATION_GEMINI_API_KEY",
     "GENERATION_OPENAI_API_KEY",
@@ -748,6 +749,49 @@ def ask_github(p: Prompter, env: dict[str, str]) -> None:
         env["GITHUB_REPOSITORIES"] = "true"
 
 
+def ask_hub(p: Prompter, env: dict[str, str]) -> None:
+    """The hub the Lineup app talks to: on, and how pushes leave (docs/hub.md)."""
+    p.say("\n# The Lineup app on the iPhone and the Mac (docs/hub.md)")
+    p.say("  Ask the assistant for a pairing link once the agent runs. Your reminders and")
+    p.say("  handoff notes come from the notes repository (GitHub, above).")
+    if "PUBLIC_URL" not in env and "AGENT_DOMAIN" in env:
+        # The address the pairing link carries.
+        env["PUBLIC_URL"] = f"https://{env['AGENT_DOMAIN']}"
+    if "PUBLIC_URL" not in env:
+        p.say("  The app reaches the agent at its public https address, which step 4 did not")
+        p.say("  set: add PUBLIC_URL to .env before pairing.")
+    env["HUB_ENABLED"] = "true"
+    modes = {
+        "off": "no push notifications; the app refreshes when it opens",
+        "relay": "the published app: pushes go through its publisher's relay, without text",
+        "direct": "a Lineup you build yourself: your own Apple push key",
+    }
+    mode = p.pick("Push notifications", modes, "off")
+    env["HUB_PUSH"] = mode
+    if mode == "relay":
+        p.say("  The relay's address is given with the app (its settings screen).")
+        while not (url := p.ask("The relay's address (https://...)")).startswith("https://"):
+            p.say("  An https:// address.")
+        env["HUB_PUSH_RELAY_URL"] = url
+    elif mode == "direct":
+        p.say("  In your Apple developer account: Keys, +, Apple Push Notifications service.")
+        p.say("  The .p8 key as one line: base64 -i AuthKey_XXXX.p8 | tr -d '\\n'")
+        env["HUB_APNS_KEY"] = p.secret("The key, base64") or ""
+        env["HUB_APNS_KEY_ID"] = p.ask("Its key id")
+        env["HUB_APNS_TEAM_ID"] = p.ask("Your team id")
+        env["HUB_APNS_BUNDLE_ID"] = p.ask("Your build's bundle id")
+        if not all(env[k] for k in ("HUB_APNS_KEY", "HUB_APNS_KEY_ID", "HUB_APNS_TEAM_ID")):
+            p.say("  Something is missing: pushes stay off until it is in .env.")
+            env["HUB_PUSH"] = "off"
+            for key in (
+                "HUB_APNS_KEY",
+                "HUB_APNS_KEY_ID",
+                "HUB_APNS_TEAM_ID",
+                "HUB_APNS_BUNDLE_ID",
+            ):
+                env.pop(key)
+
+
 # Devices driven without Home Assistant: what the wizard can take, and for the others
 # what to run once .env is written.
 DEVICES = {
@@ -1244,6 +1288,18 @@ GROUPS = [
             "NOTES_WRITE",
         ],
     ),
+    (
+        "The hub for the Lineup app (docs/hub.md)",
+        [
+            "HUB_ENABLED",
+            "HUB_PUSH",
+            "HUB_PUSH_RELAY_URL",
+            "HUB_APNS_KEY",
+            "HUB_APNS_KEY_ID",
+            "HUB_APNS_TEAM_ID",
+            "HUB_APNS_BUNDLE_ID",
+        ],
+    ),
     ("Servers at a hosting provider (docs/hosting.md)", ["HOSTING_PROVIDER", "HOSTING_API_TOKEN"]),
     (
         "Apple Reminders, Notes and Find My (docs/apple.md)",
@@ -1366,6 +1422,7 @@ FEATURES = {
     "knowledge": "a knowledge base: your Markdown notes in a GitHub repository",
     "github": "GitHub: pull requests waiting for you, notes for your coding sessions",
     "briefing": "the briefing and the recap: what they cover, sending them every day",
+    "hub": "the Lineup app on the iPhone and the Mac: pairing, your notes, pushes",
     "hosting": "your servers at a hosting provider (Hostinger, Hetzner Cloud)",
     "apple": "Apple Reminders, Notes and Find My, through your iCloud account",
     "browser": "a remote browser, for sites behind your login",
@@ -1431,6 +1488,7 @@ def ask_features(
         "knowledge": lambda: ask_knowledge(p, env),
         "github": lambda: ask_github(p, env),
         "briefing": briefing,
+        "hub": lambda: ask_hub(p, env),
         "hosting": lambda: ask_hosting(p, env),
         "apple": lambda: ask_apple(p, env),
         "browser": lambda: ask_browser(p, env, access),

@@ -395,11 +395,14 @@ def reminder_events(
 @dataclass(frozen=True)
 class Prefs:
     categories: dict[str, bool]
-    # No text of an item on the lock screen: the push says only that something is new.
+    # No text of any item on the lock screen: the push says only that something is new.
     hide_titles: bool
     badge: str
     bundle_id: str | None = None
     locale: str | None = None
+    # A Pro item's text never travels in the push itself; with this off, the app fetches
+    # it to show it (its notification service extension), else the generic text stays.
+    hide_work_titles: bool = True
 
     @classmethod
     def of(cls, stored: dict[str, Any]) -> Prefs:
@@ -410,22 +413,34 @@ class Prefs:
                 categories[key] = value
         badge = stored.get("badge")
         hide = stored.get("hide_titles")
+        work = stored.get("hide_work_titles")
         return cls(
             categories,
             hide if isinstance(hide, bool) else False,
             badge if badge in BADGES else "all",
             stored.get("bundle_id") if isinstance(stored.get("bundle_id"), str) else None,
             stored.get("locale") if isinstance(stored.get("locale"), str) else None,
+            work if isinstance(work, bool) else True,
         )
 
     def as_json(self) -> dict[str, Any]:
         return {
             "categories": self.categories,
             "hide_titles": self.hide_titles,
+            "hide_work_titles": self.hide_work_titles,
             "badge": self.badge,
             "bundle_id": self.bundle_id,
             "locale": self.locale,
         }
+
+    def withholds(self, event: Event, relayed: bool) -> bool:
+        """The push carries a generic text instead of the item's: relayed, a device that
+        hides every title, or a Pro item."""
+        return relayed or self.hide_titles or event.space == "pro"
+
+    def fetches(self, event: Event) -> bool:
+        """The app may fetch the withheld text to show it (``mutable-content``)."""
+        return not self.hide_titles and not (event.space == "pro" and self.hide_work_titles)
 
 
 def collapse_id(family: str, item: str) -> str:
@@ -444,17 +459,17 @@ def alert_payload(
     s: Strings,
     relayed: bool = False,
 ) -> dict[str, Any]:
-    """The push for one device. Relayed, or for a device that hides titles, it carries a
-    generic text and the notification's id only: the app asks the hub for the real text
-    (``mutable-content``, its notification service extension), unless the device hides
-    titles, which keeps the generic text on the lock screen."""
+    """The push for one device. Relayed, for a device that hides titles, or for a Pro
+    item, it carries a generic text and the notification's id only: the app asks the hub
+    for the real text (``mutable-content``, its notification service extension) when the
+    device lets it (``Prefs.fetches``), else the generic text stays on the lock screen."""
     level = event.interruption
-    hidden = relayed or prefs.hide_titles
+    hidden = prefs.withholds(event, relayed)
     aps: dict[str, Any] = {"interruption-level": level}
     if hidden:
         aps["alert"] = {"title": s.hub_push_hidden_title, "body": s.hub_push_hidden_body}
         aps["thread-id"] = HIDDEN_THREAD
-        if not prefs.hide_titles:
+        if prefs.fetches(event):
             aps["mutable-content"] = 1
     else:
         alert = {"title": _plain(event.title, TITLE_LIMIT)}
@@ -488,7 +503,7 @@ def alert_push(
 ) -> Push:
     prefs = Prefs.of(target.prefs)
     payload = alert_payload(event, notification_id, prefs, badge, s, relayed)
-    hidden = relayed or prefs.hide_titles
+    hidden = prefs.withholds(event, relayed)
     item = hashlib.sha256(event.item_id.encode()).hexdigest()[:32] if hidden else event.item_id
     return Push(
         token=target.token,
@@ -897,6 +912,9 @@ def _registration(body: dict[str, Any], bundle_id: str | None) -> tuple[str, str
     hide = body.get("hide_titles", False)
     if not isinstance(hide, bool):
         raise invalid("hide_titles", "hide_titles must be true or false.")
+    work = body.get("hide_work_titles", True)
+    if not isinstance(work, bool):
+        raise invalid("hide_work_titles", "hide_work_titles must be true or false.")
     badge = body.get("badge", "all")
     if badge not in BADGES:
         raise invalid("badge", f"badge must be one of: {', '.join(BADGES)}.")
@@ -904,6 +922,7 @@ def _registration(body: dict[str, Any], bundle_id: str | None) -> tuple[str, str
         {
             "categories": categories,
             "hide_titles": hide,
+            "hide_work_titles": work,
             "badge": badge,
             "bundle_id": bundle_id or sent_bundle,
             "locale": locale,
