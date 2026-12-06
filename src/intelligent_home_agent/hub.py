@@ -398,8 +398,9 @@ def _bearer(request: Request) -> str | None:
 
 
 def _authenticated(request: Request) -> Device:
+    store = hub_store(request)
     token = _bearer(request)
-    device = hub_store(request).authenticate(token) if token and _TOKEN.fullmatch(token) else None
+    device = store.authenticate(token) if token and _TOKEN.fullmatch(token) else None
     if device is None:
         raise unauthorized()
     return device
