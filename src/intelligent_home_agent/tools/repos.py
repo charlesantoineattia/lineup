@@ -121,13 +121,16 @@ class Repositories:
         }
 
     async def open_pulls(self, repo: str) -> list[dict[str, str]]:
-        """The repository's open pull requests: address, title and description."""
+        """The repository's open pull requests: address, title, description, author and
+        branch."""
         pulls = await self._get(f"/repos/{repo}/pulls", {"state": "open", "per_page": 100})
         return [
             {
                 "url": p.get("html_url") or "",
                 "title": p.get("title") or "",
                 "body": p.get("body") or "",
+                "author": (p.get("user") or {}).get("login") or "",
+                "branch": (p.get("head") or {}).get("ref") or "",
             }
             for p in pulls
         ]

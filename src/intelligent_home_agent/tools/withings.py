@@ -478,6 +478,8 @@ def build_withings_tools(
     async def withings_login(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         if ctx.scheduled and not ctx.approved_plan:
             raise ToolError("A Withings login needs the user at their phone: not from a task.")
+        # The link carries a login to the user's account: no free navigation after it.
+        ctx.account_read = True
         return {
             "link": login.link(),
             "note": "Valid 10 minutes, once. The user opens it, signs in to Withings and "
@@ -495,5 +497,7 @@ def build_withings_tools(
             ),
             input_schema={"type": "object", "properties": {}},
             handler=withings_login,
+            # Once others' words were read, a link to log in waits for the user's go.
+            needs_clean_turn=True,
         ),
     ]

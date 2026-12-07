@@ -3273,6 +3273,23 @@ def _icloud_login_of(request: Request) -> ICloudLogin:
     return login
 
 
+async def body_within(request: Request, cap: int) -> bytes | None:
+    """The body, or None once it is over cap: refused on its announced length, else read
+    by chunks and left unread past the cap, so an endless body is never held whole."""
+    try:
+        announced = int(request.headers.get("content-length") or 0)
+    except ValueError:
+        return None
+    if announced > cap:
+        return None
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > cap:
+            return None
+    return bytes(body)
+
+
 def _icloud_answer(request: Request, text: str, code: int = 200) -> Response:
     settings: Settings = request.app.state.settings
     return Response(
@@ -3308,8 +3325,8 @@ async def icloud_login_submit(request: Request) -> Response:
     logged. The link is spent whatever Apple answers."""
     login = _icloud_login_of(request)
     s = strings(request.app.state.settings.language)
-    body = await request.body()
-    if len(body) > ICLOUD_PAGE_MAX_BYTES:
+    body = await body_within(request, ICLOUD_PAGE_MAX_BYTES)
+    if body is None:
         return _icloud_answer(request, s.icloud_page_too_long, status.HTTP_413_CONTENT_TOO_LARGE)
     form = parse_qs(body.decode("utf-8", "replace"), keep_blank_values=True)
     state = (form.get("state") or [""])[0]

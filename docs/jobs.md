@@ -213,7 +213,9 @@ What the code then checks, at every call (`JobGrant` in `tools/base.py`):
 A security watch (a repeating task that runs `check_dependencies` on your repositories)
 with `jobs: own` starts `start_security_bump` on a repository where it finds a critical,
 high or malicious flaw with a fixed version: one job per repository for all its upgrades,
-none when an open pull request or job already names the flaw. The job's request is
+none when an open pull request of yours, Dependabot's or Renovate's (as GitHub names its
+author), or a job still at work, already names the flaw; anyone else's pull request does
+not count, and a flaw left out is still listed to you. The job's request is
 written by the code from OSV.dev's data only (package names, versions, advisory ids), and
 its pull request is merged only where the repository's own rules already merge, never on
 a major version change. Without the grant, `start_security_bump` waits for your go like

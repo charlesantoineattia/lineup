@@ -527,5 +527,7 @@ def build_coder_session_tools(
             ),
             input_schema={"type": "object", "properties": {}},
             handler=coder_disk_usage,
+            # Folder names come from jobs and repositories others may have named.
+            taints=True,
         ),
     ]

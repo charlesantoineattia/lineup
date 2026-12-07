@@ -41,6 +41,17 @@ async def login(region: str, email: str, password: str) -> tuple[str, str, list[
     return cloud.token or "", cloud.phone_id, cameras
 
 
+def write_secret(path: Path, text: str) -> None:
+    """Owner-only from the first byte, never through a link someone left at that path."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as out:
+        # An existing file keeps its mode through O_CREAT: tightened before any byte.
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)
+        out.write(text)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--region", choices=sorted(SERVERS), default="EU")
@@ -59,11 +70,11 @@ def main() -> None:
     chosen = cameras[0]
     if len(cameras) > 1:
         chosen = cameras[int(input("Which one should the agent wake and turn? ")) - 1]
-    args.out.write_text(
+    write_secret(
+        args.out,
         f"AQARA_TOKEN={token}\nAQARA_PHONE_ID={phone_id}\nAQARA_CAMERA_DID={chosen['did']}\n"
-        f"AQARA_REGION={args.region}\n"
+        f"AQARA_REGION={args.region}\n",
     )
-    os.chmod(args.out, 0o600)
     print(
         f"Connected. Credentials written to {args.out} (not shown here).\n"
         "Add those lines to .env, with AQARA_CAMERA (the camera's name in CAMERAS_RTSP) when "
