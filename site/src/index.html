@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#5856d6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
+[[app_banner]]
+<link rel="canonical" href="{{base_url}}/{{lang}}/">
+[[alternates]]
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+<header class="bar">
+  <a class="brand" href="/{{lang}}/" aria-label="Lineup">[[mark]]<span>Lineup</span></a>
+  <nav aria-label="{{nav_label}}">
+    <a href="{{docs_url}}">{{nav_docs}}</a>
+    <a href="{{repo_url}}">{{nav_github}}</a>
+    [[lang_switch]]
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">{{hero_title}}</h1>
+      <p class="lead">{{hero_lead}}</p>
+      <p class="actions">
+        [[app_store]]
+        <a class="button secondary" href="{{setup_url}}">{{cta_host}}</a>
+      </p>
+    </div>
+
+    <figure class="demo" aria-label="{{demo_label}}">
+      <p class="msg you">{{demo_you}}</p>
+      <div class="msg agent">
+        <p>{{demo_reply}}</p>
+        <p class="wait">{{demo_wait}}</p>
+        <ol>
+          <li>{{demo_item1}}</li>
+          <li>{{demo_item2}}</li>
+          <li class="injected">{{demo_item3}}</li>
+        </ol>
+      </div>
+      <figcaption>{{demo_note}}</figcaption>
+    </figure>
+  </section>
+
+  <section class="rules" aria-labelledby="rules-title">
+    <h2 id="rules-title">{{rules_title}}</h2>
+    <dl>
+      <div><dt>{{rule1_title}}</dt><dd>{{rule1_text}}</dd></div>
+      <div><dt>{{rule2_title}}</dt><dd>{{rule2_text}}</dd></div>
+      <div><dt>{{rule3_title}}</dt><dd>{{rule3_text}}</dd></div>
+      <div><dt>{{rule4_title}}</dt><dd>{{rule4_text}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="pair" aria-label="{{app_title}} / {{host_title}}">
+    <div>
+      <h2>{{app_title}}</h2>
+      <p>{{app_text}}</p>
+    </div>
+    <div>
+      <h2>{{host_title}}</h2>
+      <p>{{host_text}}</p>
+      <p><a class="more" href="{{setup_url}}">{{host_link}}</a></p>
+    </div>
+  </section>
+
+  <section class="support" aria-labelledby="support-title">
+    <h2 id="support-title">{{support_title}}</h2>
+    <p>{{support_text}}</p>
+    <p class="actions">[[donate]]</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>{{footer_privacy}}</p>
+  <p><a href="{{repo_url}}">{{footer_source}}</a> · AGPL-3.0</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# lineup-agent.tech: the landing page, the page of shared links (/h/…) and the
+# apple-app-site-association of the published app (docs/site.md). A stack of its own, not an
+# overlay of the agent's: behind a Traefik that already runs with the Docker provider.
+#   docker compose -f site/compose.yml --env-file site/site.env up -d --build
+name: lineup-site
+
+services:
+  site:
+    build:
+      context: ..
+      dockerfile: site/Dockerfile
+      args:
+        LINEUP_SITE_URL: https://${SITE_DOMAIN:-lineup-agent.tech}
+        LINEUP_SITE_APP_IDS: ${LINEUP_SITE_APP_IDS:-}
+        LINEUP_SITE_APP_STORE_ID: ${LINEUP_SITE_APP_STORE_ID:-}
+        LINEUP_SITE_REPO_URL: ${LINEUP_SITE_REPO_URL:-}
+        LINEUP_SITE_DOCS_URL: ${LINEUP_SITE_DOCS_URL:-}
+        LINEUP_SITE_GITHUB_SPONSORS: ${LINEUP_SITE_GITHUB_SPONSORS:-}
+        LINEUP_SITE_BUY_ME_A_COFFEE: ${LINEUP_SITE_BUY_ME_A_COFFEE:-}
+    image: lineup-site:latest
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/en/"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-lineup-site_default}
+      - traefik.http.routers.lineup-site.rule=Host(`${SITE_DOMAIN:-lineup-agent.tech}`) || Host(`www.${SITE_DOMAIN:-lineup-agent.tech}`)
+      - traefik.http.routers.lineup-site.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.lineup-site.tls=true
+      - traefik.http.routers.lineup-site.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      - traefik.http.routers.lineup-site.middlewares=lineup-site-www
+      # www.<domain> answers with a permanent redirect to the same path on <domain>.
+      - traefik.http.middlewares.lineup-site-www.redirectregex.regex=^https://www\.([^/]+)(.*)$$
+      - traefik.http.middlewares.lineup-site-www.redirectregex.replacement=https://$${1}$${2}
+      - traefik.http.middlewares.lineup-site-www.redirectregex.permanent=true
+      - traefik.http.services.lineup-site.loadbalancer.server.port=8080

@@ -13,6 +13,10 @@ shortcuts/
 .coder-deployed
 *-credentials.env
 
+# The project's site (site/): its build and its settings.
+site/public/
+site/site.env
+
 # Lineup app (apple/): build output, the generated Xcode project and local signing.
 apple/build/
 apple/Lineup.xcodeproj/

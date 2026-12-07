@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{h_title}} · Lineup</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+[[app_banner]]
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="module" src="/assets/h.js"></script>
+</head>
+<body class="interstitial">
+<header class="bar">
+  <a class="brand" href="/{{lang}}/" aria-label="Lineup">[[mark]]<span>Lineup</span></a>
+</header>
+
+<main id="main" class="card" data-shared-host="{{shared_host}}">
+  <section id="ask" hidden>
+    <h1>{{h_question_before}} <code id="path"></code> {{h_question_middle}} <strong id="host" class="host"></strong>{{h_question_after}}</h1>
+    <p>{{h_explain}}</p>
+    <p class="address">{{h_address}} <span id="target" class="url"></span></p>
+    <p class="actions"><a id="open" class="button" rel="noreferrer noopener">{{h_open}}</a></p>
+  </section>
+
+  <section id="refused" hidden>
+    <h1>{{h_invalid_title}}</h1>
+    <p>{{h_invalid_text}}</p>
+  </section>
+
+  <noscript><p>{{h_nojs}}</p></noscript>
+  <p class="about"><a href="/{{lang}}/">{{h_about}}</a></p>
+</main>
+<template id="home-label">{{h_home}}</template>
+</body>
+</html>
