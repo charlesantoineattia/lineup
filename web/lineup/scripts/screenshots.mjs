@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
+import { CHAT_SCREENS, chatApi } from './screens-chat.mjs';
 import { PERSO_SCREENS, persoApi } from './screens-perso.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -99,7 +100,7 @@ const ONLY = process.env.LINEUP_SHOTS?.split(',').filter(Boolean) ?? [];
 async function shoot(
   browser,
   base,
-  { name, path, scheme, width, height, signedIn, scrollToEnd = false, click = null, act, init, settleMs = 300 },
+  { name, path, scheme, width, height, signedIn, scrollToEnd = false, click = null, act, init, settleMs = 300, api = {} },
 ) {
   if (ONLY.length > 0 && !ONLY.some((prefix) => name.startsWith(prefix))) return null;
   const context = await browser.newContext({
@@ -119,7 +120,8 @@ async function shoot(
   await page.route('**/hub/v1/**', (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    const answer = API[`${request.method()} ${url.pathname}`];
+    const key = `${request.method()} ${url.pathname}`;
+    const answer = api[key] ?? API[key];
     if (!answer) {
       return route.fulfill({ status: 404, contentType: 'application/json', body: '{"detail":"Not found.","code":"not_found"}' });
     }
@@ -234,6 +236,11 @@ try {
     for (const { narrow, ...screen } of PERSO_SCREENS) {
       files.push(await shoot(browser, base, { ...wide, ...screen }));
       if (narrow) files.push(await shoot(browser, base, { ...wide, ...screen, width: 420 }));
+    }
+    for (const { narrow, variant, ...screen } of CHAT_SCREENS) {
+      const chat = { ...wide, ...screen, api: chatApi(variant), settleMs: 600 };
+      files.push(await shoot(browser, base, chat));
+      if (narrow) files.push(await shoot(browser, base, { ...chat, width: 420 }));
     }
   }
 } finally {

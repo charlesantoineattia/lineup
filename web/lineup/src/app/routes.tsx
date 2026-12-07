@@ -8,6 +8,7 @@ import { Link, Navigate, useLocation, type RouteObject } from 'react-router';
 import type { Feature } from '../api/about';
 import { useSession } from '../auth/session';
 import { Offered } from '../features/settings/FeatureGate';
+import { chatRoutes } from '../features/chat/routes';
 import { devRoutes } from '../features/dev/routes';
 import { handoffsRoutes } from '../features/handoffs/routes';
 import { knowledgeRoutes } from '../features/knowledge/routes';
@@ -55,6 +56,7 @@ function gated(feature: Feature, routes: RouteObject[]): RouteObject[] {
 
 export const shellRoutes: RouteObject[] = [
   ...todayRoutes,
+  ...gated('chat', chatRoutes),
   ...gated('dev', devRoutes),
   ...gated('reminders', remindersRoutes),
   ...gated('handoffs', handoffsRoutes),

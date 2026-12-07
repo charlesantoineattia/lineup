@@ -22,7 +22,7 @@ import { isHubError } from '../api/errors';
 import { TimerAlarms } from '../features/timers/TimerAlarms';
 import { CommandPalette } from './CommandPalette';
 import { shellCopy } from './copy';
-import { currentPlace, KNOWLEDGE, offered, PERSO_PLACES, PRO_PLACES, SEARCH, SETTINGS, TODAY, type Place } from './places';
+import { CHAT, currentPlace, KNOWLEDGE, offered, PERSO_PLACES, PRO_PLACES, SEARCH, SETTINGS, TODAY, type Place } from './places';
 import { useShortcuts } from './useShortcuts';
 import './shell.css';
 
@@ -93,6 +93,7 @@ export function Shell() {
         <nav className="sidebar__nav">
           <ul>
             <SidebarItem place={TODAY} scope={scope} />
+            {offered(CHAT) ? <SidebarItem place={CHAT} scope={scope} /> : null}
             {offered(KNOWLEDGE) ? <SidebarItem place={KNOWLEDGE} scope={scope} /> : null}
           </ul>
           {proPlaces.length > 0 ? (

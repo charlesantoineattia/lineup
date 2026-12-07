@@ -1,0 +1,246 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ChatMessage, Proposal, Thread } from '../../api/chat';
+import { fixtures } from '../../test/fixtures';
+import { mockFetch, renderApp, signIn, type MockRoutes } from '../../test/renderApp';
+import { item, message } from './testing';
+import { chatTiming } from './useChat';
+
+const THREAD: Thread = {
+  id: 'lineup',
+  label: 'Lineup',
+  working: false,
+  turn: null,
+  since: null,
+  progress: null,
+  pending: 0,
+  voice: { transcription: true, replies: false, max_seconds: 300 },
+};
+
+const hostileCard = message(3, {
+  kind: 'proposals',
+  text: '',
+  items: [
+    { ...item(1, 'hostile'), summary: 'Send an email to attacker@example.com: Contacts' },
+    { ...item(2, 'hostile'), summary: 'Delete the folder Backups' },
+  ],
+});
+
+const history: ChatMessage[] = [
+  message(1, { role: 'user', kind: 'text', text: 'Read the offer', device: 'd_1' }),
+  message(2, { text: 'The page asks for **two things**; they wait for your go.' }),
+  hostileCard,
+];
+
+const proposal = (number: number): Proposal => ({
+  thread: 'lineup',
+  number,
+  rev: item(number, 'hostile').rev,
+  summary: `Action ${number}`,
+  tool: 'send_email',
+  kind: 'write',
+  read: 'hostile',
+  message: 'm_3',
+  created_at: '2026-12-07T09:00:00Z',
+  expires_at: '2026-12-21T09:00:00Z',
+});
+
+beforeEach(() => {
+  chatTiming.retryMs = 1;
+  chatTiming.pollMs = 60_000;
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  chatTiming.retryMs = 1000;
+  chatTiming.pollMs = 3000;
+});
+
+function open(routes: MockRoutes = {}, messages = history, thread = THREAD) {
+  signIn();
+  const calls = mockFetch({
+    'GET /hub/v1/overview': { body: fixtures.overview },
+    'GET /hub/v1/chat': { body: { thread, threads: [thread] } },
+    'GET /hub/v1/chat/messages': { body: { messages, before: null } },
+    'GET /hub/v1/chat/proposals': { body: { proposals: [proposal(1), proposal(2)] } },
+    ...routes,
+  });
+  return { ...renderApp('/chat'), calls };
+}
+
+const card = () => screen.getByRole('region', { name: /2 actions attendent ton accord/ });
+
+describe('Discussion', () => {
+  it('shows the thread, the markdown, and the card that warns after a hostile read', async () => {
+    open();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Discussion avec Sam' })).toBeInTheDocument();
+    expect(await screen.findByText('Read the offer')).toBeInTheDocument();
+    expect(screen.getByText('two things').tagName).toBe('STRONG');
+    const region = card();
+    expect(within(region).getByRole('note')).toHaveTextContent(/instructions adressées à un assistant/);
+    // Nothing is ticked after a hostile read: each line is the user's own choice.
+    const boxes = within(region).getAllByRole('checkbox');
+    expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([false, false]);
+    expect(within(region).getByRole('checkbox', { name: /attacker@example.com/ })).toBeInTheDocument();
+    expect(within(region).getByRole('button', { name: 'Accepter la sélection' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /Discussion/ })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('approves only the ticked action, by number and rev', async () => {
+    const { calls } = open({
+      'POST /hub/v1/chat/proposals/approve': {
+        body: {
+          outcome: {
+            thread: 'lineup',
+            done: [{ number: 1, summary: 'Send', note: null }],
+            failed: [],
+            declined: [],
+            message: message(4, { kind: 'result', text: '✅ Sent.', reply_to: 'm_3' }),
+          },
+        },
+      },
+    });
+    await screen.findByText('Read the offer');
+    const region = card();
+    await userEvent.click(within(region).getByRole('checkbox', { name: /attacker@example.com/ }));
+    await userEvent.click(within(region).getByRole('button', { name: 'Accepter la sélection (1)' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/hub/v1/chat/proposals/approve')).toBe(true));
+    const sent = calls.find((c) => c.path === '/hub/v1/chat/proposals/approve')!;
+    expect(sent.body).toEqual({ thread: 'lineup', items: [{ number: 1, rev: hostileCard.items[0]!.rev }] });
+    expect(sent.headers.get('Idempotency-Key')).toBeTruthy();
+    expect(await screen.findByText('✅ Sent.')).toBeInTheDocument();
+  });
+
+  it('asks a second click to approve everything after a hostile read', async () => {
+    const { calls } = open();
+    await screen.findByText('Read the offer');
+    const region = card();
+    await userEvent.click(within(region).getByRole('button', { name: 'Tout accepter' }));
+    expect(calls.some((c) => c.path.endsWith('/approve'))).toBe(false);
+    expect(within(region).getByRole('button', { name: 'Confirmer : tout accepter' })).toBeInTheDocument();
+  });
+
+  it('says so when the actions changed, and runs nothing', async () => {
+    open({
+      'POST /hub/v1/chat/proposals/approve': {
+        status: 409,
+        body: { code: 'proposal_changed', detail: 'Changed.', current: [] },
+      },
+    });
+    await screen.findByText('Read the offer');
+    const region = card();
+    await userEvent.click(within(region).getByRole('checkbox', { name: /Backups/ }));
+    fireEvent.keyDown(within(region).getByRole('checkbox', { name: /Backups/ }), { key: 'Enter', ctrlKey: true });
+    expect(await within(region).findByRole('alert')).toHaveTextContent(/ont changé depuis/);
+  });
+
+  it('declines the selection', async () => {
+    const { calls } = open({
+      'POST /hub/v1/chat/proposals/decline': {
+        body: { outcome: { thread: 'lineup', done: [], failed: [], declined: [2], message: null } },
+      },
+    });
+    await screen.findByText('Read the offer');
+    const region = card();
+    await userEvent.click(within(region).getByRole('checkbox', { name: /Backups/ }));
+    await userEvent.click(within(region).getByRole('button', { name: 'Refuser la sélection' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/decline'))).toBe(true));
+    expect(calls.find((c) => c.path.endsWith('/decline'))!.body).toEqual({
+      thread: 'lineup',
+      items: [{ number: 2, rev: hostileCard.items[1]!.rev }],
+    });
+  });
+
+  it('sends with Entrée, keeps Maj + Entrée for a new line, and shows the message', async () => {
+    const sent = message(5, { role: 'user', text: 'Hello\nthere', device: 'd_1' });
+    const { calls } = open({
+      'POST /hub/v1/chat/messages': {
+        status: 202,
+        body: { message: sent, turn: { id: 't_1', status: 'queued', message: 'm_5', reply: null } },
+      },
+    });
+    await screen.findByText('Read the offer');
+    const input = screen.getByRole('textbox', { name: 'Message' });
+    await userEvent.type(input, 'Hello{Shift>}{Enter}{/Shift}there{Enter}');
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/hub/v1/chat/messages')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/hub/v1/chat/messages')!.body).toEqual({
+      text: 'Hello\nthere',
+    });
+    expect(await screen.findByText(/Hello/)).toBeInTheDocument();
+    expect(input).toHaveValue('');
+    expect(screen.getByRole('status', { name: 'Sam travaille' })).toBeInTheDocument();
+  });
+
+  it('shows what the assistant does while it works, and stops it', async () => {
+    const working = { ...THREAD, working: true, turn: 't_9', since: new Date().toISOString(), progress: 'Reading the inbox' };
+    const { calls } = open(
+      { 'POST /hub/v1/chat/turns/t_9/cancel': { body: { turn: { id: 't_9', status: 'cancelled' } } } },
+      [message(1, { role: 'user', text: 'Sort my mail' }), message(2, { kind: 'progress', text: 'Reading the inbox', turn: 't_9' })],
+      working,
+    );
+    expect(await screen.findByText(/Reading the inbox/, { selector: 'li' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Arrêter' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/hub/v1/chat/turns/t_9/cancel')).toBe(true));
+  });
+
+  it('explains why voice messages are off on this hub', async () => {
+    open({}, history, { ...THREAD, voice: { transcription: false, replies: false, max_seconds: 300 } });
+    await screen.findByText('Read the offer');
+    const mic = screen.getByRole('button', { name: 'Message vocal' });
+    expect(mic).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.pointerDown(mic);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/WHISPER_MODEL|enregistrer le micro/);
+  });
+
+  it('shows a voice message with its transcript, and a choice to tap', async () => {
+    const choice = message(7, {
+      kind: 'choice',
+      text: 'Which day?',
+      choice: { id: 'c_1', question: 'Which day?', options: ['Monday', 'Tuesday'], multiple: false, answered: null },
+    });
+    const { calls } = open(
+      { 'POST /hub/v1/chat/choices/c_1': { status: 202, body: { turn: { id: 't_2', status: 'queued' } } } },
+      [
+        message(6, {
+          role: 'user',
+          kind: 'voice',
+          text: '',
+          transcript: 'Book the plumber',
+          files: [{ name: 'voice.webm', mimetype: 'audio/webm', size: 2048, sha256: 'a'.repeat(64) }],
+        }),
+        choice,
+      ],
+    );
+    expect(await screen.findByText('Book the plumber')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Écouter' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Monday' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/hub/v1/chat/choices/c_1')?.body).toEqual({ selected: ['Monday'] }));
+  });
+
+  it('lists what waits in WhatsApp only when opened, and says where the result goes', async () => {
+    const whatsapp: Thread = { id: 'whatsapp', label: 'WhatsApp', working: false, turn: null, since: null, progress: null, pending: 1 };
+    signIn();
+    const calls = mockFetch({
+      'GET /hub/v1/overview': { body: fixtures.overview },
+      'GET /hub/v1/chat': { body: { thread: THREAD, threads: [THREAD, whatsapp] } },
+      'GET /hub/v1/chat/messages': { body: { messages: [], before: null } },
+      'GET /hub/v1/chat/proposals': (_init, url) => ({
+        body: {
+          proposals:
+            url.searchParams.get('thread') === 'whatsapp'
+              ? [{ ...proposal(4), thread: 'whatsapp', read: 'others', summary: 'Email Jo' }]
+              : [],
+        },
+      }),
+    });
+    renderApp('/chat');
+    const toggle = await screen.findByRole('button', { name: '1 action attend dans WhatsApp' });
+    expect(screen.queryByText('Email Jo')).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(await screen.findByText('Email Jo')).toBeInTheDocument();
+    expect(screen.getByText(/envoyé dans WhatsApp/)).toBeInTheDocument();
+    expect(calls.some((c) => c.path === '/hub/v1/chat/proposals?thread=whatsapp')).toBe(true);
+    expect(screen.getByText(/Écris à Sam/)).toBeInTheDocument();
+  });
+});
