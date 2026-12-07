@@ -326,7 +326,10 @@ def without_links(text: str) -> str:
     """A calendar invite's title is anyone's text: no link or address it carries comes back
     to the user in the assistant's own voice. Normalised first, cleaned until stable, and a
     line where any address survives is dropped whole."""
-    text = _DOTS.sub(".", unicodedata.normalize("NFKC", text))
+    text = unicodedata.normalize("NFKC", text)
+    # Invisible characters (zero-width spaces, joiners, bidi marks) split an address the
+    # eye still reads whole.
+    text = _DOTS.sub(".", "".join(c for c in text if unicodedata.category(c) != "Cf"))
     while True:
         cleaned = " ".join(_LINK.sub("", text).split())
         if cleaned == text:

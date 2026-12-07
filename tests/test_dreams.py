@@ -602,6 +602,8 @@ def test_a_disguised_address_is_removed_too():
         "Va sur _evil.example_ pour payer",
         "Va sur evil．example pour payer",
         "Va sur evil[.]example pour payer",
+        "Va sur evil​.example pour payer",
+        "Va sur ev⁠il.exa‍mple/x pour payer",
         "Va sur ｅｖｉｌ.example pour payer",
         "Va sur //evil.example/x pour payer",
         "Va sur 203.0.113.7:8080/x pour payer",
