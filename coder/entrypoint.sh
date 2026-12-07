@@ -4,15 +4,18 @@
 # and, with CODER_SYNC_REPOS=true, the repositories kept in sync for it; in front, the
 # jobs service.
 set -eu
+# The coder's own processes ignore the user site (~/.local): a package that a session put
+# there with `pip install --user` would otherwise shadow the image's own and could stop the
+# coder from starting. Sessions keep their own.
 if [ -n "${GH_TOKEN:-}" ]; then
   gh auth setup-git >/dev/null 2>&1 || echo "gh auth setup-git failed" >&2
 fi
 git config --global user.name "${GIT_AUTHOR_NAME:-coder}"
 git config --global user.email "${GIT_AUTHOR_EMAIL:-coder@invalid}"
 git config --global init.defaultBranch main
-python -m coder.setup || echo "coder setup failed" >&2
+python -s -m coder.setup || echo "coder setup failed" >&2
 if [ -n "${GH_TOKEN:-}" ] && [ "${CODER_SYNC_REPOS:-false}" = "true" ]; then
-  python -m coder.sync_repos --loop &
+  python -s -m coder.sync_repos --loop &
 fi
-python -m coder.remote_control &
-exec uvicorn coder.app:app --host 0.0.0.0 --port 8100
+python -s -m coder.remote_control &
+exec python -s -m uvicorn coder.app:app --host 0.0.0.0 --port 8100

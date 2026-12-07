@@ -105,6 +105,7 @@ from intelligent_home_agent.jobs_claude_code import ClaudeCodeBackend
 from intelligent_home_agent.journal import Journal
 from intelligent_home_agent.lineup_web import router as lineup_web_router
 from intelligent_home_agent.llm import ANTHROPIC, LLMClient, LLMError, build_llm_client
+from intelligent_home_agent.loop_watchdog import LoopWatchdog
 from intelligent_home_agent.notify import NotifyError, Ntfy
 from intelligent_home_agent.pet_alerts import PetAlerts
 from intelligent_home_agent.progress import Tracker
@@ -2452,9 +2453,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "nightly review": job_runner is not None and bool(settings.review_repo),
         },
     )
+    watchdog = LoopWatchdog()
+    watchdog.start()
     try:
         yield
     finally:
+        await watchdog.stop()
         # First, while the channels can still say an answer was cut short.
         for task in listening:
             task.cancel()
