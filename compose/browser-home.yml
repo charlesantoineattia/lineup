@@ -63,9 +63,12 @@ services:
   # connections leave from the node's Tailscale address only, so with Tailscale off they
   # fail instead of going out from this machine (compose/browser/home-proxy/start.sh).
   # When browser-home restarts, the proxy sees its address go and starts again on its own;
-  # scripts/update.sh recreates it when browser-home was recreated.
+  # scripts/update.sh recreates it when browser-home was recreated. NET_ADMIN sets, in that
+  # network, the rules that refuse the proxy any private address; the proxy itself runs as
+  # its own user, without it.
   browser-home-proxy:
     build: ./compose/browser/home-proxy
+    cap_add: [NET_ADMIN]
     network_mode: service:browser-home
     depends_on:
       browser-home:

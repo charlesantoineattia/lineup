@@ -151,6 +151,24 @@ still blocks the browser after you passed its check, it is judging the address: 
   itself and refuses private destinations, so neither a redirect, a page's own requests
   nor DNS rebinding reach this machine's services or your home. The agent checks the same
   on its side for clear errors.
+- **The home connection refuses them too**, on its own side (with `compose/browser-home.yml`):
+  `browser-home-proxy` looks the names up again itself, and the agent reaches it directly
+  (its check that home answers), so Squid's check isn't enough there. As it starts, it sets
+  firewall rules in `browser-home`'s network (iptables and ip6tables, hence its
+  `NET_ADMIN`) that refuse every new connection of tinyproxy's user to a private, local or
+  shared address (`0.0.0.0/8`, `10.0.0.0/8` with the stack's own `10.89.x` networks,
+  `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.168.0.0/16`,
+  multicast, `::1`, `fc00::/7`, `fe80::/10`), checked on the address it connects to, after
+  its own lookup: your home network and your other Tailscale devices stay out of reach.
+  Only Docker's DNS (`127.0.0.11`) stays open to it. tinyproxy itself then runs as its own
+  user, without `NET_ADMIN`, and without the rules the proxy doesn't start
+  (`compose/browser/home-proxy/start.sh`).
+- **Clicks land where the snapshot said.** Elements are numbered in an attribute whose
+  name is drawn for each browser session (`data-agent-<random>`), and which element got
+  which number is kept in the scripts' own world, out of the page's reach: a number the
+  page put on an element itself comes off, and a click or typing by number needs exactly
+  one element carrying it, else the agent is told the page changed and takes a new
+  snapshot.
 - **The control port** listens on Chrome's localhost; `browser-cdp` relays it on an
   internal network to the agent's address alone.
 - **The page you log in through** is the sensitive part: whoever reaches it uses Chrome

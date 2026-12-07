@@ -209,10 +209,15 @@ def boot_args(exit_node: str) -> str:
 
 
 def run_proxy(
-    tmp_path: Path, addresses: list[str], restart_seconds: str = "0", timeout: float = 6
+    tmp_path: Path,
+    addresses: list[str],
+    restart_seconds: str = "0",
+    timeout: float = 6,
+    refused: str = "",
 ) -> subprocess.CompletedProcess:
     """compose/browser/home-proxy/start.sh with stand-ins for `ip` (Tailscale's address, one
-    answer per call, the last one repeated) and tinyproxy."""
+    answer per call, the last one repeated), tinyproxy and the firewall's tools, which
+    write their calls to tmp_path/rules (`refused`: the one that fails)."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     answers = tmp_path / "answers"
@@ -225,7 +230,16 @@ def run_proxy(
         "exit 0\n"
     )
     (bin_dir / "tinyproxy").write_text("#!/bin/sh\nexec sleep 30\n")
-    for tool in ("ip", "tinyproxy"):
+    for tool in ("iptables", "ip6tables"):
+        # -N and -C answer "not there yet", as on a fresh network.
+        (bin_dir / tool).write_text(
+            "#!/bin/sh\n"
+            f'[ "{tool}" = "{refused}" ] && exit 4\n'
+            f'echo "{tool} $*" >> "{tmp_path / "rules"}"\n'
+            'case "$2" in -C) exit 1 ;; esac\n'
+            "exit 0\n"
+        )
+    for tool in ("ip", "tinyproxy", "iptables", "ip6tables"):
         (bin_dir / tool).chmod(0o755)
     try:
         return subprocess.run(
@@ -255,6 +269,57 @@ def test_the_home_proxy_leaves_from_tailscales_address_only(tmp_path):
     assert "Bind 100.64.0.8" in conf
     assert "Allow 10.89.44.0/24" in conf
     assert "DisableViaHeader Yes" in conf
+
+
+PRIVATE_V4 = [
+    "0.0.0.0/8",
+    "10.0.0.0/8",
+    "100.64.0.0/10",
+    "127.0.0.0/8",
+    "169.254.0.0/16",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "224.0.0.0/3",
+]
+PRIVATE_V6 = ["::/128", "::1/128", "fc00::/7", "fe80::/10", "ff00::/8"]
+
+
+def test_the_home_proxy_is_refused_every_private_address_by_the_firewall(tmp_path):
+    # Its name lookups happen after the filtering proxy's checks, and the agent reaches it
+    # directly: the address it connects to is checked in its own network.
+    done = run_proxy(tmp_path, ["100.64.0.8"])
+
+    assert done.returncode == -1
+    rules = (tmp_path / "rules").read_text().splitlines()
+    jump = "OUTPUT -m owner --uid-owner tinyproxy -m conntrack --ctstate NEW -j home-proxy-guard"
+    for tool, ranges in (("iptables", PRIVATE_V4), ("ip6tables", PRIVATE_V6)):
+        mine = [r.removeprefix(f"{tool} -w ") for r in rules if r.startswith(f"{tool} ")]
+        rejected = [r.split()[3] for r in mine if r.endswith("-j REJECT")]
+        assert rejected == ranges
+        assert mine[-2:] == [f"-C {jump}", f"-I {jump}"]
+    # Docker's DNS, before the loopback range is refused.
+    assert "iptables -w -A home-proxy-guard -d 127.0.0.11/32 -j RETURN" == rules[1]
+    # The stack's own networks are in the private ranges.
+    subnets = [
+        c["subnet"]
+        for f in (ROOT / "compose").glob("*.yml")
+        for n in ((yaml.safe_load(f.read_text()) or {}).get("networks") or {}).values()
+        for c in ((n or {}).get("ipam") or {}).get("config", [])
+    ]
+    assert subnets and all(s.startswith("10.89.") for s in subnets)
+    # The proxy runs as the user the rules name, without the container's NET_ADMIN.
+    conf = (tmp_path / "home.conf").read_text().splitlines()
+    assert "User tinyproxy" in conf and "Group tinyproxy" in conf
+    assert HOME["services"]["browser-home-proxy"]["cap_add"] == ["NET_ADMIN"]
+    assert "iptables ip6tables" in (PROXY_SCRIPT.parent / "Dockerfile").read_text()
+
+
+def test_without_its_firewall_rules_the_home_proxy_does_not_start(tmp_path):
+    done = run_proxy(tmp_path, ["100.64.0.8"], refused="iptables")
+
+    assert done.returncode == 1
+    assert "can't refuse private addresses (iptables); not starting" in done.stdout
+    assert not (tmp_path / "home.conf").exists()
 
 
 def test_the_home_proxy_starts_again_when_tailscale_goes_away(tmp_path):
