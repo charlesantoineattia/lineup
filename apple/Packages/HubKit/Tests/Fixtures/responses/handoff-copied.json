@@ -1,7 +1,7 @@
 {
   "handoff": {
     "id": "2026-11-26-ajouter-deux-secrets-en-prd-lineup-db",
-    "rev": "69692616666d8b863f58e2225a5f8ca0fce949b6",
+    "rev": "584899341c4844845386be6f3a9cb676091e4536",
     "space": "pro",
     "state": "open",
     "title": "Ajouter deux secrets en prd (lineup-db)",
@@ -24,6 +24,6 @@
     "copyable": true,
     "waits_for_you": false,
     "assistant_job": null,
-    "body": "## Goal\n\nAjouter les deux secrets puis redéployer.\n\n## Next steps\n\nRedéployer.\n\n## Run on mac, 2026-11-26 15:20 · needs-you\n\nLa portée push n'autorise pas la production : il faut la note signée de nouveau en ops.\n\n## Replies\n\n- 2026-11-26 15:30 · iphone: Portée changée de push à ops : la note est signée de nouveau avec cette portée, qui remplace la précédente. Vas-y, tu as le droit.\n- 2026-11-26 15:30 · iphone: Copie de 2026-11-26-ajouter-deux-secrets-en-prd pour le dépôt sam/lineup-db (une note par dépôt) : ne traiter ici que ce dépôt."
+    "body": "## Goal\n\nAjouter les deux secrets puis redéployer.\n\n## Next steps\n\nRedéployer.\n\n## Run on mac, 2026-11-26 15:20 · needs-you\n\nLa portée push n'autorise pas la production : il faut la note signée de nouveau en ops.\n\n## Replies\n\n- 2026-11-26 15:30 · iphone: Portée changée de push à ops : la note est signée de nouveau avec cette portée, qui remplace la précédente. Vas-y, tu as le droit.\n- 2026-11-26 15:30 · iphone: Copie de 2026-11-26-ajouter-deux-secrets-en-prd pour le dépôt sam/lineup-db (une note par dépôt) : ne traiter ici que ce dépôt."
   }
 }

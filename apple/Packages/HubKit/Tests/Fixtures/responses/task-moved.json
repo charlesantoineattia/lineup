@@ -10,6 +10,7 @@
     "until": null,
     "every": "monday",
     "times": null,
+    "on_zone": null,
     "next": "2026-11-30 07:30",
     "done": null,
     "digest": false,

@@ -386,6 +386,7 @@
         "until": null,
         "every": "day",
         "times": null,
+        "on_zone": null,
         "next": "2026-11-27 08:00",
         "done": null,
         "digest": true,
@@ -405,6 +406,7 @@
         "until": null,
         "every": "day",
         "times": null,
+        "on_zone": null,
         "next": "2026-11-27 08:00",
         "done": null,
         "digest": false,
@@ -424,6 +426,7 @@
         "until": null,
         "every": "day",
         "times": null,
+        "on_zone": null,
         "next": "2026-11-27 08:00",
         "done": null,
         "digest": false,
@@ -443,6 +446,7 @@
         "until": null,
         "every": null,
         "times": null,
+        "on_zone": null,
         "next": null,
         "done": null,
         "digest": false,
@@ -462,6 +466,7 @@
         "until": null,
         "every": "day",
         "times": null,
+        "on_zone": null,
         "next": "2026-11-26 21:30",
         "done": null,
         "digest": false,
@@ -513,6 +518,7 @@
       "prompts": 0,
       "prs": [],
       "open": false,
+      "state": null,
       "agents": 0
     },
     {
@@ -539,6 +545,7 @@
         }
       ],
       "open": true,
+      "state": null,
       "agents": 1
     },
     {
@@ -559,6 +566,7 @@
       "prompts": 1,
       "prs": [],
       "open": false,
+      "state": null,
       "agents": 0
     }
   ],

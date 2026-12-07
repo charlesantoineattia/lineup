@@ -62,7 +62,7 @@
     },
     {
       "id": "2026-11-02-point-equipe",
-      "rev": "4cb5c6c0b859621df919134364c90d529d8948d3",
+      "rev": "7cb19f76a39be788bd741557394a8ee978b80cc3",
       "space": "pro",
       "state": "later",
       "title": "Préparer le point d'équipe",
@@ -119,7 +119,7 @@
     },
     {
       "id": "2026-11-26-xcode",
-      "rev": "0e60dc9f15d3962b29e84b5f746900dd643fe91f",
+      "rev": "f338297c430750017e60e2fdeaa9def2fd17675e",
       "space": "pro",
       "state": "later",
       "title": "Installer la mise à jour de Xcode",
@@ -138,7 +138,7 @@
     },
     {
       "id": "2026-11-25-point-work",
-      "rev": "b0cb00f8d745863bba0ffe9e308c2a20b9a41450",
+      "rev": "7d12d7f4b2b4ded35a3730c9156c1440d1f01b6a",
       "space": "pro",
       "state": "later",
       "title": "Point mensuel travail",
@@ -214,8 +214,8 @@
     }
   ],
   "groups": [
-    "Travail",
-    "Maison"
+    "Maison",
+    "Travail"
   ],
   "sources": {
     "notes": {

@@ -3,6 +3,14 @@
     "work",
     "acme"
   ],
+  "pro_kinds": [
+    "pr",
+    "review",
+    "build",
+    "issue",
+    "session",
+    "handoff"
+  ],
   "kb_pro_topics": [],
   "kb_perso_topics": [],
   "timezone": "Europe/Paris"
