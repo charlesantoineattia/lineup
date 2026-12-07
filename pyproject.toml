@@ -168,6 +168,8 @@ extend-immutable-calls = ["fastapi.Depends"]
 # Runs the installed ssh-keygen, when there is one, to check the hub's signatures against it.
 "tests/test_hub_signing.py" = ["S105", "S106", "S603", "S607"]
 "tests/test_handoff_runs.py" = ["S105", "S106", "S603", "S607"]
+# Runs python -m intelligent_home_agent.hub_backup as the operator would.
+"tests/test_hub_backup.py" = ["S105", "S106", "S603"]
 # Runs scripts/update.sh on git repositories made in tmp, with a stand-in for docker.
 "tests/test_update_script.py" = ["S105", "S106", "S603", "S607"]
 # Runs scripts/dc with stand-ins for docker and doppler.
