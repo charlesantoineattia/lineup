@@ -7,7 +7,8 @@ are named "hub" (`/hub/v1`, `HUB_*`, `hub*.py`, the `hub://` links).
 The sections keep the numbers of the app's full contract, so a section this server does
 not serve yet is missing here rather than renumbered. Served today: §1 (basics), §2
 (devices, pairing and the optional features), §3 (the `space` field and `/settings`), §4 (freshness, for the
-notes repository), §6 (reminders, handoffs and assistant tasks, without signed runs),
+notes repository), §6 (reminders, handoffs and assistant tasks; signed runs with
+`HUB_SIGNING`),
 §9.1, §9.3 and §9.4 (guides, workout logs, timers and images, with `GUIDES_ENABLED`),
 §9.2 and the meal photos of §9.4 (the food journal, with `MEALS_ENABLED`),
 §9.5 (requests to the assistant), §10 (the copy of the notes repository), §11 (push
@@ -166,7 +167,8 @@ Device = {
   with a chat, `jobs` (a handoff sent to a coding job, §6.2) with coding jobs on, `kb`
   and `knowledge` (§14, the native and the web app's names for it) with `KB_URL` and
   `KB_TOKEN`, `guides` (§9.1) with `GUIDES_ENABLED`, `meals` (§9.2) with
-  `MEALS_ENABLED`, `location` (§15) with `LOCATION_ENABLED`, and `autonomy` (§17),
+  `MEALS_ENABLED`, `location` (§15) with `LOCATION_ENABLED`, `handoff_signing` (signed
+  run notes, §6.2) with `HUB_SIGNING` and a notes repository, and `autonomy` (§17),
   `followups` (§18) and `sentinel` (§16) when the
   server runs them.
 - The app reads it again when it comes to the foreground, after it switches a feature,
@@ -213,7 +215,8 @@ FeatureState = {
   needs a service or a secret (`NOTES_REPO`, `KB_URL`, a chat, coding jobs) is switchable
   once the server runs it, to hide it and show it again. Otherwise `missing` says what to
   do on the server, and `PUT` answers `409 not_set_up` with that sentence in `missing`.
-  `push` is set on each device (§11.1): `PUT` answers `400`.
+  `push` is set on each device (§11.1) and `handoff_signing` (`HUB_SIGNING`) only in the
+  server's `.env`: `PUT` answers `400`, and `features.json` does not change them.
 - `restart_needed`: the change is kept, but part of it waits for the server's next
   start. Turned on, a feature the server did not start shows at once where it can (the
   guides and the meals start for the app; the assistant's own tools for them come with
@@ -431,20 +434,29 @@ Handoff = {
 - A **run note** is one with any `run` that is not empty (`run: none` shows `run: null`
   but is still one): a computer runs it by itself once it trusts the signature the note
   carries. `editable` is `false` for a run note and for a file without front matter.
-- `signed` is `true` when the note carries `signed_by` and `signature`. The server never
-  checks a signature (the computer the note is for does).
-- **No signing here.** This server holds no signing key, so it never writes a run note
-  and `launchable` is always `false`: the routes that launch a note on a computer
-  (`/handoffs/{id}/launch`, `/handoff-key`) are not served, nor is `POST /handoffs/draft`.
-  What needs no signature is served: copying a plain note for another repo, and running
-  a coding job again with another scope, repo or branch (below). A run note on a computer
-  is neither copied nor run again here: that is done on a computer that signs it.
-- `copyable`: an open plain note with front matter whose `scope` is not `review` (a review
-  belongs to its pull request): it may be copied for another repo
-  (`POST /handoffs/{id}/copy`).
+- `signed` is `true` when the note carries `signed_by` and `signature`. Whether the
+  computer the note is for trusts it is checked there; the hub only checks its own
+  signature, before it signs a note again.
+- **Signed by the hub** (`HUB_SIGNING`, `hub_signing.py`): the hub has its own ed25519
+  key and signs the run notes it writes the way `handoff.sh sign` does on a computer
+  (`ssh-keygen -Y sign`, namespace `handoff`, over the same canonical text: `for`,
+  `from`, `run`, `scope`, `repo`, `branch`, `title`, then `pr` when there is one, then the
+  body's non-blank lines without the runner's reports), as `signed_by: lineup`. A computer
+  runs such a note once it trusts that key (`handoff.sh trust lineup <fingerprint>`,
+  [hub.md](hub.md#handoffs-that-run-by-themselves)). Without `HUB_SIGNING` the hub signs
+  nothing: `run` is refused, `launchable` is always `false`, `/handoffs/{id}/launch` and
+  `/handoff-key` answer `404`, and a run note is neither copied nor run again here.
+- `launchable`: on a hub that signs, its computer and its run may still be chosen
+  (`POST /handoffs/{id}/launch`): an open plain note with front matter, or a run note set
+  for a later time that has not started (no `status`); never a note sent to a coding job.
+- `copyable`: an open note with front matter that is plain, or a run the hub signed (on a
+  hub that signs), and whose `scope` is not `review` (a review belongs to its pull
+  request): it may be copied for another repo (`POST /handoffs/{id}/copy`).
 - `rescopable`: an open note sent to a coding job whose `status` is `needs-you` or
-  `failed`: its job may run again with another scope, repo or branch
-  (`POST /handoffs/{id}/scope`).
+  `failed` (its job may run again with another scope, repo or branch), or, on a hub that
+  signs, an open run note signed by the hub (`signed_by: lineup`) whose `status` is
+  `needs-you` or `failed` (it is signed again with another scope, repo or branch):
+  `POST /handoffs/{id}/scope`, which checks the hub's signature itself.
 - `waits_for_you`, for the requesting device (its `machine`, `iphone` on a phone): an
   open plain note whose `from` differs from that machine and whose `for` is empty or that
   machine; a run note whose `status` is `done`, `needs-you` or `failed`; a note sent to a
@@ -479,14 +491,38 @@ Handoff = {
   reply line says `Sent to <assistant> again: job <id>, repo …, branch …, scope …
   (before: …)`, and the old job is stopped. A job needs an `owner/name` repo and never
   runs with `ops`; `review` needs the note's `pr`.
+- **Another scope for a run** (`POST /handoffs/{id}/scope` on a run note, on a hub that
+  signs): a reply never changes what a run may do, so a run that stopped because its
+  scope did not allow the work would stop again on every reply. On a `rescopable` run
+  note only (the hub checks its own signature over the note as it is now: a note a
+  computer signed, or one changed since, is `409 not_rescopable`), the hub sets `scope`,
+  adds one line under `## Replies` (`Scope changed from <old> to <new>: …`, then the
+  user's `text` when given, masked as a reply is), sets `status: queued` and signs the
+  note again. The runner counts the reply lines as attempts, so that line opens exactly
+  one more run on the computer; it then ends on its own status and waits again. A scope
+  only ever changes on the user's request: the app, or the assistant's
+  `change_handoff_scope` on the user's own message, always shown first; never because a
+  note or a run's report asks for it.
+- **Another repo or branch for a run**: the same go may give the run a `repo`
+  (`owner/name`, or `none`) and a `branch` (a plain git ref, or `none` for the default
+  one; a new repo without `branch` starts from its default branch), with or without a new
+  `scope`; the line reads `Run again with the repo <new> instead of <old>, …`. The runner
+  keeps a note's worktree and session by its id, so a note in another checkout goes on
+  under a **new id**: the hub writes it (same title, front matter and body with the reply
+  line, `status: queued`, signed, without the `run_by`, `started`, `ended` and `session`
+  its computer wrote) and closes the old one into `done/` with the line `Continued in <new
+  id>, …`. The answer carries `"replaces": "<old id>"`. Should the old note have changed
+  meanwhile, it stays open next to the new one rather than the run being written twice.
 - **Copies**: work that spans two repos is one note, and one pull request, per repo.
-  `POST /handoffs/{id}/copy` writes the open plain note again for `repo` (required, not
+  `POST /handoffs/{id}/copy` writes the open note again for `repo` (required, not
   `none` nor the note's own checkout), `branch` (default `none`) and `scope` (default the
   note's; never `review`): same goal and body, the title followed by the repo's name in
   parentheses, one line under Replies (`Copy of <id> for the repo <repo> (one note per
   repo): handle only this repo here.`), and nothing of what a run, a job or a pull request
-  wrote on the original (`status`, `pr`, `assistant_job`, and `for` when it named the
-  assistant). The copy is unsigned, as every note written here.
+  wrote on the original (`status`, `run_by`, `pr`, `assistant_job`, and `for` when it named
+  the assistant). A plain note's copy is unsigned. A run note's copy runs anew on the same
+  computer, signed by the hub, so only a run the hub signed is copied, on a hub that signs
+  (else `409 not_copyable`).
 - `repos` lists the `owner/name` repos the notes name, for the form's suggestions.
   `GET /repos` lists the repos a handoff may work in, for the app's pickers: with
   `GITHUB_REPOSITORIES` on, the repos the user reaches on GitHub (owned, shared with them,
@@ -494,24 +530,29 @@ Handoff = {
   minutes (the last list read when GitHub fails), then the other repos the notes name.
 - **Replies**: a reply goes at the end of the note's `## Replies` section (added at the
   end when missing) as `- <YYYY-MM-DD HH:MM> · <machine or iphone>: <text on one line>`,
-  key and token shapes masked. Only an open note takes one (else `404`). On a run note
-  that came back, the reply keeps `status` and drops the signature it broke (`signed:
-  false`); a run note that has not come back yet (`status` `null`, `queued` or
-  `running`) takes none (`409 runs_by_itself`).
+  key and token shapes masked. Only an open note takes one (else `404`). A run note the
+  hub signed (its signature still holding) is signed again with the reply and, when it
+  waits for an answer or failed, queued again, as `handoff.sh reply` does on a computer.
+  On another run note that came back, the reply keeps `status` and drops the signature it
+  broke (`signed: false`): it runs again once a trusted computer signs it. A run note that
+  has not come back yet (`status` `null`, `queued` or `running`) takes none (`409
+  runs_by_itself`).
 
 | Method + path | Request | Response |
 |---|---|---|
 | `GET /handoffs?space=&include=done` | `done` adds `done/` (60 days) | `{"handoffs": [Handoff], "repos": [string], "sources": {"notes": …}}`, newest `date` first |
 | `GET /handoffs/{id}` | | `{"handoff": Handoff}` |
-| `POST /handoffs` | `{"title" (required, ≤200), "repo"? ("owner/name"), "branch"? (≤200), "goal" (required, ≤6000), "where_it_stands"? (≤6000), "next_steps" (required, ≤6000), "for"?: string, "space"?, "scope"?: "read" \| "review" \| "edit" \| "push" \| "ops", "pr"?: string}` | `201 {"handoff": Handoff}`. Written with `from` the device's `machine` (`iphone` on a phone), `scope` `read` when absent, `pr` (a GitHub or Azure DevOps pull request link, required with `scope` `review`). Body sections `## Goal`, `## Where it stands`, `## Next steps`. A `run` is `422` (`field: "run"`) |
+| `POST /handoffs` | `{"title" (required, ≤200), "repo"? ("owner/name"), "branch"? (≤200), "goal" (required, ≤6000), "where_it_stands"? (≤6000), "next_steps" (required, ≤6000), "for"?: string, "space"?, "scope"?: "read" \| "review" \| "edit" \| "push" \| "ops", "pr"?: string, "run"?: "now" \| "YYYY-MM-DD HH:MM"}` | `201 {"handoff": Handoff}`. Written with `from` the device's `machine` (`iphone` on a phone), `scope` `read` when absent, `pr` (a GitHub or Azure DevOps pull request link, required with `scope` `review`). Body sections `## Goal`, `## Where it stands`, `## Next steps`. With `run` (which needs `for`): `"now"`, or a local time still to come (else `422`), the hub signs the note and its computer runs it by itself, at once or from that time; without it the note is unsigned and never runs by itself. Without `HUB_SIGNING` a `run` is `422` (`field: "run"`) |
+| `GET /handoff-key` | | `{"signer": "lineup", "fingerprint": "SHA256:…", "trust": string}`: the hub's signing key, published in `machines/lineup.pub`, and the command a computer runs once to trust it. `404` without `HUB_SIGNING` |
 | `PUT /handoffs/{id}` | `{"title" (required), "body" (required, ≤20000)}` | `{"handoff": Handoff}`. `409 runs_by_itself` on a run note |
+| `POST /handoffs/{id}/launch` | `{"for"?: string, "run"?: "now" \| "YYYY-MM-DD HH:MM", "scope"?: "read" \| "review" \| "edit" \| "push" \| "ops"}`, `If-Match` | `{"handoff": Handoff}`. The computer the open note is for (none without `for`) and whether it runs there by itself. With `run` (which needs `for`; a time still to come) the hub signs the note as `POST /handoffs` does; without it the note no longer runs by itself and its signature goes. `scope` absent keeps the note's (`read` once it runs and has none); `review` needs the note's `pr`. Only on a `launchable` note, else `409 runs_by_itself`. `404` without `HUB_SIGNING` |
 | `POST /handoffs/{id}/done` | | `{"handoff": Handoff}` (moved to `done/`, `closed` set) |
 | `POST /handoffs/{id}/cancel` | | Same, marked `canceled: yes` |
 | `POST /handoffs/{id}/restore` | | `{"handoff": Handoff}` |
-| `POST /handoffs/{id}/reply` | `{"text": string (1-6000)}`, `Idempotency-Key` | `{"handoff": Handoff}` |
+| `POST /handoffs/{id}/reply` | `{"text": string (1-6000)}`, `Idempotency-Key` | `{"handoff": Handoff}`. See "Replies"; `409 runs_by_itself` on a run note that has not come back |
 | `POST /handoffs/{id}/assistant` | No body; `Idempotency-Key`, `If-Match` | `{"handoff": Handoff, "job": string, "started": bool}`. `started: false` when the note already had a job, which is answered and nothing is started. `409 runs_by_itself`, `409 needs_repo` (no `owner/name` repo), `409 ops_scope` (an `ops` note runs on a computer, never in a coding job), `422 too_long`, `503 jobs_off`, `502 upstream` when the job did not start |
-| `POST /handoffs/{id}/scope` | `{"scope"?: "read" \| "review" \| "edit" \| "push", "repo"?: "owner/name", "branch"?: string \| "none", "text"?: string (≤6000)}`, one of `scope`, `repo`, `branch` at least; `If-Match` | `{"handoff": Handoff}`. Runs a `rescopable` note's job again (see "Running a job again"). `422 invalid` (`scope`) when none is given, for `ops`, or `review` without the note's `pr`; (`repo`, `branch`) for a malformed one, `none`, or the settings it already has; `409 not_rescopable` on a note with no job, a job still at work, or a run note; `503 jobs_off`; `502 upstream` when the job did not start |
-| `POST /handoffs/{id}/copy` | `{"repo": "owner/name", "branch"?: string \| "none", "scope"?: "read" \| "edit" \| "push" \| "ops"}`, `Idempotency-Key` | `201 {"handoff": Handoff}`: the copy (see "Copies"). `422 invalid` (`repo`) when missing, `none` or the note's own checkout, (`scope`) for `review`; `409 not_copyable` on a run note |
+| `POST /handoffs/{id}/scope` | `{"scope"?: "read" \| "review" \| "edit" \| "push" \| "ops", "repo"?: "owner/name" \| "none", "branch"?: string \| "none", "text"?: string (≤6000)}`, one of `scope`, `repo`, `branch` at least; `If-Match` | `{"handoff": Handoff, "replaces"?: string}`. On a note sent to a coding job: runs its job again (see "Running a job again"); `422 invalid` (`scope`) when none is given, for `ops`, or `review` without the note's `pr`; (`repo`, `branch`) for a malformed one, `none`, or the settings it already has; `409 not_rescopable` on a note with no job or a job still at work; `503 jobs_off`; `502 upstream` when the job did not start. On a run note: signs it again (see "Another scope for a run"); `422 invalid` (`scope`) for its current scope or `review` without the note's `pr`, (`repo`, `branch`) for a malformed one or the settings it already has; `409 not_rescopable` on a hub that signs nothing, a note the hub did not sign or that changed since, or a run that has not come back asking or failed |
+| `POST /handoffs/{id}/copy` | `{"repo": "owner/name", "branch"?: string \| "none", "scope"?: "read" \| "edit" \| "push" \| "ops"}`, `Idempotency-Key` | `201 {"handoff": Handoff}`: the copy (see "Copies"). `422 invalid` (`repo`) when missing, `none` or the note's own checkout, (`scope`) for `review`; `409 not_copyable` on a run note the hub did not sign, or on a hub that signs nothing |
 | `GET /repos` | | `{"repos": [string]}` |
 | `DELETE /handoffs/{id}` | `If-Match` names the open or the done one | `204`. Allowed on any handoff |
 
@@ -904,6 +945,7 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /handoffs`, `POST /handoffs`, `GET`/`PUT`/`DELETE /handoffs/{id}`, `POST /handoffs/{id}/done`, `/cancel`, `/restore`, `/reply`, `/copy`, `GET /repos` | `app` | §6.2 |
 | `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |
 | `POST /handoffs/{id}/assistant`, `POST /handoffs/{id}/scope` | `app` | §6.2 |
+| `POST /handoffs/{id}/launch`, `GET /handoff-key` (with `HUB_SIGNING`) | `app` | §6.2 |
 | `GET /guides`, `GET`/`PUT`/`DELETE /guides/{id}`, `POST /guides/{id}/restore`, `POST /guides/{id}/logs` | `app` | §9.1 |
 | `GET /logs`, `GET`/`PUT`/`DELETE /logs/{id}`, `GET /exercises/history` | `app` | §9.1 |
 | `GET /meals`, `POST /meals`, `PUT`/`DELETE /meals/{id}`, `POST`/`PUT /meals/{id}/estimate`, `POST /meals/advice` | `app` | §9.2 |

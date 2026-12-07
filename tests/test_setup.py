@@ -218,26 +218,29 @@ def test_the_lineup_app_with_pushes_through_the_relay(tmp_path):
     answers += ["", "y"]
     # Location sharing, with place names and the User-Agent the map server sees.
     answers += ["y", "y", "my-home/1.0 (sam@example.com)"]
+    # The hub signs the handoffs that run by themselves.
+    answers += ["y"]
     env, output = run_with(tmp_path, answers, ["sk-secret"])
     assert env["HUB_ENABLED"] == "true" and env["HUB_PUSH"] == "relay"
     assert env["HUB_PUSH_RELAY_URL"] == "https://relay.example.com"
     assert env["GUIDES_ENABLED"] == "true" and env["MEALS_ENABLED"] == "true"
     assert env["LOCATION_ENABLED"] == "true" and env["LOCATION_PLACE_NAMES"] == "true"
     assert env["NOMINATIM_USER_AGENT"] == "my-home/1.0 (sam@example.com)"
+    assert env["HUB_SIGNING"] == "true"
     assert "add PUBLIC_URL" not in output
 
 
 def test_the_lineup_app_with_your_own_push_key(tmp_path):
     answers = essentials(features="hub")
-    answers += ["direct", "KEY1234567", "TEAM123456", "com.example.lineup", "n", "", ""]
+    answers += ["direct", "KEY1234567", "TEAM123456", "com.example.lineup", "n", "", "", ""]
     env, output = run_with(tmp_path, answers, ["sk-secret", "cGVt"])
     assert env["HUB_PUSH"] == "direct" and env["HUB_APNS_KEY"] == "cGVt"
     assert env["HUB_APNS_BUNDLE_ID"] == "com.example.lineup"
     assert "add PUBLIC_URL to .env" in output and "cGVt" not in output
     assert "GUIDES_ENABLED" not in env and "MEALS_ENABLED" not in env
-    assert "LOCATION_ENABLED" not in env
+    assert "LOCATION_ENABLED" not in env and "HUB_SIGNING" not in env
     # Without the key, pushes stay off and nothing half done is written.
-    answers = essentials(features="hub") + ["direct", "", "", "", "", "", ""]
+    answers = essentials(features="hub") + ["direct", "", "", "", "", "", "", ""]
     env, _ = run_with(tmp_path / "again", answers, ["sk-secret", ""])
     assert env["HUB_PUSH"] == "off" and "HUB_APNS_KEY_ID" not in env
 

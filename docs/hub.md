@@ -73,11 +73,87 @@ meanwhile is never overwritten: the app is shown the note as it is now. The toke
 write access to the repository (`NOTES_WRITE` is about the agent's own tools, not the
 app's writes).
 
-The hub holds no signing key. A handoff note that runs by itself on a computer is signed
-there; the hub shows it, can close or delete it, and can add an answer once its run came
-back (which drops the signature the answer broke, so the run starts again only once a
-trusted computer signs it). It never writes a note that runs by itself, and the app's
-"launch", "run again with other settings" and "copy for another repo" are not served.
+A handoff note that runs by itself on a computer is signed by a key that computer trusts.
+By default the hub holds no such key: it shows a run note, can close or delete it, and can
+add an answer once its run came back (which drops the signature the answer broke, so the
+run starts again only once a trusted computer signs it); it never writes a note that runs
+by itself. With `HUB_SIGNING` it has its own key, and the app launches notes on your
+computers: see the next section.
+
+## Handoffs that run by themselves
+
+| | |
+|---|---|
+| **What it does** | A note written in the app ("run it on the Mac now", or at a set time), or by the assistant on your own message, runs by itself on one of your computers, with no one there, and reports back under the note. A run that came back asking is answered, run again with another scope, repo or branch, or copied for another repo, from the app. |
+| **What you need** | The hub with a notes repository the token may write; on each computer, the handoff runner of [claude-code-kit](https://github.com/robinalexandre/claude-code-kit) (its `handoff` skill and config sync), whose sync repository is your `NOTES_REPO`. |
+| **Settings** | `HUB_SIGNING=true` ([settings.md](settings.md#the-hub-for-the-lineup-app)). |
+| **Check it works** | `docker compose exec agent python -m intelligent_home_agent.hub_signing` prints the key's fingerprint and the command to trust it; once a computer ran it, a note sent to that computer with "run now" shows `status: running`, then `done`. |
+| **Verified** | The test suite only: the signatures are checked by `ssh-keygen -Y verify` in the tests, as the runner checks them, and the hub's routes run against a simulated GitHub. Ported from a private deployment where Lineup's notes run daily on a Mac and a PC. |
+
+**How a computer decides.** The runner (`skills/handoff/handoff.sh` in claude-code-kit)
+runs a note by itself only when it is for that computer, carries a `run`, and is signed by
+a key that computer trusts: one of your computers' keys, or a signer you trusted there by
+hand. A `from:` line proves nothing, since anything that can push to the repository (an
+assistant reading mail or the web) can write one. With `HUB_SIGNING`, the hub signs the run
+notes it writes as the signer `lineup`, with an ed25519 key it makes the first time in
+`HUB_DIR/handoff-key` (mode 600, never written to the repository). Its public half is
+published as `machines/lineup.pub`, next to the computers' keys (the `machines` folder
+beside `HANDOFFS_PATH`), where the runner looks for it.
+
+**Trusting the hub's key, once per computer.** The copy in the repository is only a claim:
+anyone who can push there could replace it. Read the fingerprint from the server itself:
+
+```bash
+docker compose exec agent python -m intelligent_home_agent.hub_signing
+# Fingerprint: SHA256:…
+# On each computer that runs the notes, once: bash ~/.claude/skills/handoff/handoff.sh trust lineup SHA256:…
+```
+
+(it is also in the agent's log at startup, and `GET /hub/v1/handoff-key` gives it to a
+paired device). Then, on each computer that should run the notes, after a sync brought
+`machines/lineup.pub`, run that `trust` command: the runner checks that the published key
+has that fingerprint and pins it in `~/.claude/handoff-runs/trusted`, a file it never syncs.
+`handoff.sh trust` alone lists the published keys and which ones the computer trusts. The
+runner's own documentation is the skill's `SKILL.md` in claude-code-kit; this project does
+not change the runner.
+
+**What the hub signs, and what it never does.**
+
+- A note written in the app with `run` (`now`, or a time to come) and the computer it is for;
+  "launch" on an open plain note, or on one set for later that has not started yet.
+- A reply from the app to a run it signed that came back: the note is signed again with the
+  reply, and queued again when it waited for an answer or failed.
+- "Run again with other settings" on a run it signed that came back asking (`needs-you`) or
+  failed: another `scope`, `repo` or `branch`, with one line under the note's Replies. A
+  reply alone never widens what a run may do.
+- "Copy for another repo" of a run it signed: the copy runs anew on the same computer.
+- It signs a note again only when its own signature still holds over the note as it is now:
+  a note a computer signed, or one someone changed after the hub signed it, is never
+  vouched for (`409`). It never signs a note a coding job works on.
+- The scope is what the run may do there: `read` (report only, the default), `review`
+  (one review posted on a pull request), `edit` (commits, no push), `push` (pushes a
+  branch), `ops` (production actions the note names, with only the commands that computer
+  allows in `~/.claude/handoff-runs/allowed-ops`; never in a coding job). The runner
+  enforces it; the hub only writes it into what it signs.
+
+**No replay.** The runner counts the lines under a note's `## Replies` as attempts and runs
+each attempt once per computer, from a ledger it keeps locally. Every new signature the hub
+makes on a note that ran comes with a new reply line, so a signed note pushed again, or
+an old version brought back by a merge, never runs twice.
+
+**Changing the key.** Delete `HUB_DIR/handoff-key` and restart: the hub makes a new key and
+publishes it at its next signature (or at `GET /hub/v1/handoff-key`). Each computer then
+trusts it again with the new fingerprint (`trust` replaces the key pinned under `lineup`);
+until then the notes signed with the new key are not run, and the computer says so once.
+A lost `HUB_DIR` (a new volume) makes a new key the same way. Turning `HUB_SIGNING` off
+stops new signatures; to stop a computer from running what the hub already signed, remove
+the `lineup` line from its `~/.claude/handoff-runs/trusted`.
+
+**Only on the server.** Signing is turned on and off in `.env` alone. The app lists it
+among the optional features (`handoff_signing`, Settings > Features) so you can see
+whether it is on, but cannot switch it (`PUT /features/handoff_signing` answers `400`),
+and a `features.json` that names it changes nothing: a paired phone never gets to make the
+hub sign notes that run on your computers.
 
 ## The knowledge base
 
@@ -157,11 +233,15 @@ Everything is under `HUB_DIR` (`DATA_DIR/hub` by default), a folder the agent ma
 readable by its own user only: `hub.sqlite` (devices and token hashes, push
 registrations, the last 7 days of notification texts, idempotency keys), `settings.json`,
 `features.json` (the features turned off or on in the app), `cache.json` (the copy of the notes repository, decrypted when it is encrypted),
-`kb-graph.json` (the last map of the knowledge base, no note's text in it) and
-`push-relay.json`. Back it up with `DATA_DIR`; losing it unpairs every device.
+`kb-graph.json` (the last map of the knowledge base, no note's text in it),
+`push-relay.json` and, with `HUB_SIGNING`, `handoff-key` (the hub's private signing key).
+Back it up with `DATA_DIR`; losing it unpairs every device, and a new signing key has to be
+trusted again on each computer.
 
 ## What it may not do
 
 - No route acts on the home, reads mail or talks to the model: the hub serves the app.
+- Without `HUB_SIGNING` it signs nothing; with it, it signs only what a paired app asked
+  for (or the assistant on your own message), and never a note it did not sign as it is.
 - A token of kind `uploader` reads nothing.
 - The agent's own API token mints pairing codes and nothing else here.

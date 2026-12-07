@@ -39,7 +39,8 @@ crypt = [
     "cryptography>=42",
 ]
 # Push notifications of the hub straight to Apple (HUB_PUSH=direct, docs/hub.md): the
-# provider token's ES256 signature and Apple's HTTP/2 gateway.
+# provider token's ES256 signature and Apple's HTTP/2 gateway; the hub's handoff key
+# (HUB_SIGNING) too.
 hub = [
     "cryptography>=42",
     "h2>=4.1",
@@ -160,6 +161,8 @@ extend-immutable-calls = ["fastapi.Depends"]
 "tests/*" = ["S105", "S106"]
 # Runs the installed git-crypt, when there is one, to check the codec against it.
 "tests/test_config_crypt.py" = ["S105", "S106", "S603", "S607"]
+# Runs the installed ssh-keygen, when there is one, to check the hub's signatures against it.
+"tests/test_hub_signing.py" = ["S105", "S106", "S603", "S607"]
 # Runs scripts/update.sh on git repositories made in tmp, with a stand-in for docker.
 "tests/test_update_script.py" = ["S105", "S106", "S603", "S607"]
 # Builds git repositories in tmp for the coder's cleanup to sweep.

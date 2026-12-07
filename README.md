@@ -77,6 +77,9 @@ Everything is off until you configure it, and the assistant only knows about wha
   handoff note sent to a coding job, the knowledge base as a map, push notifications
   through the app's relay or your own APNs key; off by default
   ([docs/hub.md](docs/hub.md)).
+- Handoff notes that run by themselves on one of your computers, written in Lineup and
+  signed by the hub's own key, which each computer trusts once (claude-code-kit's handoff
+  runner); off by default ([docs/hub.md](docs/hub.md#handoffs-that-run-by-themselves)).
 
 **Home devices**
 
@@ -289,6 +292,7 @@ Each feature adds its own rules on top, described on its page:
 | [Tasks and notes](docs/tasks.md#what-the-assistant-may-do-with-tasks) | Scheduled only in a clean request or on your go; only your own message changes or deletes one. |
 | [Standing approvals](docs/standing-approvals.md#where-a-rule-applies) | Off by default. Only filing or flagging an email and ticking a reminder, for the exact folder, account or list you allowed, by your tap in the code's own question or your own message; never after a page or a text that speaks to an assistant. |
 | [The hub for the Lineup app](docs/hub.md#what-it-may-not-do) | Off by default. Each device has its own token, stored only as a hash and revocable; a pairing code lives 10 minutes, once, and only your own clean message makes the agent mint one, which the model never sees. Relayed pushes carry no text. A request from the app is plain text, run as your own chat message; a note sent to a coding job carries its scope as a constraint, and key shapes are refused or masked in every note the app writes. |
+| [Handoffs that run by themselves](docs/hub.md#handoffs-that-run-by-themselves) | Off by default. A computer runs a note only when a key it trusts signed it: the hub's own key, kept in `HUB_DIR`, trusted once per computer from the fingerprint the server prints. The hub signs again only a note its own signature still covers, always with a new reply line (each attempt runs once); a run's scope, repo or branch changes only on your go, never because a note or a report asks. |
 | [Guides](docs/guides.md#what-the-assistant-does-with-it) | Off by default. After a page, an email or a file was read, saving a guide waits for your go: what it keeps comes back to the assistant later. Pictures are images kept on the server, never a web address. |
 | [Food journal](docs/meals.md#what-the-assistant-does-with-it) | Off by default. A meal's words reach the model as data, never as instructions; a chat meal's photo must be one you sent. Photos lose their metadata and are served only to paired devices. |
 | [Where you are](docs/location.md#what-the-assistant-does-with-it) | Off by default. A write of a request that read your position is refused when it carries it (street, landmark, map link, coordinates); such a turn keeps its tool names only in the journal. Place names are off by default: on, each lookup sends a position outside your places to the map server you chose, and its names reach the model cut short, without any that speak to an assistant. |
@@ -422,7 +426,8 @@ was **not run against the real service** yet, collected from the feature pages:
 - **data.gouv.fr**: not run from this repository against its MCP server.
 - **The hub for the Lineup app**: ported from a private deployment where it runs daily;
   from this repository it ran against a simulated GitHub, Apple push service and relay
-  only, and the relay client never met a real relay.
+  only, and the relay client never met a real relay. Its signed handoffs were checked by
+  `ssh-keygen` in the tests, not yet run by a computer from this repository.
 - **Guides and the food journal**: ported from a private deployment where they are used
   daily; from this repository they ran against the test suite only, not yet with the
   Lineup apps or a real model's estimates.

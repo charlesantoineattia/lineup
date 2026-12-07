@@ -63,7 +63,9 @@ class Feature:
       path segment, and a path also covers what is under it.
     - ``requires``: for a boolean setting, whether the rest of what it needs is set, so the
       app may turn it on without a new secret.
-    - ``switch``: false when the app has its own place for it (push, per device).
+    - ``switch``: false when the app has its own place for it (push, per device), or when
+      only the server's ``.env`` may turn it on or off (the hub's handoff signing); the app
+      then only sees it, and ``features.json`` never changes it.
     - ``runs``: for a feature of the assistant alone, with no screen in the app (dreams, the
       car): whether it runs with these settings. It is never in ``GET /about``; a switch
       applies at the server's next start.
@@ -167,6 +169,18 @@ FEATURES: tuple[Feature, ...] = (
         {"en": "Coding jobs", "fr": "Tâches de code"},
         _wizard("Needs coding jobs (JOBS_RUNNER)", "Il faut les tâches de code (JOBS_RUNNER)"),
         paths=("/handoffs/*/assistant", "/handoffs/*/scope"),
+    ),
+    Feature(
+        "handoff_signing",
+        "HUB_SIGNING",
+        {"en": "Handoffs that run by themselves", "fr": "Passations qui se lancent seules"},
+        _wizard(
+            "Needs a notes repository (NOTES_REPO) and HUB_SIGNING",
+            "Il faut un dépôt de notes (NOTES_REPO) et HUB_SIGNING",
+        ),
+        paths=("/handoffs/*/launch", "/handoff-key"),
+        requires=lambda s: bool(s.notes_repo),
+        switch=False,
     ),
     Feature(
         "kb",
@@ -351,6 +365,8 @@ def with_choices(settings: Settings) -> Settings:
     update: dict[str, Any] = {}
     for name, on in choices.items():
         feature = BY_NAME[name]
+        if not feature.switch:
+            continue
         if feature.field is not None:
             if getattr(settings, feature.field) != on:
                 update[feature.field] = on
@@ -398,7 +414,7 @@ class FeatureSwitches:
         return feature.runs(self.env) if feature.runs else True
 
     def wanted(self, feature: Feature) -> bool:
-        choice = self.choice(feature.name)
+        choice = self.choice(feature.name) if feature.switch else None
         return self.default(feature) if choice is None else choice
 
     def set(self, name: str, on: bool, by: str) -> None:
@@ -568,7 +584,8 @@ async def switch_feature(name: str, request: Request, me: AppDevice) -> Response
         raise invalid("on", "on must be true or false.")
     state = _State(request.app, feature)
     if not feature.switch:
-        raise bad_request(f"{feature.label['en']} is set on each device, not here.")
+        where = f"on the server ({feature.setting})" if feature.field else "on each device"
+        raise bad_request(f"{feature.label['en']} is set {where}, not here.")
     if not state.ready:
         raise HubError(
             409,
