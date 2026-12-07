@@ -3,6 +3,6 @@
     {"id": "home", "name": "Maison", "latitude": 48.8566, "longitude": 2.3522, "radius_m": 200, "home": true, "source": "home", "editable": false},
     {"id": "le-lac", "name": "Le Lac", "latitude": 45.8992, "longitude": 6.1294, "radius_m": 500, "home": false, "source": "spot", "editable": false},
     {"id": "le-port", "name": "Le Port", "latitude": 43.2965, "longitude": 5.3698, "radius_m": 500, "home": false, "source": "spot", "editable": false},
-    {"id": "salle-de-sport", "name": "Salle de sport", "latitude": 47.2093, "longitude": -1.5651, "radius_m": 150, "home": false, "source": "app", "editable": true}
+    {"id": "salle-de-sport", "name": "Salle de sport", "latitude": 48.8462, "longitude": 2.3372, "radius_m": 150, "home": false, "source": "app", "editable": true}
   ]
 }
