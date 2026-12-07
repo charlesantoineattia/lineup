@@ -153,6 +153,11 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `HOME_PROXY_URL` | `HA_PROXY_URL` | HTTP proxy to reach devices on the home network from elsewhere. |
 | `HOME_TIMEOUT_SECONDS` | `10` | How long a call to a device may take. |
 | `DEPARTURE_CHECK` | `true` | `POST /v1/departure`: what is still unlocked or on when you leave; with a car, `POST /v1/car-left` too ([leaving the car](home-devices.md#leaving-the-car)). |
+| `DEPARTURE_ON_LEAVING_HOME` | `false` | Lineup's phone leaving the home zone is a departure too (needs `LOCATION_ENABLED`); the check then shows in Lineup's places with a switch ([leaving home](home-devices.md#leaving-home)). |
+| `DEPARTURE_WIFI_MINUTES` | `0` (off) | Your phone off the home Wi-Fi this many minutes, read on the router (`ROUTER_PROVIDER`), is a departure too. |
+| `DEPARTURE_WIFI_DEVICE` | the first of `ROUTER_PRESENCE_DEVICES` | That phone, as the router names it. |
+| `DEPARTURE_WIFI_FROM_HOUR`, `DEPARTURE_WIFI_TO_HOUR` | `8`, `22` | The hours the Wi-Fi is watched: a sleeping phone drops the Wi-Fi too. |
+| `DEPARTURE_WIFI_POLL_SECONDS` | `120` | How often the router is asked. |
 | `CAR_LEFT_WAIT_SECONDS` | `180` | How long the car is given to report it is parked and locked before `POST /v1/car-left` checks it. |
 | `ROUTER_PROVIDER`, `ROUTER_PASSWORD` | unset | The home's router, read-only: `livebox` (an Orange Livebox, unofficial) so far, and its admin password ([router](home-devices.md#router)). |
 | `ROUTER_URL`, `ROUTER_USERNAME` | the provider's | Where the router answers and its admin user (Livebox: `http://192.168.1.1`, `admin`). |
@@ -271,6 +276,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `conversations/`, `files/` | Chats in progress and their files. |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |
+| `departure.json` | The departure under way and Lineup's switch of the departure check. |
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |
 | `car.json` | The car's renewed login. |
 | `trade-republic.session` | With `TRADE_REPUBLIC_SESSION_KEY`: the Trade Republic session, encrypted with that key. |

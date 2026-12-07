@@ -518,8 +518,32 @@ Who calls it is up to you:
   with a `rest_command`, with `"push": true`;
 - any geofencing app that can send an HTTP request.
 
-Not done here: noticing by itself that you left (from your phone leaving the Wi-Fi, for
-instance). `DEPARTURE_CHECK=false` turns the endpoint off.
+`DEPARTURE_CHECK=false` turns the endpoint off.
+
+The agent can also notice by itself that you left, two ways, both off by default:
+
+- **Lineup leaving the home zone** (`DEPARTURE_ON_LEAVING_HOME=true`, with
+  [location sharing](location.md)): the phone crossing out of the home zone is a departure.
+  A crossing the phone could only send over 30 minutes late starts nothing.
+- **Your phone off the home Wi-Fi** (`DEPARTURE_WIFI_MINUTES`, e.g. `20`, with the
+  [router](#router)): the phone named `DEPARTURE_WIFI_DEVICE` (else the first of
+  `ROUTER_PRESENCE_DEVICES`) gone from the router that long is a departure, a fallback
+  for when nothing else called. It is looked at every `DEPARTURE_WIFI_POLL_SECONDS` (2
+  minutes), only between `DEPARTURE_WIFI_FROM_HOUR` and `DEPARTURE_WIFI_TO_HOUR` (8 to 22
+  h), since a sleeping phone drops the Wi-Fi too, and only once the phone was seen on the
+  Wi-Fi since the agent started.
+
+The check is then said in your chat, else through ntfy (it needs one of them), each fix
+waiting for your yes there as above. With either on, one departure gives one check,
+whichever sees it first (the automation, Lineup or the Wi-Fi): the next one waits until the
+phone is back on the Wi-Fi for 10 minutes or, without the Wi-Fi watch, for 30 minutes.
+Lineup's places then show the check as a task of home, "Check the home", whose switch turns
+every departure check off (the endpoint's too) until you turn it on again; it cannot be
+changed or deleted. The departure under way and that switch are kept in
+`DATA_DIR/departure.json`. Both ways are in Lineup's Settings > Features too
+(`leaving_home`, `leaving_home_wifi`), applied at the server's next start. Checked by the
+test suite only, against simulated devices, router and app; ported from a private
+deployment where both run daily with one router brand.
 
 ### Leaving the car
 

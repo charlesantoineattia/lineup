@@ -229,8 +229,10 @@ FeatureState = {
 - The assistant's own features, with no screen in the app, are listed too, never in
   `GET /about`: `dreams`, `foresight` (`DREAMS_ENABLED`, `FORESIGHT_ENABLED`),
   `memory_notes` (`MEMORY_NOTES`, the memory on the knowledge map), `workouts`
-  (Withings), `investments` (Trade Republic), `car`, `cameras`, `router`, `voice_replies`
-  (ElevenLabs) and `browser`. For them `served` says whether the server runs it now, and
+  (Withings), `investments` (Trade Republic), `car`, `cameras`, `router`, `leaving_home`
+  and `leaving_home_wifi` (the departure check started by the home zone or the Wi-Fi,
+  `DEPARTURE_ON_LEAVING_HOME`, `DEPARTURE_WIFI_MINUTES`), `voice_replies` (ElevenLabs) and
+  `browser`. For them `served` says whether the server runs it now, and
   every switch applies at its next start (`restart_needed`). One with a plain on/off is
   switchable when the rest is set; another is switchable once `.env` sets it up, and
   turning it off blanks its setting at startup (`CAR_PROVIDER`, `ELEVENLABS_API_KEY`...)
@@ -1833,6 +1835,11 @@ ZoneTask = {"id": "2026-12-04-wind", "rev": "9b1c…", "zone": "beach" | null, "
             "until": "2027-03-01" | null, "enabled": true, "builtin": false}
             // zone, zone_name: the first place, for apps that know one; zone null: no zone has
             // that name any more. zones: the places that still exist, zone_names: all of them.
+            // builtin true: the departure check (id "departure", exit of home, rev null),
+            // listed first when the server learns of a departure by itself (the home zone,
+            // DEPARTURE_ON_LEAVING_HOME, or the Wi-Fi, DEPARTURE_WIFI_MINUTES). Only its switch
+            // changes it (PUT …/departure/enabled, off: no departure is checked, POST
+            // /v1/departure included); PUT, DELETE and run answer 404.
 Location = {
   "last": {"latitude": 0.32, "longitude": 0.04, "accuracy_m": 65, "recorded_at": instant,
            "received_at": instant, "source": "region", "device": "d_3f9a1c2b"} | null,

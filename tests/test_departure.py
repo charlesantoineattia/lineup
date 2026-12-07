@@ -1,9 +1,10 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.departure import NOTE, Departure, record
+from intelligent_home_agent.departure import NOTE, SAME_DEPARTURE, Departure, record
 from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
 from intelligent_home_agent.tools.proposals import build_proposal_tools
 
@@ -300,6 +301,171 @@ def test_the_check_is_kept_in_the_history_for_the_yes():
         {"role": "user", "content": NOTE},
         {"role": "assistant", "content": "🏠 You left, but: ..."},
     ]
+
+
+# --- Noticing the departure: the home zone, the Wi-Fi ----------------------------------------
+
+MIDDAY = datetime(2026, 11, 14, 12, 0, tzinfo=UTC)
+LATE = datetime(2026, 11, 14, 23, 0, tzinfo=UTC)
+LEFT_HOME = {"zone": "home", "name": "Home", "home": True, "kind": "exit", "at": "x"}
+PHONE = "Sams-Phone"
+
+
+class Watched(Home):
+    def __init__(self):
+        super().__init__()
+        self.now = MIDDAY
+        self.phone = {"device": PHONE, "connected": True, "since": "2026-11-14T08:00+00:00"}
+
+    def registry(self, *, wifi=True, **kwargs):
+        registry = super().registry(**kwargs)
+        if wifi:
+            registry.extend([self.tool("who_is_home", lambda a: {"devices": [dict(self.phone)]})])
+        return registry
+
+    def off_wifi(self, last_seen: str) -> None:
+        self.phone = {"device": PHONE, "connected": False, "last_seen": last_seen}
+
+
+def watching(home, tmp_path, *, wifi=True, zone=True, minutes=20):
+    return Departure(
+        home.registry(wifi=wifi),
+        state_file=tmp_path / "departure.json",
+        on_leaving_home=zone,
+        wifi_device=PHONE,
+        wifi_minutes=minutes,
+        clock=lambda: home.now,
+    )
+
+
+def test_without_a_way_of_its_own_every_call_is_checked(tmp_path):
+    home = Watched()
+    departure = watching(home, tmp_path, wifi=False, zone=False)
+    assert not departure.automatic
+    assert departure.departed("client") and departure.departed("client")
+    assert not departure.zone_crossed(LEFT_HOME)
+
+
+def test_leaving_the_home_zone_is_a_departure_checked_once(tmp_path):
+    home = Watched()
+    departure = watching(home, tmp_path, wifi=False)
+    assert departure.automatic and not departure.watches_wifi
+    for other in (
+        {**LEFT_HOME, "kind": "enter"},
+        {**LEFT_HOME, "zone": "beach", "home": False},
+        {**LEFT_HOME, "manual": True},
+    ):
+        assert not departure.zone_crossed(other)
+    assert departure.zone_crossed(LEFT_HOME)
+    # The phone's automation minutes later saw the same departure.
+    home.now = MIDDAY + timedelta(minutes=4)
+    assert not departure.departed("client")
+    home.now = MIDDAY + SAME_DEPARTURE
+    assert departure.departed("client")
+
+
+def test_the_departure_and_the_switch_survive_a_restart(tmp_path):
+    home = Watched()
+    assert watching(home, tmp_path, wifi=False).zone_crossed(LEFT_HOME)
+    again = watching(home, tmp_path, wifi=False)
+    assert again.away and not again.zone_crossed(LEFT_HOME)
+    again.set_enabled(False)
+    assert (tmp_path / "departure.json").stat().st_mode & 0o777 == 0o600
+    restarted = watching(home, tmp_path, wifi=False)
+    assert restarted.enabled is False
+    home.now = MIDDAY + timedelta(hours=2)
+    assert not restarted.departed("client") and not restarted.zone_crossed(LEFT_HOME)
+    restarted.set_enabled(True)
+    assert restarted.departed("client")
+
+
+def test_a_broken_state_file_starts_afresh(tmp_path):
+    (tmp_path / "departure.json").write_text('{"away_since": 3, "paused": "yes"}')
+    departure = watching(Watched(), tmp_path)
+    assert not departure.away and departure.enabled
+
+
+async def test_off_the_wifi_long_enough_is_a_departure(tmp_path):
+    home = Watched()
+    departure = watching(home, tmp_path, zone=False)
+    assert departure.watches_wifi
+    assert not await departure.look_at_wifi()  # seen home
+    home.off_wifi("2026-11-14T11:50+00:00")
+    assert not await departure.look_at_wifi()  # 10 minutes: not yet
+    home.now = MIDDAY + timedelta(minutes=15)
+    assert await departure.look_at_wifi()
+    assert departure.away and not await departure.look_at_wifi()
+    # Lineup leaving the zone later saw the same departure.
+    assert not departure.departed("lineup")
+
+
+async def test_the_wifi_is_not_watched_at_night(tmp_path):
+    home = Watched()
+    home.now = LATE - timedelta(hours=1)
+    departure = watching(home, tmp_path, zone=False)
+    await departure.look_at_wifi()
+    home.now = LATE
+    home.off_wifi("2026-11-14T21:00+00:00")
+    assert not await departure.look_at_wifi()
+
+
+async def test_the_phone_must_be_seen_home_first(tmp_path):
+    home = Watched()
+    home.off_wifi("2026-11-14T08:00+00:00")
+    assert not await watching(home, tmp_path, zone=False).look_at_wifi()
+
+
+async def test_a_phone_the_router_does_not_know_is_no_departure(tmp_path):
+    home = Watched()
+    departure = watching(home, tmp_path, zone=False)
+    await departure.look_at_wifi()
+    home.phone = {"device": PHONE, "known_to_the_router": False}
+    home.now = MIDDAY + timedelta(hours=1)
+    assert not await departure.look_at_wifi()
+
+
+async def test_back_on_the_wifi_rearms_the_next_departure(tmp_path):
+    home = Watched()
+    departure = watching(home, tmp_path)
+    assert departure.departed("client")
+    # Caught again on the way out: still away.
+    home.now = MIDDAY + timedelta(minutes=5)
+    await departure.look_at_wifi()
+    assert departure.away
+    home.now = MIDDAY + timedelta(minutes=90)
+    await departure.look_at_wifi()
+    assert not departure.away
+    assert departure.zone_crossed(LEFT_HOME)
+
+
+async def test_no_wifi_watch_without_its_tool_minutes_or_phone(tmp_path):
+    home = Watched()
+    assert not watching(home, tmp_path, wifi=False, zone=False).watches_wifi
+    assert not watching(home, tmp_path, zone=False, minutes=0).watches_wifi
+    nameless = Departure(home.registry(), wifi_minutes=20, clock=lambda: home.now)
+    assert not nameless.watches_wifi and not await nameless.look_at_wifi()
+
+
+async def test_the_watch_tells_each_departure_once(tmp_path, monkeypatch):
+    home = Watched()
+    departure = watching(home, tmp_path, zone=False)
+    told = []
+    rounds = iter([MIDDAY, MIDDAY + timedelta(minutes=30), MIDDAY + timedelta(minutes=35)])
+
+    async def step(_seconds):
+        try:
+            home.now = next(rounds)
+        except StopIteration:
+            raise asyncio.CancelledError from None
+        home.off_wifi("2026-11-14T12:01+00:00")
+
+    async def tell():
+        told.append(home.now)
+
+    monkeypatch.setattr("intelligent_home_agent.departure.asyncio.sleep", step)
+    with pytest.raises(asyncio.CancelledError):
+        await departure.watch(tell, 120)
+    assert told == [MIDDAY + timedelta(minutes=30)]
 
 
 # --- Leaving the car ------------------------------------------------------------------------

@@ -215,6 +215,9 @@ class Strings:
     activity_names: dict[str, str]
     # The home zone's name in Lineup's places (hub_location.py), unless LOCATION_HOME_NAME.
     home_zone_name: str
+    # The departure check as a task of home in Lineup's places: its title and what it does.
+    departure_task_title: str
+    departure_task_request: str
     # Leaving home (departure.py): what was left, and each fix waiting for a go.
     departure_title: str
     departure_header: str
@@ -758,6 +761,11 @@ LANGUAGES: dict[str, Strings] = {
         ),
         activity_names={},
         home_zone_name="Home",
+        departure_task_title="Check the home",
+        departure_task_request=(
+            "The assistant looks at what is still unlocked, on or playing and tells you; "
+            "nothing is locked or turned off without your yes."
+        ),
         departure_title="Leaving home",
         departure_header="🏠 You left, but:",
         departure_no_fix="I can't do anything about it from here.",
@@ -1564,6 +1572,11 @@ LANGUAGES: dict[str, Strings] = {
             "outdoors": "dehors",
         },
         home_zone_name="Maison",
+        departure_task_title="Vérifier la maison",
+        departure_task_request=(
+            "L'assistant regarde ce qui est encore ouvert, allumé ou en lecture et te le "
+            "dit ; rien n'est fermé ni éteint sans ton accord."
+        ),
         departure_title="Départ",
         departure_header="🏠 Tu es parti, mais :",
         departure_no_fix="Je ne peux rien y faire d'ici.",

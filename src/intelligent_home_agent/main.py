@@ -3039,8 +3039,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             language=settings.language,
             tv_name=settings.android_tv_name,
             car_wait_seconds=settings.car_left_wait_seconds,
+            state_file=Path(settings.data_dir) / "departure.json",
+            timezone=settings.timezone,
+            on_leaving_home=settings.departure_on_leaving_home and location is not None,
+            wifi_device=departure_wifi_device(settings),
+            wifi_minutes=settings.departure_wifi_minutes,
+            wifi_hours=(settings.departure_wifi_from_hour, settings.departure_wifi_to_hour),
         )
         app.state.departure = check if check.watches_something else None
+        if app.state.departure is not None:
+            jobs += watch_departures(app, check, location, settings.departure_wifi_poll_seconds)
     if (alerts := getattr(registry, "activity_alerts", None)) is not None:
         alert_title = strings(settings.language).activity_alert_title
 
@@ -3494,6 +3502,9 @@ async def left_home(body: DepartureRequest, request: Request) -> DepartureRespon
         else request.app.state.store.get(body.conversation_id)
     )
     title = strings(settings.language).departure_title
+    if not check.departed("client"):
+        # Turned off in Lineup, or Lineup or the Wi-Fi already checked this departure.
+        return DepartureResponse(reply="", conversation_id=conv.id, pushed=False)
 
     async def checked() -> Report:
         return await check.check(conv)
@@ -3552,6 +3563,63 @@ async def say_check(
         except NotifyError as exc:
             log.warning("%s push failed: %s", title, exc)
     return text, pushed, report
+
+
+def departure_wifi_device(settings: Settings) -> str:
+    """The phone whose leaving the home Wi-Fi is a departure: DEPARTURE_WIFI_DEVICE, else
+    the first of ROUTER_PRESENCE_DEVICES."""
+    if settings.departure_wifi_device.strip():
+        return settings.departure_wifi_device.strip()
+    return next((n.strip() for n in settings.router_presence_devices if n.strip()), "")
+
+
+# Departure checks started by Lineup or the Wi-Fi: kept here so none is collected before
+# it ends.
+DEPARTURE_CHECKS: set[asyncio.Task] = set()
+
+
+def watch_departures(
+    app: FastAPI, check: Departure, location: HubLocation | None, every_seconds: float
+) -> list[asyncio.Task]:
+    """The departures the agent learns of by itself (both off by default): Lineup's phone
+    leaving the home zone, and the phone off the home Wi-Fi; the background tasks."""
+    if location is not None and check.watches_leaving_home:
+
+        async def crossed(transition: dict[str, Any]) -> None:
+            if check.zone_crossed(transition):
+                # In the background: the app's request answers at once.
+                task = asyncio.create_task(tell_departure(app, check, "lineup"))
+                DEPARTURE_CHECKS.add(task)
+                task.add_done_callback(_departure_check_done)
+
+        location.store.observe(crossed)
+    if check.watches_wifi:
+        watching = check.watch(lambda: tell_departure(app, check, "wifi"), every_seconds)
+        return [asyncio.create_task(watching)]
+    return []
+
+
+def _departure_check_done(task: asyncio.Task) -> None:
+    DEPARTURE_CHECKS.discard(task)
+    if not task.cancelled() and task.exception() is not None:
+        log.error("Departure check failed", exc_info=task.exception())
+
+
+async def tell_departure(app: FastAPI, check: Departure, source: str) -> None:
+    """A departure no client called about: the home is checked in the chat, else through
+    ntfy, each fix waiting for the user's yes there; nothing reaches the user without one."""
+    chat: ChatSession | None = next(iter(app.state.chats.values()), None)
+    push = chat is None and app.state.ntfy is not None
+    if chat is None and not push:
+        log.warning("Departure (%s): nothing reaches the user (a chat, NTFY_URL)", source)
+        return
+    conv = chat.conversation() if chat is not None else app.state.store.get(DEFAULT_CONVERSATION)
+    title = strings(app.state.settings.language).departure_title
+
+    async def checked() -> Report:
+        return await check.check(conv)
+
+    await say_check(app, conv, chat, checked, title, push=push, note=DEPARTURE_NOTE)
 
 
 CarLink = Literal["carplay", "bluetooth"]

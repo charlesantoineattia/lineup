@@ -248,6 +248,43 @@ async def test_a_zone_task_is_turned_off_and_on(hub):
     assert_error(bad, 422, "invalid", "enabled")
 
 
+class Departure:
+    def __init__(self, automatic: bool = True) -> None:
+        self.enabled = True
+        self.automatic = automatic
+
+    def set_enabled(self, on: bool) -> None:
+        self.enabled = on
+
+
+async def test_the_departure_check_shows_as_a_task_of_home_that_turns_off(hub):
+    listed = (await hub.get("/location/tasks")).json()["tasks"]
+    assert all(not t["builtin"] for t in listed)
+    missing = await hub.call("PUT", "/location/tasks/departure/enabled", {"enabled": False})
+    assert_error(missing, 404, "not_found")
+    # A check that only a client's call starts is not a task of home.
+    hub.app.state.departure = Departure(automatic=False)
+    listed = (await hub.get("/location/tasks")).json()["tasks"]
+    assert all(not t["builtin"] for t in listed)
+
+    hub.app.state.departure = departure = Departure()
+    first = (await hub.get("/location/tasks")).json()["tasks"][0]
+    assert (first["id"], first["builtin"], first["enabled"]) == ("departure", True, True)
+    assert (first["zone"], first["kind"], first["rev"]) == ("home", "exit", None)
+    assert first["title"] == "Check the home"
+
+    answer = await hub.call("PUT", "/location/tasks/departure/enabled", {"enabled": False})
+    assert answer.status_code == 200, answer.text
+    assert departure.enabled is False and answer.json()["task"]["enabled"] is False
+    listed = (await hub.get("/location/tasks")).json()["tasks"]
+    assert listed[0]["enabled"] is False
+    form = {"zone": "home", "kind": "exit", "title": "T", "request": "R"}
+    assert_error(await hub.call("PUT", "/location/tasks/departure", form), 404, "not_found")
+    assert_error(await hub.call("DELETE", "/location/tasks/departure"), 404, "not_found")
+    assert_error(await hub.call("POST", "/location/tasks/departure/run"), 404, "not_found")
+    assert departure.enabled is False
+
+
 async def test_a_zone_task_shows_in_the_tasks_list_as_waiting(hub):
     shown = {t["id"]: t for t in tasks_of(hub.cache, NOW, lambda kind, meta: "perso")}
     wind = shown["2026-11-20-wind"]

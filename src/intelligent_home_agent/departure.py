@@ -1,7 +1,15 @@
 """Leaving home: what is still unlocked, on or playing, and an offer to fix it.
 
 The agent learns that the user left when a client calls ``POST /v1/departure`` (the
-phone's "When I leave home" automation, a Home Assistant automation, a geofence app).
+phone's "When I leave home" automation, a Home Assistant automation, a geofence app). Two
+more ways are off by default: Lineup telling the hub that the phone left the home zone
+(``zone_crossed``, hub_location.py, with ``DEPARTURE_ON_LEAVING_HOME``), and, as a fallback,
+the user's phone off the home Wi-Fi for ``DEPARTURE_WIFI_MINUTES``, read on the router
+(``look_at_wifi``, tools/router.py's ``who_is_home``), in the daytime only: a sleeping phone
+drops the Wi-Fi too. With either on, one departure gives one check, however many of them
+see it: the next one waits until the phone is back on the home Wi-Fi or, without a phone to
+watch, until ``SAME_DEPARTURE`` has passed. Lineup's places show the check as a task of home
+that can only be turned off (``set_enabled``, kept across restarts with the departure).
 
 The code reads the devices through the agent's own tools, whichever are set up, and writes
 every word of the message itself; no model is involved. Directly driven devices come
@@ -27,19 +35,20 @@ always the user leaving: getting in, the phone may drop Bluetooth as CarPlay tak
 The "connects" automations call ``POST /v1/car-connected``, and a link still or again up
 after the wait stops the check; so does a car in use or being driven (no parked position).
 A report from before the phone let go is never trusted.
-
-Not covered: noticing a departure without a client's call (the phone leaving the home
-Wi-Fi) would need a router or presence tool, which the agent does not have.
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from intelligent_home_agent.conversations import Conversation
 from intelligent_home_agent.i18n import strings
@@ -57,6 +66,12 @@ CAR_NOTE = "[The user left their car; the code checked the car and told them thi
 CAR_LEFT_AGAIN_AFTER = timedelta(minutes=10)
 # A link whose "disconnects" call never came is not held up longer than this.
 CAR_LINK_MAX_AGE = timedelta(hours=12)
+# On the Wi-Fi this long after leaving: home again (or never left). Sooner is the phone
+# still holding the Wi-Fi, or catching it once more, on the way out.
+BACK_HOME_AFTER = timedelta(minutes=10)
+# Without a phone to watch on the Wi-Fi, two ways seeing the user leave this close together
+# saw the same departure.
+SAME_DEPARTURE = timedelta(minutes=30)
 
 
 @dataclass
@@ -86,25 +101,168 @@ class Departure:
         language: str = "en",
         tv_name: str = "TV",
         car_wait_seconds: float = 180,
+        state_file: Path | None = None,
+        timezone: str = "UTC",
+        on_leaving_home: bool = False,
+        wifi_device: str = "",
+        wifi_minutes: int = 0,
+        wifi_hours: tuple[int, int] = (8, 22),
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
     ) -> None:
         """tv_name: what the user calls the Android TV device ("TV", "projector");
         car_wait_seconds: how long the car is given to report it is parked, once the phone
-        let go of it."""
+        let go of it. state_file: where the departure under way and Lineup's switch are
+        kept; on_leaving_home: Lineup leaving the home zone is a departure; wifi_device,
+        wifi_minutes, wifi_hours: the phone off the home Wi-Fi that long, between those
+        hours, is one too (0 minutes: off)."""
         self._tools = tools
         self._s = strings(language)
         self._tv = tv_name
         self._car_wait = car_wait_seconds
+        self._file = state_file
+        self._tz = ZoneInfo(timezone)
+        self._on_leaving_home = on_leaving_home
+        self._device = wifi_device.strip()
+        self._wifi_seconds = wifi_minutes * 60
+        self._wifi_hours = wifi_hours
         self._clock = clock
         self._sleep = sleep
         # Leaving the car, in memory: a restart during the wait loses that one check.
         self._car_left_at: datetime | None = None
         self._car_connected_at: datetime | None = None
         self._car_links: dict[str, datetime] = {}
+        # Seen on the home Wi-Fi since the agent started: a Wi-Fi departure needs it.
+        self._seen_home = False
+        self.state: dict[str, Any] = {"away_since": "", "paused": False}
+        if state_file is not None:
+            try:
+                saved = json.loads(state_file.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                saved = None
+            if isinstance(saved, dict):
+                if isinstance(saved.get("away_since"), str):
+                    self.state["away_since"] = saved["away_since"]
+                self.state["paused"] = saved.get("paused") is True
 
     def _has(self, name: str) -> bool:
         return self._tools.get(name) is not None
+
+    def _save(self) -> None:
+        if self._file is None:
+            return
+        self._file.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self._file.with_name(self._file.name + ".tmp")
+        tmp.write_text(json.dumps(self.state), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        tmp.replace(self._file)
+
+    # --- When the user left --------------------------------------------------------------
+
+    @property
+    def watches_wifi(self) -> bool:
+        return bool(self._device) and self._wifi_seconds > 0 and self._has("who_is_home")
+
+    @property
+    def watches_leaving_home(self) -> bool:
+        return self._on_leaving_home
+
+    @property
+    def automatic(self) -> bool:
+        """The agent learns of a departure by itself (Lineup's zone, the Wi-Fi): then one
+        departure gives one check, and Lineup shows the check with its switch."""
+        return self._on_leaving_home or self.watches_wifi
+
+    @property
+    def away(self) -> bool:
+        return bool(self.state["away_since"])
+
+    @property
+    def enabled(self) -> bool:
+        """Lineup's switch (its places): off, leaving home checks nothing."""
+        return not self.state["paused"]
+
+    def set_enabled(self, on: bool) -> None:
+        self.state["paused"] = not on
+        self._save()
+
+    def departed(self, source: str) -> bool:
+        """The user left (``source``: "client", "lineup", "wifi"): whether to check the home
+        now. Switched off in Lineup, never; with a way of its own to learn of a departure,
+        once per departure."""
+        if not self.enabled:
+            log.info("Departure (%s): the check is turned off in Lineup", source)
+            return False
+        if not self.automatic:
+            return True
+        now = self._clock()
+        if self.watches_wifi:
+            checked = self.away
+        else:
+            last = _parse(self.state["away_since"])
+            checked = last is not None and timedelta(0) <= now - last < SAME_DEPARTURE
+        if checked:
+            log.info("Departure (%s) already checked since %s", source, self.state["away_since"])
+            return False
+        self.state["away_since"] = now.isoformat()
+        self._save()
+        log.info("Departure (%s): checking the home", source)
+        return True
+
+    def zone_crossed(self, transition: dict[str, Any]) -> bool:
+        """Lineup's zone transition: leaving the home zone is a departure, as a client's call
+        is. Whether to check the home now."""
+        if not self._on_leaving_home:
+            return False
+        if transition.get("home") is not True or transition.get("kind") != "exit":
+            return False
+        if transition.get("manual"):
+            return False
+        return self.departed("lineup")
+
+    def in_wifi_hours(self) -> bool:
+        start, end = self._wifi_hours
+        return start <= self._clock().astimezone(self._tz).hour < end
+
+    async def look_at_wifi(self) -> bool:
+        """The fallback: the phone off the home Wi-Fi for long enough is a departure; back on
+        it after one, the user is home again. Whether to check the home now."""
+        if not self.watches_wifi:
+            return False
+        rows = (await self._run("who_is_home", {"devices": [self._device]})).get("devices", [])
+        row = rows[0] if rows and isinstance(rows[0], dict) else {}
+        if row.get("known_to_the_router") is False:
+            return False
+        now = self._clock()
+        if row.get("connected"):
+            self._seen_home = True
+            away_since = _parse(self.state["away_since"])
+            # On the Wi-Fi well after the departure: came back, or never really left.
+            if away_since and now >= away_since + BACK_HOME_AFTER:
+                log.info("Back home: the next departure gets checked")
+                self.state["away_since"] = ""
+                self._save()
+            return False
+        last_seen = _parse(row.get("last_seen"))
+        if (
+            self.away
+            or not self._seen_home
+            or last_seen is None
+            or (now - last_seen).total_seconds() < self._wifi_seconds
+            or not self.in_wifi_hours()
+        ):
+            return False
+        return self.departed("wifi")
+
+    async def watch(self, on_departure: Callable[[], Awaitable[Any]], every_seconds: float) -> None:
+        """Looks at the Wi-Fi every ``every_seconds``; ``on_departure`` checks and tells."""
+        while True:
+            try:
+                if await self.look_at_wifi():
+                    await on_departure()
+            except Exception:
+                log.warning("Departure: the Wi-Fi look failed", exc_info=True)
+            await asyncio.sleep(every_seconds)
 
     @property
     def watches_something(self) -> bool:
@@ -433,6 +591,16 @@ class Departure:
 
 MEDIA_READ_TOOLS = ("get_speaker_state", "get_tv_state", "get_apple_media_state")
 READ_TOOLS = ("get_lock_state", "list_hue_lights", *MEDIA_READ_TOOLS, "list_entities")
+
+
+def _parse(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        at = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
 
 
 def record(conv: Conversation, text: str, note: str = NOTE) -> None:
