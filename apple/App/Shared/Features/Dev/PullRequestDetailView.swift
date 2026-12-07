@@ -190,11 +190,45 @@ struct PullRequestDetailView: View {
                     .foregroundStyle(.secondary)
                     .padding(Spacing.cardPadding)
             } else {
-                CardRows(items: pr.checks) { check in
-                    checkRow(check, pr: pr, canRerun: canRerun)
+                VStack(alignment: .leading, spacing: 0) {
+                    CardRows(items: pr.checks) { check in
+                        checkRow(check, pr: pr, canRerun: canRerun)
+                    }
+                    if canDiagnose(pr) {
+                        Divider()
+                        diagnoseRow(pr)
+                    }
                 }
             }
         }
+    }
+
+    /// A red CI on an open PR can always be handed to Claude, whatever else the PR waits for.
+    private func canDiagnose(_ pr: PullRequest) -> Bool {
+        pr.hasFailedCI && !pr.status.isFinal
+    }
+
+    private func diagnose(_ pr: PullRequest) {
+        router.open(.dev(.delegate(.init(kind: .pr, id: pr.id), mode: .diagnose)))
+    }
+
+    private func diagnoseRow(_ pr: PullRequest) -> some View {
+        Button { diagnose(pr) } label: {
+            HStack(spacing: Spacing.m) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(Color.hub.tint)
+                    .frame(width: HubSize.statusGlyph)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(DevCopy.string("dev.action.diagnose")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.hub.tint)
+                    Text(DevCopy.string("dev.ci.diagnose.detail")).font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Spacing.cardPadding)
+            .padding(.vertical, Spacing.m)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     /// Every check opens its detail: the steps and log of a GitHub Actions job, the host's
@@ -395,8 +429,12 @@ struct PullRequestDetailView: View {
                 }
             }
             Section {
-                Button(DevCopy.string("dev.action.delegate"), systemImage: "sparkles") {
-                    router.open(.dev(.delegate(.init(kind: .pr, id: pr.id), mode: pr.attention ? .fix : .review)))
+                if canDiagnose(pr) {
+                    Button(DevCopy.string("dev.action.diagnose"), systemImage: "sparkles") { diagnose(pr) }
+                } else {
+                    Button(DevCopy.string("dev.action.delegate"), systemImage: "sparkles") {
+                        router.open(.dev(.delegate(.init(kind: .pr, id: pr.id), mode: pr.delegateFocus)))
+                    }
                 }
                 Button(DevCopy.string("dev.action.copy_prompt"), systemImage: "text.badge.plus") { copyPrompt(pr) }
             }

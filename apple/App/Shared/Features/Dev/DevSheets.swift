@@ -6,7 +6,8 @@ import SwiftUI
 // The sheets of DESIGN §6.3: Acquitter, Mettre de côté. Each sits in the shell's
 // NavigationStack, "Annuler" leading and its own confirm trailing (§3.2, §19.2).
 
-/// "Acquitter…" on a PR (optional date, note, reminder) or on a pipeline run (note only).
+/// "Acquitter avec une date, une note ou un rappel…" on a PR, "Acquitter avec une note…" on a
+/// pipeline run.
 struct AckSheet: View {
     enum Subject: Hashable {
         case pullRequest(String)

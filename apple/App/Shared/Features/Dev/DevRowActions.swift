@@ -30,6 +30,11 @@ enum PRActions {
             list.append(reactivate(pr, actions))
         }
         list.append(pr.parked == nil ? park(pr, actions) : resume(pr, actions))
+        if pr.hasFailedCI && !pr.status.isFinal {
+            list.append(ItemAction(DevCopy.string("dev.action.diagnose"), symbol: "sparkles") {
+                actions.router.open(.dev(.delegate(.init(kind: .pr, id: pr.id), mode: .diagnose)))
+            })
+        }
         if !pr.attention {
             list.append(stopWatching(pr, actions))
         }

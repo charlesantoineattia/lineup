@@ -65,8 +65,12 @@ final class DevSnapshots: XCTestCase {
         try shot(stack(.park(pullRequest: pr)), "dev-sheet-park", model, size: size)
         let delegate = DevRoute.delegate(.init(kind: .pr, id: pr), mode: .fix)
         try shot(stack(delegate), "dev-sheet-delegate-loading", model, size: CGSize(width: 600, height: 900))
-        _ = try? await model.dev.draft(HandoffDraftRequest(about: .init(kind: .pr, id: pr), mode: .fix, for: "mac", scope: .edit))
+        _ = try? await model.dev.draft(HandoffDraftRequest(about: .init(kind: .pr, id: pr), mode: .fix, for: "mac", scope: .push))
         try shot(stack(delegate), "dev-sheet-delegate", model, size: CGSize(width: 600, height: 1100))
+        // A red CI: Mac / PC / assistant beside the launch.
+        let diagnose = DevRoute.delegate(.init(kind: .pr, id: pr), mode: .diagnose)
+        _ = try? await model.dev.draft(HandoffDraftRequest(about: .init(kind: .pr, id: pr), mode: .diagnose, for: "mac", scope: .push))
+        try shot(stack(diagnose), "dev-sheet-delegate-diagnose", model, size: CGSize(width: 600, height: 1100))
         try shot(stack(.ackRun(id: "b_4e54e345")), "dev-sheet-ack-run", model, size: size)
     }
 

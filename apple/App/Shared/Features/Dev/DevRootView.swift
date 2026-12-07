@@ -155,5 +155,6 @@ private struct DevPreview: View {
 #Preview("Mettre de côté") { DevPreview(route: .park(pullRequest: "widgets-412-117f2240")) }
 #Preview("Mettre de côté, dark") { DevPreview(route: .park(pullRequest: "widgets-412-117f2240"), scheme: .dark) }
 #Preview("Confier à Claude") { DevPreview(route: .delegate(.init(kind: .pr, id: "widgets-412-117f2240"), mode: .fix)) }
+#Preview("Diagnostiquer avec Claude, CI rouge") { DevPreview(route: .delegate(.init(kind: .pr, id: "widgets-412-117f2240"), mode: .diagnose)) }
 #Preview("Confier à Claude, dark") { DevPreview(route: .delegate(.init(kind: .pr, id: "widgets-412-117f2240"), mode: .fix), scheme: .dark) }
 #endif

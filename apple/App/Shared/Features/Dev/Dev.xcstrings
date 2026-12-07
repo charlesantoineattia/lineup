@@ -150,7 +150,18 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acquitter…"
+            "value": "Acquitter avec une date, une note ou un rappel…"
+          }
+        }
+      }
+    },
+    "dev.action.ack_run_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acquitter avec une note…"
           }
         }
       }
@@ -1015,6 +1026,17 @@
         }
       }
     },
+    "dev.ci.diagnose.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude cherche pourquoi la CI échoue, puis corrige et pousse sur la branche de la PR, ou te fait seulement un rapport : tu choisis."
+          }
+        }
+      }
+    },
     "dev.ci.none": {
       "extractionState": "manual",
       "localizations": {
@@ -1170,17 +1192,6 @@
         }
       }
     },
-    "dev.delegate.computer": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ordinateur"
-          }
-        }
-      }
-    },
     "dev.delegate.computer.mac": {
       "extractionState": "manual",
       "localizations": {
@@ -1199,28 +1210,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "PC"
-          }
-        }
-      }
-    },
-    "dev.delegate.create": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Créer le handoff"
-          }
-        }
-      }
-    },
-    "dev.delegate.create_and_send": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Créer et envoyer à l’assistant"
           }
         }
       }
@@ -1302,61 +1291,6 @@
         }
       }
     },
-    "dev.delegate.mode": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mode"
-          }
-        }
-      }
-    },
-    "dev.delegate.mode.continue": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continuer"
-          }
-        }
-      }
-    },
-    "dev.delegate.mode.diagnose": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostiquer"
-          }
-        }
-      }
-    },
-    "dev.delegate.mode.fix": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corriger"
-          }
-        }
-      }
-    },
-    "dev.delegate.mode.review": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relire"
-          }
-        }
-      }
-    },
     "dev.delegate.preparing": {
       "extractionState": "manual",
       "localizations": {
@@ -1423,61 +1357,6 @@
         }
       }
     },
-    "dev.delegate.scope": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Portée"
-          }
-        }
-      }
-    },
-    "dev.delegate.scope.edit": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Édition"
-          }
-        }
-      }
-    },
-    "dev.delegate.scope.ops": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prod"
-          }
-        }
-      }
-    },
-    "dev.delegate.scope.push": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Push"
-          }
-        }
-      }
-    },
-    "dev.delegate.scope.read": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture"
-          }
-        }
-      }
-    },
     "dev.delegate.run": {
       "extractionState": "manual",
       "localizations": {
@@ -1500,28 +1379,6 @@
         }
       }
     },
-    "dev.delegate.scope.review": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revue"
-          }
-        }
-      }
-    },
-    "dev.delegate.scope.review.footnote": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revue : poste sur la PR seulement les problèmes bloquants et majeurs, et l’approuve s’il n’y en a aucun."
-          }
-        }
-      }
-    },
     "dev.delegate.title": {
       "extractionState": "manual",
       "localizations": {
@@ -1540,6 +1397,259 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dépôt"
+          }
+        }
+      }
+    },
+    "dev.delegate.destination": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur"
+          }
+        }
+      }
+    },
+    "dev.delegate.destination.assistant": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant"
+          }
+        }
+      }
+    },
+    "dev.delegate.launch.assistant": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer à l’assistant"
+          }
+        }
+      }
+    },
+    "dev.delegate.assistant.no_repo": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’assistant ne travaille que sur un dépôt GitHub (propriétaire/nom) : ce travail n’en nomme pas. Lance-le sur un ordinateur."
+          }
+        }
+      }
+    },
+    "dev.delegate.assistant.production": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’assistant n’agit jamais en production : lance-le sur un ordinateur."
+          }
+        }
+      }
+    },
+    "dev.delegate.launch": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Où le lancer"
+          }
+        }
+      }
+    },
+    "dev.delegate.launch.create %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer le handoff pour %@"
+          }
+        }
+      }
+    },
+    "dev.delegate.launch.run %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancer sur %@"
+          }
+        }
+      }
+    },
+    "dev.delegate.task": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que Claude fera"
+          }
+        }
+      }
+    },
+    "dev.delegate.task.commit": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corriger sur l’ordinateur, sans rien pousser"
+          }
+        }
+      }
+    },
+    "dev.delegate.task.commit.continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avancer sur l’ordinateur, sans rien pousser"
+          }
+        }
+      }
+    },
+    "dev.delegate.task.commit.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude modifie le code et committe sur l’ordinateur choisi. Rien ne part sur GitHub : tu relis avant de pousser."
+          }
+        }
+      }
+    },
+    "dev.delegate.task.post_review": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relire et poster la revue sur la PR"
+          }
+        }
+      }
+    },
+    "dev.delegate.task.post_review.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude poste sur la PR seulement les problèmes bloquants et majeurs, chacun à sa ligne, et l’approuve s’il n’y en a aucun. Il ne touche pas au code."
+          }
+        }
+      }
+    },
+    "dev.delegate.task.production": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agir en production"
+          }
+        }
+      }
+    },
+    "dev.delegate.task.production.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En plus du code, Claude peut toucher à la production : un secret, un déploiement, un redémarrage. Seulement sur un ordinateur qui autorise ces commandes, jamais par l’assistant."
+          }
+        }
+      }
+    },
+    "dev.delegate.task.push.branch": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corriger et ouvrir une PR"
+          }
+        }
+      }
+    },
+    "dev.delegate.task.push.branch.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude committe, pousse une branche et ouvre une pull request que tu relis. Il ne la fusionne pas."
+          }
+        }
+      }
+    },
+    "dev.delegate.task.push.continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avancer et ouvrir une PR"
+          }
+        }
+      }
+    },
+    "dev.delegate.task.push.pr": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corriger et pousser sur la branche de la PR"
+          }
+        }
+      }
+    },
+    "dev.delegate.task.push.pr.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude corrige, lance les tests, committe et pousse sur la branche de la PR, qui se met à jour. Il ne la fusionne pas."
+          }
+        }
+      }
+    },
+    "dev.delegate.task.report": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement regarder et me faire un rapport"
+          }
+        }
+      }
+    },
+    "dev.delegate.task.report.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude lit le code et les journaux, lance ce qu’il faut pour comprendre, ne modifie rien et te rend un compte rendu."
           }
         }
       }

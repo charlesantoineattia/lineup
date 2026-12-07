@@ -559,23 +559,75 @@ appears; unread rows then fade from semibold to regular.
 - Primary, by state: "Fusionner" when mergeable (waiting is the merge, no conflict);
   "Approuver" on a review request; otherwise "Acquitter" when it needs attention, else
   "Ouvrir".
-- Menu: Approuver, Relancer la CI, Acquitter…, Réactiver, Mettre de côté… / Reprendre,
-  Confier à Claude…, Copier le prompt, Ouvrir dans le navigateur, Copier le lien, Tout
-  acquitter pour ce dépôt, Ne plus suivre.
+- Menu: Approuver, Relancer la CI, Acquitter, Acquitter avec une date, une note ou un
+  rappel…, Réactiver, Mettre de côté… / Reprendre,
+  Confier à Claude… (Diagnostiquer avec Claude… when the CI is red), Copier le prompt,
+  Ouvrir dans le navigateur, Copier le lien, Tout acquitter pour ce dépôt, Ne plus suivre.
+
+**Red CI.** A failed or broken check, an optional one too, makes the CI red, whatever
+else the PR waits for (an ack, a conflict, a review). An open PR with a red CI always
+offers "Diagnostiquer avec Claude…" (`sparkles`): a row under its checks in the CI
+section, with "Claude cherche pourquoi la CI échoue, puis corrige et pousse sur la
+branche de la PR, ou te fait seulement un rapport : tu choisis."; the menu's entry in
+place of "Confier à Claude…"; the row's swipe and context menu; and Today's row for a
+PR whose reason is the CI to fix (or a review request that also says "CI en échec").
+It opens *Confier à Claude* with the mode `diagnose`.
 
 **Sheets**
 
 - *Acquitter*: optional "Jusqu'au" date, optional note, toggle "Créer aussi un rappel".
+
+**Two ways to acknowledge, each named for what it does.** "Acquitter" (`bell.slash`)
+acknowledges at once, with an undo toast: the PR or run stops asking until something
+changes. The sheet above opens from "Acquitter avec une date, une note ou un rappel…"
+(`bell.badge.slash`) on a PR, and "Acquitter avec une note…" on a pipeline run, whose
+sheet has the note only. Never two entries that differ by an ellipsis alone: the menus
+of the PR and run details, and the palette's actions (⌘Return), use these words.
 - *Mettre de côté*: one field "Pourquoi ?" (optional).
-- *Confier à Claude*: segmented "Corriger | Relire | Diagnostiquer"; "Ordinateur" (Mac /
-  PC); "Portée" (Lecture / Édition / Push); the generated text, editable; "Créer le
-  handoff" (primary) and "Copier le prompt". Footnote: "Écrit depuis l'app, non signé :
-  il ne s'exécute jamais seul. Tu le reprends sur l'ordinateur." PR data is sanitised
-  by the server before it enters the text. When the draft names a GitHub repo, a
-  section above "Copier le prompt" offers "Créer et envoyer à the assistant" (`paperplane`): one
-  tap writes the note at once (not through the outbox) and sends it to the assistant (§6.6), the
-  sheet closes on "the assistant lance le job …". Footnote: "the assistant lance aussitôt un job de code
-  sur ce dépôt, dans la portée choisie. Son rapport arrive dans le chat."
+- *Confier à Claude*, top to bottom:
+  1. **Ce que Claude fera**: one inline choice, each option a sentence that says what
+     Claude will do with a footnote line under it. There is no separate mode or scope:
+     each option stands for the scope sent (API §6.2), the mode comes from the entry
+     point ("Diagnostiquer avec Claude…" gives `diagnose`, "Confier à Claude…" `fix` on
+     a PR that needs attention, else `review`; `diagnose` for a run, `review` for a
+     review request, `continue` for a reminder or a session), except "Relire et poster
+     la revue", always `review`.
+
+     | Option | Scope | Offered for |
+     |---|---|---|
+     | Seulement regarder et me faire un rapport | `read` | all |
+     | Relire et poster la revue sur la PR | `review` | PR, review request |
+     | Corriger sur l'ordinateur, sans rien pousser ("Avancer…" for a reminder or a session) | `edit` | all |
+     | Corriger et pousser sur la branche de la PR (PR) / Corriger et ouvrir une PR | `push` | all |
+     | Agir en production | `ops` | all but a review request |
+
+     Picked first: "Corriger et pousser sur la branche de la PR" for a PR to fix or
+     diagnose (red CI); "Avancer…, sans rien pousser" for a reminder or a session;
+     "Seulement regarder…" otherwise (a code read, someone else's PR, a failed run whose
+     branch is often the main one). Footnote: "Le serveur nettoie le texte des PR avant
+     de l'écrire dans la note."
+  2. **Où le lancer**: one segmented choice "Sur" Mac | PC | Assistant (Mac first), the
+     launch right under it, always visible:
+     - Mac or PC: "Lancer tout seul" and "Lancer sur Mac" (`play.fill`, prominent) or,
+       when it does not run by itself, "Créer le handoff pour Mac". Footnote, when it
+       runs by itself: Lineup signs the note.
+     - Assistant: no toggle; "Envoyer à l’assistant" (`paperplane.fill`, prominent)
+       writes the note at once (not through the outbox, no computer named) and sends it
+       to the assistant (§6.6), the sheet closing on "L’assistant lance le job …".
+       Footnote "L’assistant lance aussitôt un job de code sur ce dépôt, dans la portée
+       choisie. Son rapport arrive dans le chat."
+     - The assistant is never hidden. Where the hub would refuse it
+       (`POST /handoffs/{id}/assistant`), its segment is greyed and a line under the
+       choice says why: "L’assistant ne travaille que sur un dépôt GitHub
+       (propriétaire/nom) : ce travail n'en nomme pas. Lance-le sur un ordinateur." (a
+       pipeline run, an Azure DevOps PR, a draft without a GitHub repo) or "L’assistant
+       n'agit jamais en production : lance-le sur un ordinateur." ("Agir en
+       production"). Chosen anyway, "Envoyer à l’assistant" stays disabled with that
+       line. While the draft loads, the assistant is open but the launch waits for the
+       text, like the computers'.
+     The toolbar keeps "Annuler" only.
+  3. The generated text, editable, its steps written for the option picked; then
+     "Copier le prompt". PR data is sanitised by the server before it enters the text.
 - *Approuver / Fusionner / Relancer*: confirmation dialog naming the PR and target.
 
 **Azure DevOps PRs.** Approuver, Fusionner and Relancer are hidden in v1 (§18): they appear
@@ -596,8 +648,8 @@ the sync repo). Under the header: "Azure DevOps · vu par le PC il y a 3 h."
   A stale row uses the "as last seen" glyph and "vu pour la dernière fois à 14:02".
   Detail: status, pipeline, branch, trigger ("manuel" / "push"), commit, duration,
   "demandé par", then steps grouped by job with a state mark; failed steps unfold their
-  error lines. Actions: Relancer (dialog), Acquitter, Diagnostiquer avec Claude…,
-  Ouvrir. Empty: "Aucun pipeline récent."
+  error lines. Actions: Relancer (dialog), Acquitter, Acquitter avec une note… (§6.3),
+  Diagnostiquer avec Claude…, Ouvrir. Empty: "Aucun pipeline récent."
 - **Issues** (GitHub only): grouped by repo. Row: title, context "`acme/widgets#9` ·
   3 commentaires", labels as small capsules, unread dot. Change lines: "nouveau
   commentaire de Jane", "fermée (non planifiée)", "rouverte", "étiquette bug". Detail:
@@ -674,7 +726,7 @@ replies), selectable, in its original language.
 | Open plain note | "Terminer", "Annuler le handoff", "Lancer sur un ordinateur…" (`play.circle`), "Copier la commande de reprise", and "Envoyer à the assistant" (`paperplane`) when it names a GitHub repo and was not sent yet |
 | Run note set for later, not started | "Lancer sur un ordinateur…" to change its computer, its time or stop it, "Annuler" |
 | Run note that waits for an answer or failed | A reply composer pinned at the bottom ("Répondre…"), "Terminer". Sending adds the reply but does not queue the run again: the server cannot sign it (API §6.2). Footnote under the composer: "Ta réponse est ajoutée à la note. Pour relancer le run, signe-le sur un ordinateur (handoff.sh sign), puis réponds de là-bas." The note stays in À toi |
-| Run note the hub signed that waits for an answer or failed (`rescopable`) | As above, plus "Relancer avec d'autres réglages…" (`lock.open`) on the state card, in the ellipsis menu and the row's context menu |
+| Run note the hub signed, or note sent to the assistant, that waits for an answer or failed (`rescopable`) | As above, plus "Relancer avec d'autres réglages…" (`lock.open`) on the state card, in the ellipsis menu and the row's context menu. On a hub without a signing key, only a note sent to the assistant is `rescopable`: its job runs again with the new settings, under the same id |
 | Plain note, or run note the hub signed (`copyable`) | Also "Copier pour un autre dépôt…" (`doc.on.doc`) in the ellipsis menu and the row's context menu |
 | Run note done | "Lire le rapport" (scrolls to it), "Terminer" |
 | Run note for another computer, not started | "Annuler" |
@@ -688,8 +740,8 @@ replies), selectable, in its original language.
 - **Relancer avec d'autres réglages…** is the go on a run that stopped because its scope,
   repo or branch did not allow the work: a reply never changes them. A sheet "Relancer le
   run" holds Dépôt (a picker of the user's GitHub repos, `GET /repos`, plus "Aucun dépôt"),
-  Branche (empty: the default one) and Portée (Lecture, Édition, Push, Prod), the note's own
-  values first; its footer says the note is signed again and run once more, with the reply
+  Branche (empty: the default one) and "Ce que Claude peut faire" (the scopes' words of
+  the New handoff sheet below), the note's own values first; its footer says the note is signed again and run once more, with the reply
   being typed, and that another repo or branch starts again under a new name from a fresh
   checkout, the old note closed. "Relancer" is enabled once something changed. Sent at once
   against the version shown (`POST /handoffs/{id}/scope`); toast "Relancé sur Mac"; a detail
@@ -713,9 +765,11 @@ likeliest chosen; the second one is then a copy of the note.
 repos, "Aucun" allowed; error "Le dépôt s'écrit propriétaire/nom.") · Branche (200) ·
 Objectif (required, 6000) · Où ça en est (optional, 6000) · Prochaines étapes (required,
 6000) · **Lancement**: Ordinateur (Aucun · Mac · PC); once one is chosen, "Lancer tout seul"
-(Non · Maintenant · Plus tard, a date and time to come for Plus tard) and Portée (Lecture ·
-Édition · Push · Prod; Prod is production work, a secret, a deploy or a restart, with only
-the commands that computer allows). Footnote: without a computer "Écrit depuis l'app, non signé : il ne
+(Non · Maintenant · Plus tard, a date and time to come for Plus tard) and "Ce que Claude
+peut faire": "Seulement regarder et faire un rapport" (`read`), "Modifier et committer,
+sans pousser" (`edit`), "Committer, pousser et ouvrir une PR" (`push`), "Agir en
+production" (`ops`: a secret, a deploy or a restart, with only the commands that computer
+allows), the chosen one's line of *Confier à Claude* (§6.3) under the picker. Footnote: without a computer "Écrit depuis l'app, non signé : il ne
 s'exécute jamais seul."; with one and Non, it waits there unsigned; with Maintenant or Plus
 tard, Lineup signs it and that computer runs it by itself at its sync (API §6.2 "Signed by
 the hub").

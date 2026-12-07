@@ -110,13 +110,15 @@ struct TodayActions {
                         // on that field (reported to A7 and A9).
                         sheet(.snooze, "today.action.snooze", "clock.arrow.circlepath", key: "s", .dev(.ackPullRequest(id: item.itemID))),
                         sheet(.park, "today.action.park", "moon", key: "p", .dev(.park(pullRequest: item.itemID))),
-                        delegate(item, kind: .pr, mode: .fix),
+                        // A red CI is diagnosed, the rest fixed (DESIGN §6.3).
+                        delegate(item, kind: .pr, mode: item.hasFailingCI ? .diagnose : .fix),
                     ])
             }
             if item.reason == .merged || item.reason == .closed { return ([], []) }
             let read = item.unread ? [quick(.markDone, .markRead, on: item, primary: true)] : []
             // A followed PR whose review is asked: the review request's own delegation.
-            let review = item.reason == .reviewRequested ? [delegate(item, kind: .pr, mode: .review)] : []
+            var review = item.reason == .reviewRequested ? [delegate(item, kind: .pr, mode: .review)] : []
+            if item.hasFailingCI { review.append(diagnose(item)) }
             return (
                 read,
                 review + [
@@ -219,6 +221,12 @@ struct TodayActions {
     private func openAction(_ item: AttentionItem, primary: Bool) -> Action {
         Action(slot: .open, title: CommonCopy.open, symbol: "arrow.forward.circle", role: primary ? .primary : .neutral) {
             if let route = TodayMapping.route(for: item) { open(route) }
+        }
+    }
+
+    private func diagnose(_ item: AttentionItem) -> Action {
+        Action(slot: .other, title: DevCopy.string("dev.action.diagnose"), symbol: "sparkles") {
+            router.open(.dev(.delegate(HandoffDraftRequest.About(kind: .pr, id: item.itemID), mode: .diagnose)))
         }
     }
 

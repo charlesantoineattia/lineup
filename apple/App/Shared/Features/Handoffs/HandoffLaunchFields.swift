@@ -109,6 +109,11 @@ struct HandoffLaunchFields: View {
                 } label: {
                     Label(HandoffsCopy.string("handoffs.launch.scope"), systemImage: "lock.open")
                 }
+                if let task = DelegateTask(scope: choice.scope) {
+                    Text(DelegateTaskCopy.detail(task, pushesToPullRequest: false))
+                        .font(.hub.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
         } header: {
             Text(HandoffsCopy.string("handoffs.launch.section"))

@@ -3,10 +3,10 @@ import HubCore
 import HubDesign
 import SwiftUI
 
-/// "Confier à Claude" (DESIGN §6.3), for a PR, a run, a review, a reminder or a session: the
-/// mode, the computer and the scope; the server's proposed text, editable; "Créer le handoff",
-/// "Créer et envoyer à l’assistant" for a GitHub repo, and "Copier le prompt". The note is unsigned
-/// and never runs by itself.
+/// "Confier à Claude" (DESIGN §6.3), for a PR, a run, a review, a reminder or a session: what
+/// Claude will do (one task, which stands for the scope sent), then where it runs with the
+/// launch beside the choice of Mac, PC or the assistant ("Lancer sur Mac", "Envoyer à l’assistant");
+/// the server's proposed text, editable, and "Copier le prompt".
 struct DelegateSheet: View {
     let about: HandoffDraftRequest.About
     let initialMode: HandoffDraftRequest.Mode
@@ -17,9 +17,8 @@ struct DelegateSheet: View {
     @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
-    @State private var mode: HandoffDraftRequest.Mode
-    @State private var computer = Computer.mac
-    @State private var scope = HandoffScope.read
+    @State private var task: DelegateTask
+    @State private var computer = DelegateDestination.mac
     /// The hub signs the note, and the computer runs it at its next sync.
     @State private var runsByItself = true
     /// The repo picked among the draft's likely ones (a reminder's folder may stand for several).
@@ -49,28 +48,19 @@ struct DelegateSheet: View {
     }
 
     struct Choices: Equatable {
-        var mode: HandoffDraftRequest.Mode
-        var computer: Computer
-        var scope: HandoffScope
+        var task: DelegateTask
+        var computer: DelegateDestination
     }
 
+    /// `mode`: what the work is about, from the entry point ("Diagnostiquer avec Claude" gives
+    /// `diagnose`); it picks the tasks offered and the first one.
     init(about: HandoffDraftRequest.About, mode: HandoffDraftRequest.Mode) {
         self.about = about
         initialMode = mode
-        _mode = State(initialValue: mode)
+        _task = State(initialValue: DelegateSubject(kind: about.kind, focus: mode).defaultTask)
     }
 
-    enum Computer: String, CaseIterable, Hashable {
-        case mac
-        case windows
-
-        var title: String {
-            switch self {
-            case .mac: DevCopy.string("dev.delegate.computer.mac")
-            case .windows: DevCopy.string("dev.delegate.computer.pc")
-            }
-        }
-    }
+    private var subject: DelegateSubject { DelegateSubject(kind: about.kind, focus: initialMode) }
 
     enum Phase: Equatable {
         case loading
@@ -86,15 +76,14 @@ struct DelegateSheet: View {
     }
 
     private var request: HandoffDraftRequest {
-        HandoffDraftRequest(about: about, mode: mode, for: computer.rawValue, scope: scope)
+        subject.draftRequest(about, task: task, for: computer.computer)
     }
 
     private var choices: Choices {
-        get { Choices(mode: mode, computer: computer, scope: scope) }
+        get { Choices(task: task, computer: computer) }
         nonmutating set {
-            mode = newValue.mode
+            task = newValue.task
             computer = newValue.computer
-            scope = newValue.scope
         }
     }
 
@@ -110,15 +99,8 @@ struct DelegateSheet: View {
 
     var body: some View {
         Form {
-            Section {
-                choicePickers
-            } footer: {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    if scope == .review { Text(DevCopy.string("dev.delegate.scope.review.footnote")) }
-                    if runsByItself { Text(DevCopy.string("dev.delegate.run.footnote")) }
-                    Text(DevCopy.string("dev.delegate.sanitised"))
-                }
-            }
+            taskSection
+            launchSection
             switch phase {
             case .loading:
                 Section {
@@ -151,12 +133,6 @@ struct DelegateSheet: View {
                 }
                 .devSheetButton()
             }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(DevCopy.string("dev.delegate.create"), systemImage: "checkmark") { create() }
-                    .devProminent()
-                    .disabled(!canCreate)
-                    .devSheetButton()
-            }
         }
         .interactiveDismissDisabled(edited && !isClosing)
         .confirmationDialog(CommonCopy.discardTitle, isPresented: $confirmsDiscard, titleVisibility: .visible) {
@@ -187,9 +163,8 @@ struct DelegateSheet: View {
             guard keptChoices == nil else { return }
             await load(force: false)
         }
-        .sensoryFeedback(.selection, trigger: mode)
+        .sensoryFeedback(.selection, trigger: task)
         .sensoryFeedback(.selection, trigger: computer)
-        .sensoryFeedback(.selection, trigger: scope)
         .presentationDetents([.large])
         #if os(macOS)
         .frame(minWidth: DevMetrics.delegateSheetWidth, minHeight: DevMetrics.delegateSheetHeight)
@@ -198,7 +173,7 @@ struct DelegateSheet: View {
 
     // MARK: Choices
 
-    /// A new mode, computer or scope after the text was edited: the server's text for it
+    /// A new task or computer after the text was edited: the server's text for it
     /// replaces the edits only once confirmed.
     private func replaceText() {
         keptChoices = nil
@@ -215,41 +190,113 @@ struct DelegateSheet: View {
         }
     }
 
-    @ViewBuilder private var choicePickers: some View {
-        if modes.count > 1 {
-            choice(DevCopy.string("dev.delegate.mode")) {
-                Picker(DevCopy.string("dev.delegate.mode"), selection: modeChoice) {
-                    ForEach(modes, id: \.self) { Text(Self.title(of: $0)).tag($0) }
+    /// One choice for both the draft's mode and its scope: each option says what Claude will
+    /// do, with a line on how far it goes.
+    private var taskSection: some View {
+        Section {
+            Picker(DevCopy.string("dev.delegate.task"), selection: $task) {
+                ForEach(subject.tasks, id: \.self) { task in
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(DelegateTaskCopy.title(task, in: subject))
+                        Text(DelegateTaskCopy.detail(task, pushesToPullRequest: subject.pushesToPullRequest))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .tag(task)
                 }
             }
-        }
-        choice(DevCopy.string("dev.delegate.computer")) {
-            Picker(DevCopy.string("dev.delegate.computer"), selection: $computer) {
-                ForEach(Computer.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-        }
-        choice(DevCopy.string("dev.delegate.scope")) {
-            Picker(DevCopy.string("dev.delegate.scope"), selection: $scope) {
-                ForEach(Self.scopes(for: mode), id: \.self) { Text(Self.title(of: $0)).tag($0) }
-            }
-        }
-        Toggle(DevCopy.string("dev.delegate.run"), isOn: $runsByItself)
-    }
-
-    /// A posted review only goes with the review mode, so leaving that mode leaves it too, in
-    /// the same change (one "Remplacer le texte ?" at most).
-    private var modeChoice: Binding<HandoffDraftRequest.Mode> {
-        Binding {
-            mode
-        } set: { newMode in
-            mode = newMode
-            if !Self.scopes(for: newMode).contains(scope) { scope = .read }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } header: {
+            Text(DevCopy.string("dev.delegate.task"))
+        } footer: {
+            Text(DevCopy.string("dev.delegate.sanitised"))
         }
     }
 
-    /// `ops` (production: a secret, a deploy, a restart) where the work may be more than code.
-    static func scopes(for mode: HandoffDraftRequest.Mode) -> [HandoffScope] {
-        mode == .review ? [.read, .review, .edit, .push] : [.read, .edit, .push, .ops]
+    /// Mac, PC or the assistant, with the launch right under the choice: "Lancer sur Mac" (or "Créer
+    /// le handoff pour Mac" when it does not run by itself), or "Envoyer à l’assistant". The assistant stays
+    /// in the choice when it cannot take the work, greyed, with the reason under it.
+    private var launchSection: some View {
+        Section {
+            choice(DevCopy.string("dev.delegate.destination")) {
+                Picker(DevCopy.string("dev.delegate.destination"), selection: $computer) {
+                    ForEach(DelegateDestination.allCases, id: \.self) { destination in
+                        Text(Self.title(of: destination))
+                            .tag(destination)
+                            .disabled(destination == .assistant && assistantBlocker != nil)
+                    }
+                }
+            }
+            if let assistantBlocker {
+                Label(Self.reason(assistantBlocker), systemImage: "paperplane")
+                    .font(.footnote)
+                    .foregroundStyle(computer == .assistant ? Color.hub.statusAttentionText : .secondary)
+            }
+            if computer != .assistant {
+                Toggle(DevCopy.string("dev.delegate.run"), isOn: $runsByItself)
+            }
+            Button {
+                create()
+            } label: {
+                Label(launchTitle, systemImage: launchSymbol)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Color.hub.tint)
+            .controlSize(.large)
+            .disabled(!canLaunch)
+        } header: {
+            Text(DevCopy.string("dev.delegate.launch"))
+        } footer: {
+            if computer == .assistant {
+                if assistantBlocker == nil { Text(DevCopy.string("dev.delegate.assistant.footnote")) }
+            } else if runsByItself {
+                Text(DevCopy.string("dev.delegate.run.footnote"))
+            }
+        }
+    }
+
+    static func title(of destination: DelegateDestination) -> String {
+        switch destination {
+        case .mac: DevCopy.string("dev.delegate.computer.mac")
+        case .windows: DevCopy.string("dev.delegate.computer.pc")
+        case .assistant: DevCopy.string("dev.delegate.destination.assistant")
+        }
+    }
+
+    static func reason(_ blocker: AssistantBlocker) -> String {
+        switch blocker {
+        case .noGitHubRepo: DevCopy.string("dev.delegate.assistant.no_repo")
+        case .production: DevCopy.string("dev.delegate.assistant.production")
+        }
+    }
+
+    /// Why the assistant cannot take the work, as the hub would answer; nothing while the draft loads.
+    private var assistantBlocker: AssistantBlocker? {
+        if case .ready(let draft) = phase {
+            return subject.assistantBlocker(task: task, repo: repo(of: draft), draftLoaded: true)
+        }
+        return subject.assistantBlocker(task: task, repo: nil, draftLoaded: false)
+    }
+
+    private var canLaunch: Bool {
+        guard canCreate else { return false }
+        return computer != .assistant || (assistantBlocker == nil && !handoffs.isReadOnly)
+    }
+
+    private var launchTitle: String {
+        if computer == .assistant { return DevCopy.string("dev.delegate.launch.assistant") }
+        let name = Self.title(of: computer)
+        return runsByItself
+            ? DevCopy.string("dev.delegate.launch.run \(name)")
+            : DevCopy.string("dev.delegate.launch.create \(name)")
+    }
+
+    private var launchSymbol: String {
+        if computer == .assistant { return "paperplane.fill" }
+        return runsByItself ? "play.fill" : "arrow.left.arrow.right"
     }
 
     /// A segmented control beside its label, stacked under it when they do not fit (§19.4).
@@ -265,35 +312,6 @@ struct DelegateSheet: View {
                 Text(label)
                 control
             }
-        }
-    }
-
-    private var modes: [HandoffDraftRequest.Mode] {
-        switch about.kind {
-        case .pr: [.fix, .review, .diagnose]
-        case .build: [.diagnose, .fix]
-        case .review: [.review]
-        case .reminder, .session: [.continue]
-        }
-    }
-
-    static func title(of mode: HandoffDraftRequest.Mode) -> String {
-        switch mode {
-        case .fix: DevCopy.string("dev.delegate.mode.fix")
-        case .review: DevCopy.string("dev.delegate.mode.review")
-        case .diagnose: DevCopy.string("dev.delegate.mode.diagnose")
-        case .continue: DevCopy.string("dev.delegate.mode.continue")
-        }
-    }
-
-    static func title(of scope: HandoffScope) -> String {
-        switch scope {
-        case .read: DevCopy.string("dev.delegate.scope.read")
-        case .review: DevCopy.string("dev.delegate.scope.review")
-        case .edit: DevCopy.string("dev.delegate.scope.edit")
-        case .push: DevCopy.string("dev.delegate.scope.push")
-        case .ops: DevCopy.string("dev.delegate.scope.ops")
-        case .unknown: ""
         }
     }
 
@@ -330,17 +348,6 @@ struct DelegateSheet: View {
         editor(DevCopy.string("dev.delegate.field.goal"), \.goal, field: .goal)
         editor(DevCopy.string("dev.delegate.field.where_it_stands"), \.whereItStands, field: .whereItStands)
         editor(DevCopy.string("dev.delegate.field.next_steps"), \.nextSteps, field: .nextSteps)
-        // The assistant's jobs work on GitHub repos only, the ones a draft names as owner/name.
-        if repo(of: draft)?.contains("/") == true {
-            Section {
-                Button(DevCopy.string("dev.delegate.create_and_send"), systemImage: "paperplane") {
-                    create(sendingToAssistant: true)
-                }
-                .disabled(!canCreate || handoffs.isReadOnly)
-            } footer: {
-                Text(DevCopy.string("dev.delegate.assistant.footnote"))
-            }
-        }
         Section {
             Button(DevCopy.string("dev.action.copy_prompt"), systemImage: "doc.on.doc") {
                 DevActions(store: store, toasts: toasts, router: router, openURL: openURL)
@@ -431,15 +438,16 @@ struct DelegateSheet: View {
         pickedRepo.flatMap { draft.repos.contains($0) ? $0 : nil } ?? draft.repo
     }
 
-    /// "Créer le handoff", or with `sendingToAssistant` "Créer et envoyer à l’assistant": the note is
+    /// "Lancer sur Mac" / "Créer le handoff pour Mac", or "Envoyer à l’assistant": the note is
     /// written at once (never through the outbox, the job needs its id), then sent.
-    private func create(sendingToAssistant: Bool = false) {
+    private func create() {
+        let sendingToAssistant = computer == .assistant
         guard case .ready(let draft) = phase else { return }
         isCreating = true
         let handoff = NewHandoff(
             title: form.title, repo: repo(of: draft), branch: draft.branch, goal: form.goal,
             whereItStands: form.whereItStands.isEmpty ? nil : form.whereItStands, nextSteps: form.nextSteps,
-            for: computer.rawValue, space: space, scope: scope, pr: draft.pr,
+            for: computer.computer, space: space, scope: task.scope, pr: draft.pr,
             // A note sent to the assistant is hers to run, never a computer's too.
             run: runsByItself && !sendingToAssistant ? "now" : nil)
         Task {

@@ -232,7 +232,7 @@ struct PaletteEngine: Sendable {
             entries.append(PaletteEntry(id: "\(item.id)#snooze", title: SearchCopy.string("search.action.snooze"), symbol: "clock.arrow.circlepath", command: .reminderSnooze(id: id, title: item.title)))
         }
         if let ack = item.ackRoute {
-            entries.append(PaletteEntry(id: "\(item.id)#ack", title: SearchCopy.string("search.action.ack"), symbol: "bell.slash", command: .open(ack)))
+            entries.append(PaletteEntry(id: "\(item.id)#ack", title: SearchCopy.string(item.group == .pullRequests ? "search.action.ack" : "search.action.ack_run"), symbol: "bell.slash", command: .open(ack)))
             if item.group == .pullRequests {
                 // A PR is snoozed by acknowledging it until a date, in the same sheet.
                 entries.append(PaletteEntry(id: "\(item.id)#snooze", title: SearchCopy.string("search.action.snooze_until"), symbol: "clock.arrow.circlepath", command: .open(ack)))
