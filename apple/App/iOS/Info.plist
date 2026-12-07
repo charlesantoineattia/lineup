@@ -75,7 +75,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Lineup lit ta photothèque pour joindre une photo à un repas.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Lineup utilise Face ID pour verrouiller l’espace Pro.</string>
+	<string>Lineup utilise Face ID pour verrouiller l’espace Pro et tes positions.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Lineup dit à l’assistant où tu es : à la maison, à un spot, ou à quelle distance. Rien ne quitte ton hub.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

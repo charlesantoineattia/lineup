@@ -41,6 +41,8 @@ struct MockDatabase: Sendable {
     var locationZones: [LocationZone] = []
     var locationTasks: [ZoneTask] = []
     var location = LocationState()
+    var locationStays: [LocationStay] = []
+    var locationHistoryDays = 3
     var followUps: [FollowUp] = []
     var followUpSettings = FollowUpSettings(enabled: true, defaultDays: 5)
     var sentinel = SentinelOverview(rules: [])
@@ -79,6 +81,8 @@ struct MockDatabase: Sendable {
         devices = load("devices", as: DevicesResponse.self)?.devices ?? []
         locationZones = load("location-zones", as: LocationZonesResponse.self)?.zones ?? []
         locationTasks = load("location-tasks", as: ZoneTasksResponse.self)?.tasks ?? []
+        locationStays = load("location-history", as: LocationHistoryPage.self)?.stays ?? []
+        locationHistoryDays = load("location-history-settings", as: LocationHistorySettings.self)?.historyDays ?? 3
         followUpSettings = load("followups-settings", as: FollowUpSettings.self) ?? FollowUpSettings(enabled: true, defaultDays: 5)
         sentinel = load("sentinel", as: SentinelOverview.self) ?? SentinelOverview(rules: [])
         autonomy = load("autonomy", as: AutonomyOverview.self) ?? AutonomyOverview(settings: AutonomySettings(enabled: true, threshold: 3))

@@ -581,6 +581,11 @@ State/
   nothing. Mock mode serves every feature.
 - `AppLock`: optional Face ID / Touch ID gate on the Pro space (LocalAuthentication),
   re-armed after 5 minutes in the background.
+- « Mes positions » (`Features/Settings/PositionHistoryView.swift`, docs/hub-api.md §15):
+  its own gate (`PositionsGate`), always on, asked each time the screen opens and each
+  time the app comes back to the front; the stays stay in the view's memory only, never
+  in `CacheStore`. The map is an MKMapView (`StayMapView.swift`), for MapKit's clustering
+  that SwiftUI's `Map` lacks; annotations change by difference as pages arrive.
 - Text from PRs, issues and transcripts is shown as plain text or parsed markdown with
   links disabled for third-party content. Nothing from the server is evaluated.
 - Widgets mark Pro titles `privacySensitive`.

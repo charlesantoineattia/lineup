@@ -5,10 +5,11 @@ import MapKit
 import SwiftUI
 
 /// Lieux surveillés (docs/hub-api.md §15): every place the iPhone watches with the tasks
-/// The assistant runs on arriving or leaving there. The places added here are changed and deleted
-/// here; home, the spots and the configuration's places only take tasks. A task can be
-/// started at once, to try it. As the root of the Lieux tab (`isHome`), the iPhone's
-/// position comes first, under the tab's own title.
+/// the assistant runs on arriving or leaving there. The places added here are changed and
+/// deleted here; home, the spots and the configuration's places only take tasks. A task can
+/// be started at once, to try it. As the root of the Lieux tab (`isHome`), the iPhone's
+/// position comes first, under the tab's own title; the position history opens the last
+/// three days on a map, behind Face ID or Touch ID.
 struct PlacesSettings: View {
     var isHome = false
     @Environment(AppModel.self) private var model
@@ -19,12 +20,30 @@ struct PlacesSettings: View {
     @State private var place: PlaceDraft?
     @State private var task: ZoneTaskDraft?
     @State private var started: String?
+    @State private var historyDays: Int?
+    @State private var lowering: Int?
 
     var body: some View {
         Form {
             #if os(iOS)
                 if isHome { LocationSharingSection() }
             #endif
+            Section {
+                NavigationLink {
+                    PositionHistoryView()
+                } label: {
+                    Label(SettingsCopy.string("settings.positions.title"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                }
+                if let historyDays {
+                    Picker(SettingsCopy.string("settings.positions.keep"), selection: keptDaysBinding(historyDays)) {
+                        ForEach(Self.keptChoices(historyDays), id: \.self) { days in
+                            Text(SettingsCopy.keptDays(days)).tag(days)
+                        }
+                    }
+                }
+            } footer: {
+                SettingsFooter(SettingsCopy.string("settings.positions.link.footer"))
+            }
             if let error {
                 Section {
                     SettingsErrorRow(error: error) {
@@ -74,6 +93,16 @@ struct PlacesSettings: View {
         #endif
         .task { await load() }
         .refreshable { await load() }
+        .confirmationDialog(
+            SettingsCopy.string("settings.positions.keep.confirm"), isPresented: loweringBinding, titleVisibility: .visible
+        ) {
+            Button(SettingsCopy.string("settings.positions.keep.confirm.action"), role: .destructive) {
+                if let lowering { Task { await keep(days: lowering) } }
+            }
+            Button(CommonCopy.cancel, role: .cancel) { lowering = nil }
+        } message: {
+            Text(SettingsCopy.string("settings.positions.keep.confirm.detail"))
+        }
         .sheet(item: $place) { draft in
             NavigationStack {
                 PlaceEditor(draft: draft, save: { await save($0) }, delete: draft.zoneID == nil ? nil : { await deletePlace(draft) })
@@ -222,6 +251,39 @@ struct PlacesSettings: View {
             self.error = error
         }
         loaded = true
+        // An older hub has no history setting: the picker stays hidden.
+        historyDays = try? await client.send(Routes.Location.historySettings()).historyDays
+    }
+
+    /// The menu's durations, with the hub's own when it is none of them.
+    static func keptChoices(_ current: Int) -> [Int] {
+        Array(Set([0, 1, 3, 7, 14, 30, 90, 180, 365, current])).sorted()
+    }
+
+    /// A shorter time asks first: the hub deletes the older positions at once.
+    private func keptDaysBinding(_ current: Int) -> Binding<Int> {
+        Binding {
+            historyDays ?? current
+        } set: { days in
+            if days < current {
+                lowering = days
+            } else {
+                Task { await keep(days: days) }
+            }
+        }
+    }
+
+    private var loweringBinding: Binding<Bool> {
+        Binding { lowering != nil } set: { if !$0 { lowering = nil } }
+    }
+
+    private func keep(days: Int) async {
+        lowering = nil
+        do throws(APIError) {
+            historyDays = try await client.send(Routes.Location.setHistorySettings(days: days)).historyDays
+        } catch {
+            self.error = error
+        }
     }
 
     /// The iPhone watches the places as they are now.

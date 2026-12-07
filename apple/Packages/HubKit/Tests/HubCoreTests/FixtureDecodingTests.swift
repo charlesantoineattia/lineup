@@ -20,6 +20,8 @@ nonisolated(unsafe) private let models: [String: any Codable.Type] = [
     // Written by hand from docs/hub-api.md §15.
     "location-zones": LocationZonesResponse.self,
     "location-tasks": ZoneTasksResponse.self,
+    "location-history": LocationHistoryPage.self,
+    "location-history-settings": LocationHistorySettings.self,
     // Written by hand from the follow-ups, sentinel and standing approvals of docs/hub-api.md
     // (hub_followups.py, hub_sentinel.py, hub_autonomy.py).
     "followups": FollowUpsResponse.self,
@@ -229,6 +231,7 @@ private let nullable: [String: Set<String>] = [
     "steps": ["started", "completed"],
     "log": ["step"],
     "request": ["finished_at"],
+    "stays": ["accuracy_m", "zone", "address"],
 ]
 
 private func withNulls(_ value: JSONValue, under parent: String? = nil) -> JSONValue {

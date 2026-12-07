@@ -301,3 +301,170 @@ public struct ZoneTaskRunResponse: Codable, Hashable, Sendable {
         case startedAt = "started_at"
     }
 }
+
+/// A position of the last three days in words (`GET /location/history`, docs/hub-api.md §15):
+/// get_my_location's words from OpenStreetMap, each key only when the fix's accuracy tells it.
+public struct PlaceWords: Codable, Hashable, Sendable {
+    public struct Landmark: Codable, Hashable, Sendable {
+        public var name: String
+        public var kind: String?
+        public var distanceM: Double?
+
+        public init(name: String, kind: String? = nil, distanceM: Double? = nil) {
+            self.name = name
+            self.kind = kind
+            self.distanceM = distanceM
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case name, kind
+            case distanceM = "distance_m"
+        }
+    }
+
+    public var precision: String?
+    public var street: String?
+    public var neighbourhood: String?
+    public var district: String?
+    public var town: String?
+    public var postcode: String?
+    public var country: String?
+    public var landmark: Landmark?
+
+    public init(
+        precision: String? = nil, street: String? = nil, neighbourhood: String? = nil, district: String? = nil,
+        town: String? = nil, postcode: String? = nil, country: String? = nil, landmark: Landmark? = nil
+    ) {
+        self.precision = precision
+        self.street = street
+        self.neighbourhood = neighbourhood
+        self.district = district
+        self.town = town
+        self.postcode = postcode
+        self.country = country
+        self.landmark = landmark
+    }
+
+    /// « 99 Rue de Rivoli, Saint-Germain-l'Auxerrois, Paris »: the street, the neighbourhood (or the district)
+    /// and the town, as far as they are known. The landmark comes first when there is one.
+    public var line: String {
+        var parts: [String] = []
+        if let name = landmark?.name { parts.append(name) }
+        if let street { parts.append(street) }
+        if let around = neighbourhood ?? district { parts.append(around) }
+        if let town, !parts.contains(town) { parts.append(town) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// Consecutive positions at one place (`GET /location/history`, docs/hub-api.md §15): the
+/// same zone, or within 250 m of its most precise fix (`latitude`, `longitude`). 500
+/// positions at the office from 9 h to 18 h are one stay of `count` 500.
+public struct LocationStay: Codable, Hashable, Identifiable, Sendable {
+    public struct Zone: Codable, Hashable, Sendable {
+        public var id: String
+        public var name: String
+
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
+    public var start: Date
+    public var end: Date
+    public var latitude: Double
+    public var longitude: Double
+    public var accuracyM: Double?
+    public var count: Int
+    /// In one of the zones (home, a spot, a named place): its name says the place.
+    public var zone: Zone?
+    /// Outside the zones, once the hub's OpenStreetMap lookup named it.
+    public var address: PlaceWords?
+
+    public var id: String { "\(Instant.format(start))|\(latitude)|\(longitude)" }
+
+    public init(
+        start: Date, end: Date, latitude: Double, longitude: Double, accuracyM: Double? = nil, count: Int = 1,
+        zone: Zone? = nil, address: PlaceWords? = nil
+    ) {
+        self.start = start
+        self.end = end
+        self.latitude = latitude
+        self.longitude = longitude
+        self.accuracyM = accuracyM
+        self.count = count
+        self.zone = zone
+        self.address = address
+    }
+
+    /// The place in words: the zone's name, else the address line; nil until named.
+    public var place: String? {
+        if let zone { return zone.name }
+        if let line = address?.line, !line.isEmpty { return line }
+        return nil
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case start, end, latitude, longitude, count, zone, address
+        case accuracyM = "accuracy_m"
+    }
+}
+
+/// `GET /location/history?from&to&limit`: a page of stays, newest first. `nextTo` is the `to`
+/// of the next, older page (nil: the period is whole). `pending` stays are still being named.
+public struct LocationHistoryPage: Codable, Hashable, Sendable {
+    public var stays: [LocationStay]
+    public var from: Date
+    public var to: Date
+    public var nextTo: Date?
+    public var retentionDays: Int
+    public var pending: Int
+
+    public init(
+        stays: [LocationStay], from: Date, to: Date, nextTo: Date? = nil, retentionDays: Int = 3, pending: Int = 0
+    ) {
+        self.stays = stays
+        self.from = from
+        self.to = to
+        self.nextTo = nextTo
+        self.retentionDays = retentionDays
+        self.pending = pending
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case stays, from, to, pending
+        case nextTo = "next_to"
+        case retentionDays = "retention_days"
+    }
+}
+
+/// `GET /location/settings`: how many days of positions the hub keeps (0: the last one only).
+public struct LocationHistorySettings: Codable, Hashable, Sendable {
+    public var historyDays: Int
+    public var defaultDays: Int
+    public var maxDays: Int
+
+    public init(historyDays: Int, defaultDays: Int = 3, maxDays: Int = 366) {
+        self.historyDays = historyDays
+        self.defaultDays = defaultDays
+        self.maxDays = maxDays
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case historyDays = "history_days"
+        case defaultDays = "default_days"
+        case maxDays = "max_days"
+    }
+}
+
+/// `PUT /location/settings`.
+public struct LocationHistorySettingsForm: Codable, Hashable, Sendable {
+    public var historyDays: Int
+
+    public init(historyDays: Int) { self.historyDays = historyDays }
+
+    enum CodingKeys: String, CodingKey {
+        case historyDays = "history_days"
+    }
+}

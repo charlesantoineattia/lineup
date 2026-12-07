@@ -1,0 +1,21 @@
+{
+  "stays": [
+    {"start": "2026-11-26T13:05:00Z", "end": "2026-11-26T14:21:00Z", "latitude": 48.8530, "longitude": 2.3499, "accuracy_m": 15, "count": 9,
+     "zone": {"id": "salle-de-sport", "name": "Salle de sport"}, "address": null},
+    {"start": "2026-11-26T12:48:00Z", "end": "2026-11-26T12:55:00Z", "latitude": 48.8606, "longitude": 2.3376, "accuracy_m": 30, "count": 2, "zone": null,
+     "address": {"precision": "street_number", "street": "99 Rue de Rivoli", "neighbourhood": "Saint-Germain-l'Auxerrois", "district": "Paris 1er Arrondissement", "town": "Paris", "postcode": "75001", "country": "France",
+                 "landmark": {"name": "Musée du Louvre", "kind": "museum", "distance_m": 40}}},
+    {"start": "2026-11-26T07:58:00Z", "end": "2026-11-26T12:20:00Z", "latitude": 48.8738, "longitude": 2.2950, "accuracy_m": 65, "count": 212, "zone": null,
+     "address": {"precision": "street", "street": "Avenue des Champs-Élysées", "neighbourhood": "Champs-Élysées", "district": "Paris 8e Arrondissement", "town": "Paris", "postcode": "75008", "country": "France"}},
+    {"start": "2026-11-25T18:40:00Z", "end": "2026-11-26T07:30:00Z", "latitude": 48.8566, "longitude": 2.3522, "accuracy_m": 20, "count": 154,
+     "zone": {"id": "home", "name": "Maison"}, "address": null},
+    {"start": "2026-11-25T16:22:00Z", "end": "2026-11-25T16:22:00Z", "latitude": 48.8049, "longitude": 2.1204, "accuracy_m": 1200, "count": 1, "zone": null,
+     "address": {"precision": "neighbourhood", "neighbourhood": "Château", "town": "Versailles", "postcode": "78000", "country": "France"}},
+    {"start": "2026-11-25T14:02:00Z", "end": "2026-11-25T14:02:00Z", "latitude": 48.8000, "longitude": 2.0000, "accuracy_m": 800, "count": 1, "zone": null, "address": null}
+  ],
+  "from": "2026-11-23T14:30:00Z",
+  "to": "2026-11-26T14:30:00Z",
+  "next_to": "2026-11-25T14:02:00Z",
+  "retention_days": 3,
+  "pending": 1
+}
