@@ -181,6 +181,8 @@ extend-immutable-calls = ["fastapi.Depends"]
 "tests/test_browser_profile.py" = ["S105", "S106", "S603"]
 "tests/test_browser_vpn_sites.py" = ["S105", "S106", "S603"]
 "tests/test_browser_viewer.py" = ["S105", "S106", "S603"]
+# Runs the site's own Node tests (site/tests/h.test.js).
+"tests/test_site.py" = ["S105", "S106", "S603"]
 # Runs the session uploader as its hook does, with the test's own Python.
 "tests/test_session_upload.py" = ["S105", "S106", "S603", "S607"]
 # The coder container runs fixed commands (git, gh, claude) and calls the agent's fixed URL.

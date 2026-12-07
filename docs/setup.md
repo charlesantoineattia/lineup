@@ -354,6 +354,7 @@ wasn't verified against the real service.
 | Feature | Gives you | Needs | Page |
 |---|---|---|---|
 | Lineup on the web | the hub's app in a browser, installable: today, reminders, handoffs, pull requests, recipes, meals, timers | the hub API, HTTPS (step 4); built into the image | [lineup-web.md](lineup-web.md) |
+| The project's site | lineup-agent.tech: the landing page and the shared link host that opens the published app for any hub. Only for whoever publishes the app; a hub only names it (`LINEUP_LINK_HOST`) | a domain and a Traefik on a server | [site.md](site.md) |
 | Guides | workout programmes, recipes and step-by-step guides the assistant writes, followed in Lineup with timers; the sessions you log, read back to make the next ones progress | `GUIDES_ENABLED=true`, the hub (`HUB_ENABLED`) | [guides.md](guides.md) |
 | Food journal | meals noted in Lineup or told in the chat, estimated by the model, with the day's totals against your targets and a word on its balance | `MEALS_ENABLED=true`, the hub (`HUB_ENABLED`), a model that reads pictures | [meals.md](meals.md) |
 | Where you are | "where am I?", "where is my phone?", where you were, as stays; tasks that run when you arrive somewhere or leave | `LOCATION_ENABLED=true`, the hub (`HUB_ENABLED`), Lineup on your phone | [location.md](location.md) |
