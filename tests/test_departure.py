@@ -10,6 +10,7 @@ class Home:
     def __init__(self):
         self.lock = {"name": "Front door", "device": "smart_lock", "state": "locked"}
         self.lights = {"Living room": False, "Kitchen": False}
+        self.asked_on = set()
         self.playing = "paused"
         self.tv_on = False
         self.apple = []
@@ -46,7 +47,17 @@ class Home:
                 "list_hue_lights",
                 lambda a: {
                     "rooms": [
-                        {"room": n, "lights": [{"name": n, "on": on, "reachable": True}]}
+                        {
+                            "room": n,
+                            "lights": [
+                                {
+                                    "name": n,
+                                    "on": on,
+                                    "reachable": True,
+                                    **({"user_asked_on": True} if n in self.asked_on else {}),
+                                }
+                            ],
+                        }
                         for n, on in self.lights.items()
                     ]
                 },
@@ -258,6 +269,26 @@ async def test_direct_devices_come_before_home_assistant_entities():
     report = await Departure(home.registry(ha=True)).check(conv)
     assert report.text == ""
     assert "list_entities" not in {name for name, _ in home.calls}
+
+
+async def test_lights_the_user_had_turned_on_are_not_offered():
+    home, conv = Home(), Conversation(id="c")
+    home.lights["Living room"] = True
+    home.asked_on = {"Living room"}
+    report = await Departure(home.registry()).check(conv)
+    assert report.text == "" and conv.proposals == []
+
+
+async def test_the_other_lights_are_turned_off_alone():
+    home, conv = Home(), Conversation(id="c")
+    home.lights = {"Living room": True, "Kitchen": True, "Hall": True}
+    home.asked_on = {"Living room"}
+    report = await Departure(home.registry()).check(conv)
+    assert report.text.split("\n")[1:] == ["💡 2 light(s) on: Kitchen, Hall."]
+    assert waiting(conv) == [
+        ("set_hue_lights", {"target": "Kitchen", "on": False}, 'Turn off "Kitchen"'),
+        ("set_hue_lights", {"target": "Hall", "on": False}, 'Turn off "Hall"'),
+    ]
 
 
 def test_the_check_is_kept_in_the_history_for_the_yes():
