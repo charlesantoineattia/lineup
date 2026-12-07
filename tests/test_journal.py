@@ -72,6 +72,24 @@ async def test_a_turn_that_read_others_content_keeps_no_reply_nor_arguments(tmp_
     assert "reply" not in entry and entry["reply_chars"] == len("Quote ready.")
 
 
+async def test_a_turn_that_read_the_users_position_keeps_no_reply_nor_arguments(tmp_path):
+    async def where(_args, ctx):
+        ctx.position_words.add("99 Rue de Rivoli")
+        return {"place": "99 Rue de Rivoli"}
+
+    fake = FakeLLM(
+        [tool_response(("t1", "get_my_location", {})), text_response("You are on Rue de Rivoli.")]
+    )
+    registry = ToolRegistry([Tool("get_my_location", "", {"type": "object"}, where)])
+    agent = make_agent(fake, registry, Journal(tmp_path, "UTC"))
+
+    await agent.ask(Conversation(id="c"), "Where am I?", display="chat")
+
+    [entry] = only_day(tmp_path)
+    assert entry["tainted"] is True and "reply" not in entry
+    assert entry["tools"] == [{"name": "get_my_location"}]
+
+
 async def test_progress_lines_and_a_fallback_are_journaled(tmp_path):
     fake = FakeLLM([text_response("")])
     agent = make_agent(fake, ToolRegistry([]), Journal(tmp_path, "UTC"))

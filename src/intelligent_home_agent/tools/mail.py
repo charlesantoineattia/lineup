@@ -1341,6 +1341,7 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
                 "required": ["to", "subject", "body"],
             },
             handler=save_email_draft,
+            keeps=True,
             # Shown whole when a follow-up's draft goes to someone else and waits.
             describe=describe_save,
             multiline_args=frozenset({"body"}),

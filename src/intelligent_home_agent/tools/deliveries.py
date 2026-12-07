@@ -87,6 +87,7 @@ def build_delivery_tools(deliveries: Deliveries) -> list[Tool]:
             ),
             input_schema={"type": "object", "properties": properties},
             handler=note_delivery,
+            keeps=True,
         ),
         Tool(
             name="list_deliveries",

@@ -27,6 +27,7 @@ import asyncio
 import calendar
 import logging
 import re
+from collections.abc import Iterable
 from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -138,6 +139,47 @@ def parse(text: str) -> tuple[dict[str, str], str]:
         if sep:
             meta[key.strip()] = value.strip()
     return {}, text.strip()
+
+
+ZONE_KINDS = {"enter": "enter", "arrive": "enter", "exit": "exit", "leave": "exit"}
+
+
+def zone_trigger(meta: dict[str, str]) -> tuple[str, str] | None:
+    """The task's ``on_zone:`` line as (kind, zone names), None without one or malformed."""
+    kind, _, zone = meta.get("on_zone", "").strip().partition(" ")
+    if not zone.strip() or kind.lower() not in ZONE_KINDS:
+        return None
+    return ZONE_KINDS[kind.lower()], zone.strip()
+
+
+def zone_paused(meta: dict[str, str]) -> bool:
+    """``paused: yes``: the task stays, but no transition starts it (Lineup's switch)."""
+    return meta.get("paused", "").strip().lower() in {"yes", "true", "1", "on"}
+
+
+def _zone_key(name: str) -> str:
+    return ",".join(" ".join(part.split()) for part in name.split(",")).casefold()
+
+
+def zone_names(zones: str, known: Iterable[str] = ()) -> list[str]:
+    """The places of an ``on_zone:`` line: one, or several separated by commas. A place
+    name may hold a comma itself ("Springfield, North"): the longest run of parts that is
+    one of the ``known`` names is taken whole, spelled as it is known."""
+    parts = [" ".join(part.split()) for part in zones.split(",")]
+    parts = [part for part in parts if part]
+    names = {_zone_key(name): name for name in known}
+    found: list[str] = []
+    i = 0
+    while i < len(parts):
+        for j in range(len(parts), i, -1):
+            if (name := names.get(_zone_key(", ".join(parts[i:j])))) is not None:
+                found.append(name)
+                i = j
+                break
+        else:
+            found.append(parts[i])
+            i += 1
+    return list(dict.fromkeys(found))
 
 
 def runs_on(every: str, start: date | None, day: date) -> bool:

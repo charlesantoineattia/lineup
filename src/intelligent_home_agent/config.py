@@ -82,6 +82,16 @@ class HomeMove(BaseModel):
     longitude: float
 
 
+class LocationZone(BaseModel):
+    """A named place the phone watches (hub_location.py): entering or leaving it is told to
+    the hub. Home and the spots in season are zones by themselves."""
+
+    name: str
+    latitude: float
+    longitude: float
+    radius_m: Annotated[int, Field(ge=100, le=5000)] = 300
+
+
 Place = tuple[float, float]
 # Home as of now, or None when unknown: the user may move.
 HomeNow = Callable[[], Place | None]
@@ -573,6 +583,27 @@ class Settings(BaseSettings):
     hub_apns_team_id: str | None = None
     # relay: the relay's https address (docs/hub.md says where to get one).
     hub_push_relay_url: str | None = None
+
+    # --- Where the user is, sent by Lineup on their phone (docs/location.md) ------------
+    # The last position and the latest zone crossings, kept in HUB_DIR, for get_my_location
+    # and the tasks that wait for an arrival or a departure (on_zone). Needs HUB_ENABLED.
+    # Off: no location route nor tool.
+    location_enabled: bool = False
+    # Days of positions kept for Lineup's history and get_my_location_history, until the
+    # app changes it; 0 keeps the last position only.
+    location_history_days: int = Field(3, ge=0, le=366)
+    # The home zone's name (around HOME_LATITUDE/HOME_LONGITUDE). Empty: "Home" in LANGUAGE.
+    location_home_name: str = ""
+    # More places to watch, JSON: [{"name":"Office","latitude":0.0,"longitude":0.0,
+    # "radius_m":300}]. Home and the wind and surf spots in season are zones already.
+    location_zones: list[LocationZone] = []
+    # Name a position outside the zones (street, neighbourhood, town) with the Nominatim
+    # server of NOMINATIM_URL: each such lookup sends that position to it. Off: the
+    # assistant says how far from home and gives a map link.
+    location_place_names: bool = False
+    # The User-Agent sent to that server; OpenStreetMap's public one asks for one that
+    # identifies your install (an app name and a contact). Empty: a generic one.
+    nominatim_user_agent: str = ""
 
     # --- Guides: workouts, recipes, step-by-step guides (docs/guides.md) ---------------
     # Written by the assistant, followed in the Lineup app (HUB_ENABLED) with timers, and

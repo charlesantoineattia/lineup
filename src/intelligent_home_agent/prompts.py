@@ -287,6 +287,20 @@ def _daily_help(cfg: PromptConfig) -> str:
             "chat. When they give the 6-digit code their devices show, call icloud_login with "
             "it; it says when all three work again."
         )
+    if "get_my_location" in t:
+        lines.append(
+            "- Where the user is: get_my_location says, from Lineup on their phone, where they "
+            "are in words (at home, at a named place, or how far from home; with place names "
+            "on, the street, neighbourhood and town), since when, how fresh and how precise "
+            "that is; give the place in words, never coordinates, say 'around' when the fix is "
+            "rough, and say when the position is old or missing. 'Where is my phone' (lost, or "
+            "left somewhere): the same tool; give the time of that last position and its map "
+            "link in writing, so the user can go there. Earlier positions ('where was I "
+            "yesterday around 3 pm', 'since when am I here'): get_my_location_history, as many "
+            "days as the user keeps. Their positions are theirs alone: never in memory, a note, "
+            "a task, a draft or a message to anyone else; to give a meeting point, the user "
+            "passes it on."
+        )
     if "web_search" in t:
         lines.append(
             "- Current events, opening hours, facts you are unsure of: use web_search, then "
@@ -883,6 +897,11 @@ def _notes_and_tasks(t: set[str] | frozenset[str]) -> list[str]:
             else ' It is also how you remind the user of something at a time ("remind me '
             'tomorrow at ten to call the plumber").'
         )
+        if "get_my_location" in t:
+            reminder += (
+                ' For an arrival or a departure, on_zone instead of at ("when I get to the '
+                'beach, give me the wind": "enter Beach"; several places comma-separated).'
+            )
         lines.append(
             "- schedule_task: something you will do by yourself later (a check, a piece of "
             'work, a message at a time: "tomorrow morning, check whether the plumber '

@@ -251,7 +251,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |
 | `car.json` | The car's renewed login. |
-| `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret). |
+| `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret); with `LOCATION_ENABLED`, `location.json` (the last position and zone crossings), `places.json` (the places added in the app), `location-history.sqlite` (the positions of the days kept) and `location-settings.json` (how many days). |
 | `guides/` | The guides (unless `GUIDES_DIR`): `guides.json`, `logs.json` (the sessions logged), `trash.json` (guides deleted in the last 30 days), `images/`. |
 | `meals/` | The food journal (unless `MEALS_DIR`): `meals.json`, `advice.json` (each day's advice), `photos/`. |
 | `icloud-web/`, `whisper/`, `claude/`, `drive-trash/` | The iCloud session, the speech model, Claude Code's transcripts, copies of files deleted from a drive. |
@@ -289,6 +289,19 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `HUB_APNS_BUNDLE_ID` | unset | The app's bundle id, the APNs topic: needed for `direct`, optional for `relay`. |
 | `HUB_APNS_KEY`, `HUB_APNS_KEY_ID`, `HUB_APNS_TEAM_ID` | unset | `direct`: your `.p8` key (PEM, or its base64 on one line), its key id and your Apple team id. |
 | `HUB_PUSH_RELAY_URL` | unset | `relay`: the relay's `https://` address. |
+
+### Where you are
+
+[location.md](location.md).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `LOCATION_ENABLED` | `false` | The phone's last position and zone crossings, sent by Lineup (`HUB_ENABLED`), for `get_my_location` and the tasks that wait for an arrival or a departure (`on_zone`). Off: no location route nor tool. |
+| `LOCATION_HISTORY_DAYS` | `3` | Days of positions kept for the history (0 to 366), until the app changes it; 0 keeps the last position only. |
+| `LOCATION_HOME_NAME` | `Home` in `LANGUAGE` | The home zone's name. |
+| `LOCATION_ZONES` | `[]` | More places to watch, JSON: `[{"name","latitude","longitude","radius_m"}]` (100 to 5000 m, 300 by default). Home and the spots in season are zones already. |
+| `LOCATION_PLACE_NAMES` | `false` | Name a position outside your places (street, neighbourhood, town) with the Nominatim server of `NOMINATIM_URL`; each lookup sends that position there. |
+| `NOMINATIM_USER_AGENT` | a generic one | The User-Agent sent to that server; OpenStreetMap's public one asks for one that identifies your install. |
 
 ### Guides
 

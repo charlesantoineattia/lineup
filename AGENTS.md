@@ -98,6 +98,10 @@ src/intelligent_home_agent/
                     logged (GuideStore, docs/guides.md); hub_guides.py serves them to Lineup
   meals.py          the food journal, its background estimates and each day's advice
                     (MealStore, docs/meals.md); hub_meals.py serves it to Lineup
+  hub_location.py   where the user is, from Lineup on their phone: positions, zones, the
+                    app's places and the tasks waiting for a zone (docs/location.md);
+                    hub_location_history.py keeps the positions of the days chosen, read
+                    as stays; tools/location.py and tools/place_names.py are its tools
   tools/base.py     Tool and its flags, ToolContext, ToolRegistry (the rules live here)
   tools/capabilities.py  what_i_can_do: the domains of the tools set up, and what runs by
                     itself; a new module that defines tools gets a domain there
@@ -180,6 +184,7 @@ of the tools used stay in memory.
 | `describe` | `async (args) -> str`: the action in one line for the user, built by the code (use `i18n`). Default: the tool's name and every argument. `describe_whole(label)` shows each argument. |
 | `vet` | `(args, ctx)`, sync or async: raises `ToolError` for what could never run, before it is parked. |
 | `multiline_args` | Argument names that may hold line breaks (shown as ⏎, needs `describe`). |
+| `keeps` | A write without the flags above (a draft, a parcel note): `Tool.writes` is true, so once the user's position was read in the request (`ctx.position_words`), arguments holding it are refused. |
 | `clean_runs_in_tasks` | In a repeating task's run, refused with a note that later runs start clean. |
 | `pattern` | `async (args) -> dict[str, str]`: what a standing approval fixes (the folder, the list), read by the code. Only on the writes `autonomy.ELIGIBLE` names; a test freezes them. |
 
@@ -283,7 +288,8 @@ Everything kept is under `Path(settings.data_dir)`: `journal/`, `conversations/`
 they took, the last night reviewed).
 `coder-sessions.json` (what was already told of the coder's sessions).
 `standing-approvals.json`, `memory-copy/`, `followups.json`, `guides/` (unless `GUIDES_DIR`), `meals/` (unless
-`MEALS_DIR`).
+`MEALS_DIR`). In the hub's folder, with `LOCATION_ENABLED`: `location.json`, `places.json`,
+`location-history.sqlite`, `location-settings.json`.
 `pet-alerts.json`, `icloud-web/` (the iCloud session), `whisper/` (the speech model),
 `claude/` (Claude Code's own files with `ENGINE=subscription`), `drive-trash/` (copies of
 what was deleted from a drive). docs/settings.md lists them for the user: add yours there.
