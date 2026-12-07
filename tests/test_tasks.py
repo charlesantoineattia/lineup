@@ -457,6 +457,37 @@ async def test_a_local_task_runs_once_and_moves_to_past(tmp_path):
     assert list(await folder.named_files()) == ["daily.md"]
 
 
+async def test_a_tasks_jobs_line_goes_with_each_of_its_runs(tmp_path):
+    files = {
+        "a-watch.md": (
+            "---\ntitle: Security watch\non: 2026-10-22 09:00\nevery: day\njobs: own\n---\n\nV."
+        ),
+        "b-tech.md": "---\ntitle: Tech\non: 2026-10-22 09:00\nevery: day\nfresh: yes\n---\n\nT.",
+        "c-once.md": "---\ntitle: Deps\non: 2026-10-22 09:00\njobs: me/shop\n---\n\nD.",
+        "d-brief.md": (
+            "---\ntitle: Briefing\non: 2026-10-22 10:00\nevery: day\ndigest: yes\n---\n\nB."
+        ),
+        "e-blog.md": (
+            "---\ntitle: Blog\non: 2026-10-22 10:00\nevery: day\njobs: me/blog\n---\n\nP."
+        ),
+    }
+    runs: list[tuple[str, str | None]] = []
+    gathered_jobs: list[tuple[str, ...]] = []
+
+    async def start(title: str, _body: str, _repeating: bool, **kwargs) -> None:
+        runs.append((title, kwargs.get("jobs")))
+
+    async def digest(_title: str, _body: str, gathered: list[tuple[str, ...]]) -> None:
+        gathered_jobs.extend(gathered)
+
+    runner = TaskRunner(FakeRepo(files), start, tmp_path / "d.json", "Europe/Paris", digest=digest)  # type: ignore[arg-type]
+    await runner.check_once(datetime(2026, 10, 22, 9, 0, tzinfo=PARIS))
+    await runner.check_once(datetime(2026, 10, 22, 10, 0, tzinfo=PARIS))
+
+    assert sorted(runs) == [("Deps", "me/shop"), ("Security watch", "own"), ("Tech", None)]
+    assert gathered_jobs == [("Blog", "P.", "me/blog")]
+
+
 def test_a_silent_reply_may_come_with_a_sentence_before_it():
     assert says_nothing("NOTHING_NEW") and says_nothing("Nothing on parcels.\nNOTHING_NEW\n")
     assert not says_nothing("NOTHING_NEW is what I would say, but the server is down.")

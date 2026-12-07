@@ -242,6 +242,17 @@ class Strings:
     task_label: str
     task_update_label: str
     task_delete_summary: str
+    # A task allowed to start coding jobs by itself (allow_task_jobs, tools/base.JobGrant):
+    # the poll's line for the grant and for taking it back, the words for "own", and the
+    # line the code adds under the task's message for each job it started.
+    task_jobs_allow_summary: str
+    task_jobs_forbid_summary: str
+    task_jobs_all_repos: str
+    task_job_started: str
+    # The job a security upgrade starts (start_security_bump): its title and its line
+    # before the user's go.
+    security_bump_title: str
+    security_bump_summary: str
     # The titles of the briefing and the recap when they run by themselves (tasks.py).
     morning_briefing_title: str
     evening_recap_title: str
@@ -570,6 +581,17 @@ LANGUAGES: dict[str, Strings] = {
         task_label="Scheduled task",
         task_update_label="Change the scheduled task",
         task_delete_summary="Delete the scheduled task {label} for good",
+        task_jobs_allow_summary=(
+            "Let the task {label} start coding jobs by itself on: {repos} ({limit} per run "
+            "at most, for what its request asks)"
+        ),
+        task_jobs_forbid_summary="Take back the task {label}'s right to start coding jobs",
+        task_jobs_all_repos="all your repositories",
+        task_job_started='🛠️ Job {job} started by the task: "{title}" on {repo}',
+        security_bump_title="Security: {packages}",
+        security_bump_summary=(
+            "Start the security upgrade of {repo}'s dependencies (fixed versions given by OSV)"
+        ),
         morning_briefing_title="Morning briefing",
         evening_recap_title="Evening recap",
         lock_door_summary='Lock the door "{name}" (Nuki)',
@@ -1123,6 +1145,18 @@ LANGUAGES: dict[str, Strings] = {
         task_label="Tâche planifiée",
         task_update_label="Modifier la tâche planifiée",
         task_delete_summary="Supprimer pour de bon la tâche planifiée {label}",
+        task_jobs_allow_summary=(
+            "Autoriser la tâche {label} à lancer elle-même des jobs de code sur : {repos} "
+            "({limit} par exécution au plus, pour ce que sa demande prévoit)"
+        ),
+        task_jobs_forbid_summary="Retirer à la tâche {label} le droit de lancer des jobs",
+        task_jobs_all_repos="tous tes dépôts",
+        task_job_started="🛠️ Job {job} lancé par la tâche : « {title} » sur {repo}",
+        security_bump_title="Sécurité : {packages}",
+        security_bump_summary=(
+            "Lancer la montée de sécurité des dépendances de {repo} (versions corrigées "
+            "données par OSV)"
+        ),
         morning_briefing_title="Briefing du matin",
         evening_recap_title="Récap du soir",
         lock_door_summary="Verrouiller la porte « {name} » (Nuki)",

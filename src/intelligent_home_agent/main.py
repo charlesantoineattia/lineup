@@ -213,6 +213,7 @@ from intelligent_home_agent.tools.assistant_notes import (
     RepoFolder,
     build_assistant_note_tools,
 )
+from intelligent_home_agent.tools.base import JobGrant
 from intelligent_home_agent.tools.browser import available as browser_available
 from intelligent_home_agent.tools.capabilities import build_capability_tools
 from intelligent_home_agent.tools.code_runner import build_code_tools
@@ -257,6 +258,7 @@ from intelligent_home_agent.tools.standing_approvals import build_standing_appro
 from intelligent_home_agent.tools.vpn import Vpn
 from intelligent_home_agent.tools.vulnerabilities import (
     Vulnerabilities,
+    build_security_bump_tools,
     build_vulnerability_tools,
 )
 from intelligent_home_agent.tools.whatsapp_chats import build_whatsapp_chat_tools
@@ -629,6 +631,7 @@ def build_registry(
                 ),
                 reaches,
                 zones=(lambda: [z["name"] for z in location.zones()]) if location else None,
+                owned=registry.owned_repos,
             )
         )
     if location is not None:
@@ -703,6 +706,9 @@ def build_registry(
     registry.llm = llm
     registry.job_runner = build_job_runner(settings, http)
     registry.extend(build_job_tools(registry.job_runner, settings.language))
+    registry.extend(
+        build_security_bump_tools(registry.vulnerabilities, registry.job_runner, settings.language)
+    )
     # Every Claude Code session of the coder container, the ones the user opened too
     # (coder_sessions.py): with the jobs, and only where the coder runs them.
     registry.coder_sessions = None
@@ -1270,8 +1276,10 @@ def add_notes(
     if settings.github_repositories:
         repos = Repositories(http, token, repo, crypt=crypt)
         registry.reachable_repos = repos.reachable
+        registry.owned_repos = repos.owned
         registry.extend(build_repository_tools(repos))
-        registry.extend(build_vulnerability_tools(Vulnerabilities(http, repos)))
+        registry.vulnerabilities = Vulnerabilities(http, repos)
+        registry.extend(build_vulnerability_tools(registry.vulnerabilities))
 
 
 def notes_repo(settings: Settings, http: httpx.AsyncClient) -> NotesRepo | None:
@@ -1720,8 +1728,8 @@ def build_task_runner(app: FastAPI, http: httpx.AsyncClient) -> TaskRunner | Non
         return None
     return TaskRunner(
         folder,
-        lambda title, body, repeating, fresh=False: run_task(
-            app, title, body, repeating, fresh=fresh
+        lambda title, body, repeating, fresh=False, jobs="": run_task(
+            app, title, body, repeating, fresh=fresh, jobs=jobs
         ),
         Path(settings.data_dir) / "tasks-done.json",
         settings.timezone,
@@ -1747,6 +1755,7 @@ async def answer_task(
     held: list[dict] | None = None,
     may_be_silent: bool = False,
     wants_clean: list[bool] | None = None,
+    job_grant: JobGrant | None = None,
 ) -> str | None:
     """Answer a task the user left, as if they had just asked; the reply is written for
     the channel it leaves through (deliver.py).
@@ -1761,6 +1770,8 @@ async def answer_task(
     not tainted for it (a fresh task).
     ``wants_clean`` gets True when a repeating run was refused a tool that the task's
     clean runs would get (tasks.py).
+    ``job_grant``: the task may start coding jobs by itself; the code says under the reply
+    which ones it started, so a run that started one is never silent.
     """
     settings: Settings = app.state.settings
     store: ConversationStore = app.state.store
@@ -1786,19 +1797,29 @@ async def answer_task(
                 scheduled=True,
                 tainted=quiet,
                 answerable=conversation_id is not None,
+                job_grant=job_grant,
             )
         except Exception:
             log.exception("A task's answer failed")
             conv.drop_unshown()
-            return strings(settings.language).fallback_reply
+            started = job_grant.summary() if job_grant else ""
+            fallback = strings(settings.language).fallback_reply
+            return "\n\n".join(t for t in (fallback, started) if t)
         if wants_clean is not None and reply.wants_clean_runs:
             wants_clean.append(True)
-        if (quiet or may_be_silent) and says_nothing(reply.text) and not reply.actions:
+        started = job_grant.summary() if job_grant else ""
+        if (
+            (quiet or may_be_silent)
+            and says_nothing(reply.text)
+            and not reply.actions
+            and not started
+        ):
             conv.messages = before
             return None
         # A quiet run with nothing to say still lists what it did or asks: never the
         # silent marker itself.
-        said = "" if says_nothing(reply.text) and reply.actions else reply.text
+        said = "" if says_nothing(reply.text) and (reply.actions or started) else reply.text
+        said = "\n\n".join(t for t in (said.strip(), started) if t)
         if held is None:
             said = with_waiting(
                 said, reply.actions, conv, settings.language, _option_chars(channel)
@@ -1822,18 +1843,26 @@ def _option_chars(channel: ReportChannel | None) -> int | None:
 
 
 async def run_task(
-    app: FastAPI, title: str, body: str, repeating: bool = False, *, fresh: bool = False
+    app: FastAPI,
+    title: str,
+    body: str,
+    repeating: bool = False,
+    *,
+    fresh: bool = False,
+    jobs: str = "",
 ) -> bool:
     """Run a task the user left, and send what it found.
 
     A repeating one gets its last report back, and says nothing when nothing is new. A
     fresh one runs clean, as a task left once, and says nothing when nothing is new either.
+    ``jobs``: its ``jobs:`` line, the repositories it may start coding jobs on by itself.
     True when a repeating run was refused a tool that clean runs would get.
     """
     delivery: Delivery = app.state.delivery
     request = f"{TASK_TAG} {title}]\n\n{body}"
+    grant = JobGrant.parse(jobs, app.state.settings.language)
     if not repeating:
-        reply = await answer_task(app, request, may_be_silent=fresh)
+        reply = await answer_task(app, request, may_be_silent=fresh, job_grant=grant)
         if reply is None:
             log.info("Task %s: nothing new", title)
         else:
@@ -1842,7 +1871,11 @@ async def run_task(
     reports = TaskReports(task_reports_file(app.state.settings))
     wants_clean: list[bool] = []
     reply = await answer_task(
-        app, _repeating(reports, title, body), quiet=True, wants_clean=wants_clean
+        app,
+        _repeating(reports, title, body),
+        quiet=True,
+        wants_clean=wants_clean,
+        job_grant=grant,
     )
     if reply is None:
         log.info("Task %s: nothing new", title)
@@ -1867,26 +1900,32 @@ def _repeating(reports: TaskReports, title: str, body: str) -> str:
 
 
 async def run_digest(
-    app: FastAPI, title: str, body: str, gathered: list[tuple[str, str]]
+    app: FastAPI, title: str, body: str, gathered: list[tuple[str, ...]]
 ) -> set[str]:
     """A digest task (the morning briefing) and the repeating tasks due with it, in one
     message: each of them runs first, quietly, and what they found is handed to the digest,
-    which folds it into its own lines. Their waiting writes are listed once, below it.
+    which folds it into its own lines. Their waiting writes are listed once, below it, and
+    so are the jobs they started (a third item, a task's ``jobs:`` line, allows them).
     Returns the titles of the gathered tasks refused a tool that clean runs would get."""
     settings: Settings = app.state.settings
     reports = TaskReports(task_reports_file(settings))
     held: list[dict] = []
     found: list[str] = []
     wants_clean: set[str] = set()
-    for task_title, task_body in gathered:
+    started: list[str] = []
+    for task_title, task_body, *task_jobs in gathered:
         wanted: list[bool] = []
+        grant = JobGrant.parse(task_jobs[0] if task_jobs else "", settings.language)
         reply = await answer_task(
             app,
             _repeating(reports, task_title, task_body),
             quiet=True,
             held=held,
             wants_clean=wanted,
+            job_grant=grant,
         )
+        if grant and grant.started:
+            started.append(grant.summary())
         if wanted:
             wants_clean.add(task_title)
         if reply is None:
@@ -1905,6 +1944,8 @@ async def run_digest(
     if reply is not None:
         reports.put(title, reply)
     text = reply or "\n\n".join(found)
+    # Said by the code, whatever the digest kept of the tasks' reports.
+    text = "\n\n".join(t for t in (text.strip(), *(s for s in started if s not in text)) if t)
     if not text and not held:
         log.info("Digest %s: nothing new", title)
         return wants_clean

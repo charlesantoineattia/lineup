@@ -89,6 +89,7 @@ List the invoices still unpaid and who to chase first.
 | `times` | A repeating task several times a day: `08:00, 14:00`. |
 | `digest` | `yes`: gathers the other repeating tasks due with it into its one message (the briefing). `no`: never folded into one. |
 | `fresh` | `yes`: see below. |
+| `jobs` | The repositories it may start coding jobs on by itself, `owner/name` separated by commas, or `own` for all of yours (see [jobs.md](jobs.md#tasks-allowed-to-start-jobs)). Only you set it: in the file, or by asking in your own words (`allow_task_jobs`, which waits for your go). |
 | `done`, `closed` | Written by the agent. `done: 2026-11-16` closes a repeating task for that day; set it yourself to skip today. |
 
 The body is the request, written as you would say it. Only simple `key: value` lines are
@@ -128,6 +129,9 @@ until `until`; `paused: yes` keeps it without running it.
   request read an email or a page, the task waits for your yes, shown word for word: an
   email can't plant a task.
 - Changing or deleting a task takes your own message, never a task or a plan.
+- Letting a task start coding jobs (its `jobs:` line) takes your own message, in a
+  request that read nothing, and your go; `schedule_task` and `update_scheduled_task`
+  never write that line.
 - Keys and tokens are refused in a task.
 - A task can't do more than you can ask: the same rules apply to what it reads and
   writes.

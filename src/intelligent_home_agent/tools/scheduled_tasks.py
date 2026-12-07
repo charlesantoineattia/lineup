@@ -3,13 +3,15 @@
 A task is one Markdown file of a folder (NoteFolder: the agent's disk, or a repository).
 The agent only writes one in a request that read nothing else, so nothing it reads (an
 email, a web page) can give it a task; changing or deleting one takes the user's own
-message.
+message. Its ``jobs:`` line, which lets it start coding jobs by itself (tools/base.py,
+JobGrant), is written only by allow_task_jobs, on the user's vote; schedule_task and
+update_scheduled_task never write it.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -32,7 +34,14 @@ from intelligent_home_agent.tools.assistant_reminders import (
     zone_names,
     zone_trigger,
 )
-from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError, describe_whole
+from intelligent_home_agent.tools.base import (
+    MAX_TASK_JOBS,
+    OWN_REPOS,
+    Tool,
+    ToolContext,
+    ToolError,
+    describe_whole,
+)
 
 _TIMES = re.compile(r"^([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*$")
 
@@ -70,11 +79,14 @@ def build_task_tools(
     built_in: dict[str, str] | None = None,
     reaches: str = "a notification",
     zones: Callable[[], list[str]] | None = None,
+    owned: Callable[[], Awaitable[list[dict[str, Any]]]] | None = None,
 ) -> list[Tool]:
     """``built_in``: the tasks that come from the settings (the briefing and the recap at
     their time), by file name: listed with the others, changed in the settings.
     ``reaches``: how a task's result reaches the user, for the model. ``zones``: the names
-    of the zones Lineup watches (hub_location.py), None when location sharing is off."""
+    of the zones Lineup watches (hub_location.py), None when location sharing is off.
+    ``owned``: the user's own repositories (Repositories.owned), the only ones a task may
+    be allowed to start coding jobs on; without it, only "own" is accepted."""
     if folder is None:
         return []
     s = strings(language)
@@ -156,6 +168,7 @@ def build_task_tools(
                 "times": meta.get("times") or None,
                 "on_zone": meta.get("on_zone") or None,
                 "until": meta.get("until") or None,
+                "jobs": meta.get("jobs") or None,
                 "request": body,
             }
             if name not in files:
@@ -192,6 +205,61 @@ def build_task_tools(
             text = with_body(text, request)
         await folder.put(name, text)
         return {"updated": name.removesuffix(".md")}
+
+    async def grant_repos(args: dict[str, Any]) -> list[str]:
+        """The repositories asked for, each "own" or one of the user's own, as they spell it."""
+        asked = [str(r).strip() for r in args.get("repos") or [] if str(r).strip()]
+        if not asked:
+            return []
+        known = {r["repo"].casefold(): r["repo"] for r in await owned()} if owned else {}
+        repos = []
+        for repo in asked:
+            if repo.casefold() == OWN_REPOS:
+                repos.append(OWN_REPOS)
+            elif repo.casefold() in known:
+                repos.append(known[repo.casefold()])
+            else:
+                raise ToolError(f'{repo} is not one of the user\'s repositories (or "own").')
+        return list(dict.fromkeys(repos))
+
+    async def allow_task_jobs(args: dict[str, Any], _: ToolContext) -> dict[str, Any]:
+        name = task_name(args)
+        repos = await grant_repos(args)
+        text = await stored(name)
+        if not parse(text)[0]:
+            raise ToolError(f"No scheduled task {args.get('id')}: see list_scheduled_tasks.")
+        if repos:
+            text = with_field(text, "jobs", ", ".join(repos))
+        else:
+            text = without_field(text, "jobs")
+        await folder.put(name, text)
+        return {
+            "updated": name.removesuffix(".md"),
+            "jobs": repos or None,
+            "per_run": MAX_TASK_JOBS,
+        }
+
+    def own_message_only(_args: dict[str, Any], ctx: ToolContext) -> None:
+        # Not even proposed from a task or after reading anything: only the user's own
+        # message asks for it, and their vote grants it.
+        if not ctx.approving and (ctx.scheduled or ctx.tainted or ctx.quoted):
+            raise ToolError(
+                "allow_task_jobs only follows the user's own message, before anything is read: "
+                "tell them to ask for it in a new message."
+            )
+
+    async def describe_allow_jobs(args: dict[str, Any]) -> str:
+        task = str(args.get("id") or "")
+        try:
+            title = parse(await folder.text(task_name(args)))[0].get("title")
+        except ToolError:
+            title = None
+        label = s.note_label.format(title=title, id=task) if title else task
+        repos = [str(r).strip() for r in args.get("repos") or [] if str(r).strip()]
+        if not repos:
+            return s.task_jobs_forbid_summary.format(label=label)
+        where = ", ".join(s.task_jobs_all_repos if r.casefold() == OWN_REPOS else r for r in repos)
+        return s.task_jobs_allow_summary.format(label=label, repos=where, limit=MAX_TASK_JOBS)
 
     async def delete_scheduled_task(args: dict[str, Any], _: ToolContext) -> dict[str, Any]:
         name = task_name(args)
@@ -271,8 +339,9 @@ def build_task_tools(
             name="list_scheduled_tasks",
             description=(
                 "The tasks you will run by yourself later, the user's and yours (briefing, "
-                "recap, checks...): id, title, start, repeat days or zone, last day and the "
-                "request you get when it runs."
+                "recap, checks...): id, title, start, repeat days or zone, last day, jobs (the "
+                "repositories it may start coding jobs on by itself) and the request you get "
+                "when it runs."
             ),
             input_schema={"type": "object", "properties": {}},
             handler=list_scheduled_tasks,
@@ -306,6 +375,38 @@ def build_task_tools(
             describe=describe_whole(s.task_update_label),
             multiline_args=frozenset({"request"}),
             needs_user_request=True,
+        ),
+        Tool(
+            name="allow_task_jobs",
+            description=(
+                "Let one of the scheduled tasks start coding jobs by itself, without the "
+                'user\'s go at each run, on the repositories given ("own": all of '
+                f"theirs), at most {MAX_TASK_JOBS} per run and only for what its own "
+                "request asks; an empty repos takes the right back. Only when the user "
+                "asks for it in their own words: it always waits for their go."
+            ),
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "id": id_property,
+                    "repos": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            '"owner/name" from list_repositories, or "own" for all of '
+                            "the user's; empty to take the right back."
+                        ),
+                    },
+                },
+                "required": ["id", "repos"],
+            },
+            handler=allow_task_jobs,
+            describe=describe_allow_jobs,
+            vet=own_message_only,
+            needs_clean_turn=True,
+            needs_user_request=True,
+            proposable=True,
+            always_propose=True,
         ),
         Tool(
             name="delete_scheduled_task",

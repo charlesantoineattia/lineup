@@ -24,7 +24,7 @@ from intelligent_home_agent.llm import LLMClient
 from intelligent_home_agent.office import is_iwork, iwork_preview, office_text
 from intelligent_home_agent.prompts import PromptConfig, build_system_prompt
 from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.base import WithImage, bare_name
+from intelligent_home_agent.tools.base import JobGrant, WithImage, bare_name
 from intelligent_home_agent.tools.long_results import PART_CHARS, LongResult, first_part, keep_long
 from intelligent_home_agent.tools.web_pages import INSTRUCTIONS
 
@@ -152,6 +152,7 @@ class Agent:
         approved_plan: str = "",
         answerable: bool = True,
         follow_up_to: str = "",
+        job_grant: JobGrant | None = None,
     ) -> AgentReply:
         """Run one user turn to completion and return the reply.
 
@@ -176,6 +177,8 @@ class Agent:
         in a conversation of its own): what would wait for their go is refused instead.
         ``follow_up_to``: a follow-up the user asked for by tapping its choice; its draft
         goes to that address only, any other waits for their go (followups.py).
+        ``job_grant``: the scheduled task running may start coding jobs by itself; it
+        records the ones started.
         """
         conv.turn += 1
         turn = Turn(display, text, scheduled, quoted, [f.filename for f in files or []])
@@ -214,6 +217,7 @@ class Agent:
             answerable=answerable,
             follow_up_to=follow_up_to,
         )
+        ctx.job_grant = job_grant if scheduled else None
         ctx.name_hosts(own)
         # The agent's earlier words and results must not leave in what it writes now; what
         # the user's own words spell out may.
