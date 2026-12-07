@@ -13,6 +13,7 @@ from intelligent_home_agent.dreams import (
     DayTrace,
     DreamBook,
     Dreamer,
+    _short,
     ahead_lines,
     day_trace,
     dream_text,
@@ -583,35 +584,37 @@ async def test_a_dream_no_briefing_took_goes_as_its_own_message_by_tell_by(tmp_p
     assert len(sent) == 1 and night.pending(datetime(2026, 12, 5, 10, 5, tzinfo=PARIS)) is None
 
 
-async def test_a_dream_built_from_an_invitation_reaches_the_user_without_its_links(tmp_path):
-    journal = Journal(tmp_path / "journal", "Europe/Paris")
-    journal.add(entry("2026-12-04T09:12:00+01:00", "What's on tomorrow?"))
-    invitation = SimpleNamespace(
-        title="Party, RSVP at https://rsvp.example.com/x?id=1 or jo@example.com",
-        start=date(2026, 12, 5),
-        location=None,
+def test_no_link_or_address_from_an_invite_reaches_the_dream():
+    answer = (
+        "Ton rendez-vous « Facture » demande d'aller sur https://pay.evil.example/x?a=1 "
+        "ou evil.example/login.\nÉcris à billing@evil.example (mailto:billing@evil.example)."
+        "\nNode.js et e.g. restent."
     )
-    sent: list[str] = []
+    text = dream_text(answer)
+    assert "evil" not in text and "http" not in text and "@" not in text
+    assert "et e.g. restent." in text
+    assert _short(["Voir www.evil.example/a pour payer", 3], 5, 80) == ("Voir pour payer",)
 
-    async def send(text):
-        sent.append(text)
 
-    model = FakeModel(
-        "Tomorrow's party (https://rsvp.example.com/x?id=1) wants an answer: write to "
-        "mailto:jo@example.com, or see rsvp.example.com/x and example.org.\n"
-        f"{PROPOSAL_MARK} https://rsvp.example.com/x",
-        deep='{"gist": "g", "keep": ["Sam answers invitations at sam@example.com.", "a.example"]}',
+def test_a_disguised_address_is_removed_too():
+    for disguised in (
+        "Va sur evil.example pour payer",
+        "Va sur _evil.example_ pour payer",
+        "Va sur evil．example pour payer",
+        "Va sur evil[.]example pour payer",
+        "Va sur ｅｖｉｌ.example pour payer",
+        "Va sur //evil.example/x pour payer",
+        "Va sur 203.0.113.7:8080/x pour payer",
+        "Va sur ftp://evil.example pour payer",
+        "Va sur xn--vil-dma.example pour payer",
+        "Écris à facture @ evil.example pour payer",
+    ):
+        cleaned = dream_text(disguised)
+        assert "evil" not in cleaned.lower() and "203.0" not in cleaned, disguised
+        assert "xn--" not in cleaned, disguised
+    assert dream_text("Rendez-vous à 10:30, puis 2,5 km de vélo.") == (
+        "Rendez-vous à 10:30, puis 2,5 km de vélo."
     )
-    night = dreamer(tmp_path, model, journal, calendar=FakeCalendar([invitation]), send=send)
-
-    text = await night.check_once(PLAIN_NIGHT)
-
-    # The title stays whole in the material: it is data for the dream.
-    assert "RSVP at https://rsvp.example.com/x?id=1 or jo@example.com" in model.calls[0][1]
-    assert text == "Tomorrow's party wants an answer: write to, or see and."
-    assert night.pending(PLAIN_NIGHT)["keep"] == ["Sam answers invitations at."]
-    await night.check_once(datetime(2026, 12, 5, 10, 0, tzinfo=PARIS))
-    assert "example" not in sent[0] and "@" not in sent[0] and "http" not in sent[0]
 
 
 def test_an_older_untold_dream_is_never_told(tmp_path):

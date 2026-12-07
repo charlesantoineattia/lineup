@@ -272,14 +272,6 @@ def urls_in(text: str) -> list[str]:
     return urls
 
 
-def without_urls(text: str) -> str:
-    """The text with every address urls_in finds taken out: full URLs, those without their
-    scheme, and bare domains."""
-    for pattern in (_URL, _BARE_URL, _DOMAIN):
-        text = pattern.sub("", text)
-    return text
-
-
 def paths_in(text: str, base: str) -> list[str]:
     """The addresses of the same site a script or data file names ('/data.json')."""
     return [urljoin(base, path) for path in _PATH.findall(text)]

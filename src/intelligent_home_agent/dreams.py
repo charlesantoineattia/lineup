@@ -35,6 +35,7 @@ import json
 import logging
 import random
 import re
+import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -46,13 +47,27 @@ from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.job_reports import clip
 from intelligent_home_agent.journal import Journal
 from intelligent_home_agent.tools.likeness import key_words, plain, same_name
-from intelligent_home_agent.tools.web_pages import without_urls
+from intelligent_home_agent.tools.web_pages import urls_in
 
 log = logging.getLogger(__name__)
 
 CHECK_SECONDS = 300
 NOTHING = "NOTHING_TO_TELL"
 PROPOSAL_MARK = "→"
+# Anything that could be followed: a scheme or a protocol-relative address, a mail address,
+# an IP, or a host name ("evil.example", "Node.js" goes too: a dream needs no host).
+_LINK = re.compile(
+    r"[a-z][a-z0-9+.-]*://\S*"
+    r"|\b(?:mailto|tel|sms|javascript|data|file|intent|market|itms-services|whatsapp|tg|signal):\S+"
+    r"|(?<!\S)//\S+"
+    r"|[^\s@]+@[^\s@]+"
+    r"|\b\d{1,3}(?:\.\d{1,3}){3}\S*"
+    r"|\[[0-9a-f:]{2,}\]\S*"
+    r"|(?<![^\W_])(?:[^\W_](?:[\w-]*[^\W_])?\.)+(?:[^\W\d_]{2,}|xn--[\w-]+)(?![^\W_])(?::\d+)?(?:/\S*)?",
+    re.IGNORECASE,
+)
+# Dots a link can be written with to slip past a filter: "evil．example", "evil[.]example".
+_DOTS = re.compile(r"\s*(?:\[\.\]|\(\.\)|\[dot\]|\(dot\))\s*|[。．｡︒]", re.IGNORECASE)
 # One night in FAR_EVERY reaches further back: a few older days of the journal and older
 # notes, chosen at random. Older than RECENT_DAYS counts as the past.
 FAR_EVERY = 3
@@ -295,9 +310,6 @@ KEEP_NOTE = (
 )
 
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.DOTALL)
-_EMAIL = re.compile(r"(?:mailto:)?[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.IGNORECASE)
-_EMPTY_BRACKETS = re.compile(r"[(\[<]\s*[)\]>]")
-_SPACE_BEFORE_MARK = re.compile(r"\s+([,.;!?)])")
 
 
 def framing(assistant: str, user: str, leave_out: tuple[str, ...] = ()) -> dict[str, str]:
@@ -310,31 +322,31 @@ def framing(assistant: str, user: str, leave_out: tuple[str, ...] = ()) -> dict[
     }
 
 
-def without_addresses(text: str) -> str:
-    """What the night tells the user, with no link nor email address in it: the material
-    holds titles others wrote (an invitation), and a dream must not carry their links."""
-    text = without_urls(_EMAIL.sub("", text))
-    lines = []
-    for line in text.splitlines():
-        line = _EMPTY_BRACKETS.sub("", line)
-        line = _SPACE_BEFORE_MARK.sub(r"\1", " ".join(line.split()))
-        if line.strip(f"{PROPOSAL_MARK} :-"):
-            lines.append(line)
-    return "\n".join(lines)
+def without_links(text: str) -> str:
+    """A calendar invite's title is anyone's text: no link or address it carries comes back
+    to the user in the assistant's own voice. Normalised first, cleaned until stable, and a
+    line where any address survives is dropped whole."""
+    text = _DOTS.sub(".", unicodedata.normalize("NFKC", text))
+    while True:
+        cleaned = " ".join(_LINK.sub("", text).split())
+        if cleaned == text:
+            break
+        text = cleaned
+    return "" if urls_in(text) or "@" in text else text
 
 
 def dream_text(answer: str) -> str:
     """The dream a model's answer holds, "" when it said it had nothing to tell."""
-    lines = [line.strip() for line in answer.strip().splitlines()]
+    lines = [without_links(line) for line in answer.strip().splitlines()]
     if any(line == NOTHING for line in lines) or not any(lines):
         return ""
-    return clip(without_addresses("\n".join(line for line in lines if line)), MAX_DREAM_CHARS)
+    return clip("\n".join(line for line in lines if line), MAX_DREAM_CHARS)
 
 
 def _short(items: Any, count: int, chars: int) -> tuple[str, ...]:
     if not isinstance(items, list):
         return ()
-    cleaned = (" ".join(str(item).split())[:chars] for item in items if isinstance(item, str))
+    cleaned = (without_links(str(item))[:chars] for item in items if isinstance(item, str))
     return tuple(item for item in cleaned if item)[:count]
 
 
@@ -658,8 +670,7 @@ class Dreamer:
             log.exception("Deep sleep of %s: the call failed", night)
             return DayTrace()
         known = {plain(fact) for fact in facts}
-        cleaned = (without_addresses(fact) for fact in trace.keep)
-        keep = tuple(fact for fact in cleaned if fact and plain(fact) not in known)
+        keep = tuple(fact for fact in trace.keep if plain(fact) not in known)
         return DayTrace(trace.gist, trace.themes, keep)
 
     async def _weak_notes(self, themes: tuple[str, ...], skip: set[str]) -> str:
