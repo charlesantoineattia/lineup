@@ -55,7 +55,7 @@ const API = {
   'GET /hub/v1/kb/graph': () => fixture('kb-graph'),
   'GET /hub/v1/meals': () => fixture('meals'),
   'GET /hub/v1/kb/notes/acme-deploy-window': () => fixture('kb-note'),
-  // Réglages › the assistant
+  // Réglages › <assistant>
   'GET /hub/v1/followups': () => fixture('followups'),
   'GET /hub/v1/followups/settings': () => fixture('followups-settings'),
   'GET /hub/v1/sentinel': () => fixture('sentinel'),
@@ -64,7 +64,7 @@ const API = {
   ...persoApi(fixture),
 };
 
-// Réglages and its three the assistant screens.
+// Réglages and the assistant's three screens.
 const ASSISTANT_SCREENS = [
   { name: 'assistant-settings', path: '/lineup/settings' },
   { name: 'assistant-followups', path: '/lineup/settings/followups' },

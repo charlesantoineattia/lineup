@@ -142,7 +142,7 @@ export function gaugeWord(state: GaugeWord): string {
   return copy.gauge[state];
 }
 
-/** "Estimé par the assistant, 3 repas.", "the assistant a estimé 2 repas sur 3.", or null with no meal. */
+/** "Estimé par <assistant>, 3 repas.", "<assistant> a estimé 2 repas sur 3.", or null with no meal. */
 export function estimateStatus(totals: MealTotals, corrected: number): string | null {
   if (totals.meals <= 0) return null;
   const byAssistant = Math.max(totals.estimated - corrected, 0);

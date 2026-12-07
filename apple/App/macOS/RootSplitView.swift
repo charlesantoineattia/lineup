@@ -165,7 +165,7 @@ extension Router {
     }
 }
 
-/// Aujourd'hui, Savoir, the assistant and Lieux, then the PRO and PERSO groups, then the timers and the
+/// Aujourd'hui, Savoir, Assistant and Lieux, then the PRO and PERSO groups, then the timers and the
 /// sync line.
 /// In Pro scope the PERSO group folds, and the reverse; the order never changes (DESIGN §2.2).
 struct ShellSidebar: View {

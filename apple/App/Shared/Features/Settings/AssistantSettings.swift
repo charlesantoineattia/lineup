@@ -20,7 +20,7 @@ struct AssistantSettings: View {
     }
 }
 
-/// The the assistant tab (iPhone) and sidebar item (Mac): the same three screens as Réglages › the assistant,
+/// The assistant's tab (iPhone) and sidebar item (Mac): the same three screens as Réglages › Assistant,
 /// one tap from anywhere. Each opens in the detail pane beside the list when there is room.
 struct AssistantHome: View {
     var body: some View {
@@ -38,7 +38,7 @@ struct AssistantHome: View {
     }
 }
 
-/// One of the assistant's screens, as Réglages › the assistant and the the assistant tab list it.
+/// One of the assistant's screens, as Réglages › Assistant and the assistant's tab list it.
 enum AssistantScreen: CaseIterable {
     case followUps
     case sentinel

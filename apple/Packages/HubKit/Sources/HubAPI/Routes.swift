@@ -555,7 +555,7 @@ extension Routes {
     }
 }
 
-// What the assistant does by herself, set in Réglages › the assistant: the emails she follows up, the home
+// What the assistant does by herself, set in Réglages › Assistant: the emails she follows up, the home
 // sentinel, and the standing approvals. Their writes are safe to repeat (`PATCH`, `PUT`,
 // `DELETE`): only a new grant carries an `Idempotency-Key`, and none takes `If-Match`.
 extension Routes {

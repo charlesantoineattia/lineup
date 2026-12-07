@@ -276,11 +276,11 @@ enum SettingsRoute: Hashable, Sendable {
     case outbox
     /// "Lieux surveillés": the places the iPhone watches and the tasks waiting for them.
     case places
-    /// Réglages › the assistant: the emails the assistant follows up, the home sentinel, the standing approvals.
+    /// Réglages › Assistant: the emails the assistant follows up, the home sentinel, the standing approvals.
     case followUps
     case sentinel
     case approvals
-    /// The the assistant tab (iPhone) and sidebar item (Mac): Relances, Sentinelle and Autorisations.
+    /// The assistant's tab (iPhone) and sidebar item (Mac): Relances, Sentinelle and Autorisations.
     case assistantHome
     /// The Lieux tab (iPhone) and sidebar item (Mac): the position this iPhone shares, then
     /// the places it watches.
