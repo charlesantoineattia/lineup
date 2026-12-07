@@ -61,6 +61,9 @@ running unless it changed). What to back up:
 
 ## Without Docker
 
+On Debian and Ubuntu, first `sudo apt install python3-venv libpango-1.0-0 libpangoft2-1.0-0`
+(Pango for the PDFs; the agent runs without it, with no PDFs).
+
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install ".[documents]"             # add the extras you use: ".[documents,voice,icloud]"

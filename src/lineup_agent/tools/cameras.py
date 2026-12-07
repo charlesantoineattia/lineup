@@ -32,7 +32,6 @@ from PIL import Image, ImageStat, UnidentifiedImageError
 
 from lineup_agent.conversations import Attachment
 from lineup_agent.i18n import strings
-from lineup_agent.tools.android_tv import Tunnel
 from lineup_agent.tools.aqara import DIRECTIONS, AqaraCamera, LoggedOut
 from lineup_agent.tools.base import ParkInstead, Tool, ToolContext, ToolError
 from lineup_agent.tools.netatmo import (
@@ -42,6 +41,7 @@ from lineup_agent.tools.netatmo import (
     has_picture,
     has_video,
 )
+from lineup_agent.tools.tunnel import Tunnel
 
 ORIGIN = "camera"
 ALL = "all"

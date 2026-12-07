@@ -26,8 +26,8 @@ from xml.etree.ElementTree import ParseError
 
 from defusedxml import ElementTree as ET
 
-from lineup_agent.tools.android_tv import Tunnel
 from lineup_agent.tools.base import ToolError
+from lineup_agent.tools.tunnel import Tunnel
 
 ADB_PORT = 5555
 ADB_OFF = (

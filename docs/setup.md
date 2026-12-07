@@ -3,15 +3,20 @@
 Ten minutes to a working assistant, then one feature at a time. Each step has a few ways
 to do it: pick the one that matches what you already have. Everything can be changed later.
 
-The short version, on a machine with Docker:
+The short version, on a machine with Docker, git and Python 3 (step 1 says how to get
+them):
 
 ```bash
 git clone https://github.com/robinalexandre/lineup.git
 cd lineup
 python3 scripts/setup.py        # asks steps 2 to 5, writes .env
-scripts/dc up -d --build
-curl -s localhost:8000/health
+scripts/dc up -d --build        # the first build takes a few minutes
+curl -s --retry 10 --retry-all-errors --retry-delay 2 localhost:8000/health
 ```
+
+The last line waits for the agent to start, then prints `{"status":"ok",...}`.
+[clean-install.md](clean-install.md) is this path run from scratch on a clean Ubuntu 24.04,
+with what it printed.
 
 The wizard (`scripts/setup.py`) needs only Python 3. It asks a short series of questions
 (steps 2 to 5 below), then shows one menu, "what else do you want to set up now?", where
@@ -42,12 +47,30 @@ yours (step 2).
 | A VPS | You want it reachable from anywhere, with nothing exposed at home | It reaches Home Assistant through a VPN (step 3). |
 | Your laptop | Trying it out | It only answers while the laptop is awake. |
 
+Either way you need git, to fetch the code, and Python 3, for the wizard. A Mac and most
+Linux servers have both; elsewhere, `sudo apt install git python3` on Debian or Ubuntu, or
+[git](https://git-scm.com/downloads) and [Python](https://www.python.org/downloads/) on
+Windows.
+
 **With Docker** (recommended): install [Docker](https://docs.docker.com/get-started/get-docker/)
-with the Compose plugin. Every later choice that needs a container is a small file in
+with the Compose plugin (on a Linux server, Docker's
+[convenience script](https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script)
+is the quickest). On Linux, let your own user run it, then log out and back in, or every
+`scripts/dc` command stops on "permission denied while trying to connect to the docker
+API":
+
+```bash
+sudo usermod -aG docker $USER
+```
+
+Every later choice that needs a container is a small file in
 [`compose/`](../compose), added through `COMPOSE_FILE` in `.env`; the wizard writes that
 line, so the command is always `scripts/dc up -d --build`.
 
-**Without Docker**: Python 3.12 or later.
+**Without Docker**: Python 3.12 or later. On Debian and Ubuntu, Python's `venv` and the
+Pango library that writes PDFs come apart:
+`sudo apt install python3-venv libpango-1.0-0 libpangoft2-1.0-0`
+(without Pango the agent runs, with no PDFs).
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
@@ -251,6 +274,8 @@ If something is off:
 
 | Symptom | Look at |
 |---|---|
+| `permission denied while trying to connect to the docker API` | Your user can't run Docker yet: `sudo usermod -aG docker $USER`, then log out and back in (step 1). |
+| `curl` prints nothing right after `up -d` | The agent is still starting: wait a few seconds, or keep `--retry` as in the short version. |
 | The agent container restarts in a loop | `scripts/dc logs agent`: a setting is missing or wrong, and the last lines name it. |
 | `home_assistant: false` | `HA_URL` from inside the container (`homeassistant.local` often doesn't resolve there: use the IP), the token, or the VPN sidecar's logs. |
 | A tool you expected is missing from `tools:` | Its settings: each tool is only on when configured; the log says why a feature is off. |

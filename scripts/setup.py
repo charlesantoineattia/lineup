@@ -1726,11 +1726,11 @@ def closing(
         p.say(f"\nStill empty, add to .env before starting: {', '.join(missing)}.")
     p.say("\nNext steps:")
     if docker:
-        p.say("  Start: docker compose up -d --build")
+        p.say("  Start: scripts/dc up -d --build (the first build takes a few minutes)")
         if "compose/ollama.yml" in files:
-            p.say(f"  Then: docker compose exec ollama ollama pull {env['LLM_MODEL']}")
+            p.say(f"  Then: scripts/dc exec ollama ollama pull {env['LLM_MODEL']}")
         if address:
-            p.say(f"  The agent will answer at {address}")
+            p.say(f"  The agent will answer at {address} (/health once it has started)")
         if "BROWSER_DOMAIN" in env:
             p.say("  Remote browser: scripts/browser-auth.sh user, before the first login.")
         if "DRIVES" in env:
