@@ -28,6 +28,10 @@ older days, one night in three   ─┘                          │
                                   nobody told it by DREAMS_TELL_BY: a short 🌙 message
 ```
 
+Once the dream is made, the night can go on with the same day: check what it expected of
+it, guess the next one and, once a week, rewrite its portrait of you
+([foresight.md](foresight.md), `FORESIGHT_ENABLED`).
+
 ## What it takes from sleep
 
 | A person's night | Here |

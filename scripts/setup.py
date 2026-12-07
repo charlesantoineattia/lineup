@@ -834,6 +834,10 @@ def ask_night(p: Prompter, env: dict[str, str]) -> None:
         env["DREAMS_AT"] = at
     if leave_out := p.ask("Topics it never brings up, comma-separated (empty: none)"):
         env["DREAMS_LEAVE_OUT"] = ",".join(t.strip() for t in leave_out.split(",") if t.strip())
+    p.say("  Foresight: after the dream, it guesses your next day and checks it, proposes an")
+    p.say("  idea some mornings, and writes a portrait of you you may adopt (docs/foresight.md).")
+    if p.yes("Turn foresight on too?", False):
+        env["FORESIGHT_ENABLED"] = "true"
 
 
 # Devices driven without Home Assistant: what the wizard can take, and for the others
@@ -1373,7 +1377,10 @@ GROUPS = [
             "HUB_APNS_BUNDLE_ID",
         ],
     ),
-    ("Night dreams (docs/dreams.md)", ["DREAMS_ENABLED", "DREAMS_AT", "DREAMS_LEAVE_OUT"]),
+    (
+        "Night dreams and foresight (docs/dreams.md, docs/foresight.md)",
+        ["DREAMS_ENABLED", "DREAMS_AT", "DREAMS_LEAVE_OUT", "FORESIGHT_ENABLED"],
+    ),
     ("Guides (docs/guides.md)", ["GUIDES_ENABLED"]),
     ("Food journal (docs/meals.md)", ["MEALS_ENABLED"]),
     (
@@ -1502,7 +1509,7 @@ FEATURES = {
     "knowledge": "a knowledge base: your Markdown notes in a GitHub repository",
     "github": "GitHub: pull requests waiting for you, notes for your coding sessions",
     "briefing": "the briefing and the recap: what they cover, sending them every day",
-    "night": "night dreams: at night it goes back over your day, and tells a thought",
+    "night": "night dreams and foresight: at night it goes back over your day, guesses the next",
     "hub": "the Lineup app on the iPhone and the Mac: pairing, your notes, pushes, guides, meals",
     "hosting": "your servers at a hosting provider (Hostinger, Hetzner Cloud)",
     "apple": "Apple Reminders, Notes and Find My, through your iCloud account",

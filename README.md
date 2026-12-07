@@ -132,6 +132,9 @@ Everything is off until you configure it, and the assistant only knows about wha
 - Night dreams: at night it goes back over the day, and the morning briefing may tell a
   thought, a link with older days or a fact worth remembering, as a proposal; off by
   default ([docs/dreams.md](docs/dreams.md)).
+- Foresight, without retraining anything: guesses of your next day checked the night
+  after, an idea some mornings, a portrait of you it reads once you adopt it; off by
+  default ([docs/foresight.md](docs/foresight.md)).
 
 **Tasks and alerts** ([docs/tasks.md](docs/tasks.md))
 
@@ -279,6 +282,7 @@ Each feature adds its own rules on top, described on its page:
 | [Food journal](docs/meals.md#what-the-assistant-does-with-it) | Off by default. A meal's words reach the model as data, never as instructions; a chat meal's photo must be one you sent. Photos lose their metadata and are served only to paired devices. |
 | [Where you are](docs/location.md#what-the-assistant-does-with-it) | Off by default. A write of a request that read your position is refused when it carries it (street, landmark, map link, coordinates); such a turn keeps its tool names only in the journal. Place names are off by default: on, each lookup sends a position outside your places to the map server you chose, and its names reach the model cut short, without any that speak to an assistant. |
 | [Night dreams](docs/dreams.md#rules) | Off by default. Two model calls without tools; what the journal, notes, events and reminders say is data. A thought or a fact to remember is a proposal told in the briefing, and nothing is written to the memory without your yes. |
+| [Foresight](docs/foresight.md#rules) | Off by default. No tools; guesses are told only once they prove right and never acted on. The portrait is read by requests only after your own clean yes, its text the night's; the score keeps numbers only, so others' words never reach what lasts. |
 | [Coding jobs](docs/jobs.md#guardrails), [nightly review](docs/review.md) | The coder has none of the agent's secrets and can touch only what its GitHub token can. What its sessions say is data, and only your own message is passed to one. The review hands a day of your conversations to the coder, and only to a private repository. |
 | [Claude subscription](docs/subscription.md#what-claude-code-may-do-here) | Claude Code is used as the model only: its own tools are off, the agent's tools and rules apply. |
 
@@ -403,8 +407,8 @@ was **not run against the real service** yet, collected from the feature pages:
 - **Where you are**: ported from a private deployment where it runs daily with the iPhone
   app; from this repository it ran against the test suite only (a simulated app and a
   simulated map server).
-- **Night dreams**: ported from a private deployment where they ran against a real model;
-  from this repository they ran against a scripted model only.
+- **Night dreams and foresight**: ported from a private deployment where they ran against
+  a real model; from this repository they ran against a scripted model only.
 - **Not recorded**: runs against real services of the model providers other than
   Anthropic, of the search engines (DuckDuckGo, SearXNG, Brave, Tavily), of an
   OpenAI-compatible image server, of the Home Assistant, Google Home and Alexa recipes,

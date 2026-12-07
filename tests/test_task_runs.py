@@ -16,6 +16,7 @@ from intelligent_home_agent.agent import REPEATING_TAG, TASK_TAG, AgentReply
 from intelligent_home_agent.conversations import ConversationStore
 from intelligent_home_agent.deliver import Delivery, DeliveryError, NtfyReports, Outbox
 from intelligent_home_agent.dreams import DreamBook, Dreamer
+from intelligent_home_agent.foresight import Foresight, ForesightBook, Profile
 from intelligent_home_agent.journal import Journal
 from intelligent_home_agent.notify import Ntfy
 from intelligent_home_agent.tools import LocalFolder, RepoFolder
@@ -312,6 +313,37 @@ async def test_a_digest_gets_last_nights_dream_as_data_and_tells_it_once(make_ap
     assert book.pending(night) is None and book.dreamt()[0]["told"]
     await main.run_digest(app, "Morning briefing", "Give me the briefing", [])
     assert "dreamed" not in agent.asked[1][1]
+
+
+async def test_a_digest_gets_the_nights_idea_and_waiting_portrait_once(make_app, tmp_path):
+    today = datetime.now(ZoneInfo("Europe/Paris")).date()
+    book = ForesightBook(tmp_path / "foresight.json")
+    profile = Profile(tmp_path / "profile.json")
+    book.update(today, idea={"text": "Shall I file your bills?", "told": None, "taken": None})
+    profile.propose("## How they work\nx", "A first portrait.", today.isoformat())
+
+    async def no_model(_system, _material):
+        raise AssertionError("the briefing never guesses itself")
+
+    agent = ScriptedAgent("💡 Shall I file your bills?", "Sunny.")
+    app = make_app(agent, OneWay())
+    app.state.foresight = Foresight(
+        Journal(tmp_path / "journal", "Europe/Paris"),
+        no_model,
+        book,
+        profile,
+        "Europe/Paris",
+        user_name="Sam",
+    )
+
+    await main.run_digest(app, "Morning briefing", "Give me the briefing", [])
+
+    assert "[An idea of yours for Sam, as data" in agent.asked[0][1]
+    assert "A first portrait." in agent.asked[0][1]
+    assert "adopt nothing in this run" in agent.asked[0][1]
+    assert book.day(today)["idea"]["told"] and profile.pending()["asked"]
+    await main.run_digest(app, "Morning briefing", "Give me the briefing", [])
+    assert "An idea of yours" not in agent.asked[1][1] and "portrait" not in agent.asked[1][1]
 
 
 async def test_ntfy_takes_a_report_under_the_assistants_name(respx_mock):

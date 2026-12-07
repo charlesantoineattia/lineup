@@ -315,6 +315,8 @@ class Strings:
     # of the facts the night would keep.
     dream_title: str
     dream_keep_title: str
+    # Adopting the portrait the night wrote (foresight.py), as the choice reads it.
+    portrait_adopt_summary: str  # {moved}
     # A permission prompt of Claude Code in the coder (coder_approvals.py).
     coder_permission_title: str
     coder_permission_where: str
@@ -784,6 +786,7 @@ LANGUAGES: dict[str, Strings] = {
         review_pull_request="🌙 {title}: a pull request to read",
         dream_title="Last night's dream",
         dream_keep_title="Worth remembering, if you like:",
+        portrait_adopt_summary="Adopt the portrait of you written last night{moved}",
         coder_permission_title="Claude Code asks",
         coder_permission_where=", {folder}",
         coder_permission_question="🔐 Claude (code{where}) asks: {tool}",
@@ -875,7 +878,8 @@ LANGUAGES: dict[str, Strings] = {
             "hosting": ("Servers", "your servers at a hosting provider"),
             "memory": (
                 "Memory",
-                "facts kept, procedures, past conversations, knowledge base, alerts turned down",
+                "facts kept, procedures, past conversations, knowledge base, alerts turned "
+                "down, a portrait of you and guesses of your days",
             ),
             "standing_approvals": (
                 "Standing approvals",
@@ -917,6 +921,11 @@ LANGUAGES: dict[str, Strings] = {
             "dreams": (
                 "Night dreams",
                 "at night I go back over the day and may tell you a thought in the morning",
+            ),
+            "foresight": (
+                "Guesses of your days",
+                "at night I guess your next day and check it, and may propose an idea or a "
+                "portrait of you to adopt",
             ),
             "standing_approvals": (
                 "Standing approvals",
@@ -1400,6 +1409,7 @@ LANGUAGES: dict[str, Strings] = {
         review_pull_request="🌙 {title} : une PR à relire",
         dream_title="Rêve de la nuit",
         dream_keep_title="À retenir, si tu veux :",
+        portrait_adopt_summary="Adopter le portrait de toi écrit cette nuit{moved}",
         coder_permission_title="Claude Code demande",
         coder_permission_where=", {folder}",
         coder_permission_question="🔐 Claude (code{where}) demande : {tool}",
@@ -1508,7 +1518,7 @@ LANGUAGES: dict[str, Strings] = {
             "memory": (
                 "Mémoire",
                 "faits retenus, procédures, conversations passées, base de connaissances, "
-                "alertes refusées",
+                "alertes refusées, portrait de toi et paris sur tes journées",
             ),
             "standing_approvals": (
                 "Autorisations permanentes",
@@ -1550,6 +1560,11 @@ LANGUAGES: dict[str, Strings] = {
             "dreams": (
                 "Rêves de la nuit",
                 "la nuit, je repasse sur la journée et te dis parfois une pensée le matin",
+            ),
+            "foresight": (
+                "Paris sur tes journées",
+                "la nuit, je devine ta journée et vérifie, et te propose parfois une idée ou "
+                "un portrait de toi à adopter",
             ),
             "standing_approvals": (
                 "Autorisations permanentes",
