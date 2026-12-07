@@ -384,4 +384,10 @@ If you run one of these, an issue saying what worked and what didn't is welcome.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+[GNU AGPL v3](LICENSE): free to use, change and self-host. If you run a modified version
+as a service for other people, you must offer them its source under the same license.
+
+Versions released before this change stay available under MIT.
+
+For a commercial license without the AGPL's obligations (for example, to ship it inside a
+closed product or service), open an issue titled "Commercial license".
