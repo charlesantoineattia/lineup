@@ -8,6 +8,9 @@
 | **Check it works** | `scripts/dc logs -f kb` shows `index ready` and `recall` is in the startup log's tools; ask what it knows about something you wrote down. |
 | **Verified** | Not run against the real service yet: the test suite only, against simulated services. `compose/kb.yml` was not started. |
 
+<img src="images/knowledge-map-dark.webp" width="720" alt="The knowledge map in the Lineup web app: notes as dots grouped by topic, the groups listed beside it.">
+<img src="images/knowledge-search.webp" width="720" alt="The Lineup web app's search: a note and a coding session found by one word.">
+
 The agent can search your own notes before it says it doesn't know: what you decided, how
 your projects, servers and tools are set up, people and companies, lessons from your coding
 sessions.

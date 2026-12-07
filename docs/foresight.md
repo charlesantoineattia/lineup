@@ -8,6 +8,12 @@
 | **Check it works** | `what_i_can_do` lists "Guesses of your days" as on; "how well do you know me?" answers with `how_well_i_guess`; after a week of days with requests, the briefing says a new portrait waits and "show me the portrait" reads it. |
 | **Verified** | Not run against the real service in this repository yet: the test suite only, with a scripted model. |
 
+<img src="images/learning-portrait.gif" width="720" alt="In the Lineup chat, the morning briefing brings the night's dream, an idea drawn from a habit and a new portrait; the user asks to see the portrait, reads it whole, then adopts it in words.">
+
+The briefing, the night's dream, an idea and the portrait in the app's chat
+([MP4](images/learning-portrait.mp4)): the real web app, hub chat and portrait tools on demo
+data, with the model's words scripted.
+
 The model behind the agent is never retrained on you. It could not be (the models it runs
 on are not open to it), a year of one person's requests is too little to train on, and
 what a model learned that way could be neither read, corrected nor deleted. What the agent

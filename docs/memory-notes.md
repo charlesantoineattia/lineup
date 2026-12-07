@@ -8,6 +8,8 @@
 | **Check it works** | The startup log says `memory as notes: on`, then `the assistant's memory: N file(s) of nova/facts changed`; the folder appears in the notes repository, and after kb's next pull the map shows an `assistant` folder. |
 | **Verified** | Ported from a private deployment where it runs against GitHub and the kb container. From this repository only against a simulated GitHub and model. |
 
+<img src="images/knowledge-remembered-fact.webp" width="720" alt="The Lineup web app's knowledge map with a remembered fact open as a note: written by you, filed under the assistant's folder, with its topics.">
+
 The agent's memory is two files you can read and edit: `memory.md` (one fact per line) and
 `procedures.md` (one section per site and job). They stay what the agent reads. With
 `MEMORY_NOTES=true`, the agent also writes them again as notes of the knowledge base, one
