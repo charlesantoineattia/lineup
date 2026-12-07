@@ -281,7 +281,7 @@ struct RunDetailView: View {
             Menu {
                 if run.status == .failed && run.ack == nil {
                     Button(DevCopy.string("dev.action.ack"), systemImage: "bell.slash") { acknowledge(run) }
-                    Button(DevCopy.string("dev.action.ack_options"), systemImage: "bell.badge.slash") {
+                    Button(DevCopy.string("dev.action.ack_run_note"), systemImage: "bell.badge.slash") {
                         router.open(.dev(.ackRun(id: run.id)))
                     }
                 }
