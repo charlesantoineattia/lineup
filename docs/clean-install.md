@@ -24,7 +24,10 @@ packages an Ubuntu Server install ships with added (`sudo curl git python3
 ca-certificates tzdata`), and a user `sam` with sudo. Docker ran inside it
 (Docker-in-Docker); with no systemd there, `dockerd` was started by hand where a server's
 systemd starts it. Everything below ran as `sam`. The clone took the branch that fixed
-what the first run met (listed at the end), before it was merged.
+what the first run met (listed at the end), before it was merged. The run came just
+before the project's rename: the wizard's first line said `intelligent-home-agent setup`
+and the module was `intelligent_home_agent`, `lineup_agent` today (the uvicorn line
+below is written with today's name).
 
 ## The run
 
@@ -150,7 +153,7 @@ $ sudo apt install python3-venv
 $ python3 -m venv .venv && . .venv/bin/activate
 $ pip install ".[documents]"
 $ python scripts/setup.py
-$ uvicorn intelligent_home_agent.main:app --host 127.0.0.1 --port 8000
+$ uvicorn lineup_agent.main:app --host 127.0.0.1 --port 8000
 $ curl -s localhost:8000/health
 {"status":"ok","version":"0.1.0"}
 $ curl -s localhost:8000/v1/ask ...
