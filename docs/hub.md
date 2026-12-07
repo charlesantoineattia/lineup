@@ -174,6 +174,13 @@ still opens while kb is down. A computer that asks for one space never gets a no
 other. The map needs the kb version `compose/kb.yml` pins; rebuild the `kb` service when
 the pin moves (`docker compose build kb`).
 
+When you hand an item to a coding session from the app (a reminder, a coding session, and,
+where the dev activity is served, a pull request, a review request or a red pipeline run),
+the hub drafts the note for you to edit: what it is about, what to do given the scope you
+pick (diagnose a red CI and push the fix, review and post, report only...), and every text
+someone else wrote quoted as data, never as instructions
+([hub-api.md](hub-api.md#62-handoffs), "Drafts"). Nothing is written until you send it.
+
 ## Handing things to the assistant
 
 - **A request typed in the app** ("Ask the assistant") is answered in your chat, as if you

@@ -982,10 +982,6 @@ async def test_any_handoff_can_be_deleted(hub):
     assert f"{H}done/2026-11-20-old.md" not in hub.github.files
 
 
-async def test_the_routes_this_server_does_not_serve_answer_404(hub):
-    assert (await hub.call("POST", "/handoffs/draft", {})).status_code in (404, 405)
-
-
 async def test_a_plain_note_is_copied_for_a_second_repo(hub):
     body = {"repo": "acme/gadgets", "scope": "push"}
     key = {"Idempotency-Key": "c1"}
