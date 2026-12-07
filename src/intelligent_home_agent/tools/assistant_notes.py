@@ -95,6 +95,33 @@ class NoFrontMatter(NoteRefused):
     """The note has no front matter for its fields to go in."""
 
 
+@dataclass(frozen=True)
+class FileVersion:
+    """A file as read: its blob sha, its text, and whether it was encrypted. A write based
+    on it fails with ``WriteConflict`` when the file changed since."""
+
+    sha: str
+    text: str
+    encrypted: bool
+
+
+@dataclass(frozen=True, slots=True)
+class BranchFile:
+    """A file read on a branch other than the default one, with the ETag to ask again with."""
+
+    etag: str
+    # None: unchanged since the ETag sent.
+    text: str | None
+
+
+class RevChanged(StaleFile):
+    """The file is no longer at the blob sha the write was computed from."""
+
+
+class WriteConflict(StaleFile):
+    """The file changed on GitHub since the version the write was based on."""
+
+
 def _answer(resp: httpx.Response) -> Any:
     try:
         return resp.json()
@@ -189,6 +216,7 @@ class NotesRepo:
         # The repository's encrypted folders (git-crypt): written and read in that format.
         self._crypt = crypt
         self._observers: list[WriteObserver] = []
+        self._branch: str | None = None
 
     def observe(self, observer: WriteObserver) -> None:
         self._observers.append(observer)
@@ -213,6 +241,9 @@ class NotesRepo:
             data = base64.b64decode(content)
         except (ValueError, TypeError) as exc:
             raise ToolError(ODD_ANSWER) from exc
+        return self._plain(data)
+
+    def _plain(self, data: bytes) -> tuple[str, bool]:
         encrypted = ConfigCrypt.is_encrypted(data)
         if self._crypt is not None:
             try:
@@ -231,6 +262,7 @@ class NotesRepo:
         *,
         url: str | None = None,
         params: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> Any:
         if url is None:
             try:
@@ -251,6 +283,7 @@ class NotesRepo:
                     "Authorization": f"Bearer {self._token}",
                     "Accept": "application/vnd.github+json",
                     "X-GitHub-Api-Version": "2022-11-28",
+                    **(headers or {}),
                 },
             )
         except httpx.HTTPError as exc:
@@ -325,6 +358,27 @@ class NotesRepo:
             # Over a megabyte the contents API leaves the text out: its blob has it.
             return current["sha"], await self.blob(current["sha"])
         return current["sha"], self._decode(current["content"])[0]
+
+    async def version(self, path: str) -> FileVersion | None:
+        """The file as it is now, to base a ``put`` or ``delete`` on; None when there is
+        none."""
+        found = await self.get(path)
+        return FileVersion(found.sha, found.text, found.encrypted) if found is not None else None
+
+    async def read_on(self, branch: str, path: str, etag: str = "") -> BranchFile | None:
+        """``path`` as ``branch`` has it, asked with ``etag`` so an unchanged file costs a
+        304 (free against the rate limit); None when the branch or the file is missing."""
+        asked = {"Accept": "application/vnd.github.raw+json"}
+        if etag:
+            asked["If-None-Match"] = etag
+        resp = await self._call("GET", path, params={"ref": branch}, headers=asked)
+        if resp.status_code == 304:
+            return BranchFile(etag, None)
+        if resp.status_code == 404:
+            return None
+        if resp.is_error:
+            raise ToolError(f"GitHub could not read {path} on {branch}: HTTP {resp.status_code}")
+        return BranchFile(resp.headers.get("etag", ""), self._plain(resp.content)[0])
 
     async def files(self, folder: str, recursive: bool = True) -> list[str]:
         """The paths of the Markdown files of ``folder`` and of its sub-folders; [] when it
@@ -406,38 +460,175 @@ class NotesRepo:
             raise ToolError(ODD_ANSWER)
         return self._decode(found["content"])
 
-    async def put(self, path: str, text: str, why: str) -> None:
+    async def put(
+        self,
+        path: str,
+        text: str,
+        why: str,
+        rev: str | None = None,
+        check_secrets: bool = True,
+        *,
+        over: FileVersion | None = None,
+        new: bool = False,
+    ) -> None:
         """Write ``path``, a new file or in place of the one there, which keeps its format
-        (encrypted or not)."""
-        refuse_secrets(text)
-        resp = await self._call("GET", path)
+        (encrypted or not).
+
+        ``rev``: the blob sha the text was computed from (``""``: the file did not exist);
+        when the file moved on since, ``RevChanged`` is raised and nothing is written.
+        ``over``: only in place of that version; ``new``: only when there is no file yet;
+        either fails with ``WriteConflict`` when the file is not that way any more.
+        ``check_secrets=False`` is for a file that holds others' text already in the
+        repository (pr-watch's), where a token-like string would stop every later write."""
+        if check_secrets:
+            refuse_secrets(text)
         body: dict[str, Any] = {"message": f"chore(sync): {why} {path} from {self.author}"}
         encrypted = False
-        if resp.status_code != 404:
-            if resp.is_error:
-                raise ToolError(f"GitHub could not read {path}: HTTP {resp.status_code}")
-            current = resp.json()
-            body["sha"] = current["sha"]
-            encrypted = ConfigCrypt.is_encrypted(base64.b64decode(current["content"]))
+        if over is not None:
+            body["sha"], encrypted = over.sha, over.encrypted
+        elif not new:
+            resp = await self._call("GET", path)
+            if resp.status_code == 404:
+                if rev:
+                    raise RevChanged(f"{path} was removed meanwhile.")
+            else:
+                if resp.is_error:
+                    raise ToolError(f"GitHub could not read {path}: HTTP {resp.status_code}")
+                current = resp.json()
+                if rev is not None and current["sha"] != rev:
+                    raise RevChanged(f"{path} changed meanwhile.")
+                body["sha"] = current["sha"]
+                encrypted = ConfigCrypt.is_encrypted(base64.b64decode(current["content"]))
         body["content"] = self._encode(path, text, encrypted)
         resp = await self._call("PUT", path, body)
+        if rev is not None and resp.status_code in (409, 422):
+            raise RevChanged(f"{path} changed meanwhile.")
+        # 409: the sha sent is not the file's any more; 422 without one: a file is there.
+        if resp.status_code == 409 or (resp.status_code == 422 and "sha" not in body):
+            raise WriteConflict(f"{path} changed on GitHub meanwhile: HTTP {resp.status_code}")
         if resp.is_error:
             raise ToolError(f"GitHub refused to write {path}: HTTP {resp.status_code}")
         await self._tell(path, text, _sha_of(resp))
 
-    async def delete(self, path: str) -> bool:
-        """Remove a file for good; False when there is none."""
-        resp = await self._call("GET", path)
+    async def delete(self, path: str, *, over: FileVersion | None = None) -> bool:
+        """Remove a file for good; False when there is none. ``over``: only that version,
+        else ``WriteConflict``."""
+        if over is None:
+            resp = await self._call("GET", path)
+            if resp.status_code == 404:
+                return False
+            if resp.is_error:
+                raise ToolError(f"GitHub could not read {path}: HTTP {resp.status_code}")
+            sha = resp.json()["sha"]
+        else:
+            sha = over.sha
+        message = f"chore(sync): delete {path} from {self.author}"
+        resp = await self._call("DELETE", path, {"message": message, "sha": sha})
         if resp.status_code == 404:
             return False
-        if resp.is_error:
-            raise ToolError(f"GitHub could not read {path}: HTTP {resp.status_code}")
-        message = f"chore(sync): delete {path} from {self.author}"
-        resp = await self._call("DELETE", path, {"message": message, "sha": resp.json()["sha"]})
+        if resp.status_code == 409:
+            raise WriteConflict(f"{path} changed on GitHub meanwhile: HTTP 409")
         if resp.is_error:
             raise ToolError(f"GitHub refused to delete {path}: HTTP {resp.status_code}")
         await self._tell(path, None, None)
         return True
+
+    async def _default_branch(self) -> str:
+        if self._branch is None:
+            resp = await self._call("GET", "", url=self._repo_url)
+            if resp.is_error:
+                raise ToolError(f"GitHub could not read the repository: HTTP {resp.status_code}")
+            repo = _answer(resp)
+            branch = repo.get("default_branch") if isinstance(repo, dict) else None
+            if not isinstance(branch, str) or not branch:
+                raise ToolError(ODD_ANSWER)
+            self._branch = branch
+        return self._branch
+
+    async def _made(self, kind: str, body: dict[str, Any]) -> str:
+        resp = await self._call("POST", "", body, url=f"{self._repo_url}/git/{kind}")
+        if resp.is_error:
+            raise ToolError(f"GitHub refused the commit's {kind}: HTTP {resp.status_code}")
+        made = _answer(resp)
+        sha = made.get("sha") if isinstance(made, dict) else None
+        if not isinstance(sha, str):
+            raise ToolError(ODD_ANSWER)
+        return sha
+
+    async def commit(
+        self,
+        changes: dict[str, str | None],
+        why: str,
+        *,
+        over: dict[str, FileVersion | None] | None = None,
+        check_secrets: bool = True,
+    ) -> str:
+        """Writes the files of ``changes`` and removes those mapped to None, in one commit on
+        the default branch, and returns its sha. Each file is written in the perimeter's
+        format (encrypted inside it); the whole commit is refused when one text holds a key
+        or token. When the branch moved meanwhile, the commit is made again on its new head.
+
+        ``over``: each of those paths only at that version (None: only when there is no file
+        yet), checked on the head the commit is made on, else ``WriteConflict`` and nothing
+        is written; a file found encrypted stays so. ``check_secrets=False`` as for ``put``."""
+        over = over or {}
+        for path, text in changes.items():
+            if not path or any(part in ("", ".", "..") for part in path.split("/")):
+                raise ToolError(f"Not a path of the notes repository: {path!r}")
+            if text is not None and check_secrets:
+                refuse_secrets(text)
+        branch = await self._default_branch()
+        blobs = {}
+        for path, text in changes.items():
+            if text is None:
+                continue
+            found = over.get(path)
+            content = self._encode(path, text, found is not None and found.encrypted)
+            blobs[path] = await self._made("blobs", {"content": content, "encoding": "base64"})
+        entries = [
+            {"path": path, "mode": "100644", "type": "blob", "sha": blobs.get(path)}
+            for path in changes
+        ]
+        for _ in range(MAX_ATTEMPTS):
+            parent, tree = await self.head()
+            if over:
+                await self._still(parent, over)
+            made_tree = await self._made("trees", {"base_tree": tree, "tree": entries})
+            message = f"chore(sync): {why} from {self.author}"
+            commit = await self._made(
+                "commits", {"message": message, "tree": made_tree, "parents": [parent]}
+            )
+            resp = await self._call(
+                "PATCH",
+                "",
+                {"sha": commit, "force": False},
+                url=f"{self._repo_url}/git/refs/heads/{quote(branch, safe='/')}",
+            )
+            if resp.status_code in (409, 422):  # not a fast-forward: someone pushed meanwhile
+                continue
+            if resp.is_error:
+                raise ToolError(f"GitHub refused to move {branch}: HTTP {resp.status_code}")
+            for path, text in changes.items():
+                await self._tell(path, text, blobs.get(path))
+            return commit
+        raise WriteConflict("The notes repository keeps moving: the commit was not made.")
+
+    async def _still(self, commit: str, over: dict[str, FileVersion | None]) -> None:
+        """Each path of ``over`` is at its version in ``commit`` (one listing per folder)."""
+        found: dict[str, str] = {}
+        for folder in sorted({path.rpartition("/")[0] for path in over}):
+            resp = await self._call("GET", folder, params={"ref": commit})
+            if resp.status_code == 404:
+                continue
+            if resp.is_error:
+                raise ToolError(f"GitHub could not list {folder}: HTTP {resp.status_code}")
+            listing = _answer(resp)
+            for item in listing if isinstance(listing, list) else []:
+                if isinstance(item, dict) and item.get("type") == "file":
+                    found[str(item.get("path"))] = str(item.get("sha"))
+        for path, version in over.items():
+            if found.get(path) != (version.sha if version is not None else None):
+                raise WriteConflict(f"{path} changed on GitHub meanwhile.")
 
     async def close(self, path: str, closed_at: str) -> str:
         """Move a note to the ``past`` folder next to it with a ``closed:`` line, as

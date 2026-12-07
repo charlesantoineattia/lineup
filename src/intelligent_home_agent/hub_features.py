@@ -219,6 +219,17 @@ FEATURES: tuple[Feature, ...] = (
         paths=("/sessions",),
     ),
     Feature(
+        "dev",
+        "HUB_DEV",
+        {"en": "Dev activity", "fr": "Activité de dev"},
+        _wizard(
+            "Needs HUB_DEV, a notes repository (NOTES_REPO) and GITHUB_TOKEN",
+            "Il faut HUB_DEV, un dépôt de notes (NOTES_REPO) et GITHUB_TOKEN",
+        ),
+        paths=("/dev", "/github"),
+        requires=lambda s: bool(s.notes_repo and s.github_token),
+    ),
+    Feature(
         "autonomy",
         "STANDING_APPROVALS",
         {"en": "Standing approvals", "fr": "Accords permanents"},

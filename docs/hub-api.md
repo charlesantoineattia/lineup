@@ -212,7 +212,7 @@ FeatureState = {
   `GET /about` now.
 - `switchable`: the app may turn it on and off without a new secret. A feature whose
   setting is a plain on/off (`MEALS_ENABLED`, `GUIDES_ENABLED`, `STANDING_APPROVALS`,
-  `FOLLOW_UPS`, `SENTINEL`, `HUB_SESSIONS`) is switchable when the rest of what it needs is set; one that
+  `FOLLOW_UPS`, `SENTINEL`, `HUB_SESSIONS`, `HUB_DEV`) is switchable when the rest of what it needs is set; one that
   needs a service or a secret (`NOTES_REPO`, `KB_URL`, a chat, coding jobs) is switchable
   once the server runs it, to hide it and show it again. Otherwise `missing` says what to
   do on the server, and `PUT` answers `409 not_set_up` with that sentence in `missing`.

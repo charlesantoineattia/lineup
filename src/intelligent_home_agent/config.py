@@ -663,6 +663,22 @@ class Settings(BaseSettings):
     # Needs HUB_ENABLED.
     hub_sessions: bool = False
 
+    # --- Dev activity in the Lineup app (docs/dev-activity.md) -------------------------
+    # PRs, review requests, CI runs and issues, from the pr-watch folder of NOTES_REPO (the
+    # pr-watch skill of claude-code-kit) and from GitHub with GITHUB_TOKEN. Needs the hub.
+    hub_dev: bool = False
+    # Lets the app approve, merge and rerun on GitHub, with GITHUB_TOKEN.
+    hub_github_actions: bool = False
+    # How often the server pulls GitHub itself (PRs, review requests, issues, runs); 0
+    # leaves GitHub to the computers' pr-watch.
+    hub_github_poll_seconds: int = 180
+    # How often a PR, or a repo's runs, is read again anyway while its repo's webhook
+    # speaks: the safety net for a delivery missed or failed.
+    hub_github_resync_seconds: int = 1800
+    # GitHub's webhook signature secret (POST /hub/v1/github/webhook); empty: the route
+    # answers 404.
+    hub_webhook_secret: SecretStr | None = None
+
     # --- Guides: workouts, recipes, step-by-step guides (docs/guides.md) ---------------
     # Written by the assistant, followed in the Lineup app (HUB_ENABLED) with timers, and
     # the workout sessions logged there. Off: no guide tool and no guide route.

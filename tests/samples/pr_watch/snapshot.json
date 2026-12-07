@@ -1,0 +1,295 @@
+{
+ "version": 1,
+ "sections": {
+  "github": {
+   "at": "2026-11-26T14:28:10Z",
+   "by": "mac",
+   "prs": {
+    "https://github.com/acme/widgets/pull/412": {
+     "at": "2026-11-26T14:28:10Z",
+     "me": "ana",
+     "seen": {
+      "title": "fix(deps): bump foo",
+      "description": "",
+      "status": "open",
+      "target": "main",
+      "source": "fix/deps/bump-foo",
+      "conflicts": false,
+      "votes": {
+       "bob": "approved"
+      },
+      "comments": {
+       "issue/1": {
+        "author": "jane",
+        "author_id": "jane",
+        "text": "please rename this",
+        "file": "src/a.py"
+       },
+       "issue/2": {
+        "author": "renovate",
+        "author_id": "renovate",
+        "text": "Rebased",
+        "file": null
+       },
+       "review/3": {
+        "author": "ana",
+        "author_id": "ana",
+        "text": "done",
+        "file": "src/a.py"
+       },
+       "summary/4": {
+        "author": "bob",
+        "author_id": "bob",
+        "text": "LGTM\nnice",
+        "file": null
+       }
+      },
+      "updated": "2026-11-26T14:20Z",
+      "checks": {
+       "build": {
+        "state": "failed",
+        "required": null,
+        "link": "https://github.com/acme/widgets/actions/runs/1/job/11",
+        "run": 11
+       },
+       "lint": {
+        "state": "passed",
+        "required": null,
+        "link": "https://github.com/acme/widgets/actions/runs/2/job/22",
+        "run": 22
+       }
+      }
+     }
+    },
+    "https://github.com/acme/widgets/pull/432": {
+     "at": "2026-11-26T14:28:10Z",
+     "me": "ana",
+     "seen": {
+      "title": "fix: typo",
+      "description": "",
+      "status": "merged",
+      "target": "main",
+      "source": "fix/typo",
+      "conflicts": false,
+      "votes": {},
+      "comments": {},
+      "updated": "2026-11-26T13:00Z",
+      "checks": {
+       "build": {
+        "state": "passed",
+        "required": null,
+        "link": null
+       }
+      }
+     }
+    },
+    "https://github.com/acme/widgets/pull/431": {
+     "at": "2026-11-26T09:00:00Z",
+     "me": "ana",
+     "seen": {
+      "title": "chore: tidy (old)",
+      "description": "",
+      "status": "open",
+      "target": "main",
+      "source": "chore/tidy",
+      "conflicts": false,
+      "votes": {},
+      "comments": {},
+      "updated": "2026-11-26T09:25Z",
+      "checks": {
+       "build": {
+        "state": "failed",
+        "required": null,
+        "link": null
+       }
+      }
+     }
+    }
+   },
+   "builds": [
+    {
+     "url": "https://github.com/acme/widgets/actions/runs/501",
+     "repo": "widgets",
+     "pipeline": "Release",
+     "number": "501",
+     "branch": "main",
+     "status": "queued",
+     "requestedBy": "Ana",
+     "trigger": "manual",
+     "commit": "fix: something",
+     "queued": "2026-11-26T14:27Z",
+     "started": "",
+     "ended": ""
+    },
+    {
+     "url": "https://github.com/acme/widgets/actions/runs/500",
+     "repo": "widgets",
+     "pipeline": "CI",
+     "number": "500",
+     "branch": "main",
+     "status": "failed",
+     "requestedBy": "Ana",
+     "trigger": "push",
+     "commit": "fix: something",
+     "queued": "2026-11-26T10:00Z",
+     "started": "2026-11-26T10:00Z",
+     "ended": "2026-11-26T10:05Z"
+    },
+    {
+     "url": "https://github.com/acme/widgets/actions/runs/499",
+     "repo": "widgets",
+     "pipeline": "CI",
+     "number": "499",
+     "branch": "main",
+     "status": "canceled",
+     "requestedBy": "Ana",
+     "trigger": "push",
+     "commit": "fix: something",
+     "queued": "2026-11-26T09:00Z",
+     "started": "2026-11-26T09:00Z",
+     "ended": "2026-11-26T09:02Z"
+    }
+   ],
+   "reviews": [
+    {
+     "url": "https://github.com/acme/gadgets/pull/78",
+     "repo": "gadgets",
+     "number": "78",
+     "title": "feat: gizmo",
+     "author": "dan",
+     "updated": "2026-11-26T12:00Z"
+    }
+   ],
+   "issues": [
+    {
+     "url": "https://github.com/acme/widgets/issues/9",
+     "repo": "widgets",
+     "owner": "acme",
+     "number": "9",
+     "title": "Crash on start",
+     "author": "erin",
+     "state": "closed",
+     "reason": "not planned",
+     "labels": [
+      "bug",
+      "wontfix"
+     ],
+     "comments": 4,
+     "at": "2026-11-26T12:00:00Z",
+     "updated": "2026-11-26T12:00Z",
+     "closed": "2026-11-26T12:00Z",
+     "newComments": [
+      {
+       "author": "erin",
+       "at": "2026-11-26T11:00:00Z",
+       "text": "still\nbroken"
+      },
+      {
+       "author": "renovate",
+       "at": "2026-11-26T11:30:00Z",
+       "text": "bump"
+      },
+      {
+       "author": "erin",
+       "at": "2026-11-24T11:30:00Z",
+       "text": "older"
+      }
+     ]
+    },
+    {
+     "url": "https://github.com/acme/widgets/issues/10",
+     "repo": "widgets",
+     "owner": "acme",
+     "number": "10",
+     "title": "Docs",
+     "author": "ana",
+     "state": "open",
+     "reason": "",
+     "labels": [
+      "question"
+     ],
+     "comments": 0,
+     "at": "2026-11-21T10:00:00Z",
+     "updated": "2026-11-21T10:00Z",
+     "closed": ""
+    },
+    {
+     "url": "https://github.com/acme/widgets/issues/11",
+     "repo": "widgets",
+     "owner": "acme",
+     "number": "11",
+     "title": "Dismissed",
+     "author": "ana",
+     "state": "open",
+     "reason": "",
+     "labels": [],
+     "comments": 0,
+     "at": "2026-11-26T13:00:00Z",
+     "updated": "2026-11-26T13:00Z",
+     "closed": ""
+    }
+   ],
+   "kinds": {
+    "prs": "2026-11-26T14:28:10Z",
+    "runs": "2026-11-26T14:28:10Z",
+    "lists": "2026-11-26T14:28:10Z",
+    "running": "2026-11-26T14:28:10Z"
+   }
+  },
+  "ado": {
+   "at": "2026-11-26T12:00:00Z",
+   "by": "windows",
+   "prs": {
+    "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/79": {
+     "at": "2026-11-26T12:00:00Z",
+     "me": "me-id",
+     "seen": {
+      "title": "Feature/79 search",
+      "description": "",
+      "status": "active",
+      "target": "develop",
+      "source": "feature/search",
+      "conflicts": false,
+      "votes": {},
+      "comments": {
+       "1/1": {
+        "author": "Jane Doe",
+        "author_id": "jd-1",
+        "text": "Looks good",
+        "file": null
+       },
+       "2/1": {
+        "author": "Jane Doe",
+        "author_id": "jd-1",
+        "text": "One more thing",
+        "file": "/src/search.ts"
+       },
+       "3/1": {
+        "author": "Me",
+        "author_id": "me-id",
+        "text": "ok",
+        "file": null
+       }
+      },
+      "updated": "2026-11-26T09:25Z",
+      "checks": {
+       "build-validation": {
+        "state": "expired",
+        "required": true,
+        "link": null
+       }
+      }
+     }
+    }
+   },
+   "builds": [],
+   "reviews": [],
+   "issues": [],
+   "kinds": {
+    "prs": "2026-11-26T12:00:00Z",
+    "runs": "2026-11-26T12:00:00Z",
+    "lists": "2026-11-26T10:00:00Z"
+   }
+  }
+ }
+}
