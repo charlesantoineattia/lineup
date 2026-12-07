@@ -31,11 +31,29 @@ class Field:
     async def press(self, key):
         self.page.typed.append((self.element, key))
 
-    async def click(self, button="left", **_):
+    async def click(self, button="left", **kwargs):
         self.page.clicked.append(self.element if button == "left" else f"{self.element} {button}")
+        self.page.click_kwargs.append(kwargs)
 
     async def dblclick(self, **_):
         self.page.clicked.append(f"{self.element} x2")
+
+    async def bounding_box(self, **_):
+        return self.page.boxes.get(self.element)
+
+    async def scroll_into_view_if_needed(self, **_):
+        pass
+
+    async def input_value(self, **_):
+        return self.page.values.get(self.element, "")
+
+    async def press_sequentially(self, text, **_):
+        # Typed in pieces, as a person does: the pieces make up the text the test reads.
+        typed = self.page.typed
+        if typed and typed[-1][0] == self.element and typed[-1][1] not in ("Enter",):
+            typed[-1] = (self.element, typed[-1][1] + text)
+        else:
+            typed.append((self.element, text))
 
     async def evaluate(self, script, **_):
         tag, value = self.page.tags.get(self.element, ("a", ""))
@@ -51,6 +69,23 @@ class Field:
         self.page.clicked.append(f"{self.element} = {value}")
 
 
+class FakeMouse:
+    def __init__(self):
+        self.moves = []
+
+    async def move(self, x, y, steps=1):
+        self.moves.append((x, y, steps))
+
+
+class FakeKeyboard:
+    def __init__(self, page):
+        self.page = page
+        self.pressed = []
+
+    async def press(self, key):
+        self.pressed.append(key)
+
+
 class FakeResponse:
     def __init__(self, mimetype="text/html", body=b""):
         self.headers = {"content-type": mimetype}
@@ -61,8 +96,9 @@ class FakeResponse:
 
 
 class FakePage:
-    def __init__(self):
-        self.url = "about:blank"
+    def __init__(self, url="about:blank"):
+        self.url = url
+        self.loaded = []  # the addresses loaded in this tab
         self.redirect_to = None  # where the site sends the browser instead
         self.types = {"2": "password", "3": "search"}
         self.typed, self.clicked = [], []
@@ -71,8 +107,19 @@ class FakePage:
         self.text = "Hello   Sam  "
         self.download = None  # called instead of loading the page, as Chrome saves a file
         self.login_form = False
+        self.rows, self.row_target = [], {"error": "No row shows that."}
+        self.more = 0  # elements past the ones numbered
+        self.frames = []  # the addresses of the frames the page loads
+        self.frames_later = None  # the frames after the page's own scripts ran (a check ended)
+        self.snapshots = 0
+        self.boxes = {}  # element -> its box on screen; none: no mouse path to it
+        self.values = {}  # element -> the text a field already holds
+        self.click_kwargs = []
+        self.mouse = FakeMouse()
+        self.keyboard = FakeKeyboard(self)
 
     async def goto(self, url, **kwargs):
+        self.loaded.append(url)
         if self.download and url != "about:blank":
             self.download()
             raise Exception("Download is starting")
@@ -80,6 +127,12 @@ class FakePage:
         return self.response
 
     async def evaluate(self, script, arg=None):
+        if isinstance(arg, dict) and "row" in arg:
+            self.rows.append(arg)
+            return self.row_target
+        self.snapshots += 1
+        if self.frames_later is not None and self.snapshots > 2:
+            self.frames = self.frames_later
         return {
             "url": self.url,
             "title": "My account",
@@ -97,7 +150,12 @@ class FakePage:
                     if self.login_form
                     else []
                 ),
+                *(
+                    {"id": str(10 + i), "tag": "iframe", "type": "", "text": "", "href": src}
+                    for i, src in enumerate(self.frames)
+                ),
             ],
+            "more": self.more,
         }
 
     async def screenshot(self, **kwargs):
@@ -120,6 +178,8 @@ def public_dns(monkeypatch):
     monkeypatch.setattr(web_pages, "resolve", resolve)
     monkeypatch.setattr(browser_module, "resolve", resolve)
     monkeypatch.setattr(browser_module, "SETTLE_SECONDS", 0)
+    monkeypatch.setattr(browser_module, "PACE", 0)
+    monkeypatch.setattr(browser_module, "DEVICE_CHECK_POLL_SECONDS", 0)
 
 
 @pytest.fixture
@@ -135,10 +195,15 @@ def browser(tmp_path, monkeypatch):
     page = FakePage()
 
     async def fake_page():
-        return page
+        return remote._current or page
+
+    async def open_pages():
+        return [page, *remote.other_tabs]
 
     monkeypatch.setattr(remote, "page", fake_page)
+    monkeypatch.setattr(remote, "open_pages", open_pages)
     remote.fake = page
+    remote.other_tabs = []  # tabs the user opened besides the agent's
     return remote
 
 
@@ -298,6 +363,18 @@ async def test_pages_are_read_with_numbered_elements(browser, ctx):
     assert ctx.tainted and ctx.page_hosts == {"my.taxoffice.example"}
     # The page's own links may be fetched as public documents: the site wrote them.
     assert ctx.offered("https://files.taxoffice.example/certificate.pdf")
+    # The numbers come before the text, which a long page cuts into parts.
+    assert list(page) == ["url", "title", "elements", "text"]
+
+
+async def test_elements_past_the_ones_numbered_are_announced(browser, ctx):
+    browser.fake.more = 40
+    page = await tools(browser)["browser_open"].handler(
+        {"url": "https://my.taxoffice.example/"}, ctx
+    )
+
+    assert page["more_elements"].startswith("40 more elements")
+    assert "row" in page["more_elements"]
 
 
 def downloads(browser, tmp_path, url, data=b"%PDF-1.7 notice"):
@@ -642,7 +719,8 @@ async def test_acting_in_accounts_chains_on_one_site_and_never_types_a_password(
     clicked = await browser_tools["browser_click"].handler({"element": "1"}, ctx)
 
     assert browser.fake.typed == [("3", "certificate"), ("3", "Enter")]
-    assert browser.fake.clicked == ["1"]
+    # The field is clicked before the typing, as a person does, then the link.
+    assert browser.fake.clicked == ["3", "1"]
     # Each action comes back with a capture of the screen to check it.
     assert isinstance(clicked, WithImage) and clicked.image.startswith(b"\x89PNG")
     assert browser.fake.captured["type"] == "jpeg" and "check" in clicked.data
@@ -657,7 +735,7 @@ async def test_a_file_in_a_list_is_clicked_by_its_text_or_double_clicked(browser
     await click.handler({"text": "certificate (3).pdf"}, ctx)
     await click.handler({"text": "certificate (3).pdf", "double": True}, ctx)
     await click.handler({"element": "4", "right": True}, ctx)
-    with pytest.raises(ToolError, match="number from the snapshot, or the text"):
+    with pytest.raises(ToolError, match="number from the snapshot, the row"):
         await click.handler({}, ctx)
 
     assert browser.fake.clicked == [
@@ -665,6 +743,41 @@ async def test_a_file_in_a_list_is_clicked_by_its_text_or_double_clicked(browser
         "text=certificate (3).pdf x2",
         "4 right",
     ]
+
+
+async def test_an_icon_in_a_row_is_clicked_by_the_rows_text(browser, ctx, tmp_path, monkeypatch):
+    # An invoices list: each row's download button is a bare icon, the row's text does
+    # nothing when clicked.
+    click = tools(browser)["browser_click"]
+    browser.add_site("https://app.bank.example/")
+    browser.fake.url = "https://app.bank.example/settings/invoices"
+    browser.fake.row_target = {"id": "12", "name": "download icon in row «July 2026 6,00 €»"}
+
+    async def download(self, **_):
+        self.page.clicked.append(self.element)
+        (tmp_path / "guid-1").write_bytes(b"%PDF-1.7 invoice")
+        browser._on_download_begin({"guid": "guid-1", "url": "https://app.bank.example/f.pdf"})
+        browser._on_download({"guid": "guid-1", "state": "completed"})
+
+    monkeypatch.setattr(Field, "click", download)
+    file = await click.handler(
+        {"row": "July 2026", "text": "download", "download": True, "file_name": "Invoice 07"}, ctx
+    )
+
+    assert browser.fake.rows == [{"row": "July 2026", "name": "download"}]
+    assert browser.fake.clicked == ["12"]
+    assert file.filename == "Invoice 07.pdf"
+
+
+async def test_a_row_without_the_control_asked_says_why(browser, ctx):
+    click = tools(browser)["browser_click"]
+    browser.add_site("https://app.bank.example/")
+    browser.fake.url = "https://app.bank.example/settings/invoices"
+    browser.fake.row_target = {"error": "The row «July 2026» has no button or link."}
+
+    with pytest.raises(ToolError, match="has no button or link"):
+        await click.handler({"row": "July 2026"}, ctx)
+    assert browser.fake.clicked == []
 
 
 async def test_acting_is_refused_after_private_content_a_quote_or_another_site(browser, ctx):
@@ -953,7 +1066,12 @@ def abroad(browser):
         windows.append(AbroadContext(options))
         return windows[-1]
 
-    browser._browser = SimpleNamespace(new_context=new_context)
+    async def cookies(urls):
+        return []
+
+    browser._browser = SimpleNamespace(
+        new_context=new_context, contexts=[SimpleNamespace(cookies=cookies)]
+    )
     browser.windows = windows
     return browser
 
@@ -1043,3 +1161,244 @@ async def test_a_window_left_unused_closes_and_the_watch_stops_a_vpn_nobody_uses
 async def test_no_country_without_a_vpn(browser):
     schema = tools(browser)["browser_open"].input_schema
     assert "country" not in schema["properties"]
+
+
+CAPTCHA = "https://geo.captcha-delivery.com/captcha/?initialCid=AAAA&t=fe"
+INTERSTITIAL = "https://geo.captcha-delivery.com/interstitial/?initialCid=AAAA&t=fe"
+BLOCK_PAGE = "Access is temporarily restricted. Please try again later. Reference ID: 9f2a"
+SHOP = "https://www.shop.example/"
+
+
+async def test_a_robot_check_is_left_to_the_user_through_the_login_link(abroad, ctx):
+    abroad.fake.frames = [CAPTCHA]
+    open_page = tools(abroad)["browser_open"].handler
+
+    snap = await open_page({"url": SHOP}, ctx)
+    assert "DataDome" in snap["robot_check"] and "request_login" in snap["robot_check"]
+    assert "never solve" in snap["robot_check"]
+
+    other = ToolContext(conversation=ctx.conversation)
+    await open_page({"url": "https://www.booking.com/", "country": "Spain"}, other)
+    abroad.windows[0].page.frames = [CAPTCHA]
+    snap = await tools(abroad)["browser_click"].handler({"element": "1"}, other)
+    assert "nobody can in a window abroad" in snap.data["robot_check"]
+
+    abroad.fake.frames = []
+    assert "robot_check" not in await open_page({"url": SHOP, "reload": True}, ctx)
+
+
+async def test_cloudflares_and_hcaptchas_checks_are_named_too(browser, ctx):
+    open_page = tools(browser)["browser_open"].handler
+    browser.fake.frames = ["https://challenges.cloudflare.com/cdn-cgi/challenge-platform/x"]
+    assert "Cloudflare" in (await open_page({"url": SHOP}, ctx))["robot_check"]
+    browser.fake.frames = ["https://newassets.hcaptcha.com/captcha/v1/x"]
+    snap = await open_page({"url": SHOP, "reload": True}, ctx)
+    assert "hCaptcha" in snap["robot_check"]
+
+
+async def test_a_device_check_is_waited_for_then_the_page_is_read(browser, ctx):
+    browser.fake.frames = [INTERSTITIAL]
+    browser.fake.frames_later = []
+
+    snap = await tools(browser)["browser_open"].handler({"url": SHOP}, ctx)
+
+    assert "robot_check" not in snap and browser.fake.snapshots == 3
+
+
+async def test_a_device_check_that_never_ends_is_left_to_the_user(browser, ctx, monkeypatch):
+    monkeypatch.setattr(browser_module, "DEVICE_CHECK_SECONDS", 0)
+    browser.fake.frames = [INTERSTITIAL]
+
+    snap = await tools(browser)["browser_open"].handler({"url": SHOP}, ctx)
+
+    assert "DataDome" in snap["robot_check"] and "request_login" in snap["robot_check"]
+
+
+async def test_a_captcha_is_not_waited_for(browser, ctx):
+    browser.fake.frames = [CAPTCHA]
+
+    snap = await tools(browser)["browser_open"].handler({"url": SHOP}, ctx)
+
+    assert "robot_check" in snap and browser.fake.snapshots == 1
+
+
+async def test_a_block_page_is_named_and_stops_the_agent(browser, ctx):
+    await tools(browser)["browser_open"].handler({"url": SHOP}, ctx)
+    browser.fake.text = BLOCK_PAGE
+
+    snap = await tools(browser)["browser_click"].handler({"element": "1"}, ctx)
+
+    assert "blocked this browser" in snap.data["blocked"]
+    assert "tell the user" in snap.data["blocked"] and "robot_check" not in snap.data
+
+
+async def test_a_click_brings_the_mouse_onto_the_element_in_strokes_then_presses(browser, ctx):
+    await tools(browser)["browser_open"].handler({"url": SHOP}, ctx)
+    browser.fake.boxes["1"] = {"x": 100, "y": 200, "width": 180, "height": 40}
+
+    await tools(browser)["browser_click"].handler({"element": "1"}, ctx)
+
+    moves = browser.fake.mouse.moves
+    # Several strokes of a few steps each, the last one ending on the element.
+    assert len(moves) >= 4 and all(2 <= steps <= 4 for _, _, steps in moves)
+    x, y, _ = moves[-1]
+    assert 100 < x < 280 and 200 < y < 240
+    # The press lands somewhere in the element's middle, never its exact centre.
+    (kwargs,) = browser.fake.click_kwargs
+    assert 54 <= kwargs["position"]["x"] <= 126 and 12 <= kwargs["position"]["y"] <= 28
+    assert (kwargs["position"]["x"], kwargs["position"]["y"]) != (90, 20)
+    assert "delay" in kwargs and browser.fake.clicked == ["1"]
+
+
+async def test_an_element_without_a_box_is_clicked_as_before(browser, ctx):
+    await tools(browser)["browser_open"].handler({"url": SHOP}, ctx)
+
+    await tools(browser)["browser_click"].handler({"element": "1"}, ctx)
+
+    assert browser.fake.mouse.moves == [] and browser.fake.clicked == ["1"]
+    assert browser.fake.click_kwargs[0]["position"] is None
+
+
+async def test_typing_clicks_the_field_takes_its_text_out_and_types_word_by_word(browser, ctx):
+    await tools(browser)["browser_open"].handler({"url": SHOP}, ctx)
+    browser.fake.values["3"] = "bread"
+
+    await tools(browser)["browser_type"].handler(
+        {"element": "3", "text": "semi skimmed milk", "submit": True}, ctx
+    )
+
+    assert browser.fake.clicked == ["3"]
+    assert browser.fake.keyboard.pressed == ["Control+A", "Backspace"]
+    assert browser.fake.typed == [("3", "semi skimmed milk"), ("3", "Enter")]
+
+
+STORE = "https://shop.example/store-1234/home"
+AISLES = "https://www.shop.example/store-1234/aisles/dairy"
+
+
+async def test_a_tab_the_user_left_on_the_site_is_taken_as_it_is_and_acted_on(browser, ctx):
+    # The user passed the robot check and went to the aisles in the remote browser.
+    browser.fake.url = AISLES
+    open_page, click = (
+        tools(browser)["browser_open"].handler,
+        tools(browser)["browser_click"].handler,
+    )
+
+    snap = await open_page({"url": STORE}, ctx)
+
+    assert browser.fake.loaded == [] and browser.fake.url == AISLES  # nothing reloaded
+    assert "not reloaded" in snap["reused_tab"]
+    assert ctx.page_hosts == {"www.shop.example"}
+    await click({"element": "1"}, ctx)
+    assert browser.fake.clicked == ["1"]
+
+
+async def test_a_tab_the_user_opened_besides_the_agents_is_the_one_taken(browser, ctx):
+    browser.fake.url = "https://www.gov.example/home"
+    theirs = FakePage(AISLES)
+    browser.other_tabs.append(theirs)
+
+    await tools(browser)["browser_open"].handler({"url": STORE}, ctx)
+    await tools(browser)["browser_type"].handler({"element": "3", "text": "pasta"}, ctx)
+
+    assert theirs.loaded == [] and theirs.typed and browser.fake.typed == []
+
+
+async def test_later_pages_of_the_site_load_in_that_same_tab_but_never_the_one_shown(browser, ctx):
+    browser.fake.url = AISLES
+    open_page = tools(browser)["browser_open"].handler
+    await open_page({"url": STORE}, ctx)
+
+    # The same request asks for another page of the site: it loads, in the same tab.
+    await open_page({"url": STORE}, ctx)
+    assert browser.fake.loaded == [STORE]
+    # The address the tab already shows is never loaded again.
+    await open_page({"url": STORE + "#aisles"}, ctx)
+    assert browser.fake.loaded == [STORE]
+
+
+async def test_reload_loads_the_address_even_with_a_tab_of_the_site_open(browser, ctx):
+    browser.fake.url = AISLES
+
+    await tools(browser)["browser_open"].handler({"url": STORE, "reload": True}, ctx)
+
+    assert browser.fake.loaded == [STORE]
+
+
+async def test_a_tab_taken_over_follows_the_same_rules_as_opening_its_page(browser, ctx):
+    browser.fake.url = AISLES
+    ctx.tainted = True  # an email was read: the shop is neither trusted nor a login site
+
+    with pytest.raises(ToolError, match="only trusted sites"):
+        await tools(browser)["browser_open"].handler({"url": STORE}, ctx)
+
+
+async def test_taking_a_tab_over_sends_no_address_so_the_leak_check_does_not_stop_it(
+    browser, ctx, monkeypatch
+):
+    browser.fake.url = AISLES
+    # The store number was in an earlier reply: an address repeating it may not go out.
+    monkeypatch.setattr(ctx.leaks, "found_in_address", lambda url: "the number 1234")
+
+    snap = await tools(browser)["browser_open"].handler({"url": STORE}, ctx)
+    assert "reused_tab" in snap and browser.fake.loaded == []
+    # Loading it would send it: refused as before.
+    with pytest.raises(ToolError, match="repeats the number 1234"):
+        await tools(browser)["browser_open"].handler({"url": STORE, "reload": True}, ctx)
+
+
+async def test_a_tab_of_another_site_is_never_taken(browser, ctx):
+    browser.fake.url = "https://other.example/cart"
+
+    snap = await tools(browser)["browser_open"].handler({"url": SHOP}, ctx)
+
+    assert browser.fake.loaded == [SHOP] and "reused_tab" not in snap
+
+
+def test_hosts_of_one_registered_domain_are_one_site_but_not_under_a_shared_parent():
+    same = browser_module._same_site
+    assert same("store-12.shop.example", "www.shop.example")
+    assert not same("alice.github.io", "bob.github.io")
+    assert not same("shop.example", "shops.example")
+    assert not same("10.0.0.1", "10.0.0.2")
+
+
+async def test_a_page_that_timed_out_says_not_to_guess_its_sites_other_addresses(browser, ctx):
+    async def goto(url, **_):
+        browser.fake.url = "chrome-error://chromewebdata/"
+        raise Exception(f"Page.goto: net::ERR_TIMED_OUT at {url}")
+
+    browser.fake.goto = goto
+
+    with pytest.raises(ToolError) as refused:
+        await tools(browser)["browser_open"].handler(
+            {"url": "https://reports.example.org/2026-Q3/summary"}, ctx
+        )
+
+    assert "The page didn't open" in str(refused.value)
+    assert "don't guess its other addresses" in str(refused.value)
+
+
+async def test_a_page_that_fails_otherwise_gets_no_advice_on_guessing(browser, ctx):
+    async def goto(url, **_):
+        raise Exception("Page.goto: net::ERR_NAME_NOT_RESOLVED")
+
+    browser.fake.goto = goto
+
+    with pytest.raises(ToolError) as refused:
+        await tools(browser)["browser_open"].handler({"url": "https://nope.example.org/"}, ctx)
+
+    assert "don't guess" not in str(refused.value)
+
+
+async def test_chromes_error_page_left_by_a_page_that_didnt_open_is_not_acted_on(browser, ctx):
+    # A click there was refused as acting on a site named «chromewebdata» after others.
+    browser.add_site("https://app.filehub.example/")
+    ctx.read_page("viewer.filehub.example")
+    browser.fake.url = "chrome-error://chromewebdata/"
+
+    for name, args in (("browser_click", {"text": "View"}), ("browser_type", {"element": "3"})):
+        with pytest.raises(ToolError, match="The last page didn't open"):
+            await tools(browser)[name].handler(args, ctx)
+
+    assert browser.fake.clicked == [] and browser.fake.typed == []

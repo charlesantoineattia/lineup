@@ -5,8 +5,8 @@
 | **What it does** | A real Chrome next to the agent: you log into a site in it from a link, the agent then opens pages, clicks and downloads there. Optionally, pages as seen from another country through a VPN subscription. |
 | **What you need** | Docker, some 700 MB of memory, and a way to reach the browser's page: Caddy or Traefik on your own domain (behind a login page), or Tailscale. A VPN subscription for the other-country part. |
 | **Settings** | `BROWSER_PUBLIC_URL`, `BROWSER_GATE`, `BROWSER_DOMAIN`, the `AUTH_` settings, `VPN_SERVICE_PROVIDER`; the wizard's `browser` item. All of them: [settings.md](settings.md#remote-browser). |
-| **Check it works** | `browser_open` is in the startup log's tools (the log says why not otherwise); ask it to open a page that needs JavaScript, then to log you into a site. |
-| **Verified** | Run against the real service: the agent's code, behind Traefik on the host network. Not run: the Compose files of this page, none of which was started ([below](#if-it-doesnt-start)). |
+| **Check it works** | `scripts/browser-check.sh` says Chrome answers the agent; `browser_open` is in the startup log's tools (the log says why not otherwise); ask it to open a page that needs JavaScript, then to log you into a site. |
+| **Verified** | Run against the real service: the agent's code (Google Chrome stable driven through Patchright, the human-paced clicks and typing, the tab take-over, the robot-check handling, the relay and profile scripts), behind Traefik on the host network, in an earlier setup. Not run: the Compose files of this page as they are here, none of which was started ([below](#if-it-doesnt-start)). |
 
 Optional, Docker only. A real Chrome runs next to the agent. You log into a site in it from
 a link (your password never goes through the agent), the session stays in Chrome's profile,
@@ -39,9 +39,72 @@ start, and see "If it doesn't start" at the end.
   banks and administrations).
 - `browser_click` (with `download` to keep the file) and `browser_type` act inside your
   accounts. Each comes back to the model with a capture of the screen, to check what
-  happened.
+  happened. A click on an entry of a drop-down list chooses it in its list, and a link or
+  button kept hidden or moving (a menu's `javascript:void(0)` entry) gets its click event
+  from a script once a mouse click can't reach it.
+- The snapshot numbers a dialog's and the page's main area's elements first, the side
+  bars' last, and says how many it left unnumbered. An element keeps its number while the
+  page lives, so ticking a box renumbers nothing. A bare icon is named by its label, its
+  title or its icon, and by its row (`download icon in row «July 2026 6,00 €»`).
+  `browser_click` with `row` (text the row shows) and `text` (part of the control's name,
+  e.g. `download`) clicks a button or link inside that row, never its check box: for
+  lists whose rows hold only icons, like many invoice lists.
+- **A tab you left open is taken as it is.** When `browser_open` asks for a site and a tab
+  of that site is already open in the browser (you passed a robot check there, or moved
+  to the page you want), the request's first `browser_open` takes that tab without
+  reloading it, under the same rules as opening the page it shows, and clicks and typing
+  act on it. Later pages of the site load in that same tab; `reload: true` loads the
+  address instead.
 - `browser_screenshot` keeps a PNG of the page the request opened (a product and its
   price, a confirmation), which can then be attached to a draft.
+- A page that timed out comes back saying not to guess the site's other addresses, and
+  Chrome's own error page, left in the tab by a page that didn't open, is never acted on.
+
+## Robot checks, and what a check sees
+
+The agent never solves a robot check. A page that shows one (DataDome's, Cloudflare's or
+hCaptcha's frame) comes back with `robot_check`: the agent sends you the login link, you
+pass the check yourself in the browser's page, its cookie stays in the profile with your
+session, and the agent opens the page again (or takes over the tab you left on it).
+DataDome's device check, which reads the browser for a few seconds and then lets the page
+load by itself, is waited for, up to 30 seconds, before the page is read. A page saying
+the site blocked the browser ("Access is temporarily restricted") comes back with
+`blocked`: nothing to pass, the agent stops acting on the site in that request and tells
+you; the block lifts by itself after a while.
+
+What such a check sees of the browser:
+
+- **Google Chrome stable**, not Chromium (`lscr.io/linuxserver/chrome`): its client hints
+  say `Google Chrome`, like most real visitors', where a Chromium build says `Chromium`.
+  Google builds it for amd64 only: on an arm64 machine (a Raspberry Pi, a Mac with Apple
+  silicon) set `BROWSER_IMAGE` to a Chromium image such as
+  `lscr.io/linuxserver/chromium:latest`, which works the same, seen as Chromium. A
+  profile from the Chromium image of earlier versions is copied once into Chrome's
+  (`compose/browser/browser-profile.sh`, sessions and saved passwords included) and left
+  as it was beside it, to go back to.
+- **Driven, not automated.** Chrome is a real, visible browser driven over its debugging
+  port, not launched by an automation flag, so `navigator.webdriver` is false
+  (`--disable-blink-features=AutomationControlled` keeps it so). The agent drives it with
+  [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright-python), Playwright with
+  its automation leaks patched: it never sends `Runtime.enable` to the pages (the command
+  bot checks detect through the console and error stacks; stock Playwright sends it to
+  every tab, the ones you browse by hand included), and its own scripts, the snapshot
+  included, run in a world of their own that the page's scripts can't see.
+- **A hand, not a robot.** The mouse reaches an element in a few strokes with pauses,
+  presses for a moment somewhere off its exact centre; a field is clicked first, its text
+  taken out, then the words typed key by key at an uneven pace (stock Playwright jumps to
+  the centre, presses and releases in the same millisecond, and sets a field's text in one
+  go, without a key event).
+- **Your language and time zone**: Chrome runs with `TIMEZONE` and `--lang=LANGUAGE`, as
+  your own browser would.
+- What remains visible: a software renderer in WebGL (no GPU in the container), the PDF
+  viewer turned off by the policy (no plugins, as in headless Chrome), a Linux desktop
+  user agent on a phone-sized screen when you look from your phone, and the address the
+  pages come from: a data center's.
+
+`scripts/browser-signals.sh` prints all of this as a check sees it (below). If a site
+still blocks the browser after you passed its check, it is judging the address: see
+[Sites that refuse a server](#sites-that-refuse-a-server).
 
 ## Guards
 
@@ -111,8 +174,8 @@ Caddy, Traefik or Tailscale, and writes the lines below.
    ```
 3. Set the password: `scripts/browser-auth.sh user` (asked there, never echoed, at least
    12 characters; stored as an argon2 hash in the `browser_auth` volume).
-4. `docker compose up -d --build`. Chrome takes about 600 MB of memory, the login page
-   about 30 MB.
+4. `docker compose up -d --build`, then `scripts/browser-check.sh` (Chrome answers the
+   agent). Chrome takes about 600 MB of memory, the login page about 30 MB.
 5. Open `https://browser.example.com`, log in with the password, and add in the login
    page's settings an authenticator app (one-time codes) and a passkey on each device.
    Each asks for a one-time code that would normally come by email: there is no mail here,
@@ -137,7 +200,8 @@ other sites you serve under that domain receive it too (HttpOnly, Secure). With 
    TS_SERVE=serve-browser
    BROWSER_PUBLIC_URL=https://home-agent.<your tailnet>.ts.net:8443
    ```
-2. `docker compose up -d --build`, then open that address from a device on your tailnet.
+2. `docker compose up -d --build` and `scripts/browser-check.sh`, then open that address
+   from a device on your tailnet.
 
 `compose/tailscale-serve-browser.json` serves the agent on port 443 and the browser's page
 on 8443, to the tailnet only. Don't combine `BROWSER_GATE=tailnet` with Funnel or any
@@ -199,16 +263,38 @@ to that file's `environment`. Country names are gluetun's for that provider (`Sp
 whose servers gluetun can choose by country works here, not a single fixed server
 (`custom`).
 
+## Sites that refuse a server
+
+Some sites judge the address more than the browser: their bot protection refuses any data
+center, and the check comes back even once you passed it. For those, the
+[private bridge](private-bridge.md) runs a browser on your own computer, at home, reached
+over your tailnet, for the sites you list only.
+
 ## If it doesn't start
 
-- `docker compose config` first: it shows the merged file. The agent must be on the
+- `scripts/browser-check.sh` first: it asks Chrome's version from the agent's container,
+  through the relay, as the agent does, waits up to 3 minutes after a start, and when
+  Chrome doesn't answer prints the services' state, the browser's health log (the Chrome
+  processes found) and the last log lines of the browser, its relay and its proxy.
+  `scripts/update.sh` runs it after each update when the stack has a browser, and fails
+  when Chrome doesn't answer. `docker compose ps` shows the browser's health too.
+- The relay (`browser-cdp`) runs in the browser's network: when the browser restarts,
+  the relay waits for it, then exits so that Docker starts it again in the new network
+  (`compose/browser/browser-cdp.sh`). When `docker compose up` recreated the browser and
+  left the relay in the old one, `scripts/update.sh` recreates it; by hand,
+  `docker compose up -d --force-recreate browser-cdp`.
+- Closing Chrome's window from the browser's page is harmless: the image's watchdog
+  (`RESTART_APP=true`) starts Chrome again within seconds, with the same profile.
+- "no matching manifest for linux/arm64": Google builds Chrome for amd64 only; set
+  `BROWSER_IMAGE` to a Chromium image.
+- `docker compose config`: it shows the merged file. The agent must be on the
   `browser` network at `10.89.42.20` and still on `default`. If your Compose version
   refuses to merge the agent's `networks` between files, write them out in one overlay.
 - "Pool overlaps": the range `10.89.42.0/24` is taken on your machine. Change it in
   `compose/browser.yml`, `compose/vpn.yml` and the two `compose/browser/squid*.conf`.
 - The agent says "The remote browser is not running": `docker compose logs browser
-  browser-cdp`. The Chrome image and playwright are pinned together (`pyproject.toml`
-  says why); a newer image may need a newer playwright.
+  browser-cdp`. The Chrome image and Patchright are pinned together (`pyproject.toml`
+  says why); a newer image may need a newer Patchright.
 - The login page loops or answers 401/403: the gate must see the original `Host` and
   `X-Forwarded-Proto: https` (`docker compose logs browser-auth browser-gate`), and the
   three names must fit `AUTH_COOKIE_DOMAIN`.
@@ -223,6 +309,5 @@ whose servers gluetun can choose by country works here, not a single fixed serve
   the console), each with a note when it gives the browser away. With an address
   (`scripts/browser-signals.sh https://bot.sannysoft.com/`) it also opens that detection
   page in a tab of its own and prints its text; the tab stays open in the browser's page.
-- A site's bot check refuses the browser every time, through the VPN too: some sites judge
-  the address more than the browser and refuse any server. The
-  [private bridge](private-bridge.md) runs a browser on your own computer for them.
+- A site's bot check refuses the browser every time, after you passed it: see
+  [Sites that refuse a server](#sites-that-refuse-a-server).

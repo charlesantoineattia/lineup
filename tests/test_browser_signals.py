@@ -35,7 +35,7 @@ def test_the_report_names_each_signal_and_what_gives_the_browser_away():
     assert 'brands: ["Google Chrome", "Chromium", "Not_A Brand"]\n' in report
     assert "languages: fr-FR ['fr-FR', 'fr']\n" in report
     assert "time zone: Europe/Paris\n" in report
-    assert "PDF viewer off (compose/browser/chromium-policies.json)" in report
+    assert "PDF viewer off (compose/browser/chrome-policies.json)" in report
     assert "SwiftShader" in report and "<- software renderer" in report
     assert "console leak (Runtime.enable): false\n" in report
     assert report.endswith("automation globals: []")
