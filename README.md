@@ -531,6 +531,20 @@ If you run one of these, an issue saying what worked and what didn't is welcome.
 - [ ] Package as a Home Assistant add-on
 - [ ] Rate limiting
 
+## Sponsors
+
+Lineup is free, with no paid tier. If it is useful to you, you can help keep it going on
+[GitHub Sponsors](https://github.com/sponsors/robinalexandre) or
+[Buy Me a Coffee](https://buymeacoffee.com/robinalexandre).
+
+GitHub Sponsors' monthly tiers show here and on [lineup-agent.tech](https://lineup-agent.tech):
+
+- from $10 a month: your name, listed below;
+- from $25 a month: your logo;
+- from $100 a month: a featured place, logo and name, at the top.
+
+No sponsors yet: become the first sponsor.
+
 ## License
 
 [GNU AGPL v3](LICENSE): free to use, change and self-host. If you run a modified version
