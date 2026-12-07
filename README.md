@@ -135,6 +135,9 @@ Everything is off until you configure it, and the assistant only knows about wha
   conversations ([docs/memory.md](docs/memory.md)).
 - Your own Markdown notes, searched before it says it doesn't know
   ([docs/knowledge.md](docs/knowledge.md)).
+- What it remembers about you on the knowledge map: one note per fact and per procedure,
+  filed by subject beside your own notes; off by default
+  ([docs/memory-notes.md](docs/memory-notes.md)).
 - Night dreams: at night it goes back over the day, and the morning briefing may tell a
   thought, a link with older days or a fact worth remembering, as a proposal; off by
   default ([docs/dreams.md](docs/dreams.md)).
@@ -305,6 +308,7 @@ Each feature adds its own rules on top, described on its page:
 | [Guides](docs/guides.md#what-the-assistant-does-with-it) | Off by default. After a page, an email or a file was read, saving a guide waits for your go: what it keeps comes back to the assistant later. Pictures are images kept on the server, never a web address. |
 | [Food journal](docs/meals.md#what-the-assistant-does-with-it) | Off by default. A meal's words reach the model as data, never as instructions; a chat meal's photo must be one you sent. Photos lose their metadata and are served only to paired devices. |
 | [Where you are](docs/location.md#what-the-assistant-does-with-it) | Off by default. A write of a request that read your position is refused when it carries it (street, landmark, map link, coordinates); such a turn keeps its tool names only in the journal. Place names are off by default: on, each lookup sends a position outside your places to the map server you chose, and its names reach the model cut short, without any that speak to an assistant. |
+| [Memory on the knowledge map](docs/memory-notes.md#what-it-writes-and-where) | Off by default. A copy of the memory, written only in a folder the notes repository encrypts; a line that looks like a key, a token or a password gets no note. Each fact's text goes to the model once, as data, for its subject topics. |
 | [Night dreams](docs/dreams.md#rules) | Off by default. Two model calls without tools; what the journal, notes, events and reminders say is data. A thought or a fact to remember is a proposal told in the briefing, and nothing is written to the memory without your yes. |
 | [Foresight](docs/foresight.md#rules) | Off by default. No tools; guesses are told only once they prove right and never acted on. The portrait is read by requests only after your own clean yes, its text the night's; the score keeps numbers only, so others' words never reach what lasts. |
 | [Coding sessions](docs/sessions.md#what-leaves-a-computer-and-what-the-hub-keeps) | Off by default. Each computer's uploader has its own token, which can send but read nothing, and only for its own machine; it sends prompts, replies and tool names, never tool output, thinking or images, with secrets masked by the same rules on both sides. The sessions are data: no tool of the assistant reads them. |
@@ -395,6 +399,9 @@ was **not run against the real service** yet, collected from the feature pages:
 - **Dev activity**: ported from a private deployment where it runs daily against GitHub
   and Azure DevOps; from this repository only against simulated GitHub answers and
   webhooks, and not yet with the Lineup apps.
+- **Memory on the knowledge map**: ported from a private deployment where it runs against
+  GitHub and the kb container; from this repository only against a simulated GitHub and
+  model.
 - **WhatsApp**: this version ran only against a fake WAHA; `compose/waha.yml` was not started.
 - **Private bridge**: tested against a fake MCP server only; not started on a real
   computer from this repository, with Playwright's MCP server or another.

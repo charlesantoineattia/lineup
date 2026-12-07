@@ -102,6 +102,7 @@ HELPERS = frozenset(
         "tools.likeness",
         "tools.livebox",
         "tools.mcp_client",
+        "tools.memory_notes",
         "tools.place_names",
         "tools.ridexp",
         "tools.unlock_codes",

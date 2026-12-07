@@ -196,6 +196,19 @@ class Memory:
         self._cached: tuple[str, float] | None = None
         self._copy = copy
         self._last_good: str | None = self._read_copy()
+        self._watchers: list[Callable[[], None]] = []
+
+    def on_change(self, watcher: Callable[[], None]) -> None:
+        """``watcher`` is called after each change this server makes to the file."""
+        self._watchers.append(watcher)
+
+    async def text(self) -> str | None:
+        """The whole file as it is now; None when there is none. Unlike ``read``, never
+        the copy last seen: what is built from it must not outlive a hand edit."""
+        text = (await self._file.read())[0]
+        if text is not None:
+            self._keep(text)
+        return text
 
     def _read_copy(self) -> str | None:
         if self._copy is None:
@@ -248,6 +261,12 @@ class Memory:
                 if await self._file.write(new_text, version, message):
                     self._cached = None
                     self._keep(new_text)
+                    for watcher in self._watchers:
+                        # The change is made: a watcher's failure must not report it failed.
+                        try:
+                            watcher()
+                        except Exception:
+                            log.exception("a watcher of the file failed")
                     return result
             raise ToolError("The file keeps changing: try again in a moment.")
 

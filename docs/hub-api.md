@@ -227,7 +227,8 @@ FeatureState = {
   approvals stop applying at once, and what the assistant does with the others (its
   tools, its watch) stops at the next start.
 - The assistant's own features, with no screen in the app, are listed too, never in
-  `GET /about`: `dreams`, `foresight` (`DREAMS_ENABLED`, `FORESIGHT_ENABLED`), `workouts`
+  `GET /about`: `dreams`, `foresight` (`DREAMS_ENABLED`, `FORESIGHT_ENABLED`),
+  `memory_notes` (`MEMORY_NOTES`, the memory on the knowledge map), `workouts`
   (Withings), `investments` (Trade Republic), `car`, `cameras`, `router`, `voice_replies`
   (ElevenLabs) and `browser`. For them `served` says whether the server runs it now, and
   every switch applies at its next start (`restart_needed`). One with a plain on/off is
@@ -277,7 +278,9 @@ says otherwise**. First match wins:
 A note of the knowledge base (`note`) follows its own `space:` (passed in its node's
 `extra`), then `pro_kinds`, then its topics and the words of its name against
 `kb_pro_topics` and `kb_perso_topics`: more Pro matches, or a tie with at least one, is
-`pro`; more Perso matches is `perso`; else `perso`.
+`pro`; more Perso matches is `perso`; else `perso`. A note of the `assistant` root (the
+assistant's memory, [memory-notes.md](memory-notes.md)) is matched by its topics only:
+every one is named `assistant-…`.
 
 | Method + path | Request | Response |
 |---|---|---|
@@ -1671,7 +1674,8 @@ opaque `ref`, never a title, a body or an item id.
 The app's map of the knowledge base: `hub_kb.py`, a thin authenticated proxy to the `kb`
 container of `compose/kb.yml` ([knowledge.md](knowledge.md)), which computes everything
 (index, embeddings, the 3D layout, the groups). The notes are those kb indexes, in its
-roots `knowledge`, `memory`, `assistant` (kb's root `facts`, the assistant's own notes),
+roots `knowledge`, `memory`, `assistant` (kb's root `facts`: the assistant's memory as
+notes, one per fact and per procedure, `MEMORY_NOTES`, [memory-notes.md](memory-notes.md)),
 `memory-repos` and `memory-folders`, a name two roots share settled in that order. Every
 `/kb` route needs an `app` token and answers `404 not_found` without `KB_URL` and
 `KB_TOKEN`. The hub calls `KB_URL` (on the internal network, never public) with

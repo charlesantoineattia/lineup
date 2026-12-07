@@ -14,6 +14,7 @@ The same file format, in a folder of the agent's disk (LocalFolder) or of that r
 from __future__ import annotations
 
 import base64
+import hashlib
 import logging
 import os
 import re
@@ -231,10 +232,23 @@ class NotesRepo:
 
     def _encode(self, path: str, text: str, encrypted: bool = False) -> str:
         """``encrypted``: the file was found encrypted, so it stays so whatever the perimeter."""
+        return base64.b64encode(self._stored(path, text, encrypted)).decode()
+
+    def _stored(self, path: str, text: str, encrypted: bool = False) -> bytes:
         data = text.encode()
         if self._crypt is not None:
             data = self._crypt.encrypt(data) if encrypted else self._crypt.encode(path, data)
-        return base64.b64encode(data).decode()
+        return data
+
+    def encrypts(self, path: str) -> bool:
+        """Whether a new file at ``path`` is written encrypted (git-crypt)."""
+        return self._crypt is not None and self._crypt.encrypts(path)
+
+    def blob_sha(self, path: str, text: str) -> str:
+        """The blob sha ``text`` gets once written at ``path``: git-crypt's encryption is
+        deterministic, so a file already holding that text is told without reading it."""
+        data = self._stored(path, text)
+        return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
 
     def _decode(self, content: str) -> tuple[str, bool]:
         try:

@@ -22,6 +22,9 @@ services:
       KB_PULL_SECONDS: ${KB_PULL_SECONDS:-300}
       # Only when the notes repository encrypts its folders with git-crypt.
       KB_CRYPT_KEY: ${KB_CRYPT_KEY:-}
+      # The folders of the clone (/data/.claude-sync) it indexes; empty: kb's defaults. Add
+      # the assistant's memory as notes here (MEMORY_NOTES, docs/memory-notes.md).
+      KB_NOTES: ${KB_NOTES:-}
     volumes:
       - kb_data:/data
     # The agent reaches it on a network with no way out; it fetches the notes on another.
