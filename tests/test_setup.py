@@ -467,8 +467,8 @@ def test_the_remote_browser_gets_a_login_page_on_a_domain_and_the_tailnet_alone_
 def test_the_menu_offers_what_can_be_set_up_here_and_says_why_not_the_rest():
     offer = setup.features_on_offer
     options, missing = offer({}, docker=True, access="local")
-    assert list(options) == [f for f in setup.FEATURES if f not in {"browser", "jobs"}]
-    assert set(missing) == {"browser", "jobs"}
+    assert list(options) == [f for f in setup.FEATURES if f not in {"browser", "jobs", "night"}]
+    assert set(missing) == {"browser", "jobs", "night"}
     # A way in for the browser's page, a chat for the jobs' reports: everything is on offer.
     for access in setup.BROWSER_ACCESS:
         options, missing = offer({"TELEGRAM_CHAT_IDS": "1"}, docker=True, access=access)
@@ -490,7 +490,8 @@ def test_the_menu_offers_what_can_be_set_up_here_and_says_why_not_the_rest():
     # Every feature of the menu has a page that docs/setup.md links.
     guide = (ROOT / "docs" / "setup.md").read_text()
     pages = {"devices": "home-devices", "calendar": "mail-calendar", "mail": "mail-calendar",
-             "github": "tasks", "briefing": "tasks", "apple": "apple"}  # fmt: skip
+             "github": "tasks", "briefing": "tasks", "apple": "apple",
+             "night": "dreams"}  # fmt: skip
     for feature in setup.FEATURES:
         assert f"({pages.get(feature, feature)}.md" in guide, feature
 
@@ -783,6 +784,24 @@ def test_alerts_are_offered_only_with_a_push_and_for_what_can_be_judged():
     env = {"OUTDOOR_ACTIVITIES": "cycling", "NTFY_URL": "x", "HOME_LATITUDE": "0.0"}
     setup.ask_activity_alerts(setup.Prompter(*scripted([""])[:1], None, lambda _l: None), env)
     assert "ACTIVITY_ALERTS" not in env
+
+
+def test_the_night_dreams_are_asked_only_with_a_way_to_reach_the_user():
+    printed: list[str] = []
+    env: dict[str, str] = {}
+    setup.ask_night(setup.Prompter(*scripted([])[:1], None, printed.append), env)
+    assert env == {} and "set one up first" in printed[0]
+
+    env = {"NTFY_URL": "https://ntfy.example.com/t"}
+    read, queue = scripted(["y", "5", "05:15", "health news, sailing ,"])
+    setup.ask_night(setup.Prompter(read, None, printed.append), env)
+    assert queue == [] and "  As HH:MM, such as 04:45." in printed
+    assert env["DREAMS_ENABLED"] == "true" and env["DREAMS_AT"] == "05:15"
+    assert env["DREAMS_LEAVE_OUT"] == "health news,sailing"
+
+    env = {"NTFY_URL": "x"}
+    setup.ask_night(setup.Prompter(*scripted(["", ""])[:1], None, lambda _l: None), env)
+    assert "DREAMS_ENABLED" not in env
 
 
 def test_measured_wind_is_asked_with_a_spot_and_meteo_france_wants_its_id():

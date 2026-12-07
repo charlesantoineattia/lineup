@@ -62,6 +62,7 @@ from intelligent_home_agent.deliver import Delivery, NtfyReports, Outbox, Report
 from intelligent_home_agent.departure import CAR_NOTE, Departure, Report
 from intelligent_home_agent.departure import NOTE as DEPARTURE_NOTE
 from intelligent_home_agent.departure import record as record_departure
+from intelligent_home_agent.dreams import Complete, DreamBook, Dreamer
 from intelligent_home_agent.drive_content import (
     build_drive_content_tools,
     build_drive_contents,
@@ -447,6 +448,10 @@ def build_registry(
     home = home_today()
 
     registry = ToolRegistry()
+    # What the night's dream reads beside the journal (dreams.py), when set up.
+    registry.calendar = None
+    registry.reminders = None
+    registry.knowledge = None
     icloud = build_icloud(settings)
     # With iCloud, reminders are written there; else the client app makes them on
     # the phone.
@@ -456,6 +461,7 @@ def build_registry(
             icloud, settings.icloud_reminder_lists, settings.icloud_reminders_default_list
         )
         registry.extend(build_reminder_tools(reminders, settings.timezone, settings.language))
+        registry.reminders = reminders
         if settings.icloud_notes:
             registry.extend(build_note_tools(ICloudNotes(icloud), settings.timezone))
         if settings.icloud_find_my:
@@ -577,6 +583,7 @@ def build_registry(
     if calendars:
         merged = calendars[0] if len(calendars) == 1 else MergedCalendar(calendars)
         registry.extend(build_calendar_tools(merged, settings.timezone))
+        registry.calendar = merged
     mailboxes = [ImapMailbox(account) for account in settings.mail_accounts]
     registry.extend(build_email_tools(mailboxes, settings.timezone))
     writable = [m for m in mailboxes if m.writable]
@@ -643,6 +650,7 @@ def build_registry(
     if settings.kb_url and settings.kb_token:
         kb = KnowledgeBase(http, settings.kb_url, settings.kb_token.get_secret_value())
         registry.extend(build_knowledge_tools(kb))
+        registry.knowledge = kb
     if settings.drives_enabled:
         add_drives(registry, settings, http, llm)
     if settings.web_search_enabled and settings.web_search_backend == "native":
@@ -681,6 +689,7 @@ def build_registry(
     registry.extend(build_document_side_tools(settings, http, llm))
     # What the agent keeps: facts about the user, how-tos, alerts turned down, the journal.
     kept = kept or build_kept(settings, http)
+    registry.kept = kept
     registry.extend(build_memory_tools(kept.memory, settings.language))
     registry.extend(
         build_procedure_tools(
@@ -1525,6 +1534,83 @@ def job_report_writer(app: FastAPI) -> ReportWriter:
     )
 
 
+DREAM_TOKENS = 1500
+
+
+def night_completer(settings: Settings, llm: LLMClient, max_tokens: int) -> Complete:
+    """One answer to (system, material) by DREAMS_MODEL, else the agent's own model, for
+    the night's calls (dreams.py): no tools, on the Claude subscription first when the
+    agent runs on it."""
+    model = settings.dreams_model or settings.subscription_model or settings.llm_model
+    client = SubscriptionFirst(subscription_engine(settings, model), llm)
+    api_model = settings.dreams_model or settings.llm_model
+
+    async def complete(system: str, material: str) -> str:
+        response = await client.create(
+            model=api_model,
+            max_tokens=max_tokens,
+            system=system,
+            messages=[{"role": "user", "content": material}],
+        )
+        return "".join(b.get("text", "") for b in response.content if b.get("type") == "text")
+
+    return complete
+
+
+def start_dreams(app: FastAPI, http: httpx.AsyncClient, background: list) -> Dreamer | None:
+    """The night's dream (docs/dreams.md), when DREAMS_ENABLED and something carries it to
+    the user; appends its loop to what runs in the background."""
+    settings: Settings = app.state.settings
+    registry = getattr(app.state.agent, "tools", None)
+    if not settings.dreams_enabled or not isinstance(registry, ToolRegistry):
+        return None
+    journal = build_journal(settings)
+    if journal is None:
+        log.warning("night dreams: off, they read the journal (JOURNAL_KEEP_DAYS=0)")
+        return None
+    if not (app.state.chats or app.state.ntfy is not None):
+        log.warning("night dreams: off, nothing carries them to you (a chat or NTFY_URL)")
+        return None
+    s = strings(settings.language)
+    notes = None
+    if settings.dreams_notes_repo and settings.github_token:
+        notes = NotesRepo(
+            http,
+            settings.github_token.get_secret_value(),
+            settings.dreams_notes_repo,
+            crypt=build_crypt(settings, settings.dreams_notes_repo),
+            author=folder_name(settings.assistant_name),
+        )
+    kept: Kept | None = getattr(registry, "kept", None)
+    dreamer = Dreamer(
+        journal,
+        night_completer(settings, registry.llm, DREAM_TOKENS),
+        DreamBook(Path(settings.data_dir) / "dreams.json"),
+        settings.dreams_at,
+        settings.dreams_tell_by,
+        settings.timezone,
+        memory=kept.memory if kept is not None else None,
+        notes=notes,
+        recall=getattr(registry, "knowledge", None),
+        calendar=getattr(registry, "calendar", None),
+        reminders=getattr(registry, "reminders", None),
+        send=lambda text: tell_user(app, s.dream_title, text),
+        assistant_name=settings.assistant_name,
+        user_name=settings.user_name or "the user",
+        language=settings.language,
+        leave_out=tuple(settings.dreams_leave_out),
+        notes_folder=settings.dreams_notes_path.strip("/") or "knowledge",
+        far_every=settings.dreams_far_every,
+    )
+    background.append(dreamer.run)
+    log.info(
+        "night dreams: on, after %s, by %s",
+        settings.dreams_at.strftime("%H:%M"),
+        settings.dreams_model or settings.subscription_model or settings.llm_model,
+    )
+    return dreamer
+
+
 async def curate_review(app: FastAPI, job: Job, text: str) -> None:
     """The lessons a nightly review ends with become notes of the knowledge base's
     repository (curation.py), when REVIEW_LESSONS_REPO says where. Never in the way of
@@ -1944,7 +2030,14 @@ async def run_digest(
             + "\n\n".join(found)
             + "]"
         )
+    # Last night's dream goes in as data too, and counts as told whatever the briefing kept.
+    dreamer: Dreamer | None = getattr(app.state, "dreamer", None)
+    dream = dreamer.pending() if dreamer is not None else None
+    if dreamer is not None and dream is not None:
+        request += dreamer.briefing_note(dream)
     reply = await answer_task(app, request, quiet=True, held=held)
+    if dreamer is not None and dream is not None:
+        dreamer.told(dream)
     if reply is not None:
         reports.put(title, reply)
     text = reply or "\n\n".join(found)
@@ -2620,6 +2713,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Coding jobs, the coder's permission prompts and the nightly review (docs/jobs.md).
     app.state.coder_approvals = None
     job_runner = start_jobs(app, http, background)
+    # The night's dream, told by the morning briefing (docs/dreams.md).
+    app.state.dreamer = start_dreams(app, http, background)
     if app.state.hub is not None:
         # What the Lineup app hands to the assistant: a request answered in the chat, a
         # handoff sent to a coding job (hub_assistant.py).
@@ -2662,6 +2757,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "pet_alerts": pets is not None,
                 "tasks": runner is not None,
                 "nightly_review": job_runner is not None and bool(settings.review_repo),
+                "dreams": app.state.dreamer is not None,
                 "standing_approvals": registry.autonomy is not None,
                 "follow_ups": watching_follow_ups is not None,
                 "sentinel": isinstance(sentinel, Sentinel),
@@ -2682,6 +2778,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "activity alerts": alerts is not None,
             "pet supplies alerts": pets is not None,
             "nightly review": job_runner is not None and bool(settings.review_repo),
+            "night dreams": app.state.dreamer is not None,
         },
     )
     watchdog = LoopWatchdog()

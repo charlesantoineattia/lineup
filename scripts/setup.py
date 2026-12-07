@@ -815,6 +815,27 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
                 env["NOMINATIM_USER_AGENT"] = agent
 
 
+def ask_night(p: Prompter, env: dict[str, str]) -> None:
+    if not reached(env):
+        p.say("  The night's dream reaches you in a chat or as a push: set one up first.")
+        return
+    p.say("  Night dreams: each night the assistant goes back over the day before (two calls")
+    p.say("  to the model, on its journal and its memory) and may tell you a thought, or a")
+    p.say("  fact worth remembering, in the morning briefing (docs/dreams.md).")
+    if not p.yes("Turn the night dreams on?", False):
+        return
+    env["DREAMS_ENABLED"] = "true"
+    while True:
+        at = p.ask("After what time each night (HH:MM, local time)", "04:45")
+        if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at):
+            break
+        p.say("  As HH:MM, such as 04:45.")
+    if at != "04:45":
+        env["DREAMS_AT"] = at
+    if leave_out := p.ask("Topics it never brings up, comma-separated (empty: none)"):
+        env["DREAMS_LEAVE_OUT"] = ",".join(t.strip() for t in leave_out.split(",") if t.strip())
+
+
 # Devices driven without Home Assistant: what the wizard can take, and for the others
 # what to run once .env is written.
 DEVICES = {
@@ -1352,6 +1373,7 @@ GROUPS = [
             "HUB_APNS_BUNDLE_ID",
         ],
     ),
+    ("Night dreams (docs/dreams.md)", ["DREAMS_ENABLED", "DREAMS_AT", "DREAMS_LEAVE_OUT"]),
     ("Guides (docs/guides.md)", ["GUIDES_ENABLED"]),
     ("Food journal (docs/meals.md)", ["MEALS_ENABLED"]),
     (
@@ -1480,6 +1502,7 @@ FEATURES = {
     "knowledge": "a knowledge base: your Markdown notes in a GitHub repository",
     "github": "GitHub: pull requests waiting for you, notes for your coding sessions",
     "briefing": "the briefing and the recap: what they cover, sending them every day",
+    "night": "night dreams: at night it goes back over your day, and tells a thought",
     "hub": "the Lineup app on the iPhone and the Mac: pairing, your notes, pushes, guides, meals",
     "hosting": "your servers at a hosting provider (Hostinger, Hetzner Cloud)",
     "apple": "Apple Reminders, Notes and Find My, through your iCloud account",
@@ -1507,6 +1530,8 @@ def features_on_offer(
             missing["browser"] = NEEDS["access"]
         if not reached(env):
             missing["jobs"] = NEEDS["reach"]
+    if not reached(env):
+        missing["night"] = NEEDS["reach"]
     return {k: v for k, v in FEATURES.items() if k not in missing}, missing
 
 
@@ -1546,6 +1571,7 @@ def ask_features(
         "knowledge": lambda: ask_knowledge(p, env),
         "github": lambda: ask_github(p, env),
         "briefing": briefing,
+        "night": lambda: ask_night(p, env),
         "hub": lambda: ask_hub(p, env),
         "hosting": lambda: ask_hosting(p, env),
         "apple": lambda: ask_apple(p, env),

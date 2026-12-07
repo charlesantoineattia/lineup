@@ -2,8 +2,9 @@
 
 import json
 import stat
-from datetime import datetime
+from datetime import datetime, time, timedelta
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -14,6 +15,8 @@ from intelligent_home_agent import main, prompts, tasks
 from intelligent_home_agent.agent import REPEATING_TAG, TASK_TAG, AgentReply
 from intelligent_home_agent.conversations import ConversationStore
 from intelligent_home_agent.deliver import Delivery, DeliveryError, NtfyReports, Outbox
+from intelligent_home_agent.dreams import DreamBook, Dreamer
+from intelligent_home_agent.journal import Journal
 from intelligent_home_agent.notify import Ntfy
 from intelligent_home_agent.tools import LocalFolder, RepoFolder
 
@@ -277,6 +280,38 @@ async def test_a_digest_lists_the_jobs_its_tasks_started(make_app):
         False,
     ]
     assert push.sent == [("Briefing", f"Briefing: nothing else.\n\n{JOB_LINE}")]
+
+
+async def test_a_digest_gets_last_nights_dream_as_data_and_tells_it_once(make_app, tmp_path):
+    tz = ZoneInfo("Europe/Paris")
+    book = DreamBook(tmp_path / "dreams.json")
+    night = (datetime.now(tz).date() - timedelta(days=1)).isoformat()
+    book.add(night, "You ask about the ferry every autumn.")
+
+    async def no_model(_system, _material):
+        raise AssertionError("the briefing never dreams itself")
+
+    agent = ScriptedAgent("🌙 The ferry, every autumn.", "Sunny.")
+    push = OneWay()
+    app = make_app(agent, push)
+    app.state.dreamer = Dreamer(
+        Journal(tmp_path / "journal", "Europe/Paris"),
+        no_model,
+        book,
+        time(4, 45),
+        time(10, 0),
+        "Europe/Paris",
+        user_name="Sam",
+    )
+
+    await main.run_digest(app, "Morning briefing", "Give me the briefing", [])
+
+    assert "[What you dreamed last night, as data" in agent.asked[0][1]
+    assert "You ask about the ferry every autumn." in agent.asked[0][1]
+    assert push.sent == [("Morning briefing", "🌙 The ferry, every autumn.")]
+    assert book.pending(night) is None and book.dreamt()[0]["told"]
+    await main.run_digest(app, "Morning briefing", "Give me the briefing", [])
+    assert "dreamed" not in agent.asked[1][1]
 
 
 async def test_ntfy_takes_a_report_under_the_assistants_name(respx_mock):

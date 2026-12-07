@@ -241,6 +241,12 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `FILES_KEEP_DAYS` | `30` | Days the files of a chat are kept on disk; `0`: memory only. |
 | `KB_URL`, `KB_TOKEN` | set by `compose/kb.yml`, unset | The knowledge base container and the secret both share. |
 | `KB_REPO`, `KB_GITHUB_TOKEN`, `KB_PULL_SECONDS`, `KB_CRYPT_KEY` *(Compose)* | required, unset, `300`, unset | The notes repository, a token that reads it, how often it is pulled, its git-crypt key if it has one. |
+| `DREAMS_ENABLED` | `false` | The night dreams ([dreams.md](dreams.md)): two model calls a night on the day before. |
+| `DREAMS_AT`, `DREAMS_TELL_BY` | `04:45`, `10:00` | Local time after which the day before is dreamt; by when a dream no briefing told goes as a message of its own. |
+| `DREAMS_MODEL` | the agent's model | The model of the night's calls. |
+| `DREAMS_FAR_EVERY` | `3` | One night in this many also reads older days of the journal; `0`: never. |
+| `DREAMS_LEAVE_OUT` | unset | Topics the night never brings up, beside health and body measurements. |
+| `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | unset, `knowledge` | A notes repository and its folder, whose notes of the last 7 days the dream reads. |
 
 #### What the agent keeps on disk
 
@@ -254,6 +260,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `followups.json` | The emails followed up, and where each stands. |
 | `sentinel.json` | The sentinel's rules, what it saw last and its latest alerts. |
 | `journal/` | One line per request, one file per day. |
+| `dreams.json` | The night dreams, the facts they would keep, and when each was told. |
 | `conversations/`, `files/` | Chats in progress and their files. |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |
