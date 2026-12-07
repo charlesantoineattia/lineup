@@ -853,12 +853,25 @@ def build_registry(
     registry.guides = None
     if settings.guides_enabled:
         registry.guides = GuideStore(Path(settings.guides_path), settings.timezone)
-        registry.extend(build_guide_tools(registry.guides, settings.public_url, settings.language))
+        registry.extend(
+            build_guide_tools(
+                registry.guides,
+                settings.public_url,
+                settings.language,
+                link_host=settings.lineup_link_host,
+            )
+        )
         workout_sources.append(GuideLogWorkouts(registry.guides))
     registry.extend(build_workout_tools(settings.timezone, workout_sources))
     registry.meals = build_meals(settings, llm, registry.guides)
     registry.extend(
-        build_meal_tools(registry.meals, settings.public_url, settings.timezone, settings.language)
+        build_meal_tools(
+            registry.meals,
+            settings.public_url,
+            settings.timezone,
+            settings.language,
+            link_host=settings.lineup_link_host,
+        )
     )
     if hub is not None and settings.public_url:
         # A pairing link for the Lineup app, written by the code under the reply.

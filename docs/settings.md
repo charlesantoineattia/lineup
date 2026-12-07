@@ -319,6 +319,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `HUB_APNS_BUNDLE_ID` | unset | The app's bundle id, the APNs topic: needed for `direct`, optional for `relay`. With `HUB_APNS_TEAM_ID`, it also names your build in `/.well-known/apple-app-site-association` ([hub.md](hub.md#universal-links)). |
 | `HUB_APNS_KEY`, `HUB_APNS_KEY_ID`, `HUB_APNS_TEAM_ID` | unset | `direct`: your `.p8` key (PEM, or its base64 on one line), its key id and your Apple team id. |
 | `HUB_PUSH_RELAY_URL` | unset | `relay`: the relay's `https://` address. |
+| `LINEUP_LINK_HOST` | unset | Where the links the assistant sends to a Lineup screen point. Unset: `PUBLIC_URL/lineup/…`, which a Lineup you build yourself opens. `lineup-agent.tech`: `https://lineup-agent.tech/h/<your host>/…`, which the published app opens ([hub.md](hub.md#universal-links)). |
 | `HUB_SIGNING` | `false` | Handoff notes that run by themselves on one of your computers: the hub signs them with its own key (`HUB_DIR/handoff-key`), which each computer trusts once ([hub.md](hub.md#handoffs-that-run-by-themselves)). Off: no note the hub writes runs by itself. |
 
 ### Where you are

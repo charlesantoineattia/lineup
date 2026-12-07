@@ -66,7 +66,11 @@ def _minutes(hhmm: str) -> int:
 
 
 def build_meal_tools(
-    store: MealStore | None, public_url: str | None, timezone: str, language: str = "en"
+    store: MealStore | None,
+    public_url: str | None,
+    timezone: str,
+    language: str = "en",
+    link_host: str | None = None,
 ) -> list[Tool]:
     if store is None:
         return []
@@ -74,7 +78,7 @@ def build_meal_tools(
     names = moments(language)
 
     def link(day: str | None = None) -> str:
-        return lineup_link(public_url, "meals", *([day] if day else []))
+        return lineup_link(public_url, "meals", *([day] if day else []), link_host=link_host)
 
     def today() -> str:
         return datetime.now(ZoneInfo(timezone)).date().isoformat()

@@ -31,4 +31,41 @@ public enum UniversalLink {
         if let query = components.percentEncodedQuery, !query.isEmpty { link += "?\(query)" }
         return URL(string: link)
     }
+
+    /// The shared link host's form (docs/hub.md, "Universal links"):
+    /// `https://<host>/h/<hub host>/<kind>/<rest>?<query>` stands for
+    /// `https://<hub host>/lineup/<kind>/<rest>?<query>`, for the published app that cannot be
+    /// associated with each hub's own domain.
+    public static let sharedPrefix = "/h"
+
+    /// The `hub://` link of a shared link, or `nil` unless `<hub host>` is the hub this app is
+    /// paired with; the rest is read exactly as `hubURL(for:host:)` reads the hub's own link,
+    /// so a shared link never pairs either.
+    public static func hubURL(forShared url: URL, host: String, pairedHost: String) -> URL? {
+        let host = host.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !host.isEmpty, let paired = hostname(of: pairedHost), paired != host,
+            url.scheme?.lowercased() == "https", url.host()?.lowercased() == host,
+            url.port == nil || url.port == 443, url.user() == nil, url.password() == nil,
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else { return nil }
+
+        let path = components.percentEncodedPath
+        guard path.hasPrefix(sharedPrefix + "/") else { return nil }
+        let tail = path.dropFirst(sharedPrefix.count + 1)
+        let hub = tail.prefix { $0 != "/" }
+        guard hub.lowercased() == paired else { return nil }
+        var own = "https://\(paired)\(pathPrefix)\(tail.dropFirst(hub.count))"
+        if let query = components.percentEncodedQuery, !query.isEmpty { own += "?\(query)" }
+        guard let ownURL = URL(string: own) else { return nil }
+        return hubURL(for: ownURL, host: paired)
+    }
+
+    /// The host name of a pairing's host (`hub.example.com`, `hub.example.com:8443` or an
+    /// address with a scheme), lower-cased.
+    static func hostname(of pairing: String) -> String? {
+        let text = pairing.trimmingCharacters(in: .whitespacesAndNewlines)
+        let url = URL(string: text.contains("://") ? text : "https://\(text)")
+        guard let host = url?.host()?.lowercased(), !host.isEmpty else { return nil }
+        return host
+    }
 }

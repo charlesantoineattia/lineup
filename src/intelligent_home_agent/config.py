@@ -645,6 +645,10 @@ class Settings(BaseSettings):
     hub_apns_team_id: str | None = None
     # relay: the relay's https address (docs/hub.md says where to get one).
     hub_push_relay_url: str | None = None
+    # The host whose universal links open Lineup (docs/hub.md#universal-links). Unset: this
+    # server's own PUBLIC_URL/lineup/… links, for a Lineup you build yourself. A shared link
+    # host (lineup-agent.tech for the published app): https://<host>/h/<this host>/….
+    lineup_link_host: str | None = None
     # Handoff notes that run by themselves on one of the user's computers: the hub signs the
     # run notes the app (or the assistant, on the user's own message) writes, with its own
     # key in HUB_DIR, for the handoff runner of claude-code-kit, which runs them once each
