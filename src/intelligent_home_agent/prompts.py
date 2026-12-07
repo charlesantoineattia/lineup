@@ -632,7 +632,8 @@ def _daily_help(cfg: PromptConfig) -> str:
 
 
 def _guides(t: set[str]) -> list[str]:
-    """Workouts, recipes and step-by-step guides followed in Lineup (docs/guides.md)."""
+    """Workouts, recipes and step-by-step guides followed in Lineup (docs/guides.md), and
+    the food journal (docs/meals.md)."""
     lines = []
     if "save_guide" in t:
         lines.append(
@@ -659,6 +660,30 @@ def _guides(t: set[str]) -> list[str]:
             "notes only as they said them, never made up. If it comes back already in the "
             "history, nothing more to add. Then answer as you would have anyway, with a word "
             "that it is in the history and its link."
+        )
+    if "get_meals" in t:
+        lines.append(
+            "- Food journal: the user may note what they eat in Lineup (a photo, a few "
+            "words, the moment). It is theirs to fill or not: never remind them, never ask "
+            "why a meal or a day is missing. When they talk about what they eat, or ask how "
+            "they are doing, read get_meals, look at each photo (read_saved_file on its "
+            "photo_file) with their words, and write estimate_meal for each meal without an "
+            "estimate: protein, kcal, fat and carbohydrates, realistic for the portion seen, "
+            "and a one-line comment. Then answer briefly: the day's total against the targets "
+            "get_meals gives and one concrete idea to close the gap, never a lecture, never "
+            "their weight."
+        )
+    if "add_meal" in t:
+        lines.append(
+            "- When they describe or photograph in the chat a meal they ate (not a recipe, "
+            "not a shopping list), note it in the journal too, one add_meal per meal: the day "
+            "and moment they say (else the time of their message), the time, their words, the "
+            "photo they sent as photo_file, and your estimate in the same call. A dessert is "
+            "part of the lunch or dinner it ends, never a meal of its own: in that meal's "
+            "text and estimate, or added to it with estimate_meal's add_text when it comes "
+            "later. If it comes back already in the journal, add only your estimate there "
+            "with estimate_meal. Then answer as you would have anyway, with a word that it is "
+            "in the journal."
         )
     return lines
 

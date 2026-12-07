@@ -250,6 +250,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `car.json` | The car's renewed login. |
 | `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret). |
 | `guides/` | The guides (unless `GUIDES_DIR`): `guides.json`, `logs.json` (the sessions logged), `trash.json` (guides deleted in the last 30 days), `images/`. |
+| `meals/` | The food journal (unless `MEALS_DIR`): `meals.json`, `advice.json` (each day's advice), `photos/`. |
 | `icloud-web/`, `whisper/`, `claude/`, `drive-trash/` | The iCloud session, the speech model, Claude Code's transcripts, copies of files deleted from a drive. |
 
 ### Tasks and alerts
@@ -294,6 +295,19 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 |---|---|---|
 | `GUIDES_ENABLED` | `false` | Workout programmes, recipes and step-by-step guides the assistant writes, followed in Lineup (`HUB_ENABLED`), and the sessions logged there. |
 | `GUIDES_DIR` | `DATA_DIR/guides` | Where the guides, the logged sessions, the trash and the guides' images are kept. |
+
+### Food journal
+
+[meals.md](meals.md).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `MEALS_ENABLED` | `false` | Meals noted in Lineup (a photo, a few words) or told in the chat, estimated by the model, with the day's totals and a word on its balance. |
+| `MEALS_DIR` | `DATA_DIR/meals` | Where the meals, their photos and the days' advice are kept. |
+| `MEALS_PROTEIN_TARGET_G`, `MEALS_KCAL_TARGET` | `60,100`, `2000,2500` | The day's targets, low then high. |
+| `MEALS_GOAL` | empty | Your goal in your own words ("build muscle"), given to the model with each estimate and advice. |
+| `MEALS_AUTO_ESTIMATE` | `true` | Estimate each meal noted in the app right away and give each day its advice; off, only the assistant estimates them, in a chat. |
+| `MEALS_ESTIMATE_MODEL` | `LLM_MODEL` | The model of those estimates; it must read pictures for photos. |
 
 ### Connectors and hosting
 

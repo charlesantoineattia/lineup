@@ -381,6 +381,18 @@ class Strings:
     guide_circuit_name: str  # {n}
     guide_kinds: dict[str, str]
     guide_save_summary: str  # {kind} {title}
+    # The food journal (meals.py, tools/meals.py, hub_meals.py): the moments' names the app
+    # shows, other words for them and for a dessert the chat may use, a meal photo's file
+    # name, and the text of a meal made of a recipe's portions.
+    meal_moments: dict[str, str]
+    meal_moment_words: dict[str, tuple[str, ...]]
+    dessert_words: tuple[str, ...]
+    meal_photo_name: str  # {date} {time} {moment}
+    meal_portion: str  # {count}
+    meal_portions: str  # {count}
+    meal_recipe_share: str  # {portions} {servings}
+    meal_recipe_whole: str  # {portions}
+    decimal_separator: str
 
 
 LANGUAGES: dict[str, Strings] = {
@@ -764,6 +776,10 @@ LANGUAGES: dict[str, Strings] = {
                 "workout programmes, recipes and step-by-step guides followed in Lineup, "
                 "and the sessions you logged",
             ),
+            "meals": (
+                "Food journal",
+                "the meals you noted in Lineup, their estimates and the day's balance",
+            ),
             "lineup": (
                 "The Lineup app",
                 "a link to pair an iPhone or a Mac with the app",
@@ -878,6 +894,27 @@ LANGUAGES: dict[str, Strings] = {
         guide_circuit_name="Circuit {n}",
         guide_kinds={"workout": "workout", "recipe": "recipe", "guide": "guide"},
         guide_save_summary="Save “{title}” ({kind}) in Lineup",
+        meal_moments={
+            "breakfast": "Breakfast",
+            "lunch": "Lunch",
+            "snack": "Snack",
+            "aperitif": "Drinks",
+            "dinner": "Dinner",
+        },
+        meal_moment_words={
+            "breakfast": ("brunch",),
+            "lunch": ("noon",),
+            "snack": ("tea", "afternoon snack"),
+            "aperitif": ("apero", "aperitif", "happy hour"),
+            "dinner": ("supper", "evening"),
+        },
+        dessert_words=("dessert", "pudding"),
+        meal_photo_name="meal {date} {time} {moment}",
+        meal_portion="{count} serving",
+        meal_portions="{count} servings",
+        meal_recipe_share="{portions} of {servings}",
+        meal_recipe_whole="{portions}, the whole recipe's quantities",
+        decimal_separator=".",
     ),
     "fr": Strings(
         name="French",
@@ -1291,6 +1328,10 @@ LANGUAGES: dict[str, Strings] = {
                 "programmes de sport, recettes et guides pas à pas suivis dans Lineup, "
                 "et les séances que tu as notées",
             ),
+            "meals": (
+                "Journal des repas",
+                "les repas notés dans Lineup, leurs estimations et l'équilibre de la journée",
+            ),
             "lineup": (
                 "L'app Lineup",
                 "un lien pour appairer un iPhone ou un Mac avec l'app",
@@ -1406,6 +1447,27 @@ LANGUAGES: dict[str, Strings] = {
         guide_circuit_name="Circuit {n}",
         guide_kinds={"workout": "programme", "recipe": "recette", "guide": "guide"},
         guide_save_summary="Enregistrer « {title} » ({kind}) dans Lineup",
+        meal_moments={
+            "breakfast": "Petit-déj",
+            "lunch": "Midi",
+            "snack": "Collation",
+            "aperitif": "Apéro",
+            "dinner": "Soir",
+        },
+        meal_moment_words={
+            "breakfast": ("petit-déjeuner", "petit déjeuner", "petit-dej"),
+            "lunch": ("déjeuner", "déj"),
+            "snack": ("goûter", "en-cas"),
+            "aperitif": ("apéritif",),
+            "dinner": ("dîner", "souper"),
+        },
+        dessert_words=("dessert",),
+        meal_photo_name="repas {date} {time} {moment}",
+        meal_portion="{count} portion",
+        meal_portions="{count} portions",
+        meal_recipe_share="{portions} sur {servings}",
+        meal_recipe_whole="{portions}, quantités de la recette entière",
+        decimal_separator=",",
     ),
 }
 

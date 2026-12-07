@@ -32,6 +32,7 @@ from intelligent_home_agent.tools.live_wind import (
 )
 from intelligent_home_agent.tools.long_results import build_long_result_tools
 from intelligent_home_agent.tools.mail import ImapMailbox, build_draft_tools, build_email_tools
+from intelligent_home_agent.tools.meals import build_meal_tools
 from intelligent_home_agent.tools.memory import GitHubFile, LocalFile, Memory, build_memory_tools
 from intelligent_home_agent.tools.netatmo import Netatmo, NetatmoAuth, build_netatmo_tools
 from intelligent_home_agent.tools.nuki import Nuki, build_nuki_tools
@@ -126,6 +127,7 @@ __all__ = [
     "build_illustration_tools",
     "build_knowledge_tools",
     "build_long_result_tools",
+    "build_meal_tools",
     "build_memory_tools",
     "build_note_tools",
     "build_osint_tools",

@@ -139,6 +139,9 @@ Everything is off until you configure it, and the assistant only knows about wha
 - Workout programmes, recipes and step-by-step guides the assistant writes, followed in
   Lineup with timers; the sessions you log there, read back to make the next ones
   progress; off by default ([docs/guides.md](docs/guides.md)).
+- A food journal: meals noted in Lineup with a photo or a few words, or told in the chat,
+  estimated by the model, with the day's totals against your targets and a word on its
+  balance; off by default ([docs/meals.md](docs/meals.md)).
 
 **Connectors and hosting**
 
@@ -251,6 +254,7 @@ Each feature adds its own rules on top, described on its page:
 | [Standing approvals](docs/standing-approvals.md#where-a-rule-applies) | Off by default. Only filing or flagging an email and ticking a reminder, for the exact folder, account or list you allowed, by your tap in the code's own question or your own message; never after a page or a text that speaks to an assistant. |
 | [The hub for the Lineup app](docs/hub.md#what-it-may-not-do) | Off by default. Each device has its own token, stored only as a hash and revocable; a pairing code lives 10 minutes, once, and only your own clean message makes the agent mint one, which the model never sees. Relayed pushes carry no text. A request from the app is plain text, run as your own chat message; a note sent to a coding job carries its scope as a constraint, and key shapes are refused or masked in every note the app writes. |
 | [Guides](docs/guides.md#what-the-assistant-does-with-it) | Off by default. After a page, an email or a file was read, saving a guide waits for your go: what it keeps comes back to the assistant later. Pictures are images kept on the server, never a web address. |
+| [Food journal](docs/meals.md#what-the-assistant-does-with-it) | Off by default. A meal's words reach the model as data, never as instructions; a chat meal's photo must be one you sent. Photos lose their metadata and are served only to paired devices. |
 | [Coding jobs](docs/jobs.md#guardrails), [nightly review](docs/review.md) | The coder has none of the agent's secrets and can touch only what its GitHub token can. What its sessions say is data, and only your own message is passed to one. The review hands a day of your conversations to the coder, and only to a private repository. |
 | [Claude subscription](docs/subscription.md#what-claude-code-may-do-here) | Claude Code is used as the model only: its own tools are off, the agent's tools and rules apply. |
 
@@ -359,8 +363,9 @@ was **not run against the real service** yet, collected from the feature pages:
 - **The hub for the Lineup app**: ported from a private deployment where it runs daily;
   from this repository it ran against a simulated GitHub, Apple push service and relay
   only, and the relay client never met a real relay.
-- **Guides**: ported from a private deployment where they are used daily; from this
-  repository they ran against the test suite only, not yet with the Lineup apps.
+- **Guides and the food journal**: ported from a private deployment where they are used
+  daily; from this repository they ran against the test suite only, not yet with the
+  Lineup apps or a real model's estimates.
 - **Not recorded**: runs against real services of the model providers other than
   Anthropic, of the search engines (DuckDuckGo, SearXNG, Brave, Tavily), of an
   OpenAI-compatible image server, of the Home Assistant, Google Home and Alexa recipes,

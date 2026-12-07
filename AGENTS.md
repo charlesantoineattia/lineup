@@ -95,6 +95,8 @@ src/intelligent_home_agent/
                     asks in the chat, and starts the follow-up's draft on the user's tap
   guides.py         workout programmes, recipes and step-by-step guides, and the sessions
                     logged (GuideStore, docs/guides.md); hub_guides.py serves them to Lineup
+  meals.py          the food journal, its background estimates and each day's advice
+                    (MealStore, docs/meals.md); hub_meals.py serves it to Lineup
   tools/base.py     Tool and its flags, ToolContext, ToolRegistry (the rules live here)
   tools/capabilities.py  what_i_can_do: the domains of the tools set up, and what runs by
                     itself; a new module that defines tools gets a domain there
@@ -279,7 +281,8 @@ Everything kept is under `Path(settings.data_dir)`: `journal/`, `conversations/`
 `jobs.json`, `progress-durations.json` and `review-done.json` (coding jobs, how long
 they took, the last night reviewed).
 `coder-sessions.json` (what was already told of the coder's sessions).
-`standing-approvals.json`, `memory-copy/`, `followups.json`, `guides/` (unless `GUIDES_DIR`).
+`standing-approvals.json`, `memory-copy/`, `followups.json`, `guides/` (unless `GUIDES_DIR`), `meals/` (unless
+`MEALS_DIR`).
 `pet-alerts.json`, `icloud-web/` (the iCloud session), `whisper/` (the speech model),
 `claude/` (Claude Code's own files with `ENGINE=subscription`), `drive-trash/` (copies of
 what was deleted from a drive). docs/settings.md lists them for the user: add yours there.

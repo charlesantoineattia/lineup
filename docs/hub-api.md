@@ -9,6 +9,7 @@ not serve yet is missing here rather than renumbered. Served today: §1 (basics)
 (devices and pairing), §3 (the `space` field and `/settings`), §4 (freshness, for the
 notes repository), §6 (reminders, handoffs and assistant tasks, without signed runs),
 §9.1, §9.3 and §9.4 (guides, workout logs, timers and images, with `GUIDES_ENABLED`),
+§9.2 and the meal photos of §9.4 (the food journal, with `MEALS_ENABLED`),
 §9.5 (requests to the assistant), §10 (the copy of the notes repository), §11 (push
 notifications), §14 (the knowledge base),
 §16 (the home sentinel), §17 (standing approvals) and §18 (follow-ups).
@@ -162,7 +163,7 @@ Device = {
   notes repository, `requests` (§9.5) with a chat, `jobs` (a handoff sent to a coding
   job, §6.2) with coding jobs on, `kb` and `knowledge` (§14, the native and the web
   app's names for it) with `KB_URL` and `KB_TOKEN`, `guides` (§9.1) with
-  `GUIDES_ENABLED`, and `autonomy` (§17), `followups` (§18) and `sentinel` (§16) when the
+  `GUIDES_ENABLED`, `meals` (§9.2) with `MEALS_ENABLED`, and `autonomy` (§17), `followups` (§18) and `sentinel` (§16) when the
   server runs them.
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
   there (`h_…`, §11.4), and only when the call carries an `app` token. Not a secret, but
@@ -556,6 +557,58 @@ Log = LogIn fields, with "started_at": instant | null and "finished_at": instant
 - A guide saved or changed (by the assistant, or from another device) sends a silent
   refresh with `changed: ["guides"]` (§11.2).
 
+### 9.2 Meals
+
+The food journal (`MealStore`, [meals.md](meals.md)), with `MEALS_ENABLED`; without it
+these routes answer `404 not_found`. Meals are always `perso`.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /meals?date=YYYY-MM-DD` | `date` required | `Day` |
+| `POST /meals` | `MealIn`, `Idempotency-Key` | `201 {"meal": Meal}`; estimated in the background |
+| `PUT /meals/{id}` | `MealIn` (without `photo`: the photo stays; `null` or `""` takes it off) | `{"meal": Meal}` |
+| `DELETE /meals/{id}` | | `204`; its photo goes when no other meal shows it |
+| `POST /meals/{id}/estimate` | | `202 {"meal": Meal, "estimating": true}`; `503 disabled` without automatic estimates |
+| `PUT /meals/{id}/estimate` | `{"protein_g": 0-300, "kcal": 0-5000, "fat_g"?: 0-300, "carbs_g"?: 0-600, "comment"? (≤300)}` | `{"meal": Meal}`, the estimate `by: "user"` |
+| `POST /meals/advice?date=` | | `202 {"advice": Advice \| null, "advising": bool}`; `409 no_meals` on a day without one, `503 disabled` without automatic estimates |
+
+```json
+MealIn = {"date": "YYYY-MM-DD", "time": "HH:MM", "moment": "breakfast" | "lunch" | "snack" | "aperitif" | "dinner",
+  "text" (≤1000), "photo"?: "data:image/jpeg;base64,…" | null, "tz"?: "Europe/Paris",
+  "recipe"?: {"id": recipe id, "portions"?: 0.25-50}}
+
+Meal = MealIn fields, with "photo": "<sha256>.jpg" | "",
+  + {"id" (12 hex), "created_at": instant, "updated_at"?: instant, "space": "perso",
+     "estimate": Estimate | null, "recipe"?: {"id", "title", "servings", "portions", "ingredients"}}
+
+Estimate = {"protein_g", "kcal", "fat_g"?, "carbs_g"?, "comment", "at": instant,
+  "by": "assistant" | "user", "failed"?: true}
+
+Day = {"date", "meals": [Meal], "totals": {"protein_g", "kcal", "fat_g", "carbs_g", "meals", "estimated"},
+  "estimating": [meal id], "advice": Advice | null, "advising": bool,
+  "targets": {"protein_g": [low, high], "kcal": [low, high]},
+  "moments": {"breakfast": "Breakfast", …} (in the server's LANGUAGE), "days": [{"date", totals' fields}] (the last 30 days with meals up to `date`, newest first)}
+
+Advice = {"balanced": bool, "headline", "summary", "suggestions": [{"text", "recipe": {"id", "title"} | null}],
+  "at": instant, "fresh": bool}
+```
+
+- A body holds one photo as a data URL (JPEG, PNG, WebP or GIF, at most 50 megapixels);
+  it may be 9 MiB. The photo is kept as a JPEG of 1,600 px at most, without its metadata.
+  One that can't be read answers `422` `field: "photo"`.
+- A wrong field answers `422` with its `field` (`moment`, `time`, `recipe.portions`).
+  A meal needs a photo or a few words (`field: "text"`).
+- New words or a new photo drop the estimate and ask for a new one; a new time or moment
+  keeps it. Asking again keeps the old figures until the new ones land; when the new
+  estimate fails, the old one stays, marked `failed`. The user's correction wins over an
+  estimate under way.
+- `recipe`: a meal made of portions of one of the guides' recipes (§9.1). With `text`
+  empty or the recipe's title, the meal's text is the ingredients for the share eaten.
+  The recipe is kept with the meal as it was, so the meal still reads once it changes.
+- A day of the last 7 without a fresh advice gets one asked when it is read.
+- An estimate or an advice made in the background sends a silent refresh with
+  `changed: ["meals"]` (§11.2).
+
 ### 9.3 Timers
 
 Timers are local to each device. No route.
@@ -565,6 +618,7 @@ Timers are local to each device. No route.
 | Method + path | Response |
 |---|---|
 | `GET /images/{sha256}.{png\|jpg\|gif\|webp}` | The guide image. `Cache-Control: private, max-age=31536000, immutable`, its `ETag` the hash |
+| `GET /meal-photos/{sha256}.jpg` | A meal's photo, with the same headers |
 
 It needs the bearer token, so the app loads it through its own client, not a plain image
 view pointed at a URL.
@@ -680,7 +734,7 @@ sent.
   "space"}` and swaps the text in. A tap opens the item from that answer. Notification
   texts are kept 7 days.
 - **Silent refresh**: `{"aps": {"content-available": 1}, "hub": {"changed": ["reminders",
-  "handoffs", "tasks", "guides"], "cleared": ["n_…"]}}` with `apns-push-type: background`.
+  "handoffs", "tasks", "guides", "meals"], "cleared": ["n_…"]}}` with `apns-push-type: background`.
   `cleared` lists notifications to remove because the item was handled (done, closed,
   gone), at most 100. Changes within 5 seconds share one silent push.
 - **Badge only**: `{"aps": {"badge": 3}}`, priority 5, collapse id `badge`, sent with a
@@ -764,7 +818,8 @@ opaque `ref`, never a title, a body or an item id.
 | `POST /handoffs/{id}/assistant`, `POST /handoffs/{id}/scope` | `app` | §6.2 |
 | `GET /guides`, `GET`/`PUT`/`DELETE /guides/{id}`, `POST /guides/{id}/restore`, `POST /guides/{id}/logs` | `app` | §9.1 |
 | `GET /logs`, `GET`/`PUT`/`DELETE /logs/{id}`, `GET /exercises/history` | `app` | §9.1 |
-| `GET /images/{name}` | `app` | §9.4 |
+| `GET /meals`, `POST /meals`, `PUT`/`DELETE /meals/{id}`, `POST`/`PUT /meals/{id}/estimate`, `POST /meals/advice` | `app` | §9.2 |
+| `GET /images/{name}`, `GET /meal-photos/{name}` | `app` | §9.4 |
 | `POST /assistant/requests`, `GET /assistant/requests/{id}` | `app` | §9.5 |
 | `GET /kb/graph`, `GET /kb/notes/{id}`, `GET /kb/search` | `app` | §14 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |

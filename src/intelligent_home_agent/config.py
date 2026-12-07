@@ -576,6 +576,24 @@ class Settings(BaseSettings):
     # Where they are kept (guides, logs, their images). Empty: DATA_DIR/guides.
     guides_dir: str = ""
 
+    # --- The food journal (docs/meals.md) -------------------------------------------------
+    # Meals noted in Lineup (a photo, a few words), estimated by the model, with the day's
+    # totals against the targets and a word on its balance. Off: no meal tool or route.
+    meals_enabled: bool = False
+    # Where they are kept (meals, photos, advice). Empty: DATA_DIR/meals.
+    meals_dir: str = ""
+    # The day's targets, low and high: protein in grams, energy in kcal.
+    meals_protein_target_g: Annotated[list[int], NoDecode] = [60, 100]
+    meals_kcal_target: Annotated[list[int], NoDecode] = [2000, 2500]
+    # The user's goal in their own words ("build muscle", "eat more vegetables"), given to
+    # the model with each estimate and advice. Empty: none.
+    meals_goal: str = ""
+    # Each meal noted or changed in the app is estimated right away, and each day gets its
+    # advice; off, only the assistant estimates them, in a chat.
+    meals_auto_estimate: bool = True
+    # The model of those estimates. Empty: LLM_MODEL. It must read pictures for photos.
+    meals_estimate_model: str = ""
+
     # --- Health: Withings scale (weigh-ins, read-only; docs/health.md) -----------------
     withings_client_id: str | None = None
     withings_client_secret: SecretStr | None = None
@@ -843,12 +861,21 @@ class Settings(BaseSettings):
         "hub_pro_groups",
         "hub_kb_pro_topics",
         "hub_kb_perso_topics",
+        "meals_protein_target_g",
+        "meals_kcal_target",
         mode="before",
     )
     @classmethod
     def _split_csv(cls, value: object) -> object:
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    @field_validator("meals_protein_target_g", "meals_kcal_target")
+    @classmethod
+    def _a_band(cls, value: list[int]) -> list[int]:
+        if len(value) != 2 or not 0 <= value[0] <= value[1]:
+            raise ValueError("two numbers, low then high, such as 60,100")
         return value
 
     @property
@@ -860,6 +887,11 @@ class Settings(BaseSettings):
     def guides_path(self) -> str:
         """Where the guides are kept: GUIDES_DIR, else DATA_DIR/guides."""
         return self.guides_dir or str(Path(self.data_dir) / "guides")
+
+    @property
+    def meals_path(self) -> str:
+        """Where the food journal is kept: MEALS_DIR, else DATA_DIR/meals."""
+        return self.meals_dir or str(Path(self.data_dir) / "meals")
 
     @field_validator("brief_sections")
     @classmethod

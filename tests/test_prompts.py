@@ -18,6 +18,9 @@ ALL_TOOLS = {
     "restore_guide",
     "get_guide_history",
     "add_workout_session",
+    "add_meal",
+    "get_meals",
+    "estimate_meal",
     "start_job",
     "ask_job",
     "list_jobs",
@@ -163,6 +166,15 @@ def test_full_prompt_mentions_everything_configured():
 def test_guides_are_only_mentioned_with_their_tools():
     names = {"save_guide", "list_guides", "get_guide", "add_workout_session"}
     assert "save_guide" not in prompt(tools=ALL_TOOLS - names)
+
+
+def test_the_food_journal_is_only_mentioned_with_its_tools():
+    text = prompt()
+    assert "Food journal" in text and "one add_meal per meal" in text
+    assert "never their weight" in text
+    names = {"add_meal", "get_meals", "estimate_meal"}
+    without = prompt(tools=ALL_TOOLS - names)
+    assert "Food journal" not in without and "add_meal" not in without
 
 
 def test_live_wind_and_alerts_are_only_mentioned_with_their_tools():
