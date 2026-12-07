@@ -1711,6 +1711,23 @@ EXISTING = {
 }
 
 
+def write_private(path: Path, text: str) -> None:
+    """Writes the file readable by its owner only. The mode is set before the first byte:
+    os.open's mode only applies to a new file, and a replaced .env may be 0644."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags, 0o600)
+    except OSError as error:
+        if path.is_symlink():
+            raise SystemExit(f"{path} is a symbolic link: nothing written.") from error
+        raise
+    if hasattr(os, "fchmod"):
+        os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    os.chmod(path, 0o600)
+
+
 def add_features(p: Prompter, path: Path, existing: dict[str, str], *, docker: bool) -> bool:
     """The menu alone, on a .env that is already there: only what changes is written."""
     env = dict(existing)
@@ -1723,11 +1740,7 @@ def add_features(p: Prompter, path: Path, existing: dict[str, str], *, docker: b
     if not changed:
         p.say("Nothing to change.")
         return False
-    merged = merge_env(path.read_text(), changed)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(merged)
-    os.chmod(path, 0o600)
+    write_private(path, merge_env(path.read_text(), changed))
     p.say(f"\nUpdated {path}:")
     for line in summary(changed):
         p.say(line)
@@ -1765,10 +1778,7 @@ def run(
     ask_features(p, env, docker=docker, access=env.get("_ACCESS", "local"))
     extras = finish(env, docker=docker)
 
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(render(env))
-    os.chmod(path, 0o600)
+    write_private(path, render(env))
     p.say(f"\nWrote {path} (readable by you only):")
     for line in summary(env):
         p.say(line)

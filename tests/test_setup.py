@@ -1,7 +1,10 @@
 import importlib.util
 import json
+import os
 import stat
 from pathlib import Path
+
+import pytest
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "setup.py"
 ROOT = SCRIPT.parent.parent
@@ -594,6 +597,64 @@ def test_existing_env_is_kept_unless_told_otherwise(tmp_path):
     assert setup.run(setup.Prompter(read, read_secret, lambda _: None), path)
     assert queue == [] and "KEEP" not in path.read_text()
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def watch_writes(monkeypatch):
+    """The file's mode at the moment each write reaches it."""
+    modes = []
+    real_fdopen = setup.os.fdopen
+
+    class Watched:
+        def __init__(self, f):
+            self.f = f
+
+        def __enter__(self):
+            self.f.__enter__()
+            return self
+
+        def __exit__(self, *exc):
+            return self.f.__exit__(*exc)
+
+        def write(self, text):
+            modes.append(stat.S_IMODE(os.fstat(self.f.fileno()).st_mode))
+            return self.f.write(text)
+
+    monkeypatch.setattr(setup.os, "fdopen", lambda fd, *a, **k: Watched(real_fdopen(fd, *a, **k)))
+    return modes
+
+
+def test_a_replaced_env_is_private_before_the_first_secret_is_written(tmp_path, monkeypatch):
+    path = tmp_path / ".env"
+    path.write_text("OLD=1\n")
+    path.chmod(0o644)
+    modes = watch_writes(monkeypatch)
+    read, queue = scripted(["replace", *essentials()])
+    read_secret, _ = scripted(["sk-secret"])
+    assert setup.run(setup.Prompter(read, read_secret, lambda _: None), path)
+    assert queue == [] and modes == [0o600]
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_an_env_with_features_added_is_private_before_the_first_write(tmp_path, monkeypatch):
+    path = tmp_path / ".env"
+    path.write_text("AGENT_API_TOKEN=a-long-token-typed-by-hand\n")
+    path.chmod(0o644)
+    modes = watch_writes(monkeypatch)
+    read, queue = scripted(["", "", "documents", "", "", ""])
+    assert setup.run(setup.Prompter(read, read, lambda _: None), path)
+    assert queue == [] and modes == [0o600]
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+@pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW"), reason="no O_NOFOLLOW on this system")
+def test_a_symlinked_env_is_not_followed(tmp_path):
+    target = tmp_path / "elsewhere"
+    target.write_text("SAFE=1\n")
+    path = tmp_path / ".env"
+    path.symlink_to(target)
+    with pytest.raises(SystemExit, match="symbolic link"):
+        setup.write_private(path, "AGENT_API_TOKEN=secret\n")
+    assert target.read_text() == "SAFE=1\n"
 
 
 def test_features_are_added_to_an_existing_env_without_touching_the_rest(tmp_path, monkeypatch):
