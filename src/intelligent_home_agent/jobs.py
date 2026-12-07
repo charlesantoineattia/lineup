@@ -16,6 +16,13 @@ request's address once it has one, through whatever ``report`` is (main.report_j
 channel the agent's own reports leave by, deliver.py). The user answers it through the agent
 (``ask``), which queues their message in the session, and the same task brings the reply.
 
+A stop is told apart by what the coder said, so the user hears only what they need: a
+question for them, the final report (with the pull request's address), the answer to
+their follow-up. A turn that ends with nothing said, or with neither a report nor a
+question ("I'll wait for the CI"), is not reported: the coder is sent back to work, a
+bounded number of times, as its session lives only while a turn runs and nothing else would
+wake it. While a job runs the user hears nothing of its steps, unless ``progress_updates``.
+
 Jobs are kept on the data volume, so a restart picks up the sessions still open. Nobody
 watches a run: a runner that pauses for an approval refuses it and tells the coder to
 explain what it needs instead.
@@ -40,7 +47,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
-from intelligent_home_agent.job_reports import ReportWriter
+from intelligent_home_agent.job_reports import MAX_CHARS as MAX_REPORT_CHARS
+from intelligent_home_agent.job_reports import ReportWriter, clip, last_message
 from intelligent_home_agent.progress import Run, Tracker
 from intelligent_home_agent.tools.base import ToolError
 
@@ -53,7 +61,13 @@ MODELS = {SIMPLE: "claude-sonnet-5-5", NORMAL: "claude-opus-5-5", COMPLEX: "clau
 # Until the tracker has timed some: how long a job runs before its first report.
 JOB_SECONDS = {SIMPLE: 10 * 60, NORMAL: 25 * 60, COMPLEX: 45 * 60, "follow_up": 10 * 60}
 PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
-MAX_REPORT_CHARS = 2500
+# Why the coder stopped, from what it said: it asks the user, it answers their follow-up, it
+# reports its work (a pull request), it stopped without a report or a question, it said
+# nothing at all.
+QUESTION, REPLY, REPORT, UNFINISHED, SILENT = "question", "reply", "report", "unfinished", "silent"
+# The stops that are not the user's business: the coder is sent back to work instead.
+NUDGED = frozenset({UNFINISHED, SILENT})
+MAX_NUDGES = 2
 RECONNECT_SECONDS = 15
 # What the user gets when the runner no longer knows the session (its state was lost, or
 # the job was started by the other runner): the job is closed rather than polled forever.
@@ -64,9 +78,26 @@ DENIED = (
     "Not approved: nobody watches this run. Find another way, or stop and tell the user "
     "exactly what you need and why."
 )
+# What the coder gets when its turn ended with nothing the user can act on.
+NUDGES = {
+    SILENT: "Your last turn ended without a word, so nothing happened since: ",
+    UNFINISHED: (
+        "Your last turn ended without a final report or a question for the user, so nothing "
+        "happened since: "
+    ),
+}
+NUDGE = """{why}nobody answers a turn like that. Your session lives only while a turn runs:
+a background command, a scheduled wakeup or a monitor dies with the turn, and nothing wakes
+you up again. Go on with the work now. To wait for something outside (a CI run, a deploy),
+wait in the foreground, in a command with a time limit, then continue. When the work is
+done, give the final report: the pull request's URL, what you did, how you checked it. When
+you are really blocked, ask the user one precise question."""
 BRIEF = """You work for {user}, through their assistant {assistant}, which relays this
 chat. Nobody watches the run live: work on your own and stop only when you are done or
 really blocked, then say in a few lines what you did, how you checked it and what is left.
+{user} reads {language}: write your messages to them, your final report above all, in
+{language}, the outcome first (the pull request's URL, or a review's verdict), then what
+they have to do.
 {repo_lines}The user's request:
 
 {request}"""
@@ -178,6 +209,12 @@ class Job:
     # Started by the code, not the user (the nightly review): nobody waits for it, so its
     # first stop ends it.
     quiet: bool = False
+    # Why it last stopped (QUESTION, REPLY, REPORT, UNFINISHED, SILENT), for the user's line.
+    stop: str = ""
+    # The user wrote to it since its last stop: the next stop answers them.
+    asked: bool = False
+    # How many times it was sent back to work since its last stop worth reporting.
+    nudges: int = 0
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -185,11 +222,40 @@ class Job:
             "title": self.title,
             "repo": self.repo or None,
             "status": self.status,
+            "stopped_on": self.stop or None,
             "model": self.model or None,
             "pull_request": self.pr_url or None,
             "last_report": self.report or None,
             "updated_at": self.updated_at,
         }
+
+
+STOP_MEANINGS = {
+    QUESTION: "a question for the user",
+    REPLY: "its answer to the user's follow-up",
+    REPORT: "its final report",
+    UNFINISHED: "it stopped without a report or a question",
+    SILENT: "it stopped without a word",
+}
+
+
+def asks_user(text: str) -> bool:
+    """The coder's last words hold a question: its last paragraph asks something."""
+    paragraphs = [p for p in re.split(r"\n\s*\n", text.strip()) if p.strip()]
+    return bool(paragraphs) and "?" in paragraphs[-1]
+
+
+def stop_kind(text: str, job: Job) -> str:
+    """Why the coder stopped, from what it said since its last stop."""
+    if not text:
+        return SILENT
+    if asks_user(text):
+        return QUESTION
+    if job.asked:
+        return REPLY
+    if job.pr_url:
+        return REPORT
+    return UNFINISHED
 
 
 class JobStore:
@@ -240,8 +306,13 @@ class JobRunner:
         reconnect_seconds: float = RECONNECT_SECONDS,
         tracker: Tracker | None = None,
         writer: ReportWriter | None = None,
+        progress_updates: bool = False,
+        language: str = "English",
     ) -> None:
         self._backend = backend
+        self._language = language
+        # Off: a job is timed for its estimate, but the user hears only its stops.
+        self._progress_updates = progress_updates
         # Rewrites what the coder said into the report the user reads; without one, the
         # coder's last message is the report.
         self._writer = writer
@@ -309,7 +380,11 @@ class JobRunner:
                 git_email=self._git_email or "",
             )
         return BRIEF.format(
-            user=self._user, assistant=self._assistant, repo_lines=repo_lines, request=request
+            user=self._user,
+            assistant=self._assistant,
+            language=self._language,
+            repo_lines=repo_lines,
+            request=request,
         )
 
     def model_for(self, complexity: str) -> str:
@@ -360,7 +435,13 @@ class JobRunner:
             last = " ".join(self._last_said.get(job.id, "").split())
             return f'"{last[:70]}{"…" if len(last) > 70 else ""}"' if last else ""
 
-        self._runs[job.id] = self._tracker.begin(kind, self._label.format(id=job.id), default, said)
+        self._runs[job.id] = self._tracker.begin(
+            kind,
+            self._label.format(id=job.id),
+            default,
+            said,
+            silent=not self._progress_updates,
+        )
 
     def estimate_minutes(self, job: Job) -> int | None:
         run = self._runs.get(job.id)
@@ -372,6 +453,8 @@ class JobRunner:
             raise ToolError(f"Job {job.id} is {job.status}: start a new one.")
         await self._backend.send(job.session_id, text)
         job.status = RUNNING
+        job.asked = True
+        job.nudges = 0
         self._store.put(job)
         if announce:
             self._track(job, "job_follow_up", JOB_SECONDS["follow_up"])
@@ -441,7 +524,9 @@ class JobRunner:
             if event.text.strip():
                 said.append(event.text.strip())
                 self._last_said[job.id] = event.text.strip().splitlines()[-1]
-            if job.status == IDLE:
+            # A word newer than the last stop reported means a turn runs; a replayed one
+            # (a reconnection) does not.
+            if job.status == IDLE and (not event.at or event.at > job.reported_at):
                 job.status = RUNNING
                 self._store.put(job)
         elif event.kind == "stopped":
@@ -454,45 +539,78 @@ class JobRunner:
             await self._stopped(job, status, said, event.at)
 
     async def _stopped(self, job: Job, status: str, said: list[str], at: str) -> None:
-        messages = list(said)
         text = "\n".join(said).strip()
-        said.clear()
-        # It stopped to report or to wait for the user: what they waited for is over.
-        self._last_said.pop(job.id, None)
-        if run := self._runs.pop(job.id, None):
-            run.end(ok=status != FAILED)
         for url in PR_URL.findall(text):
             job.pr_url = url
-        new = not at or at > job.reported_at
+        if at and at <= job.reported_at:
+            # Replayed by a reconnection or a restart: handled already, and the job may have
+            # moved on since.
+            said.clear()
+            self._last_said.pop(job.id, None)
+            return
+        job.reported_at = max(job.reported_at, at)
+        kind = stop_kind(last_message(said), job)
+        if (
+            status == IDLE
+            and not job.quiet
+            and kind in NUDGED
+            and job.nudges < MAX_NUDGES
+            and await self._nudge(job, kind)
+        ):
+            # What it said is kept: its report may be in it, and the next stop reports it.
+            return
+        messages = list(said)
+        said.clear()
+        self._last_said.pop(job.id, None)
+        job.stop, job.asked, job.nudges = kind, False, 0
+        # It stopped to report or to wait for the user: what they waited for is over.
+        if run := self._runs.pop(job.id, None):
+            run.end(ok=status != FAILED)
         # A quiet job's words are not shown: kept whole for what reads them (its lessons
         # come last).
-        if self._writer is not None and not job.quiet and new and text:
-            text = await self._rewritten(self._writer, job, status, messages)
-        elif len(text) > MAX_REPORT_CHARS:
-            text = "…" + text[-MAX_REPORT_CHARS:]
-        if text and new:
+        if job.quiet:
+            text = text if len(text) <= MAX_REPORT_CHARS else "…" + text[-MAX_REPORT_CHARS:]
+        else:
+            text = await self._report_text(job, status, kind, messages)
+        # A session that ends with nothing new after its report: the user heard it already.
+        repeat = not text and status == DONE and bool(job.report)
+        if text:
             job.report = text
-        job.reported_at = max(job.reported_at, at)
         if status in OPEN:
             job.status = status
             self._store.put(job)
         else:
             self._close(job, status)
-        if new:
+        if not repeat:
             try:
                 await self._report(job, text)
             except Exception:
                 log.exception("Job %s: could not report", job.id)
-            for listener in self._stop_listeners:
-                try:
-                    await listener(job)
-                except Exception:
-                    log.exception("Job %s: a stop listener failed", job.id)
+        for listener in self._stop_listeners:
+            try:
+                await listener(job)
+            except Exception:
+                log.exception("Job %s: a stop listener failed", job.id)
 
-    @staticmethod
-    async def _rewritten(writer: ReportWriter, job: Job, status: str, said: list[str]) -> str:
+    async def _report_text(self, job: Job, status: str, kind: str, said: list[str]) -> str:
+        if self._writer is None:
+            return clip(last_message(said))
         about = (
-            f'Job "{job.title}" on {job.repo or "no repository"}, {status}. '
-            f"Pull request: {job.pr_url or 'none'}."
+            f'Job "{job.title}" on {job.repo or "no repository"}, {status}, stopped on: '
+            f"{STOP_MEANINGS.get(kind, kind)}. Pull request: {job.pr_url or 'none'}."
         )
-        return await writer(about, said)
+        return await self._writer(about, said)
+
+    async def _nudge(self, job: Job, kind: str) -> bool:
+        """Sends the coder back to work after a stop the user can do nothing with; False
+        when the message could not be sent, and the stop is reported as it is."""
+        try:
+            await self._backend.send(job.session_id, NUDGE.format(why=NUDGES[kind]))
+        except Exception:
+            log.warning("Job %s: stopped %s, could not send it back to work", job.id, kind)
+            return False
+        job.nudges += 1
+        job.status = RUNNING
+        self._store.put(job)
+        log.info("Job %s: stopped %s, sent back to work (%d)", job.id, kind, job.nudges)
+        return True
