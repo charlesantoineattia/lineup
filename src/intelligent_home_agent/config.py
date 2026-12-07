@@ -621,7 +621,8 @@ class Settings(BaseSettings):
     # Push notifications: off; direct (your own APNs key, for a Lineup you build and sign
     # yourself); relay (the published app, through its publisher's relay).
     hub_push: Literal["off", "direct", "relay"] = "off"
-    # The app's bundle id, the APNs topic: needed for direct, optional for relay.
+    # The app's bundle id, the APNs topic: needed for direct, optional for relay. With
+    # HUB_APNS_TEAM_ID it also names the app in apple-app-site-association (lineup_links.py).
     hub_apns_bundle_id: str | None = None
     # direct: the .p8 key (its PEM text, or that text in base64 on one line), its key id
     # and your Apple team id.

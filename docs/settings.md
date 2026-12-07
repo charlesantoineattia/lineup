@@ -310,7 +310,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `HUB_PRO_GROUPS` | `work` | Reminder groups that are Pro. |
 | `HUB_KB_PRO_TOPICS`, `HUB_KB_PERSO_TOPICS` | empty | Topics that make a knowledge base note Pro or Perso. The four lists are the rule set until the app changes it; by default only the reminders of the group `work` are Pro. |
 | `HUB_PUSH` | `off` | Push notifications: `off`, `direct` (your own APNs key) or `relay` (the published app's relay). |
-| `HUB_APNS_BUNDLE_ID` | unset | The app's bundle id, the APNs topic: needed for `direct`, optional for `relay`. |
+| `HUB_APNS_BUNDLE_ID` | unset | The app's bundle id, the APNs topic: needed for `direct`, optional for `relay`. With `HUB_APNS_TEAM_ID`, it also names your build in `/.well-known/apple-app-site-association` ([hub.md](hub.md#universal-links)). |
 | `HUB_APNS_KEY`, `HUB_APNS_KEY_ID`, `HUB_APNS_TEAM_ID` | unset | `direct`: your `.p8` key (PEM, or its base64 on one line), its key id and your Apple team id. |
 | `HUB_PUSH_RELAY_URL` | unset | `relay`: the relay's `https://` address. |
 | `HUB_SIGNING` | `false` | Handoff notes that run by themselves on one of your computers: the hub signs them with its own key (`HUB_DIR/handoff-key`), which each computer trusts once ([hub.md](hub.md#handoffs-that-run-by-themselves)). Off: no note the hub writes runs by itself. |
