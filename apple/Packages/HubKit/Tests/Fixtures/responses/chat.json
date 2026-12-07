@@ -1,0 +1,33 @@
+{
+  "thread": {
+    "id": "lineup",
+    "label": "Lineup",
+    "working": false,
+    "turn": null,
+    "since": null,
+    "progress": null,
+    "pending": 3,
+    "voice": {"transcription": true, "replies": true, "max_seconds": 300}
+  },
+  "threads": [
+    {
+      "id": "lineup",
+      "label": "Lineup",
+      "working": false,
+      "turn": null,
+      "since": null,
+      "progress": null,
+      "pending": 3,
+      "voice": {"transcription": true, "replies": true, "max_seconds": 300}
+    },
+    {
+      "id": "whatsapp",
+      "label": "WhatsApp",
+      "working": false,
+      "turn": null,
+      "since": null,
+      "progress": null,
+      "pending": 1
+    }
+  ]
+}

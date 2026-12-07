@@ -75,6 +75,8 @@ enum SettingsCopy {
         case .handoffDone: string("settings.notifications.handoff_done")
         case .reminderDue: string("settings.notifications.reminder_due")
         case .mealEstimated: string("settings.notifications.meal_estimated")
+        case .chatReply: string("settings.notifications.chat_reply")
+        case .chatProposal: string("settings.notifications.chat_proposal")
         }
     }
 

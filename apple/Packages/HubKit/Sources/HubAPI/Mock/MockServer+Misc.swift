@@ -112,6 +112,7 @@ extension MockServer {
         ("guides", "Séances et recettes"), ("meals", "Repas"), ("autonomy", "Accords permanents"),
         ("followups", "Relances d’e-mails"), ("sentinel", "Sentinelle de la maison"),
         ("portrait", "Ce que l’assistant sait de toi"), ("dreams", "Rêves de la nuit"),
+        ("chat", "Discussion dans l’app"),
     ].map { FeatureState(name: $0.0, label: $0.1, on: true, served: true, switchable: true) }
 
     func miscRoute(_ request: MockRequest, parts: [String]) throws(APIError) -> MockResponse {

@@ -101,6 +101,28 @@ struct NotificationActionPlanTests {
         }
     }
 
+    /// "Répondre" on a chat reply writes in the chat; a card of actions only opens, since each
+    /// line is read before it runs and the push carries neither the numbers nor the revs.
+    @Test func chatButtons() {
+        #expect(NotificationCategory.chatReply.actions == [.reply, .open])
+        #expect(NotificationCategory.chatProposal.actions == [.open])
+        #expect(NotificationCategory.chatProposal.feature == .chat)
+        #expect(payload(.chatProposal, nil).openURL?.absoluteString == "hub://chat")
+        let reply = write(planner.plan(.reply, payload: payload(.chatReply, nil), text: " Oui, ce soir \n"))
+        #expect(reply?.route == "POST /chat/messages")
+        #expect(body(reply)["text"] as? String == "Oui, ce soir")
+        #expect(reply?.descriptor.idempotencyKey != nil)
+        guard case .nothing = planner.plan(.reply, payload: payload(.chatReply, nil), text: "  ") else {
+            Issue.record("an empty reply sends nothing")
+            return
+        }
+        guard case .open(let url) = planner.plan(.open, payload: payload(.chatProposal, nil)) else {
+            Issue.record("a card of actions opens the chat")
+            return
+        }
+        #expect(url?.absoluteString == "hub://chat")
+    }
+
     @Test func reminderButtons() {
         #expect(write(planner.plan(.done, payload: payload(.reminderDue)))?.route == "POST /reminders/item-1/done")
         #expect(body(write(planner.plan(.doneForToday, payload: payload(.reminderDue))))["stop"] as? Bool == false)

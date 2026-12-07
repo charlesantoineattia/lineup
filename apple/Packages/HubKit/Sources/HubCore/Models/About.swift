@@ -59,6 +59,8 @@ public enum HubFeature: String, CaseIterable, Codable, Hashable, Sendable {
     case requests
     /// A handoff sent to a coding job.
     case jobs
+    /// The chat with the assistant inside the app (§20).
+    case chat
 
     /// The feature whose list or root a request path reads (`/dev`, `/kb/graph`), or `nil` for
     /// paths that are not a feature's root (an item, a write, the core routes).
@@ -78,6 +80,7 @@ public enum HubFeature: String, CaseIterable, Codable, Hashable, Sendable {
         case "/autonomy": self = .autonomy
         case "/portrait": self = .portrait
         case "/dreams": self = .dreams
+        case "/chat": self = .chat
         default: return nil
         }
     }

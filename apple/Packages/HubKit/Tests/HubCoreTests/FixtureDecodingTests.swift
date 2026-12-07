@@ -41,6 +41,13 @@ nonisolated(unsafe) private let models: [String: any Codable.Type] = [
     "dreams": DreamsPage.self,
     "dreams-empty": DreamsPage.self,
     "dream-answered": NightResponse.self,
+    // Written by hand from docs/hub-api.md §20 (hub_chat.py).
+    "chat": ChatOverview.self,
+    "chat-messages": ChatMessagesPage.self,
+    "chat-sent": ChatSent.self,
+    "chat-turn": ChatTurnResponse.self,
+    "chat-proposals": ChatProposalsResponse.self,
+    "chat-outcome": ChatOutcomeResponse.self,
     "refresh": RefreshResponse.self,
     "overview": Overview.self,
     "overview-pro": Overview.self,
@@ -213,7 +220,10 @@ private let nullable: [String: Set<String>] = [
     ],
     "recent_sessions": ["title", "repo", "worktree", "branch", "last_prompt", "started_at", "last_at"],
     "session": ["title", "repo", "worktree", "branch", "last_prompt", "entrypoint", "version", "last_at"],
-    "messages": ["ts", "text", "origin", "tools", "agent", "duration_ms"],
+    "messages": [
+        "ts", "text", "origin", "tools", "agent", "duration_ms",
+        "transcript", "turn", "device", "reply_to", "mark", "choice",
+    ],
     "tools": ["name", "label", "ok", "agent"],
     "agents": ["type", "description", "launched_at_index"],
     "outline": ["ts"],
@@ -251,6 +261,15 @@ private let nullable: [String: Set<String>] = [
     "nights": ["text", "proposal", "told_at", "answer", "idea"],
     "night": ["text", "proposal", "told_at", "answer", "idea"],
     "idea": ["told_at", "taken", "answer"],
+    // The chat (§20).
+    "thread": ["turn", "since", "progress"],
+    "threads": ["turn", "since", "progress"],
+    "turn": ["reply", "started_at", "finished_at"],
+    "choice": ["answered"],
+    "message": ["transcript", "turn", "device", "reply_to", "mark", "choice"],
+    "items": ["note"],
+    "done": ["note"],
+    "proposals": ["message"],
 ]
 
 private func withNulls(_ value: JSONValue, under parent: String? = nil) -> JSONValue {

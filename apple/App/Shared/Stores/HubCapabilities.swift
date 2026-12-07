@@ -118,6 +118,7 @@ extension Place {
     var features: [HubFeature] {
         switch self {
         case .today, .timers: []
+        case .chat: [.chat]
         case .knowledge: [.knowledge]
         case .pullRequests, .reviews, .pipelines, .issues: [.dev]
         case .proReminders, .persoReminders: [.reminders]
@@ -153,6 +154,7 @@ extension Route {
         case .meals: [.meals]
         case .knowledge: [.knowledge]
         case .settings(let route): route.features
+        case .chat: [.chat]
         }
     }
 }

@@ -6,6 +6,9 @@ import SwiftUI
 /// the sidebar list the same places, so a row and its sidebar item never disagree.
 enum Place: String, Hashable, Sendable, CaseIterable {
     case today
+    /// The chat with the assistant: the root of the assistant's tab on iPhone, a sidebar item
+    /// on Mac.
+    case chat
     case knowledge
     case pullRequests
     case reviews
@@ -46,6 +49,7 @@ enum Place: String, Hashable, Sendable, CaseIterable {
     var symbol: String {
         switch self {
         case .today: "tray.full"
+        case .chat: "bubble.left.and.text.bubble.right"
         case .knowledge: "point.3.connected.trianglepath.dotted"
         case .pullRequests: "arrow.triangle.pull"
         case .reviews: "eye"
@@ -74,7 +78,7 @@ enum Place: String, Hashable, Sendable, CaseIterable {
         case .guides: .hub.domainGuides
         case .proReminders, .persoReminders: .hub.domainReminders
         case .handoffs: .hub.domainHandoffs
-        case .tasks, .assistant: .hub.assistantText
+        case .tasks, .assistant, .chat: .hub.assistantText
         case .timers: .hub.timerAlarm
         default: .hub.tint
         }
@@ -83,7 +87,7 @@ enum Place: String, Hashable, Sendable, CaseIterable {
     /// The space a place belongs to; `nil` for the cross-space ones.
     var space: Space? {
         switch self {
-        case .today, .knowledge, .assistant, .places, .timers: nil
+        case .today, .chat, .knowledge, .assistant, .places, .timers: nil
         case .pullRequests, .reviews, .pipelines, .issues, .proReminders, .handoffs, .sessions: .pro
         case .sport, .meals, .recipes, .guides, .persoReminders, .tasks: .perso
         }
@@ -93,6 +97,7 @@ enum Place: String, Hashable, Sendable, CaseIterable {
     func route(from hub: Space? = nil) -> Route {
         switch self {
         case .today: .today(.inbox)
+        case .chat: .chat(.threads)
         case .knowledge: .knowledge(.home(space: hub))
         case .pullRequests: .dev(.pullRequests)
         case .reviews: .dev(.reviews)
@@ -141,6 +146,7 @@ enum Place: String, Hashable, Sendable, CaseIterable {
             .settings(.portrait), .settings(.dreams):
             .assistant
         case .settings(.placesHome), .settings(.places): .places
+        case .chat: .chat
         case .search, .onboarding, .settings: nil
         }
     }

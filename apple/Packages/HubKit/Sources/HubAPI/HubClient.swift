@@ -14,6 +14,11 @@ public protocol HubClientProtocol: Sendable {
 
     /// Sends a stored request as it is (the outbox's replay). Non-2xx answers throw.
     func perform(_ request: RequestDescriptor) async throws(APIError) -> RawResponse
+
+    /// Opens a request whose answer stays open (`text/event-stream`) and hands its lines as they
+    /// come, blank ones included. A non-2xx answer throws before any line. A client that cannot
+    /// stream throws `APIError.streamUnsupported`, and the caller polls instead.
+    func lines(_ request: RequestDescriptor, lastEventID: String?) async throws(APIError) -> AsyncThrowingStream<String, any Error>
 }
 
 extension HubClientProtocol {
@@ -21,6 +26,66 @@ extension HubClientProtocol {
         switch try await fetch(endpoint, ifNoneMatch: nil) {
         case .modified(let value, _, _): return value
         case .notModified: throw .server(status: 304, code: nil, detail: "unexpected 304")
+        }
+    }
+
+    public func lines(_ request: RequestDescriptor, lastEventID: String?) async throws(APIError) -> AsyncThrowingStream<String, any Error> {
+        throw .streamUnsupported
+    }
+}
+
+extension APIError {
+    /// The client has no way to keep a request open (the mock, a test stub).
+    public static var streamUnsupported: APIError { .server(status: 501, code: "stream_unsupported", detail: nil) }
+}
+
+/// A transport that can also keep a request open and read its body as it arrives.
+public protocol HubStreamingTransport: HubTransport {
+    /// The answer's head, then its body line by line; a non-2xx answer's body (64 KiB at most)
+    /// comes whole in `errorBody` instead.
+    func open(_ request: URLRequest) async throws -> (HTTPURLResponse, lines: AsyncThrowingStream<String, any Error>?, errorBody: Data)
+}
+
+extension URLSession: HubStreamingTransport {
+    public func open(_ request: URLRequest) async throws -> (HTTPURLResponse, lines: AsyncThrowingStream<String, any Error>?, errorBody: Data) {
+        let (bytes, response) = try await bytes(for: request)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        guard (200..<300).contains(http.statusCode) else {
+            var body = Data()
+            for try await byte in bytes {
+                body.append(byte)
+                if body.count >= 64 * 1024 { break }
+            }
+            return (http, nil, body)
+        }
+        return (http, LineSplitter.lines(of: bytes), Data())
+    }
+}
+
+/// Splits bytes into lines on `\n` (a trailing `\r` stays for the reader to drop), keeping the
+/// blank lines that `AsyncBytes.lines` would skip: a server-sent event ends on one.
+enum LineSplitter {
+    static func lines<Bytes: AsyncSequence & Sendable>(of bytes: Bytes) -> AsyncThrowingStream<String, any Error>
+    where Bytes.Element == UInt8 {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                var line: [UInt8] = []
+                do {
+                    for try await byte in bytes {
+                        if byte == 0x0A {
+                            continuation.yield(String(decoding: line, as: UTF8.self))
+                            line.removeAll(keepingCapacity: true)
+                        } else {
+                            line.append(byte)
+                        }
+                    }
+                    if !line.isEmpty { continuation.yield(String(decoding: line, as: UTF8.self)) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 }
@@ -162,6 +227,25 @@ public actor HubClient: HubClientProtocol {
             status: response.statusCode, body: data,
             etag: response.value(forHTTPHeaderField: "ETag"),
             contentType: response.value(forHTTPHeaderField: "Content-Type"))
+    }
+
+    public func lines(_ descriptor: RequestDescriptor, lastEventID: String?) async throws(APIError) -> AsyncThrowingStream<String, any Error> {
+        guard let streaming = transport as? any HubStreamingTransport else { throw .streamUnsupported }
+        var request = try await urlRequest(for: descriptor, ifNoneMatch: nil)
+        if let lastEventID { request.setValue(lastEventID, forHTTPHeaderField: "Last-Event-ID") }
+        let opened: (HTTPURLResponse, lines: AsyncThrowingStream<String, any Error>?, errorBody: Data)
+        do {
+            opened = try await streaming.open(request)
+        } catch let error as URLError {
+            throw APIError.from(urlError: error)
+        } catch is CancellationError {
+            throw .cancelled
+        } catch {
+            throw .transport(description: Self.describe(error))
+        }
+        try await check(opened.0, data: opened.errorBody)
+        guard let lines = opened.lines else { throw .transport(description: "no body") }
+        return lines
     }
 
     /// The full request for a descriptor, headers included. Internal so tests can read it.

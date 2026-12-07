@@ -353,6 +353,17 @@
         }
       }
     },
+    "notifications.intent.reply_chat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondre à l’assistant"
+          }
+        }
+      }
+    },
     "notifications.intent.text" : {
       "extractionState" : "manual",
       "localizations" : {

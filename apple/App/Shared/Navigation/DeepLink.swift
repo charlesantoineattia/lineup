@@ -68,6 +68,9 @@ enum DeepLink: Hashable, Sendable {
         case "dreams" where segments.isEmpty:
             self = .route(.settings(.dreams))
             return
+        case "chat" where segments.isEmpty:
+            self = .route(.chat(.thread))
+            return
         case "meals" where segments.count <= 1:
             let day = segments.first.flatMap { LocalDay($0) }
             if segments.first != nil, day == nil { return nil }
@@ -119,6 +122,7 @@ enum DeepLink: Hashable, Sendable {
         components.scheme = scheme
         switch route {
         case .today(.inbox): components.host = "today"
+        case .chat(.thread): components.host = "chat"
         case .dev(.pullRequest(let id)): components.host = "pr"; components.path = "/\(id)"
         case .dev(.review(let id)): components.host = "review"; components.path = "/\(id)"
         case .dev(.run(let id)): components.host = "run"; components.path = "/\(id)"

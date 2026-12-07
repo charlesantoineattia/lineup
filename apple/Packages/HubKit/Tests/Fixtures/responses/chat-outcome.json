@@ -1,0 +1,27 @@
+{
+  "outcome": {
+    "thread": "lineup",
+    "done": [
+      {"number": 1, "summary": "Classer le mail « Facture EDF novembre » dans Factures (iCloud)", "note": null},
+      {"number": 2, "summary": "Classer le mail « Votre facture Free Mobile » dans Factures (iCloud)", "note": null}
+    ],
+    "failed": [],
+    "declined": [3],
+    "message": {
+      "id": "m_70d3b9a1e5c2",
+      "seq": 11,
+      "role": "assistant",
+      "kind": "result",
+      "text": "Fait : 2 mails classés dans Factures. Refusé : 1.",
+      "files": [],
+      "transcript": null,
+      "created_at": "2026-11-26T14:30:00Z",
+      "turn": null,
+      "device": null,
+      "reply_to": "m_e3b8c0d4f6a2",
+      "mark": "done",
+      "items": [],
+      "choice": null
+    }
+  }
+}

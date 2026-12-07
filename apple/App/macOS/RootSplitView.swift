@@ -165,8 +165,8 @@ extension Router {
     }
 }
 
-/// Aujourd'hui, Savoir, Assistant and Lieux, then the PRO and PERSO groups, then the timers and the
-/// sync line.
+/// Aujourd'hui, Discussion, Savoir, Assistant and Lieux, then the PRO and PERSO groups, then the
+/// timers and the sync line.
 /// In Pro scope the PERSO group folds, and the reverse; the order never changes (DESIGN §2.2).
 struct ShellSidebar: View {
     @Environment(AppModel.self) private var model
@@ -176,7 +176,7 @@ struct ShellSidebar: View {
     var body: some View {
         @Bindable var router = model.router
         List(selection: $router.sidebar) {
-            ForEach([Place.today, .knowledge, .assistant, .places].filter(isShown), id: \.self, content: row)
+            ForEach([Place.today, .chat, .knowledge, .assistant, .places].filter(isShown), id: \.self, content: row)
             let pro = Place.proSidebar.filter(isShown)
             if !pro.isEmpty {
                 Section(ShellCopy.hub(.pro), isExpanded: $proExpanded) {

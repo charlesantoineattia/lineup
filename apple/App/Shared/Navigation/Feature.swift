@@ -15,6 +15,7 @@ enum Feature: String, CaseIterable, Hashable, Sendable {
     case timers
     case meals
     case knowledge
+    case chat
     case search
     case onboarding
     case settings
@@ -35,6 +36,7 @@ enum Feature: String, CaseIterable, Hashable, Sendable {
         case .timers: "timer"
         case .meals: "fork.knife"
         case .knowledge: "point.3.connected.trianglepath.dotted"
+        case .chat: Place.chat.symbol
         case .search: "magnifyingglass"
         case .onboarding: "hand.wave"
         case .settings: "gearshape"
@@ -56,6 +58,7 @@ enum Feature: String, CaseIterable, Hashable, Sendable {
         case .timers: .timers(.board)
         case .meals: .meals(.day(nil))
         case .knowledge: .knowledge(.home(space: nil))
+        case .chat: .chat(.thread)
         case .search: .search(.home(query: nil))
         case .onboarding: .onboarding(.welcome)
         case .settings: .settings(.root)
@@ -79,6 +82,7 @@ extension Route {
         case .timers: .timers
         case .meals: .meals
         case .knowledge: .knowledge
+        case .chat: .chat
         case .search: .search
         case .onboarding: .onboarding
         case .settings: .settings

@@ -1,6 +1,7 @@
 Nouveautés
 
 • Assistant › Portrait et Rêves : ce qu’il sait de toi (portrait à adopter ligne par ligne, mémoire, habitudes devinées) et ce qu’il a pensé la nuit ; rien ne change sans ton geste.
+• Discussion : écris à l’assistant dans l’app (onglet Assistant sur iPhone, « Discussion » sur Mac). Photos et fichiers, messages vocaux (maintiens le micro, glisse vers le haut pour verrouiller, vers la gauche pour annuler) avec leur transcription, réponses vocales à écouter. Les actions à valider arrivent en sondage : coche, puis « Accepter la sélection », « Tout accepter » ou « Refuser ». Réponse possible depuis la notification. En démo, une conversation d’exemple.
 • Actions rapides de l’écran d’accueil : elles suivent l’identité de la build, donc une installation par-dessus une ancienne version garde les siennes.
 • Sessions : celles du coder (tâches de code de l’assistant) montrent leur état (en cours, attend ta réponse, silencieuse, coupée).
 • Premier écran : « Essayer sans hub » ouvre l’app sur des données d’exemple, avec un bandeau Démo ; Réglages › Quitter la démo revient à l’appairage.

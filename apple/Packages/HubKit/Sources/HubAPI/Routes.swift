@@ -471,6 +471,62 @@ public enum Routes {
         public static func get(_ id: String) -> Endpoint<AssistantRequestResponse> { .get("/assistant/requests/\(segment(id))") }
     }
 
+    // MARK: Chat (§20)
+
+    public enum Chat {
+        /// The app's thread and the other chats set up, with what waits in each.
+        public static func overview() -> Endpoint<ChatOverview> { .get("/chat") }
+
+        /// The latest `limit` messages, or the page before `before`, or what came after `after`;
+        /// oldest first.
+        public static func messages(before: Int? = nil, after: Int? = nil, limit: Int = 50) -> Endpoint<ChatMessagesPage> {
+            var query = [QueryItem("limit", String(min(100, max(1, limit))))]
+            if let before { query.append(QueryItem("before", String(before))) }
+            if let after { query.append(QueryItem("after", String(after))) }
+            return .get("/chat/messages", query: query)
+        }
+
+        /// The user's own words and files. Never through the outbox: a message the user sees go
+        /// out is sent now or stays in the composer.
+        public static func send(_ message: ChatMessageIn, idempotencyKey: String? = nil) -> Endpoint<ChatSent> {
+            Endpoint.send(.post, "/chat/messages", body: message, creating: true, timeout: .seconds(60)).reusing(idempotencyKey)
+        }
+
+        public static func turn(_ id: String) -> Endpoint<ChatTurnResponse> { .get("/chat/turns/\(segment(id))") }
+
+        public static func cancel(turn id: String) -> Endpoint<ChatTurnResponse> {
+            .send(.post, "/chat/turns/\(segment(id))/cancel")
+        }
+
+        /// What waits for the user's go: `lineup`, another thread, or `all`.
+        public static func proposals(thread: String = ChatThread.lineup) -> Endpoint<ChatProposalsResponse> {
+            .get("/chat/proposals", query: [QueryItem("thread", thread)])
+        }
+
+        public static func approve(_ selection: ChatProposalSelection, idempotencyKey: String? = nil) -> Endpoint<ChatOutcomeResponse> {
+            Endpoint.send(.post, "/chat/proposals/approve", body: selection, creating: true).reusing(idempotencyKey)
+        }
+
+        public static func decline(_ selection: ChatProposalSelection, idempotencyKey: String? = nil) -> Endpoint<ChatOutcomeResponse> {
+            Endpoint.send(.post, "/chat/proposals/decline", body: selection, creating: true).reusing(idempotencyKey)
+        }
+
+        public static func choose(_ id: String, selected: [String]) -> Endpoint<ChatChoiceResponse> {
+            .send(.post, "/chat/choices/\(segment(id))", body: ChatChoiceAnswer(selected: selected))
+        }
+
+        public static func file(_ sha256: String) -> Endpoint<Data> {
+            Endpoint(method: .get, path: "/chat/files/\(segment(sha256))", timeout: .seconds(60), accept: "*/*", decode: { $0 })
+        }
+
+        /// `GET /chat/events`: kept open, read line by line (`HubClientProtocol.lines`).
+        public static func events(after seq: Int?) -> RequestDescriptor {
+            RequestDescriptor(
+                method: .get, path: "/chat/events", query: seq.map { [QueryItem("after", String($0))] } ?? [],
+                timeoutSeconds: 3600, accept: "text/event-stream")
+        }
+    }
+
     // MARK: Images (§9.4), fetched with the bearer token and stored by `ImageStore`.
 
     public enum Images {

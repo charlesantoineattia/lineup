@@ -19,7 +19,13 @@ struct NotificationSettings: View {
         .prAttention, .prComment, .prReady, .prFinal, .reviewRequested, .runFailed, .issueUpdated,
         .handoffNew, .handoffNeedsYou, .handoffDone,
     ]
-    private static let everyday: [PushCategory] = [.reminderDue, .mealEstimated]
+    private static let everydayAll: [PushCategory] = [.chatReply, .chatProposal, .reminderDue, .mealEstimated]
+    @Environment(HubCapabilities.self) private var capabilities
+
+    /// The chat's switches only while the hub serves the chat.
+    private var everyday: [PushCategory] {
+        Self.everydayAll.filter { capabilities.offers(HubFeature.chat) || ($0 != .chatReply && $0 != .chatProposal) }
+    }
 
     var body: some View {
         Form {
@@ -36,7 +42,7 @@ struct NotificationSettings: View {
             }
 
             Section {
-                ForEach(Self.everyday, id: \.self) { category in
+                ForEach(everyday, id: \.self) { category in
                     toggle(category)
                 }
             } header: {

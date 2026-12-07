@@ -44,6 +44,11 @@ public enum Fixtures {
         try file(name, in: "meal-photos")
     }
 
+    /// A file of the chat by its sha256 (`GET /chat/files/<sha256>`): the demo's voice notes.
+    public static func chatFile(_ sha256: String) throws -> Data {
+        try file(sha256, in: "chat-files")
+    }
+
     private static func file(_ name: String, in folder: String) throws -> Data {
         let url = Bundle.module.resourceURL?.appending(path: folder).appending(path: name)
         guard let url, FileManager.default.fileExists(atPath: url.path) else {

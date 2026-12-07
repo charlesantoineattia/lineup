@@ -226,6 +226,10 @@ public enum PushCategory: String, Codable, CaseIterable, Sendable {
     case handoffDone = "handoff_done"
     case reminderDue = "reminder_due"
     case mealEstimated = "meal_estimated"
+    /// The assistant wrote in the app's chat while no app had it open (§20.7).
+    case chatReply = "chat_reply"
+    /// Actions wait for the user's go in the app's chat (§20.7).
+    case chatProposal = "chat_proposal"
 
     /// On by default, except the meal estimates (§11.1's example).
     public var isOnByDefault: Bool { self != .mealEstimated }
@@ -297,9 +301,14 @@ public enum PushKind: String, LenientEnum, CaseIterable {
     case handoffDone = "handoff.done"
     case reminderDue = "reminder.due"
     case mealEstimated = "meal.estimated"
+    case chatReply = "chat.reply"
+    case chatProposal = "chat.proposal"
     case unknown
 
     public static let unknownValue = PushKind.unknown
+
+    /// A push about the app's chat, which opens `hub://chat`.
+    public var isChat: Bool { self == .chatReply || self == .chatProposal }
 
     /// The registration category that turns this kind on or off.
     public var category: PushCategory? {
@@ -315,7 +324,7 @@ public enum PushKind: String, LenientEnum, CaseIterable {
         case .issueUpdated: .issue
         case .handoffNew, .handoffNeedsYou, .handoffDone: .handoff
         case .reminderDue: .reminder
-        case .mealEstimated, .unknown: .unknown
+        case .mealEstimated, .chatReply, .chatProposal, .unknown: .unknown
         }
     }
 }

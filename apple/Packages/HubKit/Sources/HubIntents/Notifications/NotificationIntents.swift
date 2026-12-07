@@ -212,6 +212,33 @@ public struct ReplyToHandoffFromNotificationIntent: AppIntent {
     }
 }
 
+/// "Répondre" on a message of the assistant's in the app's chat.
+public struct ReplyToChatFromNotificationIntent: AppIntent {
+    public static let title = LocalizedStringResource(
+        "notifications.intent.reply_chat", defaultValue: "Répondre à l’assistant", table: "Notifications")
+    public static let isDiscoverable = false
+    public static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
+
+    @Parameter(title: LocalizedStringResource("notifications.intent.text", defaultValue: "Réponse", table: "Notifications"))
+    public var text: String
+
+    @Parameter(title: LocalizedStringResource("notifications.intent.title", defaultValue: "Titre", table: "Notifications"))
+    public var title: String
+
+    public init() {}
+
+    public init(text: String, title: String) {
+        self.text = text
+        self.title = title
+    }
+
+    public func perform() async throws -> some IntentResult {
+        let payload = PushPayload(notificationID: "", kind: .chatReply, space: .perso, url: "hub://chat")
+        try await NotificationActionContext.perform(.reply, payload: payload, title: title, text: text)
+        return .result()
+    }
+}
+
 extension PushPayload {
     /// The payload an intent rebuilds from its parameters.
     static func item(_ kind: PushKind, _ id: String) -> PushPayload {
@@ -225,6 +252,9 @@ public enum NotificationIntents {
     public static func intent(
         for action: NotificationAction, payload: PushPayload, title: String, text: String?
     ) -> (any AppIntent)? {
+        if action == .reply, payload.kind == .chatReply {
+            return ReplyToChatFromNotificationIntent(text: text ?? "", title: title)
+        }
         guard let id = payload.id else { return nil }
         switch (action, payload.kind.attentionKind) {
         case (.done, .reminder), (.doneForToday, .reminder):

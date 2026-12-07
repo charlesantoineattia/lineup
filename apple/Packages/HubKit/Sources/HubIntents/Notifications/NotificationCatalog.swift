@@ -106,6 +106,11 @@ public enum NotificationCategory: String, CaseIterable, Sendable {
     /// button reads "Fait pour aujourd'hui".
     case reminderDueRepeating = "reminder.due.repeating"
     case mealEstimated = "meal.estimated"
+    /// The assistant wrote in the app's chat: "Répondre" from the notification.
+    case chatReply = "chat.reply"
+    /// Actions wait for the user's go in the app's chat. Approving needs the card: each line is
+    /// read before it runs, so the notification only opens it.
+    case chatProposal = "chat.proposal"
     /// Local: a kitchen timer reached its end.
     case timerDone = "timer.done"
     /// Local: the next step of a workout while the app is in the background.
@@ -132,12 +137,14 @@ public enum NotificationCategory: String, CaseIterable, Sendable {
         case .reminderDue: [.done, .inAnHour, .tomorrow]
         case .reminderDueRepeating: [.doneForToday, .inAnHour, .tomorrow]
         case .timerDone: [.stopTimer, .addMinute]
+        case .chatReply: [.reply, .open]
+        case .chatProposal: [.open]
         }
     }
 
     public var space: Space {
         switch self {
-        case .reminderDue, .reminderDueRepeating, .mealEstimated, .timerDone, .workoutStep: .perso
+        case .reminderDue, .reminderDueRepeating, .mealEstimated, .timerDone, .workoutStep, .chatReply, .chatProposal: .perso
         default: .pro
         }
     }
@@ -157,6 +164,7 @@ public enum NotificationCategory: String, CaseIterable, Sendable {
         case .reminderDue, .reminderDueRepeating: .reminders
         case .mealEstimated: .meals
         case .workoutStep: .guides
+        case .chatReply, .chatProposal: .chat
         case .timerDone: nil
         }
     }
@@ -174,6 +182,7 @@ extension PushPayload {
     /// (an Azure DevOps push gets its id from `GET /notifications/{n}`).
     public var openURL: URL? {
         if let url, let parsed = URL(string: url), parsed.scheme == "hub" { return parsed }
+        if kind.isChat { return URL(string: "hub://chat") }
         guard let id, let host = kind.linkHost else { return nil }
         var components = URLComponents()
         components.scheme = "hub"
@@ -194,7 +203,7 @@ extension PushKind {
         case .reminderDue: "reminder"
         case .reviewRequested: "review"
         case .mealEstimated: "meals"
-        case .unknown: nil
+        case .chatReply, .chatProposal, .unknown: nil
         }
     }
 }

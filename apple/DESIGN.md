@@ -142,7 +142,7 @@ when switching tabs).
 | **Aujourd'hui** | `tray.full` | The sentence and the inbox, scoped. Badge = "À traiter" count in the launch scope |
 | **Pro** | `chevron.left.forwardslash.chevron.right` | Hub list: Pull requests, Revues demandées, Pipelines, Issues, Rappels, Handoffs, Sessions, Savoir |
 | **Perso** | `figure.run` | Hero card, then Sport, Journal alimentaire, Recettes, Guides, Rappels, Tâches de l’assistant, Savoir |
-| **Assistant** (the name set on the hub) | `sparkles` | What the assistant knows of you and does by herself: Portrait, Rêves, Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3) |
+| **Assistant** (the name set on the hub) | `sparkles` | While the hub serves `chat`: the conversation with the assistant (§7.13), with Portrait, Rêves, Relances, Sentinelle and Autorisations in its "Ce qu'il sait et fait seul" menu. Otherwise what the assistant knows of you and does by herself: Portrait, Rêves, Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3) |
 | **Lieux** | `mappin.and.ellipse` | "Position" (this iPhone's location sharing), then the places it watches with their tasks (Lieux surveillés) |
 | **Recherche** | `magnifyingglass` (system search tab role) | One field over everything, scope-aware |
 
@@ -1705,6 +1705,53 @@ Sizes: node hit target 44 pt; map buttons 44 pt (iPhone) / 28 pt (Mac); peek det
 4. **The Pro/Perso pass** over the 70 fiches of `knowledge/` and `memory/`: let the
    topic rule decide (proposed for V1), or write `space:` into them once by hand.
 
+### 7.13 Discussion (the in-app chat)
+
+The conversation with the assistant, the same one WhatsApp or Telegram carries, over
+`docs/hub-api.md` §20. Shown only while the hub serves `chat` (`GET /about` features, or a
+`404` on `GET /chat`); demo mode shows a sample thread with a card to answer.
+
+**Where.** iPhone: the root of the Assistant tab (above). Mac and iPad: "Discussion" in the
+sidebar, after Aujourd'hui; the list column lists the threads ("Dans l'app" first, then each
+other chat with actions waiting), the detail column is the conversation. A banner at the top
+of the thread ("1 action attend dans WhatsApp") opens those actions in a sheet, answered as
+a tick in that chat's poll would.
+
+**The thread.** Readable width, newest at the bottom, a time separator after a gap. The
+user's words: a tinted bubble on the trailing side. The assistant's: markdown across the
+column, no bubble. What it says by itself (a briefing, a task's report): a tinted block with
+"Sans que tu demandes". Progress ("Je lis tes mails…") shows while the turn runs, folds once
+the reply is there; "Arrêter" stops the turn. A result line (done in green, failed in red,
+declined quiet) follows each answered card. Pictures as thumbnails opening full size, other
+files as chips. Replies arrive whole (server-sent events, polling every 2 s while a turn
+runs when the stream is not available); a message that cannot leave stays with "Réessayer".
+
+**The card of actions (a native poll).** One line per action, its whole sentence, a
+checkbox while it waits. "Tout cocher", then "Accepter la sélection (n)" / "Tout accepter"
+(both confirm in a dialog) and "Refuser". Each line then shows its state with a symbol and
+a word: En cours, Faite, Échouée, Refusée (struck through), Expirée. What the request read
+sets the warning: others' words, a quiet note; words aimed at an assistant ("hostile"), a
+red border, "Contenu suspect" and a warning haptic on confirm. Words typed in the chat never
+approve anything: only these buttons do. A changed card (`409 proposal_changed`) reloads
+and says so. A question with options (`choice`): one tap answers, or tick then "Envoyer".
+
+**Voice.** Shown when `voice.transcription` is on. Hold the microphone to talk, release to
+send; slide up to the lock to keep talking hands-free, then send or bin; slide left to
+cancel; a tap starts a hands-free note (on the Mac, a click). Pulsing dot, timer, live
+waveform; the note stops itself at `voice.max_seconds`. The transcript appears under the
+bubble ("Transcription en cours…" until it does). Voice replies play with a waveform drawn
+from the audio, scrubbing by dragging or with VoiceOver's adjust gesture. The first press
+asks for the microphone; refused, an alert leads to the system settings. The keyboard's own
+dictation works in the text field.
+
+**Composer.** "+" (Photos, Appareil photo on iPhone, Fichier: up to 4, 10 Mo each, 15 Mo in
+all), a field growing to six lines, then send (or the microphone while empty). Return sends
+on a hardware keyboard, Shift-Return makes a new line, ⌘↩ sends.
+
+**Notifications** (§11.1): `chat.reply` and `chat.proposal`, only while no app has the
+stream open. "Répondre" answers in the chat from the notification; a card of actions only
+opens the chat, since each line must be read before it runs.
+
 ## 8. Recherche
 
 One field, `ScopePicker` chips under it.
@@ -1829,6 +1876,8 @@ clears its notification on the others (silent push).
 | `handoff.done` | Pro | "Terminé sur windows" / title | Lire | passive |
 | `reminder.due` | Either | reminder title / first line of the details | Fait (or Fait pour aujourd'hui) · Dans 1 h · Demain | time-sensitive when it has a time |
 | `meal.estimated` (off by default) | Perso | "Repas estimés" / "3 repas · 96 g prot" | none | passive |
+| `chat.reply` | Perso | the assistant's name / the reply's first lines | Répondre (text input) · Ouvrir | active |
+| `chat.proposal` | Perso | "3 actions attendent ton accord" | Ouvrir (the card) | time-sensitive |
 | `timer.done` (local) | Perso | "Cuisson des pâtes : c'est l'heure !" | Arrêter · +1 min | alarm (AlarmKit) or time-sensitive |
 | `workout.step` (local, background only) | Perso | "Travail · Squat gobelet · 12 répétitions" | none | time-sensitive |
 
