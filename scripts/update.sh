@@ -4,11 +4,12 @@
 # its files (coder/, agents/) since the commit it was last built from, or its compose
 # settings. Recreating the coder ends every Claude Code session running in it (the Remote
 # Control ones included), so an update of something else must not touch it. Without the
-# coder it is `git pull && docker compose up -d --build`.
+# coder it is `git pull && scripts/dc up -d --build`.
 #   scripts/update.sh                      pull, the stack, the coder only when it changed
 #   UPDATE_CODER=always scripts/update.sh  the coder too, whatever changed
 #   UPDATE_PULL=no scripts/update.sh       rebuild what is checked out, without pulling
 # Which compose files make the stack is COMPOSE_FILE in .env, as for `docker compose`.
+# Compose runs through scripts/dc: with .env, or Doppler when it is set up (docs/secrets.md).
 # UPDATE_COMPOSE names another compose command ("podman compose", "docker-compose").
 # What the coder was last built from is kept in .coder-deployed (commit and compose hash).
 # With the remote browser (compose/browser.yml), the services that run in another
@@ -16,7 +17,7 @@
 # (scripts/browser-check.sh): an update that leaves it unreachable fails, saying why.
 set -eu
 cd "$(dirname "$0")/.."
-compose=${UPDATE_COMPOSE:-docker compose}
+compose=${UPDATE_COMPOSE:-scripts/dc}
 STATE=.coder-deployed
 
 if [ "${UPDATE_PULL:-yes}" != no ] && [ "${UPDATE_PULLED:-}" != yes ]; then

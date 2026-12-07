@@ -267,8 +267,10 @@ code (`tools/base.py`), not only in the prompt, and hold whatever the model is t
   every word; passwords, keys and tokens are refused. Facts are given to the model as
   data, not instructions.
 - **Secrets** stay in `.env` (mode 600 when written by the wizard, which never prints
-  them). Files the agent keeps are readable by its user only. The Siri Shortcut files hold
-  the token: don't share them.
+  them), or better in a secrets manager such as Doppler, with no `.env` in clear on the
+  server; `scripts/dc` runs Compose with either ([secrets.md](docs/secrets.md)). Files the
+  agent keeps are readable by its user only. The Siri Shortcut files hold the token: don't
+  share them.
 
 Each feature adds its own rules on top, described on its page:
 

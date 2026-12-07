@@ -40,6 +40,7 @@ from intelligent_home_agent.activities import (  # noqa: E402
     forecasts_for,
     match_activities,
 )
+from intelligent_home_agent.i18n import strings  # noqa: E402
 
 # Kept in step with intelligent_home_agent.llm (not imported: it needs httpx installed).
 MODELS = {
@@ -1702,6 +1703,7 @@ def closing(
         p.say(f"  {NEXT_STEPS[channel]}")
     p.say("  Later: run this wizard again to add a feature. Your bank or any service with an")
     p.say("  MCP server is set by hand: docs/connectors.md.")
+    p.say(f"  {strings(env.get('LANGUAGE', 'en')).setup_secrets_hint}")
 
 
 EXISTING = {
