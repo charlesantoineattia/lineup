@@ -25,6 +25,7 @@ ROW = """
 </tr>
 """
 MONTHS = ["March", "May", "June", "July"]
+MARK = "data-agent-0123456789abcdef"
 
 
 @pytest.fixture
@@ -44,7 +45,13 @@ async def page():
 
 
 async def snapshot(page):
-    return await page.evaluate(browser_module._SNAPSHOT_JS, 20)
+    return await page.evaluate(browser_module._SNAPSHOT_JS, {"max": 20, "mark": MARK})
+
+
+async def find(page, row, name):
+    return await page.evaluate(
+        browser_module._ROW_TARGET_JS, {"row": row, "name": name, "mark": MARK}
+    )
 
 
 async def test_the_main_area_comes_before_a_long_side_bar_and_icons_get_a_name(page):
@@ -84,7 +91,6 @@ async def test_numbers_stay_the_same_while_the_page_does(page):
 
 
 async def test_a_rows_icon_is_found_by_the_rows_text_never_its_check_box(page):
-    find = browser_module._ROW_TARGET_JS
     clicked = []
     await page.expose_function("clicked", lambda month: clicked.append(month))
     await page.evaluate(
@@ -93,25 +99,58 @@ async def test_a_rows_icon_is_found_by_the_rows_text_never_its_check_box(page):
         isolated_context=False,  # the page's own world, where the exposed function lives
     )
 
-    found = await page.evaluate(find, {"row": "July 2026", "name": "download"})
-    await page.click(f"[data-agent-id='{found['id']}']")
-    alone = await page.evaluate(find, {"row": "may 2026", "name": ""})
-    await page.click(f"[data-agent-id='{alone['id']}']")
+    found = await find(page, "July 2026", "download")
+    await page.click(f"[{MARK}='{found['id']}']")
+    alone = await find(page, "may 2026", "")
+    await page.click(f"[{MARK}='{alone['id']}']")
 
     assert found["name"] == "download icon in row «July 2026 6,00 €»"
     assert clicked == ["July 2026", "May 2026"]
-    missing = await page.evaluate(find, {"row": "August 2026", "name": ""})
+    missing = await find(page, "August 2026", "")
     assert missing["error"] == "No row shows «August 2026»."
-    several = await page.evaluate(find, {"row": "2026", "name": "download"})
+    several = await find(page, "2026", "download")
     assert several["error"].startswith("Several match in «2026»")
 
 
 async def test_numbers_from_the_row_search_agree_with_the_snapshot(page):
-    found = await page.evaluate(
-        browser_module._ROW_TARGET_JS, {"row": "June 2026", "name": "download"}
-    )
+    found = await find(page, "June 2026", "download")
     ids = {e["text"]: e["id"] for e in (await snapshot(page))["elements"]}
     assert ids["download icon in row «June 2026 6,00 €»"] == found["id"]
+
+
+async def test_a_number_the_page_put_on_an_element_itself_comes_off(page):
+    # The page plants a number before the first snapshot, then copies one and moves
+    # another, as a page that read the attribute's name would.
+    await page.evaluate(
+        f"() => document.querySelector('aside a').setAttribute('{MARK}', '1')",
+        isolated_context=False,
+    )
+    elements = (await snapshot(page))["elements"]
+    ids = {e["text"]: e["id"] for e in elements}
+    july, march = (
+        ids["download icon in row «July 2026 6,00 €»"],
+        ids["download icon in row «March 2026 6,00 €»"],
+    )
+    assert elements[0] == {**elements[0], "id": "1", "text": "Select"}
+    assert ids["Setting 0"] != "1"
+    await page.evaluate(
+        "([mark, july, march]) => { const links = document.querySelectorAll('aside a');"
+        " links[5].setAttribute(mark, july);"
+        " document.querySelector(`[${mark}='${march}']`).removeAttribute(mark);"
+        " links[6].setAttribute(mark, march); }",
+        [MARK, july, march],
+        isolated_context=False,
+    )
+
+    await page.evaluate(browser_module._UNMARK_JS, {"mark": MARK})
+
+    assert await page.locator(f"[{MARK}='{july}']").count() == 1
+    assert await page.locator(f"[{MARK}='{july}']").evaluate("el => el.tagName") == "BUTTON"
+    assert await page.locator(f"[{MARK}='{march}']").count() == 0
+    # Which element got which number stays in the scripts' own world.
+    assert await page.evaluate(f"() => window['{MARK}']", isolated_context=False) is None
+    again = {e["text"]: e["id"] for e in (await snapshot(page))["elements"]}
+    assert again["download icon in row «July 2026 6,00 €»"] == july
 
 
 async def test_a_check_box_without_a_label_is_named_as_one(page):

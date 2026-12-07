@@ -22,6 +22,9 @@ class Field:
         self.page, self.element = page, element
         self.first = self
 
+    async def count(self):
+        return self.page.carrying.get(self.element, 1)
+
     async def get_attribute(self, name):
         return self.page.types.get(self.element) if name == "type" else None
 
@@ -115,6 +118,8 @@ class FakePage:
         self.boxes = {}  # element -> its box on screen; none: no mouse path to it
         self.values = {}  # element -> the text a field already holds
         self.click_kwargs = []
+        self.carrying = {}  # element -> how many elements carry its number; 1 by default
+        self.marks, self.selectors = [], []  # the marks taken off, the selectors asked for
         self.mouse = FakeMouse()
         self.keyboard = FakeKeyboard(self)
 
@@ -130,6 +135,9 @@ class FakePage:
         if isinstance(arg, dict) and "row" in arg:
             self.rows.append(arg)
             return self.row_target
+        if isinstance(arg, dict) and "max" not in arg:
+            self.marks.append(arg["mark"])
+            return None
         self.snapshots += 1
         if self.frames_later is not None and self.snapshots > 2:
             self.frames = self.frames_later
@@ -163,6 +171,7 @@ class FakePage:
         return b"\x89PNG" + self.url.encode()
 
     def locator(self, selector):
+        self.selectors.append(selector)
         if selector.startswith("text="):
             return Field(self, selector)
         return Field(self, selector.split("'")[1])
@@ -745,6 +754,32 @@ async def test_a_file_in_a_list_is_clicked_by_its_text_or_double_clicked(browser
     ]
 
 
+async def test_a_number_only_its_own_element_carries_is_clicked_in_this_sessions_mark(
+    browser, ctx, tmp_path
+):
+    # A page could have put the number on an element of its choice: the attribute's name
+    # is drawn for each session, and a number two elements carry is refused.
+    browser.add_site("https://client.payroll.example/")
+    browser.fake.url = "https://client.payroll.example/documents"
+    click, type_in = tools(browser)["browser_click"], tools(browser)["browser_type"]
+    other = RemoteBrowser("b", 1, "https://b", tmp_path, tmp_path / "other.json", [])
+    assert browser.mark.startswith("data-agent-") and browser.mark != other.mark
+
+    await click.handler({"element": "1"}, ctx)
+    browser.fake.carrying = {"1": 2, "3": 0}
+    with pytest.raises(ToolError, match="page changed"):
+        await click.handler({"element": "1"}, ctx)
+    with pytest.raises(ToolError, match="page changed"):
+        await type_in.handler({"element": "3", "text": "milk"}, ctx)
+    with pytest.raises(ToolError, match="number from the snapshot"):
+        await click.handler({"element": "1'], a, [x='1"}, ctx)
+
+    assert browser.fake.clicked == ["1"] and browser.fake.typed == []
+    assert browser.fake.selectors == [f"[{browser.mark}='1']"] * 2 + [f"[{browser.mark}='3']"]
+    # The marks the page put on elements itself come off before each number is looked up.
+    assert browser.fake.marks == [browser.mark] * 3
+
+
 async def test_an_icon_in_a_row_is_clicked_by_the_rows_text(browser, ctx, tmp_path, monkeypatch):
     # An invoices list: each row's download button is a bare icon, the row's text does
     # nothing when clicked.
@@ -764,7 +799,7 @@ async def test_an_icon_in_a_row_is_clicked_by_the_rows_text(browser, ctx, tmp_pa
         {"row": "July 2026", "text": "download", "download": True, "file_name": "Invoice 07"}, ctx
     )
 
-    assert browser.fake.rows == [{"row": "July 2026", "name": "download"}]
+    assert browser.fake.rows == [{"row": "July 2026", "name": "download", "mark": browser.mark}]
     assert browser.fake.clicked == ["12"]
     assert file.filename == "Invoice 07.pdf"
 
