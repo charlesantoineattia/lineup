@@ -106,6 +106,9 @@ src/intelligent_home_agent/
                     app's places and the tasks waiting for a zone (docs/location.md);
                     hub_location_history.py keeps the positions of the days chosen, read
                     as stays; tools/location.py and tools/place_names.py are its tools
+  hub_backup.py     python -m intelligent_home_agent.hub_backup: a consistent tar of
+                    HUB_DIR (docs/hub.md); a new file kept there goes in FILES, REBUILT
+                    or LEFT_OUT
   hub_features.py   the optional features the Lineup app checks for (FEATURES, one list):
                     GET /about, GET/PUT /features, HUB_DIR/features.json; a new feature
                     the app shows registers there (docs/hub-api.md §2.5)

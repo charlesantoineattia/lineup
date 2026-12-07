@@ -282,8 +282,62 @@ registrations, the last 7 days of notification texts, idempotency keys), `settin
 `push-relay.json`, with `HUB_SIGNING`, `handoff-key` (the hub's private signing key),
 with `HUB_SESSIONS`, `sessions.sqlite` (the coding sessions) and, with `HUB_DEV`,
 `pr-snapshot.json` (pr-watch's shared snapshot), `github.json` and `github-sync.json`
-(what the GitHub sync last found). Back it up with `DATA_DIR`; losing it unpairs every
-device, and a new signing key has to be trusted again on each computer.
+(what the GitHub sync last found). Losing it unpairs every device, and a new signing key
+has to be trusted again on each computer.
+
+## Backing it up
+
+`python -m intelligent_home_agent.hub_backup` writes a gzipped tar of `HUB_DIR` to its
+output, taken while the agent runs: each database is copied through SQLite's backup API, so
+a write in progress never leaves a broken copy.
+
+| In the archive | Left out, and why |
+|---|---|
+| `hub.sqlite`, `sessions.sqlite` (unless `--no-sessions`), `settings.json`, `features.json`, `github.json`, `push-relay.json`, `location.json`, `places.json`, `location-settings.json` | `cache.json`, `pr-snapshot.json`, `kb-graph.json`, `github-sync.json`: rebuilt by the server (from the notes repository, kb or GitHub), some of them decrypted. `location-history.sqlite`: a backup would keep your positions longer than the days you chose. `handoff-key`: whoever holds the archive could sign notes that run on your computers; a lost key is made again and trusted once more. |
+
+```bash
+out=$HOME/backups/hub-$(date +%F).tar.gz
+( umask 077 && mkdir -p "$HOME/backups" \
+  && docker compose exec -T agent python -m intelligent_home_agent.hub_backup > "$out" ) \
+  || { rm -f "$out"; echo "Hub backup failed" >&2; false; }
+```
+
+The archive holds the device records and the transcripts: write it outside the checkout,
+readable by you only (the `umask` above), and remove it when the command fails, as above,
+so a cut-off archive is never left behind; check the exit code in a script or a crontab
+line. The command refuses to write to a terminal. `--no-sessions` leaves out the
+transcripts, the largest part. The databases are streamed, so the memory used does not
+grow with them; the disk does: each database is first copied whole into the container's
+`/tmp`, one at a time, so the run needs free space as large as the largest one
+(`sessions.sqlite`). `docker compose exec -T -e TMPDIR=<folder> agent ...` puts that copy in
+another folder of the container.
+
+To restore, with the agent stopped. The WAL files (`-wal`, `-shm`) of the databases the
+archive replaces are removed, as a stale WAL would be replayed over the restored file;
+those of a database it does not hold (`sessions.sqlite` from a `--no-sessions` archive) are
+kept:
+
+```bash
+archive=$HOME/backups/hub-2026-01-31.tar.gz
+docker compose stop agent
+docker run --rm -i -v intelligent-home-agent_agent_data:/data alpine:3.21 sh -c '
+  set -e
+  mkdir /restore && tar -xzf - -C /restore
+  for db in /restore/hub/*.sqlite; do
+    [ -e "$db" ] && rm -f "/data/hub/${db##*/}-wal" "/data/hub/${db##*/}-shm"
+  done
+  cp -a /restore/hub /data/' < "$archive"
+docker compose start agent
+```
+
+This assumes the default `HUB_DIR` (`/app/data/hub` in the `agent_data` volume). The files
+keep the agent's user (uid 10001) from the archive; its headers are GNU tar's, which
+busybox's `tar` reads for a database of 8 GiB or more too. A restored `hub.sqlite` is the
+devices as they were at the backup: a device revoked since (a lost phone) works again, and
+one paired since must pair again, so open the app's list of devices right after and revoke
+again what was revoked since. Tested by the test suite (copies of live WAL databases, the
+archive's headers, the command); the restore commands were run on the private deployment
+this comes from.
 
 ## What it may not do
 
