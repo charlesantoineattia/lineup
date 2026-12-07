@@ -150,6 +150,10 @@ testpaths = ["tests"]
 line-length = 100
 target-version = "py312"
 
+[tool.ruff.per-file-target-version]
+# The session uploader runs with whatever python3 each computer has (macOS ships 3.9).
+"clients/**" = "py39"
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC", "S"]
 ignore = ["S101"]
@@ -175,5 +179,7 @@ extend-immutable-calls = ["fastapi.Depends"]
 "tests/test_browser_profile.py" = ["S105", "S106", "S603"]
 "tests/test_browser_vpn_sites.py" = ["S105", "S106", "S603"]
 "tests/test_browser_viewer.py" = ["S105", "S106", "S603"]
+# Runs the session uploader as its hook does, with the test's own Python.
+"tests/test_session_upload.py" = ["S105", "S106", "S603", "S607"]
 # The coder container runs fixed commands (git, gh, claude) and calls the agent's fixed URL.
 "coder/*" = ["S310", "S603", "S607"]

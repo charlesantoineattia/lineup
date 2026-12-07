@@ -103,6 +103,8 @@ from intelligent_home_agent.hub_push import PushCenter
 from intelligent_home_agent.hub_push import router as hub_push_router
 from intelligent_home_agent.hub_relay import build_relay
 from intelligent_home_agent.hub_sentinel import router as hub_sentinel_router
+from intelligent_home_agent.hub_sessions import open_sessions
+from intelligent_home_agent.hub_sessions import router as hub_sessions_router
 from intelligent_home_agent.hub_signing import load_key, note_signer
 from intelligent_home_agent.hub_space import open_space_settings
 from intelligent_home_agent.hub_space import router as hub_space_router
@@ -2232,6 +2234,8 @@ def start_hub(
     ``open_hub`` opened its store (HUB_ENABLED); the background tasks they run."""
     app.state.hub_cache = None
     app.state.hub_push = None
+    app.state.hub_sessions = None
+    app.state.hub_refresh_skips = {}
     if getattr(app.state, "hub", None) is None:
         return []
     open_space_settings(
@@ -2243,6 +2247,12 @@ def start_hub(
         kb_pro_topics=settings.hub_kb_pro_topics,
         kb_perso_topics=settings.hub_kb_perso_topics,
     )
+    if settings.hub_sessions:
+        # The coding sessions the uploaders send (hub_sessions.py, clients/session_upload):
+        # in the space the rule set gives the kind "session" at the time of each answer.
+        open_sessions(app, settings.hub_path, lambda: app.state.hub_space.space("session", {}))
+        # Each computer's uploader sends them: POST /refresh has nothing to read again.
+        app.state.hub_refresh_skips = {"sessions": "uploaded"}
     tasks: list[asyncio.Task] = []
     unreadable = settings.notes_repo in _crypt_repos(settings) and (
         build_crypt(settings, settings.notes_repo) is None
@@ -2293,6 +2303,8 @@ def start_hub(
         app.state.handoff_key = key
         features.add("handoff_signing")
         log.info("hub handoff signing: on; each computer trusts it once: %s", key.trust_command)
+    if app.state.hub_sessions is not None:
+        features |= {"sessions"}
     # The knowledge map: a proxy to the kb container (hub_kb.py, compose/kb.yml).
     token = settings.kb_token.get_secret_value() if settings.kb_token else None
     if open_kb(app, http, settings.kb_url, token, settings.hub_path) is not None:
@@ -2370,6 +2382,8 @@ async def stop_hub(app: FastAPI, tasks: list[asyncio.Task]) -> None:
         await push.aclose()
     if (cache := getattr(app.state, "hub_cache", None)) is not None:
         await cache.aclose()
+    if (sessions := getattr(app.state, "hub_sessions", None)) is not None:
+        sessions.close()
     if (store := getattr(app.state, "hub", None)) is not None:
         store.close()
 
@@ -3024,6 +3038,7 @@ app.include_router(hub_sentinel_router)
 app.include_router(hub_guides_router)
 app.include_router(hub_meals_router)
 app.include_router(hub_location_router)
+app.include_router(hub_sessions_router)
 
 
 def require_api_docs(request: Request) -> None:

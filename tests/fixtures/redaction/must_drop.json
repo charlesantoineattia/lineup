@@ -1,0 +1,15 @@
+[
+  {"why": "a ! command's output", "content": "<bash-stdout>DB_PASSWORD=hunter22 from .env</bash-stdout><bash-stderr></bash-stderr>", "leaks": ["hunter22", ".env"], "text": null},
+  {"why": "a ! command's error output", "content": "<bash-stderr>fatal: token abc123def rejected</bash-stderr>", "leaks": ["abc123def"], "text": null},
+  {"why": "a ! command's output left open after typed text", "content": "fix it\n<bash-stdout>secret line one\nsecret line two", "leaks": ["secret line"], "text": "fix it"},
+  {"why": "a local command's output left open after typed text", "content": "look\n<local-command-stdout>MY_TOKEN hunter22", "leaks": ["hunter22"], "text": "look"},
+  {"why": "an unknown hyphenated wrapper", "content": "<mcp-resource-output>leaked hunter22</mcp-resource-output>", "leaks": ["hunter22"], "text": null},
+  {"why": "an unknown underscored wrapper, typed text after", "content": "<new_wrapper>leaked hunter22</new_wrapper>\nplease continue", "leaks": ["hunter22"], "text": "please continue"},
+  {"why": "an unknown wrapper on its own line, typed text before", "content": "please look\n  <command-output>leaked hunter22</command-output>", "leaks": ["hunter22"], "text": "please look"},
+  {"why": "web components typed mid-line stay", "content": "In app.component.html I have <router-outlet></router-outlet> and <app-nav [items]=\"items\"></app-nav>, the nav is missing", "leaks": [], "text": "In app.component.html I have <router-outlet></router-outlet> and <app-nav [items]=\"items\"></app-nav>, the nav is missing"},
+  {"why": "a pasted element with attributes stays", "content": "why is this empty?\n<mat-form-field appearance=\"fill\">\n  <input matInput>\n</mat-form-field>", "leaks": [], "text": "why is this empty?\n<mat-form-field appearance=\"fill\">\n  <input matInput>\n</mat-form-field>"},
+  {"why": "output blocks next to a typed one", "content": [{"type": "text", "text": "<bash-stdout>hunter22</bash-stdout>"}, {"type": "text", "text": "<bash_output>also hunter23</bash_output>"}, {"type": "text", "text": "what failed?"}], "leaks": ["hunter22", "hunter23"], "text": "what failed?"},
+  {"why": "an unknown wrapper left open is typed text", "content": "<app-root> does not render", "leaks": [], "text": "<app-root> does not render"},
+  {"why": "a known wrapper left open after typed text is typed text", "content": "what does <system-reminder> mean in a transcript?", "leaks": [], "text": "what does <system-reminder> mean in a transcript?"},
+  {"why": "markup without a hyphen stays", "content": "<div>hello</div> is not centred", "leaks": [], "text": "<div>hello</div> is not centred"}
+]

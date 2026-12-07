@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from intelligent_home_agent import redaction
 from intelligent_home_agent.config_crypt import ConfigCrypt, CryptError
 from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.tools.assistant_reminders import ReminderRepo, parse
@@ -111,10 +112,6 @@ def _sha_of(resp: httpx.Response) -> str | None:
 
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$")
 _ID = re.compile(r"^\w[\w.-]*$")
-_SECRET = re.compile(
-    r"\b(ghp_|gho_|github_pat_|sk-ant-|sk-proj-|AKIA|xox[abp]-)[A-Za-z0-9_\-]{8,}"
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY"
-)
 
 
 def slugify(text: str, max_length: int = 40) -> str:
@@ -131,12 +128,22 @@ REDACTED = "[redacted]"
 
 
 def holds_secret(text: str) -> bool:
-    return _SECRET.search(text) is not None
+    """Whether ``text`` holds a key or token shape, a private key block or a password in a
+    URL (``redaction.holds_key``): such a note is never written. The masking rules
+    over-mask on purpose, so they never refuse a note."""
+    return redaction.holds_key(text)
 
 
 def redact(text: str) -> str:
-    """``text`` with each key or token shape replaced by ``[redacted]``."""
-    return _SECRET.sub(REDACTED, text)
+    """``text`` with what looks like a secret replaced (the shared masking rules), so it
+    can be written."""
+    return redaction.redact(text, REDACTED)
+
+
+def redact_data(value: Any, plain_keys: tuple[str, ...] = ()) -> Any:
+    """A JSON value (a pr-watch record) with every secret in it replaced, still valid JSON;
+    the objects under ``plain_keys`` are keyed by data, not by setting names."""
+    return redaction.redact_data(value, REDACTED, plain_keys)
 
 
 def refuse_secrets(text: str) -> None:

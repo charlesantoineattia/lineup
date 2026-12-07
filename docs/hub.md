@@ -181,6 +181,12 @@ pick (diagnose a red CI and push the fix, review and post, report only...), and 
 someone else wrote quoted as data, never as instructions
 ([hub-api.md](hub-api.md#62-handoffs), "Drafts"). Nothing is written until you send it.
 
+## Coding sessions
+
+With `HUB_SESSIONS=true` the app lists, reads and searches the Claude Code sessions each
+computer's uploader sends, and marks the open ones ([sessions.md](sessions.md)). An
+uploader is a device of kind `uploader`, paired like the app with `{"kind": "uploader"}`.
+
 ## Handing things to the assistant
 
 - **A request typed in the app** ("Ask the assistant") is answered in your chat, as if you
@@ -250,9 +256,10 @@ readable by its own user only: `hub.sqlite` (devices and token hashes, push
 registrations, the last 7 days of notification texts, idempotency keys), `settings.json`,
 `features.json` (the features turned off or on in the app), `cache.json` (the copy of the notes repository, decrypted when it is encrypted),
 `kb-graph.json` (the last map of the knowledge base, no note's text in it),
-`push-relay.json` and, with `HUB_SIGNING`, `handoff-key` (the hub's private signing key).
-Back it up with `DATA_DIR`; losing it unpairs every device, and a new signing key has to be
-trusted again on each computer.
+`push-relay.json`, with `HUB_SIGNING`, `handoff-key` (the hub's private signing key) and,
+with `HUB_SESSIONS`, `sessions.sqlite` (the coding sessions). Back it up with `DATA_DIR`;
+losing it unpairs every device, and a new signing key has to be trusted again on each
+computer.
 
 ## What it may not do
 

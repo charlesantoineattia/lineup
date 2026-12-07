@@ -1,7 +1,8 @@
 #!/bin/sh
 # git pushes and clones authenticate through gh, which reads GH_TOKEN; commits carry the
 # user's identity. Then, in the background: Claude Code's Remote Control (once turned on),
-# with CODER_SYNC_REPOS=true the repositories kept in sync for it, and the disk kept clean
+# the sessions sent to the hub (coder/hub_report.py, once paired), with
+# CODER_SYNC_REPOS=true the repositories kept in sync for it, and the disk kept clean
 # (coder/cleanup.py); in front, the jobs service.
 set -eu
 # The coder's own processes ignore the user site (~/.local): a package that a session put
@@ -18,5 +19,6 @@ if [ -n "${GH_TOKEN:-}" ] && [ "${CODER_SYNC_REPOS:-false}" = "true" ]; then
   python -s -m coder.sync_repos --loop &
 fi
 python -s -m coder.cleanup --loop &
+python -s -m coder.hub_report --loop &
 python -s -m coder.remote_control &
 exec python -s -m uvicorn coder.app:app --host 0.0.0.0 --port 8100

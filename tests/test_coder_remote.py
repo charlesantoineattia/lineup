@@ -212,9 +212,22 @@ def test_setup_adds_the_hook_once_and_keeps_other_settings():
     ]
 
 
+def test_setup_adds_the_session_uploader_hooks_once():
+    mine = {"hooks": [{"type": "command", "command": "echo stop"}]}
+    data = {"hooks": {"Stop": [mine]}}
+    once = setup.settings(json.loads(json.dumps(data)))
+    twice = setup.settings(json.loads(json.dumps(once)))
+    assert twice == once
+    assert once["hooks"]["Stop"] == [mine, setup.upload_hook(setup.UPLOAD_HOOKS["Stop"])]
+    for event in ("SessionStart", "SessionEnd"):
+        [hook] = once["hooks"][event]
+        assert hook["hooks"][0]["command"].endswith("session_upload.py open --hook")
+
+
 def test_setup_trusts_the_repositories_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(setup, "CONFIG", tmp_path / "claude")
     monkeypatch.setattr(setup, "REPOS", tmp_path / "repos")
+    monkeypatch.setattr(setup, "SYNC", tmp_path / "sync")
     (tmp_path / "claude").mkdir()
     (tmp_path / "claude" / ".claude.json").write_text('{"userID": "u"}')
     setup.main()
