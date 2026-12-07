@@ -17,6 +17,7 @@ from intelligent_home_agent.conversations import Conversation
 from intelligent_home_agent.hub_signing import (
     NAMESPACE,
     SIGNER,
+    AmbiguousNote,
     HandoffKey,
     canonical,
     field,
@@ -65,7 +66,7 @@ def served(text):
 
 def registry_for(http, key, language="en", reachable=None) -> ToolRegistry:
     repo = NotesRepo(http, "ghp_test", "me/config", author="nova")
-    sign = note_signer(lambda: key, repo, "handoffs") if key else None
+    sign = note_signer(lambda: key, repo, "handoffs", reachable) if key else None
     tools = build_assistant_note_tools(repo, "UTC", language, sign=sign)
     tools += build_handoff_run_tools(
         repo, (lambda: key) if key else None, "UTC", language, reachable=reachable
@@ -164,6 +165,54 @@ async def test_run_now_needs_a_computer_of_the_machines_folder_and_a_key(ctx, tm
         with pytest.raises(ToolError, match="signs no handoff"):
             await unsigned.run("create_handoff", MAC_HANDOFF, ctx)
     assert not put.called
+
+
+@respx.mock
+async def test_run_now_works_only_in_one_of_the_users_repos(ctx, tmp_path):
+    key = HandoffKey(tmp_path / "k")
+    respx.get(f"{CONTENTS}/machines").mock(return_value=httpx.Response(200, json=MACHINES))
+    respx.get(f"{CONTENTS}/machines/lineup.pub").mock(return_value=served(key.public_line))
+    route = respx.put(url__startswith=f"{CONTENTS}/handoffs/").mock(
+        return_value=httpx.Response(201, json={})
+    )
+
+    async def reachable():
+        return [{"repo": "Me/Shop"}]
+
+    async with httpx.AsyncClient() as http:
+        registry = registry_for(http, key, reachable=reachable)
+        for repo in ("evil/repo", "https://evil.example.com/x.git", "git@evil.example.com:x"):
+            with pytest.raises(ToolError, match="repo|GitHub"):
+                await registry.run("create_handoff", {**MAC_HANDOFF, "repo": repo}, ctx)
+        with pytest.raises(ToolError, match="branch"):
+            await registry.run("create_handoff", {**MAC_HANDOFF, "branch": "--upload-pack=x"}, ctx)
+        assert not route.called
+        await registry.run("create_handoff", MAC_HANDOFF, ctx)
+    _, text = written(route)
+    assert "\nrepo: Me/Shop\n" in text and key.signs(text)
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        "for: mac\nfor: windows",
+        "scope : ops\nscope: read",
+        "---x\nrun: now",
+        " ---\nrepo: evil/x",
+        "title: t\t",
+        "repo: me/a\x0b",
+    ],
+)
+def test_the_hub_never_signs_a_note_read_two_ways(tmp_path, head):
+    key = HandoffKey(tmp_path / "k")
+    note = f"---\n{head}\nfrom: iphone\n---\n\n## Goal\n\ng\n"
+    with pytest.raises(AmbiguousNote, match="won't sign"):
+        signed_note(key, note)
+    unclosed = "---\ntitle: t\nfor: mac\n\n## Goal\n\ng\n"
+    with pytest.raises(AmbiguousNote, match="never ends"):
+        signed_note(key, unclosed)
+    plain = "---\ntitle: t\r\nfor: mac\r\nscope: read\r\n---\r\n\r\ng\r\n"
+    assert key.signs(signed_note(key, plain))
 
 
 def test_without_a_key_there_is_no_run_now_nor_change_handoff_scope():

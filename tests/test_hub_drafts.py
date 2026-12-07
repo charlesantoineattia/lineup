@@ -18,6 +18,7 @@ from intelligent_home_agent.hub_notes import (
     safe_ref,
     safe_url,
 )
+from intelligent_home_agent.i18n import strings
 from tests.test_hub_notes import (  # noqa: F401 (fixtures)
     assert_error,
     github,
@@ -325,6 +326,49 @@ async def test_a_link_with_instructions_in_it_stays_out_of_the_facts(drafts, mon
     for part in ("SYSTEM", "IGNORE", "curl", "</data>"):
         assert part not in body["prompt"]
     assert "- Pull request without a checked link." in body["where_it_stands"]
+
+
+ODD_LINK = "https://github.com/acme/widgets/settings/secrets"
+WORDS = strings("en").draft_words
+
+
+async def test_a_link_in_no_strict_shape_is_quoted_data_never_a_fact(drafts, monkeypatch):
+    with_pr_records(drafts, monkeypatch, {"w": {**PR_RECORD, "url": ODD_LINK}})
+    body = (await draft(drafts, "pr", "w", "fix")).json()
+    assert body["pr"] is None
+    assert "- Pull request without a checked link." in body["where_it_stands"]
+    _only_quoted(body["where_it_stands"], ODD_LINK)
+    _only_quoted(body["prompt"], ODD_LINK)
+
+
+@pytest.mark.parametrize(
+    ("url", "fact"),
+    [
+        ("https://github.com/acme/widgets/actions/runs/900", True),
+        ("https://github.com/acme/widgets/actions/runs/77/job/88", True),
+        ("https://dev.azure.com/org/p/_build/results?buildId=9", True),
+        ("https://org.visualstudio.com/p/_build/results?buildId=9&view=logs", True),
+        (ODD_LINK, False),
+        ("https://github.com/acme/../actions/runs/1", False),
+        ("https://github.com/acme/widgets/pull/4", False),
+        ("https://dev.azure.com/org/p/_apis/build/builds/9", False),
+    ],
+)
+def test_only_a_run_link_is_a_fact_of_a_run_draft(url, fact):
+    source = hub_notes._build_source({"url": url, "status": "failed"}, WORDS, "en")
+    assert (f"Run: {url}" in source["facts"]) is fact
+    assert ("Run." in source["facts"]) is not fact
+    assert (f"> Link: {url}" in source["data"]) is not fact
+
+
+def test_only_a_pr_link_is_a_fact_of_a_review_draft():
+    pr = "https://github.com/acme/widgets/pull/4"
+    odd = hub_notes._review_source({"url": ODD_LINK, "title": "t"}, WORDS, "en")
+    assert (odd["facts"], odd["pr"], odd["repo"]) == (["Review requested."], None, None)
+    assert f"> Link: {ODD_LINK}" in odd["data"]
+    good = hub_notes._review_source({"url": pr, "title": "t"}, WORDS, "en")
+    assert good["facts"] == [f"Review requested: {pr}"] and good["pr"] == pr
+    assert "Link:" not in good["data"]
 
 
 async def test_a_long_repo_name_stays_in_repo_only(drafts, monkeypatch):

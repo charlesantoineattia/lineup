@@ -1393,7 +1393,12 @@ def add_notes(
             # The hub's own key signs the handoffs that run by themselves (hub_signing.py).
             signs = settings.hub_enabled and settings.hub_signing
             key = functools.partial(load_key, settings.hub_path) if signs else None
-            sign = note_signer(key, notes, settings.handoffs_path) if key and notes else None
+            reachable = repos.reachable if repos else None
+            sign = (
+                note_signer(key, notes, settings.handoffs_path, reachable)
+                if key and notes
+                else None
+            )
             registry.extend(
                 build_assistant_note_tools(
                     notes,

@@ -53,6 +53,7 @@ from intelligent_home_agent.hub_cache import CachedFile, HubCache, cache_of, not
 from intelligent_home_agent.hub_signing import (
     RESCOPABLE,
     SIGNER,
+    AmbiguousNote,
     HandoffKey,
     NotRescopable,
     continued_note,
@@ -155,6 +156,14 @@ _PR_LINK = re.compile(
     r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+"
     r"|https://(?:dev\.azure\.com/[A-Za-z0-9._-]+|[A-Za-z0-9._-]+\.visualstudio\.com)"
     r"/[A-Za-z0-9._%-]+/_git/[A-Za-z0-9._%-]+/pullrequest/[0-9]+"
+)
+# A CI run's own link: a GitHub Actions run or job, an Azure DevOps build's results. No
+# name made only of dots, which a browser would resolve to another repo.
+_RUN_LINK = re.compile(
+    r"https://github\.com/(?!\.+/)[A-Za-z0-9_.-]+/(?!\.+/)[A-Za-z0-9_.-]+"
+    r"/actions/runs/[0-9]+(?:/job/[0-9]+|/attempts/[0-9]+)?"
+    r"|https://(?:dev\.azure\.com/(?!\.+/)[A-Za-z0-9._-]+|[A-Za-z0-9._-]+\.visualstudio\.com)"
+    r"/(?!\.+/)[A-Za-z0-9._%-]+/_build/results\?buildId=[0-9]+(?:&view=[A-Za-z0-9_.-]+)?"
 )
 _URL_PART = re.compile(r"\A[A-Za-z0-9._~%=&/-]*\Z")
 URL_HOSTS = ("github.com", "dev.azure.com")
@@ -794,6 +803,8 @@ def upstream(exc: ToolError) -> HubError:
         return _rejected("This note has no front matter: change it on a computer.")
     if isinstance(exc, NoFreeName):
         return HubError(409, "name_taken", "Every file name tried for this note is taken.")
+    if isinstance(exc, AmbiguousNote):
+        return HubError(409, "ambiguous_note", str(exc))
     return HubError(502, "upstream", str(exc))
 
 
@@ -1228,7 +1239,10 @@ async def _signed_run(request: Request, note: str) -> str:
     """``note`` signed by the hub, as a computer signs one with ``handoff.sh sign``."""
     key = handoff_key(request)
     await _publish_key(request, key)
-    return signed_note(key, note)
+    try:
+        return signed_note(key, note)
+    except AmbiguousNote as exc:
+        raise upstream(exc) from exc
 
 
 def handoff_shape(request: Request, reader: str) -> Shape:
@@ -1409,10 +1423,17 @@ async def launch_handoff(note_id: str, request: Request, me: AppDevice) -> Respo
     """The computer an open note is for, and whether it runs there by itself: ``run`` "now"
     or at a later time, signed by the hub as a note written with ``run``; without ``run`` it
     no longer runs by itself (its signature goes). Only on a plain note or one set for later
-    that has not started: a run under way is changed on its computer."""
+    that has not started: a run under way is changed on its computer. Made against the
+    version shown (``If-Match``, required): the hub signs only what the user saw."""
     handoff_key(request)
     cache = cache_of(request)
     path = open_handoff(cache, note_id)
+    if if_match(request) is None:
+        raise HubError(
+            428,
+            "precondition_required",
+            'Launching a handoff is made against the version shown: send If-Match: "<rev>".',
+        )
     body = await read_json(request)
     target = _machine_field(body, "for")
     run = run_field(body, _now(request))
@@ -1436,8 +1457,9 @@ async def launch_handoff(note_id: str, request: Request, me: AppDevice) -> Respo
             if target
             else without_field(current.text, "for")
         )
-        # The runner reads a note without scope as edit: one that runs names its own.
-        if scope or (run and not _field(meta, "scope")):
+        # The runner reads a note without scope as edit: one that runs names its own, the one
+        # asked for here or read, never one already in the note the user did not choose.
+        if scope or run:
             note = with_field(note, "scope", scope or "read")
         note = without_field(without_field(note, "signed_by"), "signature")
         if run:
@@ -1952,7 +1974,7 @@ def _pr_source(cache: HubCache, pr_id: str, words: Mapping[str, str], language: 
     if not isinstance(record, dict):
         raise not_found("No such PR.")
     seen = record.get("seen") if isinstance(record.get("seen"), dict) else {}
-    url = safe_url(record.get("url"))
+    url = pr_link(record.get("url"))
     owner_repo, name, number = _pr_parts(url)
     host = "GitHub" if url and urlsplit(url).hostname == "github.com" else "Azure DevOps"
     branch, target = safe_ref(seen.get("source")), safe_ref(seen.get("target"))
@@ -1978,35 +2000,54 @@ def _pr_source(cache: HubCache, pr_id: str, words: Mapping[str, str], language: 
     written = [f"{words['pr_title']}{safe_line(seen.get('title'), 160)}"]
     if failed:
         written.append(f"{words['failed_checks']}{', '.join(failed[:8])}")
+    written += _unchecked_link(record.get("url"), url, words)
     return {
         "ref": _pr_ref(name, number, words),
         "repo": owner_repo,
         "branch": branch,
-        "pr": pr_link(url),
+        "pr": url,
         "facts": facts,
         "data": quoted(_labelled(written), unread, language),
     }
 
 
+def _unchecked_link(raw: Any, checked: str | None, words: Mapping[str, str]) -> list[str]:
+    """A link that is not in one of the strict shapes goes with the quoted data, never with
+    the facts: what it points to is not vouched for. One that hides something (a fragment,
+    odd characters) is left out altogether."""
+    link = safe_url(raw)
+    return [f"{words['link']}{link}"] if checked is None and link is not None else []
+
+
+def run_link(url: Any) -> str | None:
+    """A CI run's own link: a GitHub Actions run (or one of its jobs) or an Azure DevOps
+    build's results."""
+    url = safe_url(url)
+    if url is None:
+        return None
+    return url if _RUN_LINK.fullmatch(url) else None
+
+
 def _review_source(entry: dict[str, Any], words: Mapping[str, str], language: str) -> Source:
-    url = safe_url(entry.get("url"))
+    url = pr_link(entry.get("url"))
     owner_repo, name, number = _pr_parts(url)
     written = [
         f"{words['pr_title']}{safe_line(entry.get('title'), 160)}",
         f"{words['opened_by']}{safe_name(entry.get('author')) or ''}",
+        *_unchecked_link(entry.get("url"), url, words),
     ]
     return {
         "ref": _pr_ref(name, number, words),
         "repo": owner_repo,
         "branch": None,
-        "pr": pr_link(url),
+        "pr": url,
         "facts": [words["review_fact"].format(url=url) if url else words["review_unlinked"]],
         "data": quoted(_labelled(written), language=language),
     }
 
 
 def _build_source(entry: dict[str, Any], words: Mapping[str, str], language: str) -> Source:
-    url = safe_url(entry.get("url"))
+    url = run_link(entry.get("url"))
     raw_number = entry.get("number")
     number = raw_number if isinstance(raw_number, str) else None
     branch = safe_ref(entry.get("branch"))
@@ -2018,6 +2059,7 @@ def _build_source(entry: dict[str, Any], words: Mapping[str, str], language: str
     written = [
         f"{words['pipeline']}{safe_line(entry.get('pipeline'), 80)}",
         f"{words['commit']}{safe_line(entry.get('commit'), 160)}",
+        *_unchecked_link(entry.get("url"), url, words),
     ]
     plain = number and _BUILD_NUMBER.fullmatch(number)
     return {

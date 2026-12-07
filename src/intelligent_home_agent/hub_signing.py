@@ -51,6 +51,7 @@ except ImportError:  # the "hub" extra: only HUB_SIGNING needs it
 from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.tools.assistant_notes import (
     RUN_SCOPES,
+    NoteRefused,
     NotesRepo,
     has_front_matter,
     holds_secret,
@@ -78,6 +79,8 @@ DEFAULT_SCOPE = "edit"
 RESCOPABLE = frozenset({"needs-you", "failed"})
 # What a computer writes on a run; a note that runs anew carries none of them.
 COMPUTER_FIELDS = ("status", "run_by", "started", "ended", "session")
+# The fields a signed note must read the same on a computer and in the apps.
+AMBIGUITY_KEYS = (*SIGNED_KEYS, *OPTIONAL_SIGNED_KEYS, "signed_by", "signature")
 NOTE_REPO = re.compile(r"\A[\w.-]+/[\w.-]+\Z")
 NOTE_BRANCH = re.compile(r"\A(?!-)(?!.*\.\.)[\w./+-]{1,200}\Z")
 STAMP = "%Y-%m-%d %H:%M"
@@ -282,11 +285,48 @@ def public_path(handoffs_path: str) -> str:
     return f"{machines_folder(handoffs_path)}/{SIGNER}.pub"
 
 
+class AmbiguousNote(NoteRefused):
+    """The note's front matter could read one way to the runner and another to the hub and
+    the apps: the hub never signs it."""
+
+
+def ambiguity(text: str) -> str | None:
+    """Why the runner (``field``) could read ``text``'s front matter otherwise than ``parse``
+    and ``with_field`` do, which the apps and the hub go by; None when both read it the same."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    if lines[0] != "---":
+        return "its front matter does not open with a line of exactly ---"
+    seen: set[str] = set()
+    for line in lines[1:]:
+        if line == "---":
+            break
+        if line.strip().startswith("---"):
+            return "a line of its front matter starts with --- without being exactly ---"
+        name, sep, _ = line.partition(":")
+        if sep:
+            if name.strip() in seen:
+                return f"the field {name.strip()} appears more than once"
+            seen.add(name.strip())
+    else:
+        return "its front matter never ends with a line of exactly ---"
+    meta, _ = parse(text)
+    for key in AMBIGUITY_KEYS:
+        if field(text, key) != meta.get(key, ""):
+            return f"its field {key} reads one way on a computer and another in the apps"
+    return None
+
+
 def signed_note(key: HandoffKey, note: str) -> str:
-    """``note`` signed by the hub's key, as a computer signs one with ``handoff.sh sign``."""
+    """``note`` signed by the hub's key, as a computer signs one with ``handoff.sh sign``.
+    A note the runner could read otherwise than the apps is refused (``AmbiguousNote``)."""
     note = without_field(without_field(note, "signed_by"), "signature")
     signature = key.sign(canonical(note))
-    return with_field(with_field(note, "signed_by", SIGNER), "signature", signature)
+    signed = with_field(with_field(note, "signed_by", SIGNER), "signature", signature)
+    if (why := ambiguity(signed)) is not None:
+        raise AmbiguousNote(
+            f"The hub won't sign this handoff: {why}. Fix its front matter on a computer."
+        )
+    return signed
 
 
 async def publish_key(repo: NotesRepo, key: HandoffKey, handoffs_path: str) -> None:
@@ -300,13 +340,41 @@ async def publish_key(repo: NotesRepo, key: HandoffKey, handoffs_path: str) -> N
 
 
 NoteSigner = Callable[[str], Awaitable[str]]
+Reachable = Callable[[], Awaitable[list[dict[str, Any]]]]
 
 
-def note_signer(key: Callable[[], HandoffKey], repo: NotesRepo, handoffs_path: str) -> NoteSigner:
+async def reachable_repo(value: str, reachable: Reachable | None) -> str:
+    """``value`` checked as ``owner/name`` (or ``none``) and, when the user's GitHub repos
+    can be read, as one of them, spelled as GitHub does: a run only ever works there."""
+    found = repo_value(value)
+    if found == "none" or reachable is None:
+        return found
+    known = [r["repo"] for r in await reachable() if isinstance(r.get("repo"), str)]
+    match = next((r for r in known if r.casefold() == found.casefold()), None)
+    if match is None:
+        raise ToolError(
+            f"{found} is not one of the user's GitHub repositories"
+            + (f" ({', '.join(known[:30])})." if known else ".")
+        )
+    return match
+
+
+def note_signer(
+    key: Callable[[], HandoffKey],
+    repo: NotesRepo,
+    handoffs_path: str,
+    reachable: Reachable | None = None,
+) -> NoteSigner:
     """What signs a note the assistant writes (``create_handoff`` with ``run_now``): the
-    hub's key, its public half published first."""
+    hub's key, its public half published first. Its ``repo`` and ``branch`` are checked
+    first, the repo against the user's own (``reachable``) when they can be read."""
 
     async def sign(note: str) -> str:
+        meta, _ = parse(note)
+        branch_value(meta.get("branch"))
+        checked = await reachable_repo(meta.get("repo") or "none", reachable)
+        if checked != (meta.get("repo") or "none"):
+            note = with_field(note, "repo", checked)
         loaded = key()
         await publish_key(repo, loaded, handoffs_path)
         return signed_note(loaded, note)

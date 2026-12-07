@@ -40,6 +40,12 @@ async def _rewrite(hub, path: str, **fields: str) -> None:  # noqa: F811
     await hub.cache.refresh_paths([path])
 
 
+async def _launch(hub, note_id: str, body: dict):  # noqa: F811
+    """``POST /handoffs/{id}/launch`` made against the version shown, as the apps send it."""
+    rev = hub.rev(f"{H}{note_id}.md")
+    return await hub.call("POST", f"/handoffs/{note_id}/launch", body, **{"If-Match": f'"{rev}"'})
+
+
 def attempts(text: str) -> int:
     """The runner's ``attempt``: the reply lines under ``## Replies``."""
     count, on = 0, False
@@ -162,9 +168,7 @@ async def test_a_handoff_can_run_by_itself_later(signed):
 async def test_a_run_later_is_a_real_time_still_to_come(signed, run):
     body = {"title": "t", "goal": "g", "next_steps": "n", "for": "mac", "run": run}
     assert_error(await signed.call("POST", "/handoffs", body), 422, "invalid", "run")
-    launch = await signed.call(
-        "POST", "/handoffs/2026-11-26-plain/launch", {"for": "mac", "run": run}
-    )
+    launch = await _launch(signed, "2026-11-26-plain", {"for": "mac", "run": run})
     assert_error(launch, 422, "invalid", "run")
 
 
@@ -176,7 +180,7 @@ async def test_a_plain_handoff_is_launched_on_a_computer_signed_by_the_hub(signe
     before = (await signed.get("/handoffs/2026-11-26-plain")).json()["handoff"]
     assert (before["launchable"], before["editable"]) == (True, True)
     launch = {"for": "mac", "run": "now", "scope": "push"}
-    answer = await signed.call("POST", "/handoffs/2026-11-26-plain/launch", launch)
+    answer = await _launch(signed, "2026-11-26-plain", launch)
     assert answer.status_code == 200, answer.text
     item = answer.json()["handoff"]
     assert (item["for"], item["run"], item["scope"], item["signed"]) == ("mac", "now", "push", True)
@@ -184,26 +188,62 @@ async def test_a_plain_handoff_is_launched_on_a_computer_signed_by_the_hub(signe
     assert (item["launchable"], item["editable"]) == (False, False)
     text = signed.github.text(path)
     assert signed.key.signs(text) and parse(text)[1] == before["body"]
-    again = await signed.call("POST", "/handoffs/2026-11-26-plain/launch", {"for": "windows"})
+    again = await _launch(signed, "2026-11-26-plain", {"for": "windows"})
     assert_error(again, 409, "runs_by_itself")
+
+
+async def test_a_launch_is_made_against_the_version_shown(signed):
+    url = "/handoffs/2026-11-26-plain/launch"
+    launch = {"for": "mac", "run": "now", "scope": "read"}
+    for headers in ({}, {"If-Match": "*"}):
+        answer = await signed.call("POST", url, launch, **headers)
+        assert_error(answer, 428, "precondition_required")
+    stale = await signed.call("POST", url, launch, **{"If-Match": '"0000"'})
+    assert_error(stale, 412, "changed_elsewhere")
+    assert "signed_by" not in parse(signed.github.text(f"{H}2026-11-26-plain.md"))[0]
+
+
+async def test_a_launch_that_runs_never_keeps_a_scope_it_was_not_given(signed):
+    path = f"{H}2026-11-26-plain.md"
+    await _rewrite(signed, path, scope="ops")
+    answer = await _launch(signed, "2026-11-26-plain", {"for": "mac", "run": "now"})
+    assert answer.status_code == 200, answer.text
+    text = signed.github.text(path)
+    assert parse(text)[0]["scope"] == "read" and signed.key.signs(text)
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        "for: mac\nfor: windows",
+        "repo: acme/widgets\nrepo : evil/x",
+        "--- x\nrepo: evil/x",
+        "title: t\t",
+    ],
+)
+async def test_the_hub_never_signs_a_note_read_two_ways(signed, head):
+    path = f"{H}2026-11-26-plain.md"
+    signed.github.set(path, f"---\n{head}\nfrom: iphone\n---\n\n## Goal\n\ng\n")
+    await signed.cache.refresh_paths([path])
+    launch = {"for": "mac", "run": "now", "scope": "read"}
+    assert_error(await _launch(signed, "2026-11-26-plain", launch), 409, "ambiguous_note")
+    assert "signature" not in signed.github.text(path)
 
 
 async def test_a_run_set_for_later_is_moved_or_stopped_until_it_starts(signed):
     path = f"{H}2026-11-24-phone.md"
-    url = "/handoffs/2026-11-24-phone/launch"
-    later = await signed.call("POST", url, {"for": "windows", "run": "2026-11-26 22:00"})
+    phone = "2026-11-24-phone"
+    later = await _launch(signed, phone, {"for": "windows", "run": "2026-11-26 22:00"})
     assert later.status_code == 200, later.text
     item = later.json()["handoff"]
     assert (item["run"], item["scope"], item["launchable"]) == ("2026-11-26 22:00", "read", True)
-    moved = await signed.call(
-        "POST", url, {"for": "mac", "run": "2026-11-27 07:30", "scope": "edit"}
-    )
+    moved = await _launch(signed, phone, {"for": "mac", "run": "2026-11-27 07:30", "scope": "edit"})
     assert moved.status_code == 200, moved.text
     text = signed.github.text(path)
     meta = parse(text)[0]
     assert (meta["for"], meta["run"], meta["scope"]) == ("mac", "2026-11-27 07:30", "edit")
     assert signed.key.signs(text)
-    stopped = await signed.call("POST", url, {"for": "mac"})
+    stopped = await _launch(signed, phone, {"for": "mac"})
     assert stopped.status_code == 200, stopped.text
     item = stopped.json()["handoff"]
     assert (item["for"], item["run"], item["signed"], item["editable"]) == (
@@ -215,27 +255,27 @@ async def test_a_run_set_for_later_is_moved_or_stopped_until_it_starts(signed):
     meta = parse(signed.github.text(path))[0]
     assert "run" not in meta and "signed_by" not in meta and "signature" not in meta
     # Once its computer started it, the run is its computer's.
-    await signed.call("POST", url, {"for": "mac", "run": "2026-11-27 07:30"})
+    await _launch(signed, phone, {"for": "mac", "run": "2026-11-27 07:30"})
     await _rewrite(signed, path, status="running")
-    assert_error(await signed.call("POST", url, {"for": "mac"}), 409, "runs_by_itself")
+    assert_error(await _launch(signed, phone, {"for": "mac"}), 409, "runs_by_itself")
 
 
 async def test_a_launch_is_checked(signed):
-    url = "/handoffs/2026-11-26-plain/launch"
-    assert_error(await signed.call("POST", url, {"run": "now"}), 422, "invalid", "for")
-    assert_error(await signed.call("POST", url, {"for": "Mac Mini!"}), 422, "invalid", "for")
+    plain = "2026-11-26-plain"
+    assert_error(await _launch(signed, plain, {"run": "now"}), 422, "invalid", "for")
+    assert_error(await _launch(signed, plain, {"for": "Mac Mini!"}), 422, "invalid", "for")
     assert_error(
-        await signed.call("POST", url, {"for": "mac", "scope": "all"}), 422, "invalid", "scope"
+        await _launch(signed, plain, {"for": "mac", "scope": "all"}), 422, "invalid", "scope"
     )
     assert_error(
-        await signed.call("POST", url, {"for": "mac", "scope": "review"}), 422, "invalid", "scope"
+        await _launch(signed, plain, {"for": "mac", "scope": "review"}), 422, "invalid", "scope"
     )
-    computers = await signed.call("POST", "/handoffs/2026-11-25-run/launch", {})
+    computers = await _launch(signed, "2026-11-25-run", {})
     assert_error(computers, 409, "runs_by_itself")
     assert_error(await signed.call("POST", "/handoffs/nope/launch", {}), 404, "not_found")
     # A note sent to the assistant's coding job is the job's.
-    await _rewrite(signed, f"{H}2026-11-26-plain.md", assistant_job="j001")
-    job = await signed.call("POST", url, {"for": "mac", "run": "now"})
+    await _rewrite(signed, f"{H}{plain}.md", assistant_job="j001")
+    job = await _launch(signed, plain, {"for": "mac", "run": "now"})
     assert_error(job, 409, "runs_by_itself")
     assert all("2026-11-26-plain" not in c for c in signed.github.writes())
 
@@ -490,7 +530,7 @@ def test_the_app_signs_only_with_hub_signing(env, tmp_path):  # noqa: F811
 
 async def test_ops_runs_on_a_computer_never_in_a_coding_job(signed):
     launch = {"for": "mac", "run": "now", "scope": "ops"}
-    launched = await signed.call("POST", "/handoffs/2026-11-26-plain/launch", launch)
+    launched = await _launch(signed, "2026-11-26-plain", launch)
     assert launched.status_code == 200, launched.text
     assert launched.json()["handoff"]["scope"] == "ops"
     sent = await signed.call("POST", "/handoffs/2026-11-26-plain/assistant")
