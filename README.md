@@ -598,6 +598,3 @@ No sponsors yet: become the first sponsor.
 as a service for other people, you must offer them its source under the same license.
 
 Versions released before this change stay available under MIT.
-
-For a commercial license without the AGPL's obligations (for example, to ship it inside a
-closed product or service), open an issue titled "Commercial license".
