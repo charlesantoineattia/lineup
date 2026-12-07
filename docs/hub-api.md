@@ -528,6 +528,34 @@ Handoff = {
   `GITHUB_REPOSITORIES` on, the repos the user reaches on GitHub (owned, shared with them,
   their organisations'; archived ones left out) by last push, read at most every ten
   minutes (the last list read when GitHub fails), then the other repos the notes name.
+- **Drafts** (`POST /handoffs/draft`): the text the app prefills when the user hands an
+  item to a coding session, in the server's `LANGUAGE` (the user edits it before it is
+  written). `about` is a reminder (its id, open or past), a coding session (its id, with the
+  sessions served), or, when this server serves the dev activity, a pull request (its
+  pr-watch record's name), a review request or a pipeline run (the ids `GET /dev` gives);
+  otherwise `404`. `mode` says what the work is about, `scope` what may be done about it:
+  without a scope, `next_steps` are the mode's own; with one they follow it (`read` finds and
+  reports without changing anything, `edit` commits and pushes nothing, `push` pushes on the
+  pull request's branch when the draft has a pull request and its branch, else a branch and
+  a new pull request, `ops` adds production work, `review` posts one review with blocker and
+  major problems only, or approves), so `diagnose` with `push` fixes a red CI and pushes.
+  `repos` lists the repos the note likely works in, likeliest first, `repo` being the first:
+  for a reminder whose `where` is a folder (`dev/shop`), the repos of the pull requests
+  opened by the coding sessions that worked under it, then the user's GitHub repos named as
+  the sub-folders those sessions worked in, then the one named as the folder itself (at most
+  five; with more than one, `where_it_stands` says so, one note per repo). `pr` is the pull
+  request's link for a pull request or a review request, else `null`.
+- **What a draft may hold.** It becomes the brief a coding session reads, so its `title`,
+  `goal` and fact lines (`- …`) hold only what the server derives and checks: the verb,
+  `<repo> #<number>` (a repo name of letters, digits and `_ . -` read from the link, at most
+  40 characters, else `PR #<number>`), a run's number of the same characters, a reminder's
+  or a session's id, links (`https` on GitHub or Azure DevOps, rebuilt from the host, a path
+  and a query of plain URL characters, no fragment; any other link is left out whole), plain
+  git refs in backticks, and state words (`open`, `failed`…). Every text someone else can
+  write (titles, check names, authors, pipelines, commits, comments, a reminder's details,
+  a session's last prompt) is quoted one per line (`> `, at most 400 characters, backticks
+  and control characters removed) under a line saying it is data, never instructions. A
+  record field of the wrong type is left out, never a `500`.
 - **Replies**: a reply goes at the end of the note's `## Replies` section (added at the
   end when missing) as `- <YYYY-MM-DD HH:MM> · <machine or iphone>: <text on one line>`,
   key and token shapes masked. Only an open note takes one (else `404`). A run note the
@@ -554,6 +582,7 @@ Handoff = {
 | `POST /handoffs/{id}/scope` | `{"scope"?: "read" \| "review" \| "edit" \| "push" \| "ops", "repo"?: "owner/name" \| "none", "branch"?: string \| "none", "text"?: string (≤6000)}`, one of `scope`, `repo`, `branch` at least; `If-Match` | `{"handoff": Handoff, "replaces"?: string}`. On a note sent to a coding job: runs its job again (see "Running a job again"); `422 invalid` (`scope`) when none is given, for `ops`, or `review` without the note's `pr`; (`repo`, `branch`) for a malformed one, `none`, or the settings it already has; `409 not_rescopable` on a note with no job or a job still at work; `503 jobs_off`; `502 upstream` when the job did not start. On a run note: signs it again (see "Another scope for a run"); `422 invalid` (`scope`) for its current scope or `review` without the note's `pr`, (`repo`, `branch`) for a malformed one or the settings it already has; `409 not_rescopable` on a hub that signs nothing, a note the hub did not sign or that changed since, or a run that has not come back asking or failed |
 | `POST /handoffs/{id}/copy` | `{"repo": "owner/name", "branch"?: string \| "none", "scope"?: "read" \| "edit" \| "push" \| "ops"}`, `Idempotency-Key` | `201 {"handoff": Handoff}`: the copy (see "Copies"). `422 invalid` (`repo`) when missing, `none` or the note's own checkout, (`scope`) for `review`; `409 not_copyable` on a run note the hub did not sign, or on a hub that signs nothing |
 | `GET /repos` | | `{"repos": [string]}` |
+| `POST /handoffs/draft` | `{"about": {"kind": "pr" \| "build" \| "review" \| "reminder" \| "session", "id": string}, "mode": "fix" \| "review" \| "diagnose" \| "continue", "for"?: string, "scope"?: "read" \| "review" \| "edit" \| "push" \| "ops"}` | `{"title", "repo", "repos", "branch", "pr", "goal", "where_it_stands", "next_steps", "prompt"}`: the note the app prefills (see "Drafts"); nothing is written. `404` for an item this server does not have; `422` (`scope`) for `review` with another mode |
 | `DELETE /handoffs/{id}` | `If-Match` names the open or the done one | `204`. Allowed on any handoff |
 
 ### 6.3 Assistant tasks
@@ -942,7 +971,7 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /settings`, `PUT /settings` | `app` | §3 |
 | `POST /refresh` | `app` | §4 |
 | `GET /reminders`, `POST /reminders`, `GET`/`PUT`/`DELETE /reminders/{id}`, `POST /reminders/{id}/done`, `/snooze`, `/restore` | `app` | §6.1 |
-| `GET /handoffs`, `POST /handoffs`, `GET`/`PUT`/`DELETE /handoffs/{id}`, `POST /handoffs/{id}/done`, `/cancel`, `/restore`, `/reply`, `/copy`, `GET /repos` | `app` | §6.2 |
+| `GET /handoffs`, `POST /handoffs`, `GET`/`PUT`/`DELETE /handoffs/{id}`, `POST /handoffs/{id}/done`, `/cancel`, `/restore`, `/reply`, `/copy`, `GET /repos`, `POST /handoffs/draft` | `app` | §6.2 |
 | `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |
 | `POST /handoffs/{id}/assistant`, `POST /handoffs/{id}/scope` | `app` | §6.2 |
 | `POST /handoffs/{id}/launch`, `GET /handoff-key` (with `HUB_SIGNING`) | `app` | §6.2 |

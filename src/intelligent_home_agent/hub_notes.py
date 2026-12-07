@@ -1814,6 +1814,419 @@ async def delete_handoff(note_id: str, request: Request, me: AppDevice) -> Respo
     return await _delete(request, note_id, folders, "handoff", handoff_shape(request, who(me)))
 
 
+# --- Handoff drafts (API §6.2) -----------------------------------------------------------
+#
+# The draft becomes a note a coding session reads as its brief. Its title, goal and fact
+# lines are built only from what this server derives and checks: the verb, a repo name and a
+# number, ids, plain git refs, links, states. Every text someone else can write (pull request
+# titles, check names, authors, pipelines, commits, comments, details, prompts) goes one
+# quoted line each under a line saying it is data, never instructions.
+
+MODES = ("fix", "review", "diagnose", "continue")
+ABOUT_KINDS = ("pr", "build", "review", "reminder", "session")
+_NAME = re.compile(r"[^\w .,'@()\[\]-]")
+_REF = re.compile(r"\A(?!-)(?!.*\.\.)[\w./+-]{1,200}\Z")
+_REPO_PART = re.compile(r"\A[A-Za-z0-9_.-]{1,100}\Z")
+_STATE = re.compile(r"\A[a-z][a-z_-]{0,30}\Z")
+_BUILD_NUMBER = re.compile(r"\A[A-Za-z0-9_.-]{1,40}\Z")
+# A session id as the sessions' ingest takes it.
+_SESSION_ID = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
+# The repo name in a draft's title and goal; a longer one stays in ``repo`` only.
+REF_NAME_LIMIT = 40
+QUOTE_LIMIT = 400
+QUOTED_LINES = 5
+# The pull request records of the pr-watch skill, when the hub's copy holds them.
+PR_WATCH = ("pr-watch", "pr-watch/done")
+# At most this many repos are suggested for a reminder's folder.
+FOLDER_REPOS = 5
+# What a draft is about, cleaned: ``ref``, ``repo``, ``branch``, ``facts``, ``data``.
+Source = dict[str, Any]
+
+
+def draft_steps(mode: str, scope: str | None, on_pr: bool, language: str = "en") -> list[str]:
+    """The next steps of a draft: the mode's own without a scope (what older apps ask). With
+    one, the mode gives what the work is about and the scope what may be done about it, so
+    a diagnosis that may push fixes and pushes."""
+    s = strings(language)
+    if scope is None:
+        return list(s.draft_steps[mode])
+    if scope == "review":
+        return list(s.draft_posted_review_steps)
+    if scope == "read":
+        return [s.draft_first_steps[mode], *s.draft_report_steps[mode]]
+    if scope == "edit":
+        last = s.draft_last_steps["edit"]
+    else:
+        last = s.draft_last_steps["push_pr" if on_pr else "push_new"]
+    steps = [s.draft_first_steps[mode], s.draft_change_steps[mode], last]
+    return [*steps, s.draft_ops_step] if scope == "ops" else steps
+
+
+def safe_line(value: Any, limit: int) -> str:
+    if not isinstance(value, str):
+        return ""
+    text = folded(value).replace("`", "'")
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def safe_name(value: Any, limit: int = 60) -> str | None:
+    """A person's or a check's name: letters, digits and plain punctuation only."""
+    name = " ".join(_NAME.sub(" ", safe_line(value, limit)).split())
+    return name or None
+
+
+def safe_ref(value: Any) -> str | None:
+    """A branch name, as git allows it plainly; anything odder is left out."""
+    ref = folded(value) if isinstance(value, str) else ""
+    return ref if _REF.fullmatch(ref) else None
+
+
+def quoted(fields: list[str], texts: list[str] | None = None, language: str = "en") -> str:
+    """Text taken as it was written, one quoted line each, under a line that says it is
+    data: every one of ``fields`` (an item's own title, names, labelled), then at most
+    ``QUOTED_LINES`` of ``texts`` (comments, details, a prompt)."""
+    kept = [safe_line(t, QUOTE_LIMIT) for t in [*fields, *(texts or [])[:QUOTED_LINES]]]
+    kept = [t for t in kept if t]
+    if not kept:
+        return ""
+    lines = "\n".join(f"> {t}" for t in kept)
+    return f"{strings(language).draft_words['data_head']}\n\n{lines}"
+
+
+def _pr_parts(url: str | None) -> tuple[str | None, str | None, int | None]:
+    """``owner/name`` (GitHub only), the repo's name and the number, from a pull request's
+    link; a name is kept only in its plain shape (letters, digits, ``_ . -``)."""
+    if not url:
+        return None, None, None
+    parts = [p for p in urlsplit(url).path.split("/") if p]
+    last = parts[-1] if parts else ""
+    number = int(last) if last.isascii() and last.isdigit() else None
+    if urlsplit(url).hostname == "github.com" and len(parts) >= 4 and parts[2] == "pull":
+        owner, name = parts[0], parts[1]
+        if not (_REPO_PART.fullmatch(owner) and _REPO_PART.fullmatch(name)):
+            return None, None, number
+        return f"{owner}/{name}", name, number
+    if "_git" in parts and parts.index("_git") + 1 < len(parts):
+        name = parts[parts.index("_git") + 1]
+        return None, (name if _REPO_PART.fullmatch(name) else None), number
+    return None, None, number
+
+
+def _pr_ref(name: str | None, number: int | None, words: Mapping[str, str]) -> str:
+    if name is not None and len(name) > REF_NAME_LIMIT:
+        name = None
+    return f"{name or 'PR'} #{number}" if number is not None else (name or words["the_pr"])
+
+
+def _state(value: Any) -> str | None:
+    """A state word the watchers write (``open``, ``failed``…), else nothing."""
+    return value if isinstance(value, str) and _STATE.fullmatch(value) else None
+
+
+def _labelled(lines: list[str]) -> list[str]:
+    """The lines whose value is not empty."""
+    return [text for text in lines if not text.endswith(": ")]
+
+
+def _dev_row(request: Request, kind: str, item_id: str) -> dict[str, Any]:
+    """A review request's or a run's row in the dev activity (``hub_dev``), by the id the app
+    has; ``404`` on a server that follows none."""
+    try:
+        from intelligent_home_agent import hub_dev  # type: ignore[attr-defined]
+    except ImportError:
+        hub_dev = None
+    view = getattr(hub_dev, "dev_view_now", None)
+    if view is None:
+        raise not_found("This server follows no pull requests nor pipeline runs.")
+    return view(request).row(f"{kind}s", item_id)
+
+
+def _pr_source(cache: HubCache, pr_id: str, words: Mapping[str, str], language: str) -> Source:
+    record = None
+    if is_note_id(pr_id):
+        for folder in PR_WATCH:
+            cached = cache.file(f"{folder}/{pr_id}.json")
+            record = cached.data if cached is not None else None
+            if isinstance(record, dict):
+                break
+    if not isinstance(record, dict):
+        raise not_found("No such PR.")
+    seen = record.get("seen") if isinstance(record.get("seen"), dict) else {}
+    url = safe_url(record.get("url"))
+    owner_repo, name, number = _pr_parts(url)
+    host = "GitHub" if url and urlsplit(url).hostname == "github.com" else "Azure DevOps"
+    branch, target = safe_ref(seen.get("source")), safe_ref(seen.get("target"))
+    facts = [words["pr_fact"].format(host=host, url=url) if url else words["pr_unchecked"]]
+    if branch and target:
+        facts.append(words["branch_into"].format(branch=branch, target=target))
+    if status := _state(seen.get("status")):
+        facts.append(words["status"].format(status=status))
+    if seen.get("conflicts") is True:
+        facts.append(words["conflicts"].format(target=target or words["target_branch"]))
+    checks = seen.get("checks") if isinstance(seen.get("checks"), dict) else {}
+    failed = [
+        check_name
+        for raw, check in checks.items()
+        if isinstance(check, dict)
+        and check.get("state") in ("failed", "broken")
+        and (check_name := safe_name(raw)) is not None
+    ]
+    if failed:
+        facts.append(words["failed_checks_fact"].format(count=len(failed)))
+    unread = record.get("unread")
+    unread = [u for u in unread if isinstance(u, str)] if isinstance(unread, list) else []
+    written = [f"{words['pr_title']}{safe_line(seen.get('title'), 160)}"]
+    if failed:
+        written.append(f"{words['failed_checks']}{', '.join(failed[:8])}")
+    return {
+        "ref": _pr_ref(name, number, words),
+        "repo": owner_repo,
+        "branch": branch,
+        "pr": pr_link(url),
+        "facts": facts,
+        "data": quoted(_labelled(written), unread, language),
+    }
+
+
+def _review_source(entry: dict[str, Any], words: Mapping[str, str], language: str) -> Source:
+    url = safe_url(entry.get("url"))
+    owner_repo, name, number = _pr_parts(url)
+    written = [
+        f"{words['pr_title']}{safe_line(entry.get('title'), 160)}",
+        f"{words['opened_by']}{safe_name(entry.get('author')) or ''}",
+    ]
+    return {
+        "ref": _pr_ref(name, number, words),
+        "repo": owner_repo,
+        "branch": None,
+        "pr": pr_link(url),
+        "facts": [words["review_fact"].format(url=url) if url else words["review_unlinked"]],
+        "data": quoted(_labelled(written), language=language),
+    }
+
+
+def _build_source(entry: dict[str, Any], words: Mapping[str, str], language: str) -> Source:
+    url = safe_url(entry.get("url"))
+    raw_number = entry.get("number")
+    number = raw_number if isinstance(raw_number, str) else None
+    branch = safe_ref(entry.get("branch"))
+    facts = [words["run_fact"].format(url=url) if url else words["run_unlinked"]]
+    if status := _state(entry.get("status")):
+        facts.append(words["status"].format(status=status))
+    if branch:
+        facts.append(words["branch"].format(branch=branch))
+    written = [
+        f"{words['pipeline']}{safe_line(entry.get('pipeline'), 80)}",
+        f"{words['commit']}{safe_line(entry.get('commit'), 160)}",
+    ]
+    plain = number and _BUILD_NUMBER.fullmatch(number)
+    return {
+        "ref": words["the_run_number"].format(number=number) if plain else words["the_run"],
+        "repo": None,
+        "branch": branch,
+        "facts": facts,
+        "data": quoted(_labelled(written), language=language),
+    }
+
+
+def _reminder_source(cached: CachedFile, words: Mapping[str, str], language: str) -> Source:
+    meta, body = cached.note
+    facts = [words["reminder_fact"].format(id=cached.id)]
+    written = [f"{words['title']}{safe_line(meta.get('title'), 160)}"]
+    where = _field(meta, "where")
+    if folder := safe_ref(where):
+        facts.append(words["folder_fact"].format(folder=folder))
+    else:
+        written.append(f"{words['folder']}{safe_line(where, 120)}")
+    return {
+        "ref": words["the_reminder"].format(id=cached.id),
+        "repo": None,
+        "branch": None,
+        "folder": folder,
+        "facts": facts,
+        "data": quoted(_labelled(written), body.splitlines(), language),
+    }
+
+
+def _segments(path: str) -> list[str]:
+    return [p for p in re.split(r"[\\/]+", path) if p and p not in ("~", ".")]
+
+
+def folder_repos(folder: str, worked: list[tuple[str, list[str]]], known: list[str]) -> list[str]:
+    """The repos a reminder's folder (``dev/shop``) stands for, likeliest first: those of the
+    pull requests opened by the sessions that worked under it, then the ``known`` repos named
+    as the sub-folders those sessions worked in (``dev/shop/web``), then the one named as the
+    folder itself. ``worked``: each session's folder and its pull requests' repos, newest
+    first."""
+    wanted = [p.casefold() for p in _segments(folder)]
+    if not wanted:
+        return []
+    by_name: dict[str, str] = {}
+    for repo in known:
+        by_name.setdefault(repo.rpartition("/")[2].casefold(), repo)
+    found: dict[str, str] = {}
+    named: list[str] = []
+    for cwd, prs in worked:
+        parts = [p.casefold() for p in _segments(cwd)]
+        after = next(
+            (
+                i + len(wanted)
+                for i in range(len(parts) - len(wanted) + 1)
+                if parts[i : i + len(wanted)] == wanted
+            ),
+            None,
+        )
+        if after is None:
+            continue
+        for repo in prs:
+            if REPO.fullmatch(repo):
+                found.setdefault(repo.casefold(), repo)
+        if after < len(parts) and (repo := by_name.get(parts[after])):
+            named.append(repo)
+    if repo := by_name.get(wanted[-1]):
+        named.append(repo)
+    for repo in named:
+        found.setdefault(repo.casefold(), repo)
+    return list(found.values())[:FOLDER_REPOS]
+
+
+def _sessions(request: Request) -> Any:
+    """The coding sessions the hub holds (``hub_sessions``), None on a server without them."""
+    return getattr(request.app.state, "hub_sessions", None)
+
+
+async def _folder_repos(request: Request, folder: str) -> list[str]:
+    store = _sessions(request)
+    worked = store.worked_in() if store is not None and hasattr(store, "worked_in") else []
+    known = [*await reachable_repos(request), *repos_of(cache_of(request))]
+    return folder_repos(folder, worked, known)
+
+
+def _session_source(
+    request: Request, session_id: str, words: Mapping[str, str], language: str
+) -> Source:
+    store = _sessions(request)
+    found = store is not None and _SESSION_ID.fullmatch(session_id) is not None
+    detail = store.detail(session_id) if found else None
+    if detail is None:
+        raise not_found("No such session.")
+    session = detail["session"]
+    repo = next(
+        (
+            p["repo"]
+            for p in session.get("prs") or []
+            if isinstance(p.get("repo"), str) and REPO.fullmatch(p["repo"])
+        ),
+        None,
+    )
+    branch = safe_ref(session.get("branch"))
+    machine = session.get("machine")
+    on = ""
+    if isinstance(machine, str) and _MACHINE.fullmatch(machine):
+        on = words["on_machine"].format(machine=machine)
+    facts = [words["session_fact"].format(id=session_id, on=on)]
+    if branch:
+        facts.append(words["branch"].format(branch=branch))
+    facts.append(words["resume"].format(id=session_id))
+    last = session.get("last_prompt")
+    written = [
+        f"{words['title']}{safe_line(session.get('title'), 160)}",
+        f"{words['last_request']}{last if isinstance(last, str) else ''}",
+    ]
+    return {
+        "ref": words["the_session"].format(id=session_id),
+        "repo": repo,
+        "branch": branch,
+        "facts": facts,
+        "data": quoted(_labelled(written), language=language),
+    }
+
+
+def draft_source(request: Request, kind: str, item_id: str, language: str) -> Source:
+    """What a draft is about, already cleaned: ``ref``, ``repo``, ``branch``, ``facts``
+    (lines this server vouches for) and ``data`` (text others wrote). Review requests and
+    runs come from the dev activity, by the ids the app has, when the server follows it."""
+    words = strings(language).draft_words
+    cache = cache_of(request)
+    if kind == "pr":
+        return _pr_source(cache, item_id, words, language)
+    if kind == "review":
+        return _review_source(_dev_row(request, kind, item_id), words, language)
+    if kind == "build":
+        return _build_source(_dev_row(request, kind, item_id), words, language)
+    if kind == "reminder":
+        for folder in (cache.reminders, f"{cache.reminders}/{PAST}"):
+            cached = cache.file(f"{folder}/{item_id}.md") if is_note_id(item_id) else None
+            if cached is not None:
+                return _reminder_source(cached, words, language)
+        raise not_found("No such reminder.")
+    return _session_source(request, item_id, words, language)
+
+
+def compose_draft(
+    source: Source, mode: str, target: str | None, scope: str | None, language: str = "en"
+) -> dict[str, Any]:
+    s = strings(language)
+    words = s.draft_words
+    verb = s.draft_verbs[mode]
+    title = safe_line(f"{verb} {source['ref']}", TITLE_LIMIT)
+    goal = f"{verb} {source['ref']}."
+    repos = source.get("repos") or ([source["repo"]] if source["repo"] else [])
+    facts = list(source["facts"])
+    if len(repos) > 1:
+        names = ", ".join(f"`{repo}`" for repo in repos)
+        facts.append(words["likely_repos"].format(names=names))
+    where = "\n".join(f"- {fact}" for fact in facts)
+    if source["data"]:
+        where = f"{where}\n\n{source['data']}"
+    on_pr = bool(source.get("pr")) and bool(source["branch"])
+    listed = draft_steps(mode, scope, on_pr, language)
+    steps = [f"{i}. {step}" for i, step in enumerate(listed, start=1)]
+    if target or scope:
+        on = words["suggestion_on"].format(machine=target) if target else ""
+        reach = words["suggestion_scope"].format(words=s.draft_scope_words[scope]) if scope else ""
+        steps.append("\n" + words["suggestion"].format(on=on, scope=reach))
+    next_steps = "\n".join(steps)
+    prompt = (
+        f"{goal}\n\n{words['where_heading']}\n{where}\n\n{words['steps_heading']}\n{next_steps}"
+    )
+    return {
+        "title": title,
+        "repo": repos[0] if repos else None,
+        "repos": repos,
+        "branch": source["branch"],
+        "pr": source.get("pr"),
+        "goal": goal,
+        "where_it_stands": where,
+        "next_steps": next_steps,
+        "prompt": prompt,
+    }
+
+
+@router.post("/handoffs/draft")
+async def draft_handoff(request: Request, me: AppDevice) -> Response:
+    """The text the app's "hand it to a coding session" prefills, in the server's language;
+    nothing is written."""
+    body = await read_json(request)
+    about = body.get("about")
+    if not isinstance(about, dict):
+        raise invalid("about", 'about is {"kind", "id"}.')
+    kind = choice_field(about, "kind", ABOUT_KINDS)
+    item_id = about.get("id")
+    if not isinstance(item_id, str) or not item_id or len(item_id) > 200:
+        raise invalid("about", "about.id is the item's id.")
+    mode = choice_field(body, "mode", MODES)
+    target = _machine_field(body, "for")
+    scope = None if body.get("scope") is None else choice_field(body, "scope", SCOPES)
+    if scope == "review" and mode != "review":
+        raise invalid("scope", "scope review goes with mode review.")
+    language = _language(request)
+    source = draft_source(request, kind, item_id, language)
+    if source.get("folder"):
+        source["repos"] = await _folder_repos(request, source["folder"])
+    return respond(request, compose_draft(source, mode, target, scope, language))
+
+
 # --- Task routes -------------------------------------------------------------------------
 
 
