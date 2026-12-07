@@ -149,7 +149,7 @@ NOTES_WRITE=true              # optional
 | Folder | What | The assistant |
 |---|---|---|
 | `reminders/` (`ASSISTANT_REMINDERS_PATH`) | Reminders for your coding sessions, one file each, same format as a task file plus `where`, `machine`, `group` | reads the due ones (`get_assistant_reminders`, also in the briefing); with `NOTES_WRITE`: leaves one, marks one done, deletes one |
-| `handoffs/` (`HANDOFFS_PATH`) | Handoff notes: the goal, where a piece of work stands, the next steps | with `NOTES_WRITE`: writes one, deletes one |
+| `handoffs/` (`HANDOFFS_PATH`) | Handoff notes: the goal, where a piece of work stands, the next steps; the computer one is for (`machine`, a name in the `machines/` folder beside it) and what it may do there (`scope`) | with `NOTES_WRITE`: writes one, deletes one; with the hub's `HUB_SIGNING`, also one that runs by itself on a computer (`run_now`), and runs one again with another scope, repo or branch (`change_handoff_scope`) |
 | `<assistant>/tasks/` | Tasks, with `TASKS_STORE=github` | see above |
 
 So you can say "leave a note for my next coding session: finish the checkout page, the
@@ -169,6 +169,11 @@ Rules:
   first, and done on your yes.
 - Leaving a reminder or a handoff note after the request read others' content also waits
   for your yes, every word shown.
+- A handoff that runs by itself on one of your computers (`run_now`) only follows your own
+  message: after a read, or from a scheduled task, it is refused, never proposed; in a
+  reply to the assistant's own message it waits for your yes. Running one again with
+  another scope, repo or branch (`change_handoff_scope`) always waits for your yes and
+  never comes from a scheduled task ([hub.md](hub.md#handoffs-that-run-by-themselves)).
 - A closed reminder moves to `reminders/past/` with a `closed:` line; a repeating one
   gets `done: <today>` and comes back on its next day.
 - Each note is a new file and one commit (`chore(sync): add reminders/... from nova`); the

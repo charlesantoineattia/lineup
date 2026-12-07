@@ -155,6 +155,15 @@ whether it is on, but cannot switch it (`PUT /features/handoff_signing` answers 
 and a `features.json` that names it changes nothing: a paired phone never gets to make the
 hub sign notes that run on your computers.
 
+**From the chat.** With `HUB_SIGNING` and `NOTES_WRITE`, the assistant's `create_handoff`
+takes `machine` and `run_now` ("run it on the Mac now"), signed with the same key as
+`from: <assistant>`, and its `change_handoff_scope` does what "run again with other
+settings" does, as the assistant (a repo only among your GitHub repos when
+`GITHUB_REPOSITORIES` is on). `run_now` only on your own message: after it read something
+written by others, or from a scheduled task, it is refused; in a reply to its own message it
+waits for your yes. `change_handoff_scope` always waits for your yes and never runs from a
+scheduled task ([tasks.md](tasks.md#the-notes-repository)).
+
 ## The knowledge base
 
 With the `kb` container (`compose/kb.yml`, `KB_URL` and `KB_TOKEN`, [knowledge.md](knowledge.md))

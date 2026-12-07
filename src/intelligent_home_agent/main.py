@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import functools
 import hashlib
 import html
 import logging
@@ -102,7 +103,7 @@ from intelligent_home_agent.hub_push import PushCenter
 from intelligent_home_agent.hub_push import router as hub_push_router
 from intelligent_home_agent.hub_relay import build_relay
 from intelligent_home_agent.hub_sentinel import router as hub_sentinel_router
-from intelligent_home_agent.hub_signing import load_key
+from intelligent_home_agent.hub_signing import load_key, note_signer
 from intelligent_home_agent.hub_space import open_space_settings
 from intelligent_home_agent.hub_space import router as hub_space_router
 from intelligent_home_agent.hub_store import HubStore
@@ -241,6 +242,7 @@ from intelligent_home_agent.tools.generation import (
     build_generation_tools,
 )
 from intelligent_home_agent.tools.github import API_URL
+from intelligent_home_agent.tools.handoff_runs import build_handoff_run_tools
 from intelligent_home_agent.tools.home_exit import HomeExit
 from intelligent_home_agent.tools.hosting import build_hosting_provider, build_hosting_tools
 from intelligent_home_agent.tools.hub_pairing import build_hub_pairing_tools, pairing_lines
@@ -1348,21 +1350,37 @@ def add_notes(
         # A key that can't be used: nothing is read as ciphertext nor written in clear.
         log.error("the notes repository is off: its git-crypt key cannot be used")
         repo = None
+    repos = Repositories(http, token, repo, crypt=crypt) if settings.github_repositories else None
     if repo:
         reminders = ReminderRepo(http, token, repo, settings.assistant_reminders_path, crypt=crypt)
         registry.extend(build_assistant_reminder_tools(reminders, settings.timezone))
         if settings.notes_write:
+            notes = shared_notes_repo(registry, settings, http)
+            # The hub's own key signs the handoffs that run by themselves (hub_signing.py).
+            signs = settings.hub_enabled and settings.hub_signing
+            key = functools.partial(load_key, settings.hub_path) if signs else None
+            sign = note_signer(key, notes, settings.handoffs_path) if key and notes else None
             registry.extend(
                 build_assistant_note_tools(
-                    shared_notes_repo(registry, settings, http),
+                    notes,
                     settings.timezone,
                     settings.language,
                     settings.assistant_reminders_path,
                     settings.handoffs_path,
+                    sign=sign,
                 )
             )
-    if settings.github_repositories:
-        repos = Repositories(http, token, repo, crypt=crypt)
+            registry.extend(
+                build_handoff_run_tools(
+                    notes,
+                    key,
+                    settings.timezone,
+                    settings.language,
+                    settings.handoffs_path,
+                    reachable=repos.reachable if repos else None,
+                )
+            )
+    if repos is not None:
         registry.reachable_repos = repos.reachable
         registry.owned_repos = repos.owned
         registry.extend(build_repository_tools(repos))

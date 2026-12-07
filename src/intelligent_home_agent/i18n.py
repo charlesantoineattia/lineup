@@ -300,6 +300,13 @@ class Strings:
     handoff_rerun_signed: str
     handoff_rerun_parts: dict[str, str]
     handoff_continued: str
+    # The assistant's change_handoff_scope as the user reads it before their go
+    # (tools/handoff_runs.py).
+    handoff_rescope_summary: str
+    handoff_rescope_where: str
+    handoff_rescope_parts: dict[str, str]
+    handoff_rescope_was: str
+    handoff_rescope_said: str
     job_said_nothing: str
     job_said_masked: str
     job_head: str
@@ -795,6 +802,15 @@ LANGUAGES: dict[str, Strings] = {
         handoff_continued=(
             "Continued in {id}, run again in another repo or branch: this note is closed."
         ),
+        handoff_rescope_summary="Run the handoff {label}{where} again with {changes}",
+        handoff_rescope_where=" on {machine}",
+        handoff_rescope_parts={
+            "repo": "the repo {new}{was}",
+            "branch": "the branch {new}{was}",
+            "scope": "the scope {new}{was}",
+        },
+        handoff_rescope_was=" instead of {old}",
+        handoff_rescope_said=", adding: {text}",
         job_said_nothing="(said nothing)",
         job_said_masked="(answer masked: it looked like a key or token)",
         job_head='🛠️ Job {id} "{title}"',
@@ -1445,6 +1461,15 @@ LANGUAGES: dict[str, Strings] = {
             "Suite dans {id}, relancée dans un autre dépôt ou une autre "
             "branche\N{NARROW NO-BREAK SPACE}: cette note est close."
         ),
+        handoff_rescope_summary="Relancer la note de passation {label}{where} avec {changes}",
+        handoff_rescope_where=" sur {machine}",
+        handoff_rescope_parts={
+            "repo": "le dépôt {new}{was}",
+            "branch": "la branche {new}{was}",
+            "scope": "la portée {new}{was}",
+        },
+        handoff_rescope_was=" au lieu de {old}",
+        handoff_rescope_said=", en ajoutant\N{NARROW NO-BREAK SPACE}: {text}",
         job_said_nothing="(rien dit)",
         job_said_masked="(réponse masquée : elle ressemblait à une clé ou un jeton)",
         job_head="🛠️ Job {id} « {title} »",

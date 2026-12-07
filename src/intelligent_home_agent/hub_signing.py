@@ -28,6 +28,7 @@ import os
 import re
 import struct
 import sys
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -49,9 +50,11 @@ except ImportError:  # the "hub" extra: only HUB_SIGNING needs it
 
 from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.tools.assistant_notes import (
+    RUN_SCOPES,
     NotesRepo,
     has_front_matter,
     holds_secret,
+    machines_folder,
     one_line,
     redact,
     with_field,
@@ -64,15 +67,10 @@ from intelligent_home_agent.tools.base import ToolError
 SIGNER = "lineup"
 NAMESPACE = "handoff"
 KEY_FILE = "handoff-key"
-# Where the runner finds the computers' keys, next to the handoffs folder.
-MACHINES = "machines"
 TRUST_COMMAND = "bash ~/.claude/skills/handoff/handoff.sh trust {signer} {fingerprint}"
 # What a signature covers, in the runner's order; ``pr`` only when the note names one.
 SIGNED_KEYS = ("for", "from", "run", "scope", "repo", "branch", "title")
 OPTIONAL_SIGNED_KEYS = ("pr",)
-# What a run that goes by itself may do there, as the runner reads its scope: ops is
-# production work (a secret, a deploy, a restart) with only the commands that computer allows.
-RUN_SCOPES = ("read", "edit", "push", "ops")
 # The runner's reading of a note without scope.
 DEFAULT_SCOPE = "edit"
 # A run that came back on these takes a new scope, repo or branch; one under way or done does
@@ -279,13 +277,6 @@ def load_key(hub_dir: str | Path) -> HandoffKey:
 # --- Run notes ---------------------------------------------------------------------------
 
 
-def machines_folder(handoffs_path: str) -> str:
-    """The runner's ``machines/`` folder: next to the handoffs folder (``handoffs`` gives
-    ``machines``, ``sync/handoffs`` gives ``sync/machines``)."""
-    parent = handoffs_path.strip("/").rpartition("/")[0]
-    return f"{parent}/{MACHINES}" if parent else MACHINES
-
-
 def public_path(handoffs_path: str) -> str:
     """Where the runner finds the hub's public key."""
     return f"{machines_folder(handoffs_path)}/{SIGNER}.pub"
@@ -306,6 +297,21 @@ async def publish_key(repo: NotesRepo, key: HandoffKey, handoffs_path: str) -> N
     found = await repo.read_if_any(path)
     if found is None or found[1] != key.public_line:
         await repo.put(path, key.public_line, "publish the hub's handoff key")
+
+
+NoteSigner = Callable[[str], Awaitable[str]]
+
+
+def note_signer(key: Callable[[], HandoffKey], repo: NotesRepo, handoffs_path: str) -> NoteSigner:
+    """What signs a note the assistant writes (``create_handoff`` with ``run_now``): the
+    hub's key, its public half published first."""
+
+    async def sign(note: str) -> str:
+        loaded = key()
+        await publish_key(repo, loaded, handoffs_path)
+        return signed_note(loaded, note)
+
+    return sign
 
 
 class NotRescopable(ToolError):
