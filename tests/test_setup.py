@@ -342,6 +342,19 @@ def test_home_devices_ask_what_the_wizard_can_take_and_say_the_rest(tmp_path):
     assert env == {"EXTRAS": "documents,apple"}
 
 
+def test_the_router_takes_its_password_and_the_phones_to_look_for():
+    env = {}
+    read, _ = scripted(["router", "Sams-Phone, Jo Phone"])
+    secret, _ = scripted(["box-secret"])
+    setup.ask_devices(setup.Prompter(read, secret, lambda _line: None), env)
+    assert env == {
+        "ROUTER_PROVIDER": "livebox",
+        "ROUTER_PASSWORD": "box-secret",
+        "ROUTER_PRESENCE_DEVICES": "Sams-Phone, Jo Phone",
+    }
+    assert "ROUTER_PASSWORD" in setup.SECRET_KEYS
+
+
 def test_apple_reminders_notes_and_find_my():
     printed = []
     read, queue = scripted(["sam@example.com", "", "n"])

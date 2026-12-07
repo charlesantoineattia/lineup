@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **What it does** | Drives a few devices directly: Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a PetKit feeder and litter box, a connected car (an Audi so far); says what is still on or unlocked when you leave home; and, with the sentinel, alerts you of motion while you are away, low batteries and devices offline. |
+| **What it does** | Drives a few devices directly: Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a PetKit feeder and litter box, a connected car (an Audi so far); reads who is on the home network from the router (an Orange Livebox so far); says what is still on or unlocked when you leave home; and, with the sentinel, alerts you of a new device on the network, motion while you are away, low batteries and devices offline. |
 | **What you need** | Per device: its address on the home network or its cloud account. Three rest on an optional library (`EXTRAS=documents,devices`). No Home Assistant needed. |
 | **Settings** | The table below, per device; the wizard's `devices` item. All of them: [settings.md](settings.md#home-devices). |
 | **Check it works** | The startup log lists the device's tools (`list_hue_lights`, `get_lock_state`...); ask "which lights are on?". A device whose library is missing is named in the log. |
-| **Verified** | Run against the real service: `navigate_tv` on one Google TV projector with Claude; the car's code on one Audi and one account ([below](#audi-myaudi-an-unofficial-api)). Not run: the other devices and the sentinel (the test suite only, against simulated ones), `navigate_tv` with other models, other cars and markets. |
+| **Verified** | Run against the real service: `navigate_tv` on one Google TV projector with Claude; the car's code on one Audi and one account ([below](#audi-myaudi-an-unofficial-api)); the Livebox reader on one Livebox, in a private deployment. Not run: the other devices and the sentinel (the test suite only, against simulated ones), `navigate_tv` with other models, other cars and markets, other Livebox models and firmwares. |
 
 The agent can drive some devices directly, each one on when its settings are filled in.
 Home Assistant stays the way to reach everything else, and the two work side by side: a
@@ -23,6 +23,7 @@ Assistant.
 | Netatmo cameras, weather station, thermostat | Netatmo's cloud | `NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET`, `NETATMO_REFRESH_TOKEN` | `get_home_security_status`, `get_camera_events`, `get_netatmo_measures`, `set_camera_monitoring` |
 | A connected car (Audi so far) | the maker's cloud, unofficial API | `CAR_PROVIDER`, `CAR_VIN`, `CAR_REFRESH_TOKEN`, `CAR_CLIENT_ID`, `CAR_PIN`, `CAR_NAME` | `get_car_state`, `get_car_location`, `lock_car`, `unlock_car`, `start_car_heating`, `stop_car_heating` |
 | PetKit feeder, litter box | PetKit's cloud | `PETKIT_USERNAME`, `PETKIT_PASSWORD`, `PETKIT_REGION` | `get_pet_devices_status`, `feed_pet_now`, `clean_litter_box_now` |
+| The home's router (an Orange Livebox so far), read-only | home network, unofficial API | `ROUTER_PROVIDER`, `ROUTER_URL`, `ROUTER_USERNAME`, `ROUTER_PASSWORD`, `ROUTER_PRESENCE_DEVICES` | `who_is_home`, `list_home_network_devices` |
 
 `python3 scripts/setup.py` has a `devices` item in its menu: it asks for what it can take
 (the Hue bridge, the lock's token, the PetKit account) and names the script to run for
@@ -326,6 +327,50 @@ private API. Two ways to add yours:
   from the web) and their wording come by themselves; `tests/test_car.py` shows a fake
   make in a few lines.
 
+## Router
+
+`ROUTER_PROVIDER` names the home's router; the agent then reads, and only reads, which
+devices are on the home network. Nothing changes a setting of the router.
+
+- `who_is_home`: whether given phones are on the home network now, connected since when,
+  or when last seen (`ROUTER_PRESENCE_DEVICES` are looked for when none is named). Only the
+  name asked for comes back, never the names the router holds. A sleeping phone may drop
+  Wi-Fi for a while: "not connected" is a hint, not proof. Who is home is your own data:
+  after it, no new site of the agent's own choosing opens in that request.
+- `list_home_network_devices`: every device connected now (name, address, MAC, Wi-Fi band
+  or guest Wi-Fi, or Ethernet, since when). Device names are written by their owners,
+  guests included, so this counts as reading others' text: a write after it waits for
+  your go.
+- The [sentinel](#the-sentinel)'s new-device rule reads the same router.
+
+The router sits on the home network: from elsewhere the agent reaches it through
+`HOME_PROXY_URL`, like the other devices at home ([above](#reaching-the-home-network)).
+
+### Orange Livebox: an unofficial API
+
+The Livebox is the only router so far. **Orange publishes no API for this**: the agent makes
+the same JSON calls the Livebox's own web interface makes (at `/ws`), as the Home Assistant
+Livebox integration does. It may change with a firmware update, and the tools then say the
+box refused until the code follows. Set `ROUTER_PROVIDER=livebox` and `ROUTER_PASSWORD` (the
+admin password printed under the box, unless you changed it); `ROUTER_URL` defaults to
+`http://192.168.1.1` and `ROUTER_USERNAME` to `admin`. After a few wrong passwords the box
+makes you wait before the next try. It ran on one Livebox; other models and firmwares were
+not tried.
+
+### Another router
+
+A router is one module beside `tools/livebox.py`: a class with an `admin_url` (where the
+user blocks a device, "" when unknown) and `async devices(active_only)` returning
+`NetworkDevice`s (`tools/router.py`: MAC address, name, address, `connection` "wifi",
+"guest_wifi" or "ethernet", band, whether it is connected now and since when), and a
+`connect(http, account)` building it from `RouterAccount` (URL, username, password). Add it to
+`providers()` in `tools/router.py` and to the `ROUTER_PROVIDER` values in `config.py`. The
+tools, their rules (names kept from the model, presence kept from the web) and the
+sentinel's rule come by themselves; `FakeRouter` in `tests/test_router.py` shows one in a
+few lines. Many routers (FRITZ!Box, OpenWrt, UniFi) publish a documented API or have a
+Home Assistant integration, which is the better base: nothing then rests on a web
+interface's private calls.
+
 ## Netatmo (cameras, weather station, thermostat)
 
 On dev.netatmo.com, sign in with your Netatmo account, open My apps > Create, and set the
@@ -453,7 +498,7 @@ sentinel watch?" (`get_sentinel_status`).
 |---|---|---|
 | Motion while you are away | Netatmo cameras, `SENTINEL_PRESENCE_ENTITY` | Every 2 minutes while you are away: a human, a movement or a face nobody named on the cameras (animals, vehicles and known faces left out), with the event's picture and one line describing it. One alert per camera per 10 minutes; the events in between are counted in the next one. |
 | Batteries and devices offline | a Nuki lock or Netatmo | Every 15 minutes: a lock's, keypad's or door sensor's critical battery; a Netatmo camera or module offline for over an hour; a module's low battery. Once per issue, again only after it cleared. |
-| New device on the network | a router that lists its devices | Not available yet: no router is built in. `sentinel.py` defines the small `Router` interface (list the devices, with their MAC address, name, address and connection) a router's code would fill. Then a choice under each new MAC address, "I know it" or "Unknown"; "Unknown" says how to block it from the router's own app, and the sentinel blocks nothing. |
+| New device on the network | a [router](#router) | Every 5 minutes: the router's list of connected devices. The first look records every device it knows, silently; then a choice under each new MAC address, "I know it" or "Unknown". Phones use a private address per network: each address is alerted once. "Unknown" says how to block it from the router's own interface (`ROUTER_URL`), and the sentinel blocks nothing. |
 
 Whether you are away comes from Home Assistant: `SENTINEL_PRESENCE_ENTITY` names an entity
 that is `home` while you are in (a `person.*` or a `device_tracker.*`); anything else is

@@ -785,9 +785,11 @@ LANGUAGES: dict[str, Strings] = {
             ),
             "locks": ("Locks (Nuki)", "state, lock and unlock the door, activity"),
             "cameras": ("Cameras (Netatmo)", "events, monitoring, measures"),
+            "network": ("Home network", "devices connected, who is home"),
             "sentinel": (
                 "Home sentinel",
-                "watches the home (motion while you are away, batteries) and alerts you",
+                "watches the home (a new device on the network, motion while you are away, "
+                "batteries) and alerts you",
             ),
             "pets": ("Pets (PetKit)", "feeder and litter box: state, feed, clean"),
             "car": ("Car", "state, position, lock, heating"),
@@ -1368,9 +1370,11 @@ LANGUAGES: dict[str, Strings] = {
             ),
             "locks": ("Serrures (Nuki)", "état, ouvrir et fermer la porte, historique"),
             "cameras": ("Caméras (Netatmo)", "événements, surveillance, mesures"),
+            "network": ("Réseau de la maison", "appareils connectés, qui est à la maison"),
             "sentinel": (
                 "Sentinelle",
-                "surveille la maison (mouvement en ton absence, piles) et t'alerte",
+                "surveille la maison (nouvel appareil sur le réseau, mouvement en ton absence, "
+                "piles) et t'alerte",
             ),
             "pets": ("Animaux (PetKit)", "distributeur et litière : état, nourrir, nettoyer"),
             "car": ("Voiture", "état, position, verrouiller, chauffage"),

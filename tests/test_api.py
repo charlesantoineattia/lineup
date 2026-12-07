@@ -947,6 +947,8 @@ def test_home_and_health_tools_come_with_their_settings(monkeypatch, tmp_path):
         "unlock_car",
         "start_car_heating",
         "stop_car_heating",
+        "who_is_home",
+        "list_home_network_devices",
         "get_home_security_status",
         "get_pet_devices_status",
         "get_tv_state",

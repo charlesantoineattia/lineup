@@ -34,6 +34,7 @@ from intelligent_home_agent.tools.devialet import Devialet, build_devialet_tools
 from intelligent_home_agent.tools.hue import Hue, build_hue_tools
 from intelligent_home_agent.tools.netatmo import Netatmo, NetatmoAuth, build_netatmo_tools
 from intelligent_home_agent.tools.nuki import Nuki, build_nuki_tools
+from intelligent_home_agent.tools.router import RouterAccount, build_router, build_router_tools
 from intelligent_home_agent.tools.unlock_codes import UnlockCodes
 
 log = logging.getLogger(__name__)
@@ -41,7 +42,11 @@ log = logging.getLogger(__name__)
 
 def has_home_devices(settings: Settings) -> bool:
     """Whether a device spoken to over HTTP on the home network is set up."""
-    return bool((settings.hue_bridge_url and settings.hue_app_key) or settings.devialet_url)
+    return bool(
+        (settings.hue_bridge_url and settings.hue_app_key)
+        or settings.devialet_url
+        or settings.router_enabled
+    )
 
 
 def home_network_client(settings: Settings) -> httpx.AsyncClient:
@@ -127,7 +132,8 @@ def build_home_device_tools(
 ) -> list[Tool]:
     """home: the client for the home network; http: the one for cloud services; found:
     receives the clients others share (petkit: one session per account, so the supplies
-    watch uses the tools' own; nuki and netatmo: the sentinel reads them) and those to close
+    watch uses the tools' own; nuki, netatmo and router: the sentinel reads them) and those
+    to close
     when the agent stops; llm: the model's
     API, for the TV device's navigator."""
     tools: list[Tool] = []
@@ -139,6 +145,18 @@ def build_home_device_tools(
     if settings.devialet_url:
         speaker = Devialet(home, settings.devialet_url)
         tools.extend(build_devialet_tools(speaker, settings.devialet_max_volume))
+    if settings.router_enabled and settings.router_password:
+        account = RouterAccount(
+            password=settings.router_password.get_secret_value(),
+            url=settings.router_url or "",
+            username=settings.router_username or "",
+        )
+        router = build_router(settings.router_provider, home, account)
+        tools.extend(
+            build_router_tools(router, settings.timezone, settings.router_presence_devices)
+        )
+        if found is not None and router is not None:
+            found["router"] = router
     if (
         settings.android_tv_host
         and settings.android_tv_client_cert

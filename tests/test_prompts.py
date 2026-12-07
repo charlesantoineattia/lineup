@@ -120,6 +120,8 @@ ALL_TOOLS = {
     "navigate_tv",
     "control_apple_media",
     "lock_door",
+    "who_is_home",
+    "list_home_network_devices",
     "get_car_state",
     "get_car_location",
     "lock_car",
