@@ -790,6 +790,10 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
                 "HUB_APNS_BUNDLE_ID",
             ):
                 env.pop(key)
+    p.say("  Guides: workout programmes, recipes and step-by-step guides the assistant")
+    p.say("  writes, followed in the app with timers (docs/guides.md).")
+    if p.yes("Turn the guides on?", True):
+        env["GUIDES_ENABLED"] = "true"
 
 
 # Devices driven without Home Assistant: what the wizard can take, and for the others
@@ -1300,6 +1304,7 @@ GROUPS = [
             "HUB_APNS_BUNDLE_ID",
         ],
     ),
+    ("Guides (docs/guides.md)", ["GUIDES_ENABLED"]),
     ("Servers at a hosting provider (docs/hosting.md)", ["HOSTING_PROVIDER", "HOSTING_API_TOKEN"]),
     (
         "Apple Reminders, Notes and Find My (docs/apple.md)",
@@ -1422,7 +1427,7 @@ FEATURES = {
     "knowledge": "a knowledge base: your Markdown notes in a GitHub repository",
     "github": "GitHub: pull requests waiting for you, notes for your coding sessions",
     "briefing": "the briefing and the recap: what they cover, sending them every day",
-    "hub": "the Lineup app on the iPhone and the Mac: pairing, your notes, pushes",
+    "hub": "the Lineup app on the iPhone and the Mac: pairing, your notes, pushes, guides",
     "hosting": "your servers at a hosting provider (Hostinger, Hetzner Cloud)",
     "apple": "Apple Reminders, Notes and Find My, through your iCloud account",
     "browser": "a remote browser, for sites behind your login",

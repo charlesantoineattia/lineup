@@ -8,6 +8,7 @@ The sections keep the numbers of the app's full contract, so a section this serv
 not serve yet is missing here rather than renumbered. Served today: §1 (basics), §2
 (devices and pairing), §3 (the `space` field and `/settings`), §4 (freshness, for the
 notes repository), §6 (reminders, handoffs and assistant tasks, without signed runs),
+§9.1, §9.3 and §9.4 (guides, workout logs, timers and images, with `GUIDES_ENABLED`),
 §9.5 (requests to the assistant), §10 (the copy of the notes repository), §11 (push
 notifications), §14 (the knowledge base),
 §16 (the home sentinel), §17 (standing approvals) and §18 (follow-ups).
@@ -160,8 +161,9 @@ Device = {
   always, `push` with `HUB_PUSH` on, `reminders`, `handoffs` and `tasks` (§6) with a
   notes repository, `requests` (§9.5) with a chat, `jobs` (a handoff sent to a coding
   job, §6.2) with coding jobs on, `kb` and `knowledge` (§14, the native and the web
-  app's names for it) with `KB_URL` and `KB_TOKEN`, and `autonomy` (§17), `followups` (§18) and `sentinel`
-  (§16) when the server runs them.
+  app's names for it) with `KB_URL` and `KB_TOKEN`, `guides` (§9.1) with
+  `GUIDES_ENABLED`, and `autonomy` (§17), `followups` (§18) and `sentinel` (§16) when the
+  server runs them.
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
   there (`h_…`, §11.4), and only when the call carries an `app` token. Not a secret, but
   the app shows only the relayed pushes that carry it, so it keeps the id only from an
@@ -458,7 +460,116 @@ Task = {
 - A task past its `until` never runs again: it is `past`, with `closed: null`.
 - `on_zone` is always `null`: this server's tasks start on time only.
 
-## 9.5 Requests to the assistant
+## 9. Guides, workouts, meals
+
+The guides' store (`GuideStore`, [guides.md](guides.md)), under device auth, with
+`GUIDES_ENABLED`; without it every route of this section answers `404 not_found`. Every
+instant (`started_at`, `finished_at`, `logged_at`, `updated_at`, `created_at`) is written in
+the §1 form (`2026-11-26T14:32:05Z`, UTC, whole seconds), whatever the chat stored
+(`+01:00`, a fraction); an empty or unreadable stored value is `null`. The store itself
+keeps what it was sent. Guides and logs are always `perso`.
+
+### 9.1 Guides and logs
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /guides` | | `{"guides": [GuideSummary]}`, newest `updated_at` first |
+| `GET /guides/{id}` | | `{"guide": Guide, "logs": [Log]}` (that guide's last 10 logs) |
+| `PUT /guides/{id}` | The whole recipe (`Guide`'s fields; `id`, `kind`, `rev`, instants and `space` may be sent back and are ignored), `If-Match: "<rev>"` | `{"guide": Guide}`. `412 changed_elsewhere` with `current` |
+| `DELETE /guides/{id}` | `If-Match` optional | `204`. The guide goes to a trash for 30 days |
+| `POST /guides/{id}/restore` | | `{"guide": Guide}` out of the trash; `404` when not there, `409 exists` when the id was saved again since |
+| `POST /guides/{id}/logs` | `LogIn`, `Idempotency-Key` | `201 {"log": Log}` |
+| `GET /logs?from=&to=` | `to` required, `from` defaults to `to`, at most 62 days apart | `{"from", "to", "logs": [Log], "weeks": [{"start", "sessions"}], "latest": Log \| null}` |
+| `GET /logs/{id}` | | `{"log": Log, "guide": Guide \| null}` |
+| `PUT /logs/{id}` | `LogIn` | `{"log": Log}` (guide, `source`, `id`, `logged_at` kept) |
+| `DELETE /logs/{id}` | | `204` |
+| `GET /exercises/history?name=&guide_id=&limit=` | `limit` default 20 | `{"name", "entries": [{"log_id", "day", "session", "reps", "load", "done", "efforts": [{"round", "rpe", "note"}]}]}`, newest first, over every stored log |
+
+```json
+GuideSummary = {"id", "kind": "workout" | "recipe" | "guide", "title", "description", "updated_at",
+                "sessions": [string] (workout) | "steps": int, "duration_minutes"?: int (others), "space": "perso"}
+
+Guide (workout) = {"id", "kind": "workout", "title", "description", "created_at", "updated_at", "space": "perso", "equipment": string,
+  "sessions": [{"name", "notes", "circuits": [{"name", "rounds": 1-50, "rest_between_exercises": 0-900,
+    "rest_between_rounds": 0-1800, "rest_after": 0-1800, "notes",
+    "exercises": [{"name", "reps": string, "duration": 0-3600, "load", "instructions", "image", "rest"?: 0-900}]}]}]}
+
+Guide (recipe | guide) = {"id", "kind", "title", "description", "created_at", "updated_at", "space": "perso", "rev" (GET/PUT one guide), "servings": string,
+  "duration_minutes": 0-1440, "ingredients": [{"name", "quantity", "group"}],
+  "steps": [{"title", "text", "timer": 0-86400, "timer_label", "image"}]}
+
+LogIn = {"source": "timer" | "later" | "chat", "session", "started_at": instant (required), "finished_at": instant | null,
+  "duration_seconds": 0-86400 | null, "completed": bool, "feeling": 0-5 | null, "notes" (≤2000),
+  "circuits": [{"name", "rounds_done": 0-50 | null, "rounds_planned",
+    "exercises": [{"name", "reps" (≤40), "load" (≤60), "done": bool, "efforts": [{"round", "rpe": 1-10 | null, "note" (≤200)}]}]}],
+  "tz"?: "Europe/Paris", "local_day"?: "YYYY-MM-DD", "local_time"?: "HH:MM"}
+
+Log = LogIn fields, with "started_at": instant | null and "finished_at": instant | null,
+  + {"id" (12 hex), "guide_id", "guide_title", "logged_at": instant, "updated_at"?: instant, "day", "time", "space": "perso"}
+```
+
+- `POST` and `PUT` take the whole log: `started_at` is required, and so is a `session`
+  name or at least one circuit (`422` with `field: "started_at"` or `"session"`). A `PUT`
+  is never a partial update: a body with only `feeling` is refused, not applied over the
+  stored log. Only `tz`, `local_day` and `local_time` may be left out.
+- An instant sent may hold any offset, fractional seconds or ISO 8601's other forms
+  (`20261126T020000Z`); it is kept, and returned, in the §1 form, its fraction dropped.
+  `started_at` read back is `null` only for a log stored without a readable start.
+- `tz`, `local_day`, `local_time`: when present, `day` and `time` in responses are the
+  ones the phone sent; otherwise they are derived from `started_at` in `tz`, or in the
+  server's `TIMEZONE` without one. The period of `GET /logs` filters on that `day`. A
+  `PUT` that leaves `tz` out keeps the stored one. One that leaves `local_day` or
+  `local_time` out keeps the stored value only while `started_at` stays the same instant
+  (to the minute); a `PUT` that moves `started_at` without them drops both, so `day` and
+  `time` are derived again from the new start in `tz`.
+- A form that sends a log's start again rebuilt in the browser's zone does not move the
+  session when that rebuilt start, read in the log's `tz` or in the server's `TIMEZONE`,
+  shows the stored `local_day` and `local_time`: the stored `started_at` and local fields
+  stay, and `finished_at` shifts back by as much. A browser in a third zone moves the
+  session (a known limit).
+- The Hub checks what the store leaves lenient: an unknown `source`, a `feeling`, `rpe`
+  or round count out of range, a non-boolean `completed` or `done`, or an instant without
+  an offset or outside the years 2000 to 2100 answers `422` with the `field` path
+  (`circuits[0].exercises[1].efforts[0].rpe`) instead of being dropped.
+- `image` fields hold `images/<sha256>.<ext>`; the app fetches `GET /images/<name>`.
+- **Editing a recipe** (`PUT /guides/{id}`): checked as the assistant's `save_guide`
+  checks its own, with the Hub's stricter types: a wrong field answers `422` with its
+  path (`steps[2].timer`, `ingredients[0].name`). Only `recipe` and `guide` kinds are
+  edited (`422` `field: "kind"` for a workout); `kind` and `id` stay the stored ones. At
+  least one step; an ingredient is `{"name", "quantity", "group"}` (`quantity` holds the
+  unit, "200 g"); a step `{"title", "text", "timer" (seconds), "timer_label", "image"}`.
+  A step's `image` must be one of the images already kept (`images/<sha256>.<ext>`), never
+  a web address. `created_at` stays; `updated_at` and `rev` change. `rev` is a hash of
+  the stored guide (16 hex). The body may be 512 KiB.
+- **Deleting** keeps the guide in `trash.json` next to `guides.json` for 30 days (the
+  assistant's `restore_guide` lists and restores it too); its logs stay in the history and
+  still read with `guide: null` and their `guide_title`. Images are kept (shared by hash).
+- **Exercise history**: `name` is required (at most 120 characters) and matched with its
+  whitespace folded and its case ignored, so "push-ups " finds "Push-ups"; the answer's
+  `name` is the one asked, folded. `guide_id` keeps to that guide's logs (a deleted
+  guide's logs still count, an unknown id gives `[]`). `limit` is 1 to 200, in ASCII
+  digits with no leading zero. Old stored logs of another shape are read as the contract's
+  types: what can't be read is skipped (or `""`, `null`), never a `5xx`. Entries follow
+  the logs latest first (as `GET /logs`), then the circuits' order: an exercise done in
+  two circuits of one session is two entries with the same `log_id`. `day` is the log's
+  own (`local_day` when the phone sent it).
+- A guide saved or changed (by the assistant, or from another device) sends a silent
+  refresh with `changed: ["guides"]` (§11.2).
+
+### 9.3 Timers
+
+Timers are local to each device. No route.
+
+### 9.4 Images
+
+| Method + path | Response |
+|---|---|
+| `GET /images/{sha256}.{png\|jpg\|gif\|webp}` | The guide image. `Cache-Control: private, max-age=31536000, immutable`, its `ETag` the hash |
+
+It needs the bearer token, so the app loads it through its own client, not a plain image
+view pointed at a URL.
+
+### 9.5 Requests to the assistant
 
 `hub_assistant.py`. The app's "Ask the assistant" sends the user's own words; the
 assistant answers in the chat (the first chat channel set up, [chat.md](chat.md)).
@@ -470,7 +581,7 @@ assistant answers in the chat (the first chat channel set up, [chat.md](chat.md)
 
 ```json
 AssistantRequest = {"id": "r_<12 hex>", "status": "queued" | "running" | "done" | "failed",
-  "created_at": instant, "finished_at": instant | null, "guides": []}
+  "created_at": instant, "finished_at": instant | null, "guides": [guide id]}
 ```
 
 - The body holds `text` and nothing else: any other field answers `422` with that field,
@@ -480,9 +591,9 @@ AssistantRequest = {"id": "r_<12 hex>", "status": "queued" | "running" | "done" 
   it runs as a message typed in the chat: clean, neither scheduled nor tainted, and what
   waits for the user's go still waits for it there. The chat first shows a copy of the
   request ("📱 From Lineup", then the text quoted), since it never saw it typed.
-- Requests run one at a time, in the order sent. `guides` is always empty: this server
-  keeps no guides. States are kept in memory for the latest 50: after a restart an id
-  answers `404`, and the app stops asking.
+- Requests run one at a time, in the order sent. `guides` lists the guides saved or
+  changed while it ran (always empty without `GUIDES_ENABLED`). States are kept in memory
+  for the latest 50: after a restart an id answers `404`, and the app stops asking.
 - At most 3 requests a minute per device (`429 rate_limited` with `Retry-After`); a
   replay of an `Idempotency-Key` spends nothing and starts nothing. Without a chat both
   routes answer `503 disabled`.
@@ -569,7 +680,7 @@ sent.
   "space"}` and swaps the text in. A tap opens the item from that answer. Notification
   texts are kept 7 days.
 - **Silent refresh**: `{"aps": {"content-available": 1}, "hub": {"changed": ["reminders",
-  "handoffs", "tasks"], "cleared": ["n_…"]}}` with `apns-push-type: background`.
+  "handoffs", "tasks", "guides"], "cleared": ["n_…"]}}` with `apns-push-type: background`.
   `cleared` lists notifications to remove because the item was handled (done, closed,
   gone), at most 100. Changes within 5 seconds share one silent push.
 - **Badge only**: `{"aps": {"badge": 3}}`, priority 5, collapse id `badge`, sent with a
@@ -651,6 +762,9 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /handoffs`, `POST /handoffs`, `GET`/`PUT`/`DELETE /handoffs/{id}`, `POST /handoffs/{id}/done`, `/cancel`, `/restore`, `/reply`, `/copy`, `GET /repos` | `app` | §6.2 |
 | `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |
 | `POST /handoffs/{id}/assistant`, `POST /handoffs/{id}/scope` | `app` | §6.2 |
+| `GET /guides`, `GET`/`PUT`/`DELETE /guides/{id}`, `POST /guides/{id}/restore`, `POST /guides/{id}/logs` | `app` | §9.1 |
+| `GET /logs`, `GET`/`PUT`/`DELETE /logs/{id}`, `GET /exercises/history` | `app` | §9.1 |
+| `GET /images/{name}` | `app` | §9.4 |
 | `POST /assistant/requests`, `GET /assistant/requests/{id}` | `app` | §9.5 |
 | `GET /kb/graph`, `GET /kb/notes/{id}`, `GET /kb/search` | `app` | §14 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |

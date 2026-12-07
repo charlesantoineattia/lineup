@@ -226,6 +226,12 @@ def test_registry_only_has_configured_tools(monkeypatch, tmp_path):
         "create_reminder",
     } <= names
     assert not names & {
+        "save_guide",
+        "list_guides",
+        "get_guide",
+        "restore_guide",
+        "get_guide_history",
+        "add_workout_session",
         "start_job",
         "ask_job",
         "list_jobs",

@@ -67,6 +67,7 @@ from intelligent_home_agent.drive_content import (
 from intelligent_home_agent.engine import NoApi, SubscriptionFirst
 from intelligent_home_agent.engines import check_subscription, subscription_engine
 from intelligent_home_agent.followups import FollowUps, build_follow_up_tools, follow_up_request
+from intelligent_home_agent.guides import GuideStore
 from intelligent_home_agent.ha_client import HomeAssistantClient
 from intelligent_home_agent.home_devices import (
     build_home_device_tools,
@@ -82,6 +83,7 @@ from intelligent_home_agent.hub_autonomy import router as hub_autonomy_router
 from intelligent_home_agent.hub_cache import HubCache
 from intelligent_home_agent.hub_cache import router as hub_cache_router
 from intelligent_home_agent.hub_followups import router as hub_followups_router
+from intelligent_home_agent.hub_guides import router as hub_guides_router
 from intelligent_home_agent.hub_kb import open_kb
 from intelligent_home_agent.hub_kb import router as hub_kb_router
 from intelligent_home_agent.hub_notes import router as hub_notes_router
@@ -162,6 +164,7 @@ from intelligent_home_agent.tools import (
     build_find_my_tools,
     build_general_tools,
     build_github_tools,
+    build_guide_tools,
     build_home_assistant_tools,
     build_knowledge_tools,
     build_live_sources,
@@ -677,6 +680,12 @@ def build_registry(
         )
         registry.autonomy = autonomy
         registry.extend(build_standing_approval_tools(autonomy, settings.language))
+    # Workouts, recipes and guides followed in Lineup (docs/guides.md); the hub serves the
+    # same store (hub_guides.py).
+    registry.guides = None
+    if settings.guides_enabled:
+        registry.guides = GuideStore(Path(settings.guides_path), settings.timezone)
+        registry.extend(build_guide_tools(registry.guides, settings.public_url, settings.language))
     if hub is not None and settings.public_url:
         # A pairing link for the Lineup app, written by the code under the reply.
         registry.extend(
@@ -1879,11 +1888,18 @@ def start_hub(
     app.state.followups = getattr(registry, "followups", None)
     app.state.sentinel = getattr(registry, "sentinel", None)
     app.state.reachable_repos = getattr(registry, "reachable_repos", None)
+    app.state.guides = getattr(registry, "guides", None)
+    if app.state.guides is not None:
+        # A guide saved from the chat reaches the app's list by a silent push.
+        loop, push = asyncio.get_running_loop(), app.state.hub_push
+        app.state.guides.on_changed.append(
+            lambda: loop.call_soon_threadsafe(push.refresh_devices, {"guides"}, [])
+        )
     # What GET /hub/v1/about lists, so the app offers only the screens served here.
     features = {"settings"} | ({"push"} if app.state.hub_push.enabled else set())
     features |= {
         name
-        for name in ("autonomy", "followups", "sentinel")
+        for name in ("autonomy", "followups", "sentinel", "guides")
         if getattr(app.state, name) is not None
     }
     if app.state.hub_cache is not None:
@@ -2503,6 +2519,7 @@ app.include_router(hub_push_router)
 app.include_router(hub_autonomy_router)
 app.include_router(hub_followups_router)
 app.include_router(hub_sentinel_router)
+app.include_router(hub_guides_router)
 
 
 def require_api_docs(request: Request) -> None:

@@ -342,6 +342,7 @@ wasn't verified against the real service.
 | Feature | Gives you | Needs | Page |
 |---|---|---|---|
 | Lineup on the web | the hub's app in a browser, installable: today, reminders, handoffs, pull requests, recipes, meals, timers | the hub API, HTTPS (step 4); built into the image | [lineup-web.md](lineup-web.md) |
+| Guides | workout programmes, recipes and step-by-step guides the assistant writes, followed in Lineup with timers; the sessions you log, read back to make the next ones progress | `GUIDES_ENABLED=true`, the hub (`HUB_ENABLED`) | [guides.md](guides.md) |
 
 ### Connectors and hosting
 

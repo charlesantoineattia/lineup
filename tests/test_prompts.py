@@ -12,6 +12,12 @@ ALL_TOOLS = {
     "cancel_follow_up",
     "get_sentinel_status",
     "set_sentinel_rule",
+    "save_guide",
+    "list_guides",
+    "get_guide",
+    "restore_guide",
+    "get_guide_history",
+    "add_workout_session",
     "start_job",
     "ask_job",
     "list_jobs",
@@ -151,6 +157,12 @@ def test_full_prompt_mentions_everything_configured():
     assert "wave height and period" in text
     assert "first appointment, its time and when to leave" in text
     assert "get_outdoor_forecast for today and tomorrow" in text
+    assert "with save_guide" in text and "add_workout_session" in text
+
+
+def test_guides_are_only_mentioned_with_their_tools():
+    names = {"save_guide", "list_guides", "get_guide", "add_workout_session"}
+    assert "save_guide" not in prompt(tools=ALL_TOOLS - names)
 
 
 def test_live_wind_and_alerts_are_only_mentioned_with_their_tools():

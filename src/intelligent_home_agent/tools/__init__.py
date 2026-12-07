@@ -21,6 +21,7 @@ from intelligent_home_agent.tools.find_my import FindMy, build_find_my_tools
 from intelligent_home_agent.tools.general import build_general_tools
 from intelligent_home_agent.tools.generation import Gemini, OpenAI, build_generation_tools
 from intelligent_home_agent.tools.github import GitHub, build_github_tools
+from intelligent_home_agent.tools.guides import build_guide_tools
 from intelligent_home_agent.tools.home_assistant import EntityPolicy, build_home_assistant_tools
 from intelligent_home_agent.tools.illustrations import build_illustration_tools
 from intelligent_home_agent.tools.knowledge import KnowledgeBase, build_knowledge_tools
@@ -120,6 +121,7 @@ __all__ = [
     "build_general_tools",
     "build_generation_tools",
     "build_github_tools",
+    "build_guide_tools",
     "build_home_assistant_tools",
     "build_illustration_tools",
     "build_knowledge_tools",

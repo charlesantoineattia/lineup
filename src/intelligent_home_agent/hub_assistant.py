@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, FastAPI, Request, Response
 
 from intelligent_home_agent import hub_notes
+from intelligent_home_agent.guides import GuideStore
 from intelligent_home_agent.hub import (
     ROUTE,
     AppDevice,
@@ -144,8 +145,14 @@ class AssistantRequests:
     """The requests under way and the latest ones done, in memory: a restart forgets
     them, and the app then stops asking."""
 
-    def __init__(self, ask: Ask | None, limiter: RateLimiter | None = None) -> None:
+    def __init__(
+        self,
+        ask: Ask | None,
+        limiter: RateLimiter | None = None,
+        guides: GuideStore | None = None,
+    ) -> None:
         self.ask = ask
+        self.guides = guides
         self.limiter = limiter or RateLimiter(REQUESTS_PER_WINDOW, WINDOW_SECONDS)
         self._requests: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._tasks: set[asyncio.Task[None]] = set()
@@ -156,6 +163,11 @@ class AssistantRequests:
     def enabled(self) -> bool:
         return self.ask is not None
 
+    def _updated_since(self) -> dict[str, str]:
+        if self.guides is None:
+            return {}
+        return {g["id"]: g.get("updated_at", "") for g in self.guides.guides().values()}
+
     def submit(self, device_id: str, text: str) -> dict[str, Any]:
         assert self.ask is not None
         request_id = "r_" + secrets.token_hex(6)
@@ -164,7 +176,7 @@ class AssistantRequests:
             "status": "queued",
             "created_at": _now(),
             "finished_at": None,
-            # The guides a request saved: none on this server, which keeps no guides.
+            # The guides saved or changed while it ran (GUIDES_ENABLED).
             "guides": [],
         }
         self._requests[request_id] = entry
@@ -179,6 +191,7 @@ class AssistantRequests:
         assert self.ask is not None
         async with self._turn:
             entry["status"] = "running"
+            before = self._updated_since()
             try:
                 await self.ask(text)
             except Exception:
@@ -186,6 +199,8 @@ class AssistantRequests:
                 entry["status"] = "failed"
             else:
                 entry["status"] = "done"
+            after = self._updated_since()
+            entry["guides"] = sorted(i for i, at in after.items() if before.get(i) != at)
             entry["finished_at"] = _now()
 
     def get(self, request_id: str) -> dict[str, Any] | None:
@@ -608,7 +623,7 @@ async def job_stopped(app: Any, job: Job) -> None:
 def open_assistant(app: FastAPI, ask: Ask | None, jobs: JobRunner | None) -> set[str]:
     """The requests and the jobs the app reaches, once the chats and the job runner are
     up; the features they add to ``GET /about``."""
-    app.state.assistant_requests = AssistantRequests(ask)
+    app.state.assistant_requests = AssistantRequests(ask, guides=getattr(app.state, "guides", None))
     app.state.jobs = jobs
     features: set[str] = set()
     if ask is not None:
