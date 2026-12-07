@@ -74,7 +74,7 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | App Intents and App Shortcuts (open / complete / snooze reminders, open a PR, a session, a guide, start a workout, log a meal, start a timer, search sessions, "what's waiting") | same type names, so saved Shortcuts keep working; refused with "turned off on your hub" when the feature is off |
 | Focus filter (`SpaceFocusFilter`) | same |
 | Spotlight | same; the index name is a build setting (**ported** in #82) |
-| Home Screen quick actions (reminder, meal photo, log, handoff) | same (static, read from Info.plist at each install: nothing kept) |
+| Home Screen quick actions (reminder, meal photo, log, handoff) | same; types are `$(LINEUP_ID_PREFIX).compose.<entry>`, so the earlier build's `<bundle id>.compose.<entry>` come back with its prefix (**ported** in this pull request) |
 | Notification categories and actions (`pr.attention` … `workout.step`, `lineup.done` …) | same identifiers |
 | Background refresh (`<bundle id>.refresh`) | same |
 | URL schemes | `hub://` in both; `lineup://` here too |
@@ -104,6 +104,7 @@ values go in the gitignored `Config/Signing.xcconfig`, never in the repository
 | App Group | `LINEUP_APP_GROUP` | build setting |
 | Keychain service | `LINEUP_KEYCHAIN_SERVICE` | build setting |
 | Widget kinds, control kinds, Spotlight index | `LINEUP_ID_PREFIX` | build setting (**ported** in #82); the earlier build used its bundle id as the prefix |
+| Home Screen quick action types | `$(LINEUP_ID_PREFIX).compose.<entry>` (Info.plist and `ComposeMenu.Entry`) | build setting (**ported** in this pull request); the earlier build's were `<bundle id>.compose.<entry>` |
 | Background task id | `$(LINEUP_BUNDLE_ID).refresh` | same pattern |
 | Defaults suite of the App Group | `LINEUP_APP_GROUP` | build setting |
 | Intent and entity ids, notification categories, Live Activity attributes | type names and fixed strings | same |

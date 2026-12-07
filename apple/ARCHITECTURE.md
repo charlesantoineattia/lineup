@@ -14,7 +14,7 @@ How the native app, **Lineup** (iPhone, iPhone Duo and Mac), is built. The desig
 | Extension bundle ids | `$(LINEUP_BUNDLE_ID).widgets`, `$(LINEUP_BUNDLE_ID).notifications` |
 | App group | `$(LINEUP_APP_GROUP)`, default `group.org.example.lineup` |
 | Keychain service | `$(LINEUP_KEYCHAIN_SERVICE)`, default the bundle id; access group `$(AppIdentifierPrefix)$(LINEUP_BUNDLE_ID)` |
-| Widget and control kinds, Spotlight index | `$(LINEUP_ID_PREFIX).<name>` (`lineup.attention`, `lineup.control.timer`), index `$(LINEUP_ID_PREFIX)`; default prefix `lineup` |
+| Widget and control kinds, quick action types, Spotlight index | `$(LINEUP_ID_PREFIX).<name>` (`lineup.attention`, `lineup.control.timer`, `lineup.compose.reminder`), index `$(LINEUP_ID_PREFIX)`; default prefix `lineup` |
 | Background task id | `$(LINEUP_BUNDLE_ID).refresh` |
 | URL schemes | `hub://` and `lineup://` (the same links) |
 | Universal links host | `$(LINEUP_LINK_HOST)`, default `lineup-agent.tech`; the entitlement only with `LINEUP_UNIVERSAL_LINKS = YES` (off by default) |
@@ -27,8 +27,8 @@ defaults above; a computer that builds its own signed copy copies
 its team, bundle id and App Group there. The app reads the App Group, the Keychain service and
 the id prefix from its Info.plist (`LineupAppGroup`, `LineupKeychainService`, `LineupIDPrefix`,
 `HubStore.LineupIdentity`), so the app and its extensions always agree; tests and previews use
-the defaults. Strings the system does not keep (quick action types, log subsystems,
-in-process notification names) use a plain `lineup.` prefix.
+the defaults. Strings the system does not keep (log subsystems, in-process notification
+names) use a plain `lineup.` prefix.
 
 **Installing over an existing build.** A build installed over another one (same bundle id,
 from TestFlight, Xcode or the App Store) keeps the device's data only when each identifier
@@ -40,7 +40,7 @@ Xcode Cloud environment, §9.6), never in the repository:
 | `LINEUP_BUNDLE_ID` | the app itself (a new id is a second app), its standard defaults (device settings, Pro lock, demo mode, recent searches) | `PRODUCT_BUNDLE_IDENTIFIER` of the build it came from; on a Mac, `defaults read <Lineup.app>/Contents/Info.plist CFBundleIdentifier` |
 | `LINEUP_APP_GROUP` | `Cache/` and `State/` (snapshots, images, outbox, local state, preferences) and the App Group defaults the widgets read | `codesign -d --entitlements - <Lineup.app>`, `com.apple.security.application-groups` |
 | `LINEUP_KEYCHAIN_SERVICE` | the pairing (host, token, device id): without it the device must pair again | that build's `LINEUP_KEYCHAIN_SERVICE`, else its bundle id (an earlier build may have hard-coded it as its bundle id) |
-| `LINEUP_ID_PREFIX` | the widgets and controls placed on the Home Screen, the Lock Screen and in Control Center, and the Spotlight index an unpairing clears | the part before `.attention` of its widget kinds; an earlier build that hard-coded them used its bundle id |
+| `LINEUP_ID_PREFIX` | the widgets and controls placed on the Home Screen, the Lock Screen and in Control Center, the Home Screen quick actions (`<prefix>.compose.<entry>`), and the Spotlight index an unpairing clears | the part before `.attention` of its widget kinds; an earlier build that hard-coded them used its bundle id |
 | `LINEUP_LINK_HOST`, `LINEUP_UNIVERSAL_LINKS` | the links that open the app instead of Safari | its `com.apple.developer.associated-domains` entitlement |
 
 The rest is fixed in code and the same in every build: the Keychain account (`pairing`), the

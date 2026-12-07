@@ -8,8 +8,8 @@ LINEUP_SIGNED = YES
 LINEUP_BUNDLE_ID = com.example.lineup
 LINEUP_APP_GROUP = group.com.example.lineup
 // LINEUP_KEYCHAIN_SERVICE defaults to the bundle id.
-// LINEUP_ID_PREFIX defaults to "lineup": the prefix of the widget and control kinds and of
-// the Spotlight index.
+// LINEUP_ID_PREFIX defaults to "lineup": the prefix of the widget and control kinds, of the
+// Home Screen quick actions and of the Spotlight index.
 
 // Installing over a build you already have on your devices, keeping its pairing, cache,
 // widgets and controls: use that build's values for LINEUP_BUNDLE_ID, LINEUP_APP_GROUP,

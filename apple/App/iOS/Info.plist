@@ -39,7 +39,7 @@
 	<array>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>lineup.compose.reminder</string>
+			<string>$(LINEUP_ID_PREFIX).compose.reminder</string>
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>Nouveau rappel</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
@@ -47,7 +47,7 @@
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>lineup.compose.meal-photo</string>
+			<string>$(LINEUP_ID_PREFIX).compose.meal-photo</string>
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>Photo du repas</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
@@ -55,7 +55,7 @@
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>lineup.compose.log</string>
+			<string>$(LINEUP_ID_PREFIX).compose.log</string>
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>Séance faite</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
@@ -63,7 +63,7 @@
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>lineup.compose.handoff</string>
+			<string>$(LINEUP_ID_PREFIX).compose.handoff</string>
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>Nouveau handoff</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key>

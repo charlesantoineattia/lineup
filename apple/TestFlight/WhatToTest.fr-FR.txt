@@ -1,5 +1,6 @@
 Nouveautés
 
+• Actions rapides de l’écran d’accueil : elles suivent l’identité de la build, donc une installation par-dessus une ancienne version garde les siennes.
 • Sessions : celles du coder (tâches de code de l’assistant) montrent leur état (en cours, attend ta réponse, silencieuse, coupée).
 • Premier écran : « Essayer sans hub » ouvre l’app sur des données d’exemple, avec un bandeau Démo ; Réglages › Quitter la démo revient à l’appairage.
 • Première version de Lineup : l’adresse de ton hub, l’appairage par code, puis tes listes.

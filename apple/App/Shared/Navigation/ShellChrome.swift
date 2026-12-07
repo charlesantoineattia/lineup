@@ -1,5 +1,6 @@
 import HubCore
 import HubDesign
+import HubStore
 import SwiftUI
 
 /// Which column of the shell a route is drawn in, so a feature that shows a list on iPhone and
@@ -33,12 +34,17 @@ struct ComposeMenu: View {
         case handoff
         case timer
 
-        /// The Home Screen quick action of the same entry (`UIApplicationShortcutItems`).
-        static let shortcutPrefix = "lineup.compose."
+        /// The Home Screen quick action of the same entry (`UIApplicationShortcutItems`):
+        /// `$(LINEUP_ID_PREFIX).compose.<entry>`, so a build installed over another one with the
+        /// same prefix answers the quick actions the system already shows.
+        static func shortcutPrefix(idPrefix: String = LineupIdentity.idPrefix) -> String {
+            LineupIdentity.scoped("compose.", prefix: idPrefix)
+        }
 
-        init?(shortcutType: String) {
-            guard shortcutType.hasPrefix(Self.shortcutPrefix) else { return nil }
-            self.init(rawValue: String(shortcutType.dropFirst(Self.shortcutPrefix.count)))
+        init?(shortcutType: String, idPrefix: String = LineupIdentity.idPrefix) {
+            let prefix = Self.shortcutPrefix(idPrefix: idPrefix)
+            guard shortcutType.hasPrefix(prefix) else { return nil }
+            self.init(rawValue: String(shortcutType.dropFirst(prefix.count)))
         }
 
         var title: String {
