@@ -1,0 +1,25 @@
+Lineup is the companion app of a personal agent that runs on your own server. The agent keeps an eye on your work and your day; Lineup shows you what needs you, on iPhone and Mac, and lets you act on it in a tap.
+
+YOUR HUB, YOUR RULES
+Lineup talks only to the hub you pair it with. No account, no analytics, no ads. The agent's safety rules, what it may do on its own and what always waits for your approval, are enforced in the server's code rather than left to a prompt. Lineup shows its requests and lets you grant or revoke them.
+
+WHAT IT SHOWS
+• Today: what waits for you across work and personal life, in one sentence and one list.
+• Work: the pull requests and CI checks that need a review or a fix, your reminders, the tasks you handed off to one of your computers, and the sessions your coding agents ran.
+• Personal: workout programmes with a guided runner, voice cues and a Live Activity; recipes step by step; a meal journal from a photo or a sentence; kitchen timers that ring even in silent mode.
+• Knowledge: the notes your agent keeps, searchable and linked to each other.
+• Places: the places your agent watches, and what it does when you arrive or leave. Optional and off by default.
+Your hub decides what Lineup shows: a feature you turn off there leaves the app on every device, and comes back with its data when you turn it on again.
+
+MADE FOR YOUR IPHONE AND YOUR MAC
+Widgets, Control Center controls, Live Activities, Shortcuts, Spotlight, and on the Mac a menu bar extra, keyboard shortcuts and a command palette. Everything stays readable offline, and what you change offline is sent when you are back online. Face ID or Touch ID can lock the work space.
+
+GETTING STARTED
+Lineup needs a hub: the open-source server it pairs with, which you host yourself. Type your hub's address, then pair with the code it gives you, a QR code or a link.
+No hub yet? Tap "Try without a hub" on the first screen to explore the app on sample data. Nothing is sent anywhere, and you leave the demo from Settings.
+
+NOTIFICATIONS
+Your hub sends notifications directly, or through our push relay when it has no Apple push key of its own. The relay only ever gets a short generic alert and keeps nothing of it; the app fetches the real text from your hub.
+
+LANGUAGE
+The app's interface is in French for now.

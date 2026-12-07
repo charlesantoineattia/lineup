@@ -1,0 +1,31 @@
+Lineup is the client of a server the user hosts himself (his "hub"). A reviewer has no hub to pair with, so the app has a built-in demo mode on sample data. No account, no sign-in, no network.
+
+HOW TO REVIEW THE APP (iPhone)
+1. Launch the app. The first screen is "Bienvenue" (Welcome).
+2. Tap "Essayer sans hub" (Try without a hub), the text button under "Appairer cet appareil" (Pair this device).
+3. The app opens on sample data. A banner at the top of each list says it is a demo with sample data, and that nothing is sent.
+4. Every tab can be explored: Aujourd'hui (Today), Pro, Perso, the assistant's tab, Lieux (Places), Recherche (Search). Settings (Réglages) is the gear button at the top of Aujourd'hui.
+5. To leave the demo: Réglages > "Quitter la démo" (Leave the demo), or the banner's "Quitter la démo" button. The app goes back to the first screen.
+
+ON THE MAC
+The same "Essayer sans hub" button is in the welcome sheet. Leave the demo from the banner, or Lineup > Réglages… (Cmd-,) > À propos > Quitter la démo.
+
+LANGUAGE
+The interface is in French.
+
+PERMISSIONS AND BACKGROUND MODES
+- Notifications, alarms: asked on the onboarding's last step, both optional.
+- Camera: photographing a meal, and scanning the pairing QR code.
+- Photo library: attaching a photo to a meal.
+- Face ID: optional lock of the Pro space and of the position history.
+- Location, "audio" and "location" background modes: location is off by default and only turned on by the user (Réglages > Appareils > Position). It uses region monitoring and significant location changes for the user's own places, never continuous tracking, and sends them only to the user's own hub. "audio" plays the voice cues of a guided workout while the screen is locked.
+- "remote-notification" and "fetch": refresh the lists when the hub reports a change.
+
+PUSH NOTIFICATIONS
+A hub without its own Apple push key sends its notifications through our push relay. The relay gets a generic alert, a badge and an opaque reference, forwards them to Apple and keeps only a hash of the device token; the app fetches the real text from the user's hub.
+
+ENCRYPTION
+Only Apple's HTTPS stack (exempt). ITSAppUsesNonExemptEncryption is NO.
+
+CONTACT
+{{REVIEW_CONTACT}}

@@ -1,0 +1,6 @@
+# Store names, best first, each with the subtitle that goes with it: name | subtitle.
+# The plain "Lineup" is taken on the App Store; the home-screen name stays "Lineup".
+# Names are unique across the whole store: if the first is refused, try the next one.
+Lineup - Home Agent | Ta journée, depuis ton serveur
+Lineup - Agent personnel | Ta journée, depuis ton serveur
+Lineup - Agent auto-hébergé | Ta journée, PR, sport et repas

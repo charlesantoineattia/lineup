@@ -1,0 +1,22 @@
+Lineup est l’app compagnon d’un agent personnel qui tourne sur ton propre serveur. L’agent garde un œil sur ton travail et ta journée ; Lineup te montre ce qui t’attend, sur iPhone et sur Mac, et te laisse agir en un geste.
+
+TON HUB, TES RÈGLES
+Lineup ne parle qu’au hub avec lequel tu l’appaires. Pas de compte, pas de mesure d’audience, pas de publicité. Les règles de sécurité de l’agent, ce qu’il peut faire seul et ce qui attend toujours ton accord, sont appliquées par le code du serveur, pas laissées à un prompt. Lineup te montre ses demandes et te laisse les accorder ou les retirer.
+
+CE QU’ELLE MONTRE
+• Aujourd’hui : ce qui t’attend, pro et perso, en une phrase et une liste.
+• Pro : les pull requests et les vérifications de CI qui attendent une revue ou une correction, tes rappels, les tâches confiées à un de tes ordinateurs et les sessions de tes agents de code.
+• Perso : des programmes d’entraînement avec un déroulé guidé, des annonces vocales et une activité en direct ; des recettes pas à pas ; un journal des repas à partir d’une photo ou d’une phrase ; des minuteurs de cuisine qui sonnent même en silencieux.
+• Savoir : les notes que ton agent garde, avec la recherche et les liens entre elles.
+• Lieux : les lieux que ton agent surveille, et ce qu’il fait quand tu arrives ou repars. Facultatif, désactivé par défaut.
+Ton hub décide de ce que Lineup montre : une fonctionnalité coupée là-bas quitte l’app sur tous tes appareils, et revient avec ses données quand tu la rallumes.
+
+FAITE POUR TON IPHONE ET TON MAC
+Widgets, commandes du centre de contrôle, activités en direct, Raccourcis, Spotlight, et sur le Mac un menu dans la barre des menus, des raccourcis clavier et une palette de commandes. Tout reste lisible hors ligne, et ce que tu changes hors ligne part dès que la connexion revient. Face ID ou Touch ID peut verrouiller l’espace Pro.
+
+POUR COMMENCER
+Lineup a besoin d’un hub : le serveur open source avec lequel elle s’appaire, que tu héberges toi-même. Tape l’adresse de ton hub, puis appaire-la avec le code qu’il te donne, un QR code ou un lien.
+Pas encore de hub ? Touche « Essayer sans hub » sur le premier écran pour découvrir l’app sur des données d’exemple. Rien n’est envoyé nulle part, et tu quittes la démo depuis Réglages.
+
+NOTIFICATIONS
+Ton hub envoie ses notifications directement, ou par notre relais quand il n’a pas sa propre clé de notifications Apple. Le relais ne reçoit qu’une courte alerte générique et n’en garde rien ; l’app va chercher le vrai texte sur ton hub.

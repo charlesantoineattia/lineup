@@ -1,0 +1,1 @@
+self-hosted,reminders,pull request,code review,workout,recipes,meal log,widgets,server,privacy
