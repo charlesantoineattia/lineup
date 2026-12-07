@@ -696,6 +696,53 @@ async def test_run_proposals_refuses_words_where_only_taps_approve():
     assert conv.proposals == [proposal]
 
 
+async def test_a_pairing_link_never_reaches_a_lock_screen(rig):
+    script(rig.llm, text_response("Ready.\nhub://pair?host=hub.example.com&code=ABCD2345"))
+    await rig.say("Add my laptop")
+    event = rig.center.events[-1]
+    assert event.kind == "chat.reply" and event.body.startswith("Ready.")
+    assert "hub://pair" not in event.body and "ABCD2345" not in event.body
+    # The thread itself keeps the link, as the chat shows it.
+    assert "hub://pair" in (await rig.messages())[-1]["text"]
+
+
+def _waiting_in_lineup(store: ConversationStore) -> Conversation:
+    conv = store.get("chat-lineup")
+    proposal, _ = conv.propose("note", {"text": "x"}, "Note")
+    conv.mark_shown([proposal.number])
+    conv.turn += 1
+    return conv
+
+
+async def _words_refused(conv: Conversation) -> None:
+    registry = ToolRegistry()
+    registry.extend(build_proposal_tools(registry))
+    with pytest.raises(ToolError, match="buttons of the card"):
+        await registry.run("run_proposals", {"numbers": [1]}, ToolContext(conversation=conv))
+    assert [p.number for p in conv.proposals] == [1]
+
+
+async def test_the_apps_chat_stays_tap_only_after_a_restart_and_an_expiry(tmp_path):
+    store = ConversationStore(3600)
+    conv = _waiting_in_lineup(store)
+    assert conv.taps_only
+    store.save(conv, tmp_path / "c.json")
+    again = ConversationStore(3600).restore(tmp_path / "c.json")
+    assert again is not None and again.taps_only
+    await _words_refused(again)
+    clock = [0.0]
+    expiring = ConversationStore(10, clock=lambda: clock[0])
+    _waiting_in_lineup(expiring)
+    clock[0] = 100.0
+    fresh = expiring.get("chat-lineup")
+    assert fresh.taps_only
+    # Even with the flag dropped, the id alone keeps words out.
+    fresh.taps_only = False
+    fresh.proposals = again.proposals
+    fresh.turn = again.turn
+    await _words_refused(fresh)
+
+
 def test_the_log_keeps_the_latest_messages_only(tmp_path):
     log = ChatLog(tmp_path, keep=3)
     for n in range(5):

@@ -157,6 +157,14 @@ def test_ask_rejects_empty_text(client):
     assert client.post("/v1/ask", json={"text": ""}, headers=AUTH).status_code == 422
 
 
+def test_the_api_never_reaches_a_chats_own_conversation(client):
+    for conversation in ("chat-lineup", "chat-whatsapp"):
+        body = {"text": "yes 1", "conversation_id": conversation}
+        assert client.post("/v1/ask", json=body, headers=AUTH).status_code == 422
+        departure = {"conversation_id": conversation}
+        assert client.post("/v1/departure", json=departure, headers=AUTH).status_code == 422
+
+
 def test_health_ha_without_home_assistant(make_client):
     client = make_client()
     assert client.get("/health/ha", headers=AUTH).json() == {"home_assistant": False}
