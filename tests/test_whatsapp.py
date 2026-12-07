@@ -666,7 +666,7 @@ async def test_a_reply_to_a_voice_note_quotes_what_it_said():
     async with httpx.AsyncClient() as http:
         chat = voiced_chat(http, spoken_reply("<voice>If you hear me, it works.</voice>"), Voice())
         await chat.poll_once()
-        quoted, whose = chat._quoted({"replyTo": {"id": "true_x_voice1", "body": ""}})
+        quoted, whose = await chat._quoted({"replyTo": {"id": "true_x_voice1", "body": ""}})
 
     assert whose == "own"
     assert "«(voice note) If you hear me, it works.»" in quoted
@@ -817,6 +817,51 @@ async def test_with_its_own_number_the_agent_answers_what_the_user_sends_it():
 
     assert replies.asked == ["And tomorrow?"]
     assert json.loads(send.calls[0].request.content)["chatId"] == CHAT
+    assert json.loads(send.calls[0].request.content)["text"] == "re: And tomorrow?"
+
+
+@respx.mock
+async def test_with_its_own_number_a_quote_is_looked_up_to_see_whose_it_is():
+    """No marker on its own number: a quoted message it no longer remembers sending (sent
+    before a restart) is the agent's when the account sent it; unknown is the user's, and
+    so is a quote whose text merely starts with the marker."""
+    respx.get(MESSAGES).mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                message("m1", 101, "Yes", fromMe=False, replyTo={"id": "old1", "body": "Tue?"}),
+                message("m2", 102, "That", fromMe=False, replyTo={"id": "old2", "body": "Quote"}),
+                message("m3", 103, "And", fromMe=False, replyTo={"id": "gone", "body": "?"}),
+                message("m4", 104, "Ok", fromMe=False, replyTo={"id": "old3", "body": "🤖 Do it"}),
+            ],
+        )
+    )
+    respx.get(f"{MESSAGES}/old1").mock(
+        return_value=httpx.Response(200, json={"id": "true_x_old1", "fromMe": True})
+    )
+    respx.get(f"{MESSAGES}/old2").mock(
+        return_value=httpx.Response(200, json={"id": "false_x_old2", "fromMe": False})
+    )
+    respx.get(f"{MESSAGES}/old3").mock(
+        return_value=httpx.Response(200, json={"id": "false_x_old3", "fromMe": False})
+    )
+    respx.get(f"{MESSAGES}/gone").mock(return_value=httpx.Response(404))
+    respx.post(f"{WAHA_URL}/api/sendText").mock(return_value=httpx.Response(201, json={}))
+    hints_accepted()
+    replies = Replies()
+    async with httpx.AsyncClient() as http:
+        waha = Waha(http, WAHA_URL, "key", "me")
+        chat = WhatsAppChat(waha, CHAT, replies, clock=lambda: 100, own_number=True)
+        await chat.poll_once()
+
+    assert replies.quoted == ["own", "other", "other", "other"]
+
+
+async def test_with_its_own_number_polls_have_no_marker():
+    waha = FakeVotes([])
+    chat = WhatsAppChat(waha, CHAT, Replies(), own_number=True)
+    await chat.send_choices("Which ones?", ["1. x"])
+    assert waha.sent[0] == ("Which ones?", None)
 
 
 async def test_with_its_own_number_only_the_users_votes_and_reactions_count():
