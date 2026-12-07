@@ -109,6 +109,41 @@ def test_the_start_command_left_by_chromium_becomes_chromes(tmp_path):
     assert "start command" not in run(tmp_path, tmp_path / "defaults")
 
 
+@pytest.mark.parametrize("link", [".config", ".config/labwc", ".config/labwc/autostart"])
+def test_a_symbolic_link_in_the_users_folders_is_never_followed(tmp_path, link):
+    # The browser's user owns these folders: a link there would have root write elsewhere.
+    home, elsewhere = tmp_path / "home", tmp_path / "elsewhere"
+    chromium_profile(elsewhere)
+    target = elsewhere / link
+    (home / link).parent.mkdir(parents=True, exist_ok=True)
+    (home / link).symlink_to(target)
+
+    out = run(home, tmp_path / "defaults")
+
+    assert (elsewhere / ".config" / "labwc" / "autostart").read_text() == CHROMIUM_START
+    assert "is a symbolic link: left alone" in out
+    assert "start command" not in out
+
+
+@pytest.mark.parametrize("link", [".config/chromium", "chrome-profile", "chrome-profile.copying"])
+def test_a_profile_path_that_is_a_symbolic_link_is_left_alone(tmp_path, link):
+    old = chromium_profile(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    (elsewhere / "Default").mkdir(parents=True)
+    (elsewhere / "SingletonLock").write_text("not the browser's")
+    if link == ".config/chromium":
+        old.rename(tmp_path / "moved")
+        old.symlink_to(elsewhere)
+    else:
+        (tmp_path / link).symlink_to(elsewhere)
+
+    out = run(tmp_path, tmp_path / "defaults")
+
+    assert "is a symbolic link: left alone" in out and "profile copied" not in out
+    assert (elsewhere / "SingletonLock").read_text() == "not the browser's"
+    assert sorted(p.name for p in elsewhere.iterdir()) == ["Default", "SingletonLock"]
+
+
 def test_a_new_volume_is_left_to_the_image(tmp_path):
     run(tmp_path, tmp_path / "defaults")
 

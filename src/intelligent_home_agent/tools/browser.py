@@ -175,9 +175,12 @@ DOCUMENT_TYPES = (
 )
 
 # Shared by the snapshot and the click in a row. An element keeps its number while the page
-# lives (the next one comes from a counter on the page), so ticking a box doesn't renumber
-# the rest. An icon without text is named by its label, its title or its icon, and by the
-# row it sits in.
+# lives, so ticking a box doesn't renumber the rest. The number sits in an attribute whose
+# name is drawn for each browser session (mark), and which element got which number is
+# kept in the scripts' own world, out of the page's reach: a mark the page put on an
+# element itself (copied or moved from another) is taken off before any is read, so a
+# page can't have a click land on an element of its choice. An icon without text is named
+# by its label, its title or its icon, and by the row it sits in.
 _PAGE_HELPERS_JS = """
   const ROW = 'tr, [role=row], li, [role=listitem]';
   const clean = (s) => (s || '').replace(/\\s+/g, ' ').trim();
@@ -185,12 +188,17 @@ _PAGE_HELPERS_JS = """
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   };
+  const marks = window[mark] || (window[mark] = {next: 0, given: new Map()});
+  for (const el of document.querySelectorAll(`[${mark}]`)) {
+    if (marks.given.get(el.getAttribute(mark)) !== el) el.removeAttribute(mark);
+  }
   const number = (el) => {
-    let id = el.getAttribute('data-agent-id');
+    let id = el.getAttribute(mark);
     if (!id) {
-      window.__agentNext = (window.__agentNext || 0) + 1;
-      id = String(window.__agentNext);
-      el.setAttribute('data-agent-id', id);
+      marks.next += 1;
+      id = String(marks.next);
+      marks.given.set(id, el);
+      el.setAttribute(mark, id);
     }
     return id;
   };
@@ -245,7 +253,7 @@ _PAGE_HELPERS_JS = """
 # whose parent isn't counts as clickable too (the outermost one, i.e. the row, not every
 # word in it), as does such an icon without text.
 _SNAPSHOT_JS = (
-    """(max) => {"""
+    """({max, mark}) => {"""
     + _PAGE_HELPERS_JS
     + """
   const found = [];
@@ -291,7 +299,7 @@ _SNAPSHOT_JS = (
 # then, among its buttons and links (never its check box), the one whose name holds the
 # label asked, or the only one. Returns its number, or why none was found.
 _ROW_TARGET_JS = (
-    """({row, name}) => {"""
+    """({row, name, mark}) => {"""
     + _PAGE_HELPERS_JS
     + """
   const want = clean(row).toLowerCase();
@@ -341,6 +349,90 @@ _ROW_TARGET_JS = (
 }"""
 )
 
+# Before a click or typing by number, once the marks the page put on elements itself came
+# off: the element given that number, as long as it is still in the page and the only one
+# carrying it, else null.
+_PIN_JS = (
+    """({mark, id}) => {"""
+    + _PAGE_HELPERS_JS
+    + """
+  const el = marks.given.get(id);
+  const carrying = document.querySelectorAll(`[${mark}="${id}"]`);
+  return el && el.isConnected && carrying.length === 1 && carrying[0] === el ? el : null;
+}"""
+)
+CHANGED = (
+    "The page changed since its snapshot (element {number}): take a new snapshot with "
+    "browser_open (the tab is taken as it is) before acting on it."
+)
+
+
+class Pinned:
+    """An element resolved once, from the number the snapshot gave it: clicks and typing
+    act on that element itself, so the page can't swap another in under the number
+    between the check and the action. The few calls the tools make of a locator."""
+
+    def __init__(self, element: Any) -> None:
+        self._element = element
+
+    async def evaluate(self, script: str, **_: Any) -> Any:
+        return await self._element.evaluate(script)
+
+    async def get_attribute(self, name: str) -> str | None:
+        return await self._element.get_attribute(name)
+
+    async def scroll_into_view_if_needed(self, **kwargs: Any) -> None:
+        await self._element.scroll_into_view_if_needed(**kwargs)
+
+    async def bounding_box(self, **_: Any) -> Any:
+        return await self._element.bounding_box()
+
+    async def click(self, **kwargs: Any) -> None:
+        await self._element.click(**kwargs)
+
+    async def dblclick(self, **kwargs: Any) -> None:
+        await self._element.dblclick(**kwargs)
+
+    async def dispatch_event(self, kind: str, **_: Any) -> None:
+        await self._element.dispatch_event(kind)
+
+    async def input_value(self, **kwargs: Any) -> str:
+        return await self._element.input_value(**kwargs)
+
+    async def press_sequentially(self, text: str, **kwargs: Any) -> None:
+        await self._element.type(text, **kwargs)
+
+    async def press(self, key: str, **kwargs: Any) -> None:
+        await self._element.press(key, **kwargs)
+
+    def locator(self, selector: str) -> Inside:
+        return Inside(self._element, selector)
+
+
+class Inside:
+    """An element found from a pinned one (an <option>'s own drop-down list)."""
+
+    def __init__(self, element: Any, selector: str) -> None:
+        self._element, self._selector = element, selector
+
+    async def select_option(self, **kwargs: Any) -> None:
+        found = await self._element.query_selector(self._selector)
+        if found is None:
+            raise ToolError("The page changed: take a new snapshot with browser_open.")
+        await found.select_option(**kwargs)
+
+
+async def pin(page: Any, mark: str, number: str) -> Pinned:
+    """The element carrying that number in mark, resolved once (Pinned)."""
+    if not number.isdigit():
+        raise ToolError("Give the element's number from the snapshot.")
+    handle = await page.evaluate_handle(_PIN_JS, {"mark": mark, "id": number})
+    element = handle.as_element()
+    if element is None:
+        await handle.dispose()
+        raise ToolError(CHANGED.format(number=number))
+    return Pinned(element)
+
 
 class Page(Protocol):
     """The part of a Playwright page the tools use (a fake one in tests)."""
@@ -351,6 +443,7 @@ class Page(Protocol):
 
     async def goto(self, url: str, **kwargs: Any) -> Any: ...
     async def evaluate(self, script: str, arg: Any = None) -> Any: ...
+    async def evaluate_handle(self, script: str, arg: Any = None) -> Any: ...
     async def screenshot(self, **kwargs: Any) -> bytes: ...
     def locator(self, selector: str) -> Any: ...
 
@@ -394,6 +487,8 @@ class RemoteBrowser:
         home_sites: list[str] | None = None,
     ) -> None:
         self._cdp = (cdp_host, cdp_port)
+        # The attribute the elements' numbers sit in (_PAGE_HELPERS_JS), unknown to pages.
+        self.mark = f"data-agent-{secrets.token_hex(8)}"
         self.vpn = vpn if abroad_proxy else None
         self._abroad_proxy = abroad_proxy
         self._abroad: Abroad | None = None
@@ -872,7 +967,7 @@ class RemoteBrowser:
             raise
 
     async def snapshot(self, page: Page) -> dict[str, Any]:
-        data = await page.evaluate(_SNAPSHOT_JS, MAX_ELEMENTS)
+        data = await page.evaluate(_SNAPSHOT_JS, {"max": MAX_ELEMENTS, "mark": self.mark})
         # The elements come before the text: a long page is read in parts, and the numbers
         # to click are wanted first.
         snap = {"url": data["url"], "title": data["title"], "elements": data["elements"]}
@@ -1401,13 +1496,15 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         element, text = str(args.get("element") or ""), str(args.get("text") or "").strip()
         row = str(args.get("row") or "").strip()
         if element:
-            return page.locator(f"[data-agent-id='{element}']").first, f"element {element}"
+            return await pin(page, browser.mark, element), f"element {element}"
         if row:
-            found = await page.evaluate(_ROW_TARGET_JS, {"row": row, "name": text})
+            found = await page.evaluate(
+                _ROW_TARGET_JS, {"row": row, "name": text, "mark": browser.mark}
+            )
             if not isinstance(found, dict) or not found.get("id"):
                 raise ToolError(str((found or {}).get("error") or f"No row shows «{row}»."))
             what = f"«{found.get('name', '')}» in the row «{row}» (element {found['id']})"
-            return page.locator(f"[data-agent-id='{found['id']}']").first, what
+            return await pin(page, browser.mark, str(found["id"])), what
         if text:
             # The innermost element showing that text: a click there reaches the row's
             # own handler too.
