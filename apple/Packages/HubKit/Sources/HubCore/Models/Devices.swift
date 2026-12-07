@@ -320,28 +320,61 @@ public enum PushKind: String, LenientEnum, CaseIterable {
     }
 }
 
-/// The `hub` object of an alert push (§11.2). A Azure DevOps push carries neither `id` nor `url`:
-/// the Notification Service Extension reads them with `GET /notifications/{n}`.
+/// The `hub` object of an alert push (§11.2). A push whose text the hub withholds (a Pro item,
+/// a device that hides titles) carries the notification's id alone, `{"n": …}`: the
+/// Notification Service Extension and a tap read the rest with `GET /notifications/{n}`.
 public struct PushPayload: Codable, Hashable, Sendable {
     /// The notification's id, `n_…`.
     public var notificationID: String
+    /// `.unknown` on a withheld push until its text is read.
     public var kind: PushKind
     public var id: String?
+    /// `.pro` on a withheld push until its text is read.
     public var space: Space
     /// `hub://pr/<id>`…
     public var url: String?
+    /// The push named neither its kind nor its space.
+    public var withheld: Bool
 
-    public init(notificationID: String, kind: PushKind, id: String? = nil, space: Space, url: String? = nil) {
+    public init(
+        notificationID: String, kind: PushKind, id: String? = nil, space: Space, url: String? = nil,
+        withheld: Bool = false
+    ) {
         self.notificationID = notificationID
         self.kind = kind
         self.id = id
         self.space = space
         self.url = url
+        self.withheld = withheld
     }
 
     enum CodingKeys: String, CodingKey {
         case kind, id, space, url
         case notificationID = "n"
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let kind = try container.decodeIfPresent(PushKind.self, forKey: .kind)
+        let space = try container.decodeIfPresent(Space.self, forKey: .space)
+        self.init(
+            notificationID: try container.decode(String.self, forKey: .notificationID),
+            kind: kind ?? .unknown,
+            id: try container.decodeIfPresent(String.self, forKey: .id),
+            space: space ?? .pro,
+            url: try container.decodeIfPresent(String.self, forKey: .url),
+            withheld: kind == nil && space == nil)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(notificationID, forKey: .notificationID)
+        if !withheld {
+            try container.encode(kind, forKey: .kind)
+            try container.encode(space, forKey: .space)
+        }
+        try container.encodeIfPresent(id, forKey: .id)
+        try container.encodeIfPresent(url, forKey: .url)
     }
 
     public var isWork: Bool { id == nil }
@@ -394,7 +427,8 @@ public struct AlertPush: Codable, Hashable, Sendable {
         }
 
         public var alert: Alert
-        public var category: PushKind
+        /// Absent on a withheld push (see `PushPayload`).
+        public var category: PushKind?
         public var threadID: String?
         public var interruptionLevel: String?
         /// 1 on an Azure DevOps push the extension may rewrite.
@@ -403,7 +437,7 @@ public struct AlertPush: Codable, Hashable, Sendable {
         public var sound: String?
 
         public init(
-            alert: Alert, category: PushKind, threadID: String? = nil, interruptionLevel: String? = nil,
+            alert: Alert, category: PushKind?, threadID: String? = nil, interruptionLevel: String? = nil,
             mutableContent: Int? = nil, badge: Int? = nil, sound: String? = nil
         ) {
             self.alert = alert
