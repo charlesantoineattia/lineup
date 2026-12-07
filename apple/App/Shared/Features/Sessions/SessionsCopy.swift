@@ -26,14 +26,22 @@ enum SessionsCopy {
         session.displayTitle ?? string("sessions.session.untitled")
     }
 
-    /// `intelligent-home-agent@hub-app · feat/hub/native-app · mac`.
+    /// `intelligent-home-agent@hub-app · feat/hub/native-app · mac`, then the state a computer reports.
     static func context(of session: SessionSummary) -> [ItemRow<EmptyView>.Part] {
         var parts: [ItemRow<EmptyView>.Part] = []
         if let place = session.place { parts.append(.ref(place)) }
         if let branch = session.branch, !branch.isEmpty { parts.append(.ref(branch)) }
         parts.append(.text(session.machine))
+        if let state = session.state, let status = stateStatus[state] {
+            parts.append(.status(named("sessions.row.state.\(state)"), status))
+        }
         return parts
     }
+
+    /// The states a computer reports (the coder), in a status's colour.
+    private static let stateStatus: [String: ItemStatus] = [
+        "running": .running, "waiting": .attention, "silent": .waiting, "cut": .quiet,
+    ]
 
     static func prLabel(_ pr: SessionPR) -> String { "#\(pr.number)" }
 
