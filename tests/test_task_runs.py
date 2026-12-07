@@ -341,7 +341,9 @@ async def test_a_digest_gets_the_nights_idea_and_waiting_portrait_once(make_app,
     assert "[An idea of yours for Sam, as data" in agent.asked[0][1]
     assert "A first portrait." in agent.asked[0][1]
     assert "adopt nothing in this run" in agent.asked[0][1]
-    assert book.day(today)["idea"]["told"] and profile.pending()["asked"]
+    # Announced, not shown whole: the user still reads it before adopting it.
+    assert book.day(today)["idea"]["told"] and profile.pending()["announced"]
+    assert not profile.pending()["asked"]
     await main.run_digest(app, "Morning briefing", "Give me the briefing", [])
     assert "An idea of yours" not in agent.asked[1][1] and "portrait" not in agent.asked[1][1]
 

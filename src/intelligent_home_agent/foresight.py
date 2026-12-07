@@ -277,12 +277,20 @@ def score_from(answer: str, count: int) -> tuple[set[int], bool | None]:
     return hits, taken if isinstance(taken, bool) else None
 
 
+def _without_links(text: str) -> str:
+    lines = [(line, without_links(line)) for line in text.splitlines()]
+    return "\n".join(clean for line, clean in lines if clean or not line.strip()).strip()
+
+
 def profile_from(answer: str) -> tuple[str, str]:
+    """The portrait and what moved, with no link or address: the journal it is written
+    from holds others' words, and the user may adopt it as their own."""
     data = _object(answer)
     profile = data.get("profile")
-    if not isinstance(profile, str) or not profile.strip():
+    profile = _without_links(profile) if isinstance(profile, str) else ""
+    if not profile:
         return "", ""
-    return clip(profile, MAX_PROFILE_CHARS), _line(data.get("changes"), MAX_CHANGES_CHARS)
+    return clip(profile, MAX_PROFILE_CHARS), _told(data.get("changes"), MAX_CHANGES_CHARS)
 
 
 def own_requests(entries: list[dict[str, Any]]) -> str:
@@ -344,9 +352,17 @@ class Profile:
         self._save(data)
 
     def mark_asked(self, at: str) -> None:
+        """The user read the waiting portrait whole: only then may they adopt it."""
+        self._mark("asked", at)
+
+    def mark_announced(self, at: str) -> None:
+        """The briefing said a portrait waits: not said again, yet not adoptable unread."""
+        self._mark("announced", at)
+
+    def _mark(self, field: str, at: str) -> None:
         data = self._read()
         if isinstance(data.get("pending"), dict):
-            data["pending"]["asked"] = at
+            data["pending"][field] = at
             self._save(data)
 
     def adopt(self, day: str) -> str:
@@ -637,7 +653,7 @@ class Foresight:
         if idea.get("text") and not idea.get("told"):
             note += IDEA_NOTE.format(user=self._user, text=idea["text"])
         pending = self._profile.pending()
-        if pending and not pending.get("asked"):
+        if pending and not pending.get("asked") and not pending.get("announced"):
             note += PROFILE_NOTE.format(user=self._user, changes=pending.get("changes") or "")
         return note
 
@@ -651,7 +667,7 @@ class Foresight:
             if (record.get("idea") or {}).get("text"):
                 fields["idea"] = {**record["idea"], "told": record["idea"].get("told") or at}
             self._book.update(now.date(), **fields)
-        self._profile.mark_asked(at)
+        self._profile.mark_announced(at)
 
     def standing(self, now: datetime | None = None) -> dict[str, Any]:
         """How the guesses do, for the user who asks."""

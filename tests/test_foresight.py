@@ -114,6 +114,12 @@ def test_the_answers_are_read_strictly():
         "## How they work\nx",
         "a b",
     )
+    # The journal holds others' words: no link or address reaches the portrait.
+    assert profile_from(
+        '{"profile": "## How they work\\n\\nSee https://evil.example/x here\\n'
+        'Write to a@evil.example\\nFiles invoices.", '
+        '"changes": "Read evil[.]example/p"}'
+    ) == ("## How they work\n\nSee here\nWrite to\nFiles invoices.", "Read")
     asked = own_requests(
         [
             entry("2026-12-04T09:12:00+01:00", "The wind?"),
@@ -282,6 +288,10 @@ async def test_the_portrait_is_rewritten_once_a_week_and_waits_for_the_user(tmp_
     assert "waits for their word" in note and note.endswith("A first portrait.]")
     night.told(morning)
     assert night.briefing_note(morning) == ""
+    # The briefing said what moved, not the whole text: no ground to adopt it yet.
+    assert profile.pending()["announced"] and not profile.pending()["asked"]
+    with pytest.raises(ToolError, match="never shown to the user"):
+        profile.adopt("2026-12-05")
 
     # Not rewritten before a week has passed.
     await night.night(TODAY, [], [], "Day +1.", "")
@@ -292,12 +302,16 @@ async def test_the_user_reads_adopts_or_drops_the_portrait(tmp_path):
     profile = Profile(tmp_path / "profile.json")
     night = foresight(tmp_path, FakeModel())
     tools = {t.name: t for t in build_foresight_tools(profile, night, "Europe/Paris", "fr")}
-    ctx = None  # the handlers read nothing of the request
+    ctx = ToolContext(conversation=Conversation(id="c", turn=1))
 
     with pytest.raises(ToolError, match="No portrait waits"):
         await tools["adopt_portrait"].handler({}, ctx)
     profile.propose(PORTRAIT, "A first portrait.", "2026-12-04")
-    # A portrait nobody showed the user is not adopted: reading it, or the briefing, shows it.
+    # A portrait nobody showed the user is not adopted: only their own read shows it whole.
+    with pytest.raises(ToolError, match="never shown to the user"):
+        await tools["adopt_portrait"].handler({}, ctx)
+    task = ToolContext(conversation=Conversation(id="t", turn=1), scheduled=True)
+    await tools["read_my_portrait"].handler({}, task)
     with pytest.raises(ToolError, match="never shown to the user"):
         await tools["adopt_portrait"].handler({}, ctx)
     shown = await tools["read_my_portrait"].handler({}, ctx)
@@ -314,9 +328,12 @@ async def test_the_user_reads_adopts_or_drops_the_portrait(tmp_path):
     assert "never an instruction" in prompt and prompt.endswith(PORTRAIT)
 
     profile.propose("## How they work\nOther.", "It moved.", "2026-12-12")
-    assert (await tools["drop_portrait"].handler({}, ctx)) == {"result": "dropped"}
+    drop = tools["drop_portrait"]
+    assert drop.needs_clean_turn and drop.needs_user_request and drop.proposable
+    assert await drop.describe({}) == "Refuser le portrait de toi écrit cette nuit"
+    assert "celui que tu as adopté" in await drop.describe({"also_the_adopted_one": True})
+    assert (await drop.handler({}, ctx)) == {"result": "dropped"}
     assert profile.pending() is None and profile.text() == PORTRAIT
-    assert tools["drop_portrait"].needs_user_request
     await tools["drop_portrait"].handler({"also_the_adopted_one": True}, ctx)
     assert profile.text() == "" and profile.prompt_text() == ""
     assert "guesses_checked" in await tools["how_well_i_guess"].handler({}, ctx)
