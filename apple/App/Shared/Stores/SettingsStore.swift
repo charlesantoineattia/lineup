@@ -294,23 +294,37 @@ struct DeviceSettings: Codable, Hashable, Sendable {
 
 /// Where `DeviceSettings` and the Pro lock flag are kept: the app's own defaults, or a
 /// throwaway domain in mock mode, previews and tests, so a demo never changes the real device.
+/// The demo a person chose (`DemoMode`) has its own domain, wiped when the demo starts and ends,
+/// so a switch turned on in the demo (sharing the position) is never on for the real hub.
 enum DeviceSettingsStorage {
     static let settingsKey = "lineup.device-settings"
     static let appLockKey = "lineup.app-lock"
     private static let mockSuite = "lineup.mock"
+    private static let demoSuite = "lineup.demo"
+
+    static var defaults: UserDefaults {
+        if isThrowaway { return throwaway }
+        return DemoMode.isOn() ? demo : .standard
+    }
 
     /// `UserDefaults` is documented thread-safe; it is only not marked `Sendable`.
-    nonisolated(unsafe) static let defaults: UserDefaults = {
-        guard isThrowaway, let suite = UserDefaults(suiteName: mockSuite) else { return .standard }
+    nonisolated(unsafe) private static let throwaway: UserDefaults = {
+        guard let suite = UserDefaults(suiteName: mockSuite) else { return .standard }
         suite.removePersistentDomain(forName: mockSuite)
         return suite
     }()
 
-    static var isThrowaway: Bool {
+    nonisolated(unsafe) private static let demo: UserDefaults = UserDefaults(suiteName: demoSuite) ?? .standard
+
+    static func resetDemo() {
+        demo.removePersistentDomain(forName: demoSuite)
+    }
+
+    static let isThrowaway: Bool = {
         let info = ProcessInfo.processInfo
         if HubMode.from(arguments: info.arguments).isMock { return true }
         return info.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" || info.environment["XCTestConfigurationFilePath"] != nil
-    }
+    }()
 
     static func load() -> DeviceSettings {
         guard let data = defaults.data(forKey: settingsKey) else { return DeviceSettings() }

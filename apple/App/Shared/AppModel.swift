@@ -251,6 +251,11 @@ final class AppModel {
             }
             await reveal(route)
         case .pair(let link):
+            // A real hub's link ends the demo: the pairing needs the real Keychain and stores.
+            if mode.isDemo {
+                leaveDemo(opening: .onboarding(.pair(host: link.host, code: link.code)))
+                return
+            }
             if let cover = router.cover, cover.keepsCover, !cover.isOnboarding {
                 heldPairing = link
                 return
@@ -351,16 +356,43 @@ final class AppModel {
         }
     }
 
+    // MARK: Demo mode
+
+    /// "Essayer sans hub" on the first screen: the app restarts on the fixtures, labelled as a
+    /// demo, and stays there across launches until the person leaves it. Under `-HubMock 1` the
+    /// app already runs on the fixtures, so the button only closes the onboarding.
+    func enterDemo() {
+        guard case .live = mode, let session else {
+            router.cover = nil
+            return
+        }
+        DemoMode.enter(in: session.defaults)
+        DeviceSettingsStorage.resetDemo()
+        session.reload()
+    }
+
+    /// From Réglages or the demo banner: back to the first screen, to pair a real hub. Nothing
+    /// of the demo stays: its stores were throwaway, its device settings are wiped.
+    func leaveDemo(opening route: Route = .onboarding(.welcome)) {
+        guard mode.isDemo, let session else { return }
+        DemoMode.leave(in: session.defaults)
+        DeviceSettingsStorage.resetDemo()
+        session.reload(opening: route)
+    }
+
     // MARK: Launch
 
     /// The model the app runs on, from its launch arguments: `-HubMock 1` serves the fixtures on
-    /// a throwaway directory (ARCHITECTURE §9.2), otherwise the App Group and the Keychain.
-    static func launch(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppModel {
-        let mode = HubMode.from(arguments: arguments)
+    /// a throwaway directory (ARCHITECTURE §9.2), and so does the demo the person chose
+    /// (`DemoMode`); otherwise the App Group and the Keychain.
+    static func launch(
+        arguments: [String] = ProcessInfo.processInfo.arguments, defaults: UserDefaults = .standard
+    ) -> AppModel {
+        let mode = DemoMode.launchMode(arguments: arguments, defaults: defaults)
         switch mode {
         case .mock(let options):
             let model = mock(options, mode: mode)
-            LaunchOptions.from(arguments: arguments).apply(to: model)
+            if !options.isDemo { LaunchOptions.from(arguments: arguments).apply(to: model) }
             return model
         case .live:
             let location = StorageLocation.shared()
@@ -413,15 +445,19 @@ final class AppModel {
 @Observable @MainActor
 final class AppSession {
     private(set) var model: AppModel
+    /// Where the demo choice is kept (`DemoMode`): the app's own defaults, a throwaway suite in tests.
+    @ObservationIgnored let defaults: UserDefaults
 
-    init(model: AppModel = .launch()) {
+    init(model: AppModel? = nil, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let model = model ?? .launch(defaults: defaults)
         self.model = model
         model.session = self
     }
 
     /// A new model on what the Keychain now holds, opened on `route` (the next onboarding step).
     func reload(opening route: Route? = nil) {
-        let next = AppModel.launch()
+        let next = AppModel.launch(defaults: defaults)
         next.session = self
         next.heldRoute = model.heldRoute
         next.heldPairing = model.heldPairing

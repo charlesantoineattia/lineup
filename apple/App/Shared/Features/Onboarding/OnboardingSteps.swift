@@ -153,6 +153,8 @@ struct SymbolTile: View {
 
 struct WelcomeStep: View {
     let next: () -> Void
+    /// "Essayer sans hub": the app on sample data, for App Review and for anyone without a hub.
+    let tryDemo: () -> Void
 
     var body: some View {
         OnboardingPage(step: 1, title: OnboardingCopy.string("onboarding.welcome.title"),
@@ -164,6 +166,9 @@ struct WelcomeStep: View {
             }
         } actions: {
             OnboardingPrimaryButton(title: OnboardingCopy.string("onboarding.welcome.action"), action: next)
+            OnboardingSecondaryButton(title: OnboardingCopy.string("onboarding.welcome.demo"), action: tryDemo)
+                .accessibilityHint(OnboardingCopy.string("onboarding.welcome.demo.hint"))
+                .accessibilityIdentifier("onboarding.welcome.demo")
         }
     }
 

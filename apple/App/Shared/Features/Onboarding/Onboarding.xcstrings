@@ -65,6 +65,8 @@
     "onboarding.start.title" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Par quoi commencer ?" } } } },
     "onboarding.step %lld %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Étape %1$lld sur %2$lld" } } } },
     "onboarding.welcome.action" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appairer cet appareil" } } } },
+    "onboarding.welcome.demo" : { "comment" : "en: Try without a hub", "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Essayer sans hub" } } } },
+    "onboarding.welcome.demo.hint" : { "comment" : "en: Opens the app on sample data, without a server. Leave the demo from Settings.", "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvre l’app sur des données d’exemple, sans serveur. Tu quittes la démo depuis Réglages." } } } },
     "onboarding.welcome.perso" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes séances, recettes et repas" } } } },
     "onboarding.welcome.perso.detail" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les programmes, le pas à pas en cuisine, le journal alimentaire." } } } },
     "onboarding.welcome.pro" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes PR, rappels et handoffs" } } } },

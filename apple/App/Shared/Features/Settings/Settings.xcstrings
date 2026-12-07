@@ -44,6 +44,8 @@
     "settings.data.sources" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sources" } } } },
     "settings.data.sources.footer" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les PR sont relues par tes ordinateurs, Azure DevOps par l’ordinateur de travail seulement. Le serveur relit tes notes à chaque changement." } } } },
     "settings.data.storage" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Stockage" } } } },
+    "settings.demo.leave" : { "comment" : "en: Leave the demo", "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Quitter la démo" } } } },
+    "settings.demo.leave.footer" : { "comment" : "en: The app shows sample data and sends nothing. Leaving the demo erases it and opens the pairing with your own hub.", "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’app montre des données d’exemple et n’envoie rien. Quitter la démo l’efface et ouvre l’appairage avec ton propre hub." } } } },
     "settings.demo.log" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance du 26 nov." } } } },
     "settings.demo.meal" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Repas de 12:40" } } } },
     "settings.devices.apps" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appareils appairés" } } } },

@@ -69,7 +69,7 @@ struct OnboardingRootView: View {
     @ViewBuilder private var content: some View {
         switch step {
         case .welcome:
-            WelcomeStep { go(to: .hub) }
+            WelcomeStep { go(to: .hub) } tryDemo: { model.enterDemo() }
         case .hub:
             HubAddressStep(pairing: pairing) { go(to: .pair) }
         case .pair:

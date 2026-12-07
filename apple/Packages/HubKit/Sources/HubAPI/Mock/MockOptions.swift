@@ -34,14 +34,19 @@ public struct MockOptions: Sendable, Hashable {
     public var clock: Clock
     /// Routes that fail, the last matching rule winning.
     public var failures: [MockFailure]
+    /// The demo a person chose on the first screen ("Essayer sans hub"), as opposed to the
+    /// `-HubMock 1` of screenshots and tests: the app labels it and offers a way out.
+    public var isDemo: Bool
 
     public init(
-        scenario: Scenario = .standard, latency: Duration = .zero, clock: Clock = .live, failures: [MockFailure] = []
+        scenario: Scenario = .standard, latency: Duration = .zero, clock: Clock = .live, failures: [MockFailure] = [],
+        isDemo: Bool = false
     ) {
         self.scenario = scenario
         self.latency = latency
         self.clock = clock
         self.failures = failures
+        self.isDemo = isDemo
     }
 
     /// For tests: the fixtures as written, no latency.
@@ -49,6 +54,9 @@ public struct MockOptions: Sendable, Hashable {
 
     /// For previews and screenshots: the fixtures moved to now, a short realistic latency.
     public static let preview = MockOptions(latency: .milliseconds(250))
+
+    /// The demo mode of App Review and of anyone without a hub: the fixtures moved to now.
+    public static let demo = MockOptions(latency: .milliseconds(250), isDemo: true)
 }
 
 /// Requests matching `pattern` (`"GET /dev"`, `"POST /reminders/*/done"`, `*` for one segment
@@ -186,6 +194,11 @@ public enum HubMode: Sendable, Hashable {
 
     public var isMock: Bool {
         if case .mock = self { return true }
+        return false
+    }
+
+    public var isDemo: Bool {
+        if case .mock(let options) = self { return options.isDemo }
         return false
     }
 

@@ -136,6 +136,9 @@ struct SettingsHome: View {
             Section {
                 SettingsIdentityHeader()
             }
+            if model.mode.isDemo {
+                LeaveDemoSection()
+            }
             ForEach(Array(SettingsRoute.Section.groups(offered: model.capabilities).enumerated()), id: \.offset) { _, group in
                 Section {
                     ForEach(group, id: \.self) { section in

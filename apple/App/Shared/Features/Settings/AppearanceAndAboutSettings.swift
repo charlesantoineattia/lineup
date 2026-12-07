@@ -169,7 +169,9 @@ struct AboutSettings: View {
                 SettingsFooter(SettingsCopy.string("settings.about.diagnostic.footer"))
             }
 
-            if model.pairing != .unpaired {
+            if model.mode.isDemo {
+                LeaveDemoSection()
+            } else if model.pairing != .unpaired {
                 Section {
                     Button(role: .destructive) {
                         confirmUnpair = true
@@ -220,6 +222,29 @@ struct AboutSettings: View {
             } catch {
                 withAnimation { unpairFailed = true }
             }
+        }
+    }
+}
+
+/// The way out of the demo a person chose on the first screen (`DemoMode`): back to that
+/// screen, to pair a real hub. Réglages on iPhone shows it under the identity, À propos on both.
+struct LeaveDemoSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @Environment(\.closeSettings) private var closeSettings
+
+    var body: some View {
+        Section {
+            Button {
+                router.dismiss()
+                closeSettings?()
+                model.leaveDemo()
+            } label: {
+                Label(SettingsCopy.string("settings.demo.leave"), systemImage: "rectangle.portrait.and.arrow.right")
+            }
+            .accessibilityIdentifier("settings.demo.leave")
+        } footer: {
+            SettingsFooter(SettingsCopy.string("settings.demo.leave.footer"))
         }
     }
 }
