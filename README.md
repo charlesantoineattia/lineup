@@ -100,6 +100,10 @@ Everything is off until you configure it, and the assistant only knows about wha
 - When to leave for an appointment (OpenStreetMap), parcels noted from shipping emails.
 - Follow-ups: when nobody answered an email you sent, it asks in the chat and drafts the
   reminder on your tap ([docs/mail-calendar.md](docs/mail-calendar.md#follow-ups)).
+- Before a write is proposed, what you already did is looked at: an appointment already
+  in any of your calendars, an email already sent or drafted, an open or ticked reminder,
+  a document already filed under another name, a parcel already noted. Found, nothing is
+  written or proposed.
 
 **Files and documents**
 

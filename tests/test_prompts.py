@@ -38,6 +38,7 @@ ALL_TOOLS = {
     "create_calendar_event",
     "search_emails",
     "read_email",
+    "check_email_answered",
     "save_email_draft",
     "flag_email",
     "move_email",
@@ -164,6 +165,16 @@ def test_full_prompt_mentions_everything_configured():
     assert "first appointment, its time and when to leave" in text
     assert "get_outdoor_forecast for today and tomorrow" in text
     assert "with save_guide" in text and "add_workout_session" in text
+
+
+def test_what_the_user_already_did_is_looked_at_with_the_tools_set_up():
+    text = " ".join(prompt().split())
+    assert "check they haven't done it already: the calendar for an appointment" in text
+    assert "check_email_answered (sent emails and drafts)" in text
+    assert "list_deliveries for a parcel" in text
+    only_reminders = " ".join(prompt(tools={"get_reminders"}).split())
+    assert "done it already: get_reminders for a reminder." in only_reminders
+    assert "check they haven't" not in prompt(tools=set())
 
 
 def test_guides_are_only_mentioned_with_their_tools():

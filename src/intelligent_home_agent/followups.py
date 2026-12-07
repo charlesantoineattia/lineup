@@ -35,7 +35,7 @@ from zoneinfo import ZoneInfo
 
 from intelligent_home_agent.chat import same_message
 from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError
+from intelligent_home_agent.tools.base import EVEN_IF_DONE, Tool, ToolContext, ToolError
 from intelligent_home_agent.tools.likeness import alike, plain, subject_key
 from intelligent_home_agent.tools.mail import MailSource, MailSummary, address_set
 
@@ -438,6 +438,7 @@ def follow_up_request(entry: FollowUp, timezone: str) -> str:
         f"then save with save_email_draft a short, polite follow-up to {entry.to} alone, in "
         "the language of that email, signed as the user: it recalls what the email asked and "
         f"asks for an answer, nothing more. Subject: Re: and the email's own subject.{thread} "
+        f"Pass {EVEN_IF_DONE} true: the first email is already sent and this is its follow-up. "
         "Then tell the user in one line that it waits in their drafts.]"
     )
 

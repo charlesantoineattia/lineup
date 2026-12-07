@@ -25,6 +25,9 @@ _COMMON = {
     "votre",
     "notre",
 }
+# Words that only join the others (English and French).
+_LINKS = {"and", "for", "of", "the", "to", "a", "an"}
+_LINKS |= {"au", "aux", "de", "des", "du", "en", "et", "l", "la", "le", "les", "un", "une"}
 # Re:, Fwd: and their equivalents in other mail apps (TR: in French, AW: in German).
 _PREFIX = re.compile(r"^\s*((re|tr|fw|fwd|aw)\s*:\s*)+", re.IGNORECASE)
 
@@ -53,3 +56,18 @@ def alike(first: str | None, second: str | None) -> bool:
 def subject_key(subject: str) -> str:
     """An email's subject without its Re:/Fwd: marks, for the thread it belongs to."""
     return plain(_PREFIX.sub("", subject or ""))
+
+
+def same_name(first: str | None, second: str | None) -> bool:
+    """Stricter than alike, for things without a day to tell them apart (a reminder):
+    the same text once plain, or every word of one found in the other."""
+    if not first or not second:
+        return False
+    if plain(first) == plain(second):
+        return True
+    short, long = sorted((_words(first), _words(second)), key=len)
+    return bool(short) and short <= long
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in plain(text).split() if w not in _LINKS}
