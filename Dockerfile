@@ -1,5 +1,6 @@
 # Lineup's web app (web/lineup), built apart: only its dist/ reaches the agent's image.
-FROM node:22.23.4-slim AS lineup-web
+# Static files, the same on every platform: built on the builder's own, never emulated.
+FROM --platform=$BUILDPLATFORM node:22.23.4-slim AS lineup-web
 WORKDIR /web
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 COPY web/lineup/package.json web/lineup/package-lock.json web/lineup/.npmrc ./

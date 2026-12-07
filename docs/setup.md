@@ -65,7 +65,9 @@ sudo usermod -aG docker $USER
 
 Every later choice that needs a container is a small file in
 [`compose/`](../compose), added through `COMPOSE_FILE` in `.env`; the wizard writes that
-line, so the command is always `scripts/dc up -d --build`.
+line, so the command is always `scripts/dc up -d --build`. The agent's image is built
+here from the code you cloned; [a prebuilt image](#a-prebuilt-image) can replace that
+build.
 
 **Without Docker**: Python 3.12 or later. On Debian and Ubuntu, Python's `venv` and the
 Pango library that writes PDFs come apart:
@@ -82,6 +84,35 @@ uvicorn lineup_agent.main:app --host 127.0.0.1 --port 8000
 Step 4 is then yours to set up (a reverse proxy, `tailscale serve 8000`, `cloudflared`),
 and the features that are containers (knowledge base, file drives, remote browser, coding
 jobs) are yours to run. [deployment.md](deployment.md#without-docker) has a systemd unit.
+
+### A prebuilt image
+
+By default the agent's image is built on your machine from the code you cloned: you run
+exactly what you read, with the optional parts you picked (`EXTRAS`, `SYSTEM_PACKAGES`).
+Each release (a `v1.2.3` tag) also publishes it, for `linux/amd64` and `linux/arm64`
+(a Raspberry Pi 4 or 5 with a 64-bit system), at `ghcr.io/robinalexandre/lineup`, with
+its build provenance and software bill of materials. It saves the build, a few minutes and
+some memory on a small machine. In `.env` (Docker Compose 2.24 or later), add
+`compose/prebuilt.yml` right after `docker-compose.yml`, before the other files you use,
+and name the release you checked out:
+
+```bash
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_FILE=docker-compose.yml:compose/prebuilt.yml
+AGENT_IMAGE=ghcr.io/robinalexandre/lineup:1.2.3
+```
+
+The command stays `scripts/dc up -d --build`: the agent is pulled instead of built, the
+other containers as before. Mind:
+
+- The image has the default parts only (`EXTRAS=documents`, no `SYSTEM_PACKAGES`). For
+  Claude on your subscription, voice messages, home devices' libraries, iCloud or the
+  investments, build it here; the wizard says so when it sees both.
+- Keep the checkout and the image on the same release (`git checkout v1.2.3` and
+  `:1.2.3`): the Compose files and scripts come from the checkout. `:latest` follows the
+  newest release, at each `up`.
+- The coding jobs' coder container (`compose/coder.yml`) is still built here.
+- No image exists before the first release.
 
 ## 2. The model
 

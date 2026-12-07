@@ -560,6 +560,24 @@ def test_the_menu_offers_what_can_be_set_up_here_and_says_why_not_the_rest():
         assert f"({pages.get(feature, feature)}.md" in guide, feature
 
 
+def test_the_prebuilt_image_is_said_to_lack_the_parts_picked_beyond_the_default():
+    files = "docker-compose.yml:compose/prebuilt.yml"
+    for env, warned in (
+        ({"COMPOSE_FILE": files}, False),
+        ({"COMPOSE_FILE": files, "EXTRAS": "documents,voice"}, True),
+        ({"COMPOSE_FILE": files, "SYSTEM_PACKAGES": "adb"}, True),
+        ({"EXTRAS": "documents,voice"}, False),
+    ):
+        printed: list[str] = []
+        setup.closing(
+            setup.Prompter(lambda _: "", lambda _: "", printed.append),
+            {"LLM_API_KEY": "k", **env},
+            docker=True,
+            extras="",
+        )
+        assert any("prebuilt image" in line for line in printed) is warned, env
+
+
 def test_wizard_offers_every_provider_and_every_compose_file():
     from lineup_agent import llm
 

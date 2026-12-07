@@ -39,6 +39,7 @@ Two kinds of settings share `.env`:
 | `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` *(Compose)* | `docker-compose.yml` | The files of `compose/` in use, joined with `:` ([setup.md](setup.md#4-reaching-the-agent)). |
 | `EXTRAS` *(Compose)* | `documents` | Optional parts built into the image, comma-separated: `documents`, `video`, `subscription`, `voice`, `icloud`, `browser`, `devices` (or `petkit`, `android-tv`, `apple`), `curation`, `investments`. Rebuild after changing it. |
 | `SYSTEM_PACKAGES` *(Compose)* | empty | Debian packages added to the image, e.g. `adb` for the TV navigator. |
+| `AGENT_IMAGE` *(Compose)* | `ghcr.io/robinalexandre/lineup:latest` | With `compose/prebuilt.yml`: the published image to run instead of building one, best the release checked out (`:1.2.3`). It has the default `EXTRAS` and no `SYSTEM_PACKAGES` ([setup.md](setup.md#a-prebuilt-image)). |
 | `DATA_DIR` | `data` | Where the agent keeps what must survive a restart; the `agent_data` volume in Docker (leave it as it is there). See [below](#what-the-agent-keeps-on-disk). |
 
 ### The model
