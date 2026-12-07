@@ -160,7 +160,7 @@ def prompt(**overrides):
 def test_full_prompt_mentions_everything_configured():
     text = prompt()
     assert text.startswith("You are Nova")
-    assert "Answer in English" in text
+    assert "the language of the user's message (English when unsure" in text
     assert "wingfoil: use get_wind_forecast" in text
     assert "cycling: use get_outdoor_forecast" in text
     assert '"Want the details for North Beach?"' in text
@@ -256,7 +256,7 @@ def test_pages_and_investigations_are_only_mentioned_when_there():
 
 def test_french_prompt():
     text = prompt(language="fr")
-    assert "Answer in French" in text
+    assert "the language of the user's message (French when unsure" in text
     assert '"le briefing"' in text
     assert "Tu veux le détail pour North Beach ?" in text
     assert "8h20" in build_system_prompt(
@@ -286,6 +286,21 @@ def test_chat_display_memory_and_user_name():
     assert "The user is called Lena" in text
     assert "What you remember about the user" in text and "- Likes tea." in text
     assert "What you remember" not in build_system_prompt(cfg)
+
+
+def test_every_display_keeps_the_users_language_and_stays_short():
+    cfg = PromptConfig("Nova", "fr", "UTC", tools={"get_weather"})
+    for display in ("voice", "notification", "chat"):
+        text = build_system_prompt(cfg, display=display)
+        assert "the language of the user's message (French when unsure" in text
+        assert "never a reason to answer in English" in text
+    voice = build_system_prompt(cfg, display="voice")
+    assert "speech transcription" in voice and "No offer of more" in voice
+    chat = build_system_prompt(cfg, display="chat")
+    assert "Before searching, ask only what changes the answer entirely" in chat
+    assert "them all at once, in one message" in chat
+    assert "say in one or two lines what it would do" in chat
+    assert "the one step that matters now" in chat
 
 
 def test_memory_tools_get_their_lines_only_when_registered():
