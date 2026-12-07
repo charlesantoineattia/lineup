@@ -87,7 +87,7 @@ computers: see the next section.
 | **What it does** | A note written in the app ("run it on the Mac now", or at a set time), or by the assistant on your own message, runs by itself on one of your computers, with no one there, and reports back under the note. A run that came back asking is answered, run again with another scope, repo or branch, or copied for another repo, from the app. |
 | **What you need** | The hub with a notes repository the token may write; on each computer, the handoff runner of [claude-code-kit](https://github.com/robinalexandre/claude-code-kit) (its `handoff` skill and config sync), whose sync repository is your `NOTES_REPO`. |
 | **Settings** | `HUB_SIGNING=true` ([settings.md](settings.md#the-hub-for-the-lineup-app)). |
-| **Check it works** | `docker compose exec agent python -m intelligent_home_agent.hub_signing` prints the key's fingerprint and the command to trust it; once a computer ran it, a note sent to that computer with "run now" shows `status: running`, then `done`. |
+| **Check it works** | `scripts/dc exec agent python -m intelligent_home_agent.hub_signing` prints the key's fingerprint and the command to trust it; once a computer ran it, a note sent to that computer with "run now" shows `status: running`, then `done`. |
 | **Verified** | The test suite only: the signatures are checked by `ssh-keygen -Y verify` in the tests, as the runner checks them, and the hub's routes run against a simulated GitHub. Ported from a private deployment where Lineup's notes run daily on a Mac and a PC. |
 
 **How a computer decides.** The runner (`skills/handoff/handoff.sh` in claude-code-kit)
@@ -104,7 +104,7 @@ beside `HANDOFFS_PATH`), where the runner looks for it.
 anyone who can push there could replace it. Read the fingerprint from the server itself:
 
 ```bash
-docker compose exec agent python -m intelligent_home_agent.hub_signing
+scripts/dc exec agent python -m intelligent_home_agent.hub_signing
 # Fingerprint: SHA256:…
 # On each computer that runs the notes, once: bash ~/.claude/skills/handoff/handoff.sh trust lineup SHA256:…
 ```
@@ -172,7 +172,7 @@ and searches it ([hub-api.md](hub-api.md#14-knowledge-base)). The hub only relay
 computes the map, and the hub keeps its last copy in `HUB_DIR/kb-graph.json` so the map
 still opens while kb is down. A computer that asks for one space never gets a note of the
 other. The map needs the kb version `compose/kb.yml` pins; rebuild the `kb` service when
-the pin moves (`docker compose build kb`). With `MEMORY_NOTES`, what the assistant
+the pin moves (`scripts/dc build kb`). With `MEMORY_NOTES`, what the assistant
 remembers about you shows there too, as the `assistant` folder, its facts grouped with
 your notes on the same subjects ([memory-notes.md](memory-notes.md)).
 
@@ -314,7 +314,7 @@ a write in progress never leaves a broken copy.
 ```bash
 out=$HOME/backups/hub-$(date +%F).tar.gz
 ( umask 077 && mkdir -p "$HOME/backups" \
-  && docker compose exec -T agent python -m intelligent_home_agent.hub_backup > "$out" ) \
+  && scripts/dc exec -T agent python -m intelligent_home_agent.hub_backup > "$out" ) \
   || { rm -f "$out"; echo "Hub backup failed" >&2; false; }
 ```
 
@@ -325,7 +325,7 @@ line. The command refuses to write to a terminal. `--no-sessions` leaves out the
 transcripts, the largest part. The databases are streamed, so the memory used does not
 grow with them; the disk does: each database is first copied whole into the container's
 `/tmp`, one at a time, so the run needs free space as large as the largest one
-(`sessions.sqlite`). `docker compose exec -T -e TMPDIR=<folder> agent ...` puts that copy in
+(`sessions.sqlite`). `scripts/dc exec -T -e TMPDIR=<folder> agent ...` puts that copy in
 another folder of the container.
 
 To restore, with the agent stopped. The WAL files (`-wal`, `-shm`) of the databases the
@@ -335,7 +335,7 @@ kept:
 
 ```bash
 archive=$HOME/backups/hub-2026-01-31.tar.gz
-docker compose stop agent
+scripts/dc stop agent
 docker run --rm -i -v intelligent-home-agent_agent_data:/data alpine:3.21 sh -c '
   set -e
   mkdir /restore && tar -xzf - -C /restore
@@ -343,7 +343,7 @@ docker run --rm -i -v intelligent-home-agent_agent_data:/data alpine:3.21 sh -c 
     [ -e "$db" ] && rm -f "/data/hub/${db##*/}-wal" "/data/hub/${db##*/}-shm"
   done
   cp -a /restore/hub /data/' < "$archive"
-docker compose start agent
+scripts/dc start agent
 ```
 
 This assumes the default `HUB_DIR` (`/app/data/hub` in the `agent_data` volume). The files

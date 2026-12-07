@@ -63,7 +63,7 @@ replaces a cron job calling `POST /v1/briefing`; that endpoint still works.
 gives `nova/tasks`).
 
 With `local`, the assistant's own tools are how tasks are made, listed, changed and
-removed; you can also edit the files (`docker compose exec agent ls /app/data/tasks`).
+removed; you can also edit the files (`scripts/dc exec agent ls /app/data/tasks`).
 With `github`, you and your coding assistant can drop a task file in the folder from any
 computer, and git keeps the history.
 

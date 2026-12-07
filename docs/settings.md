@@ -5,7 +5,7 @@ They are environment variables, usually written in `.env`; an empty value means 
 `python3 scripts/setup.py` writes the common ones. Only two are required:
 `AGENT_API_TOKEN`, and `LLM_API_KEY` (unless the model is local or answers on a Claude
 subscription). A feature is off until its settings are filled in, and the startup log
-(`docker compose logs agent`) lists the tools that are on and says why a feature is off.
+(`scripts/dc logs agent`) lists the tools that are on and says why a feature is off.
 
 Two kinds of settings share `.env`:
 

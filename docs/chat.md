@@ -157,7 +157,7 @@ Two ways to link it:
    WHATSAPP_CHAT_ID=15550100@c.us      # your number: country code and number, digits only
    ```
 
-2. `docker compose up -d`, then open `http://127.0.0.1:3000/dashboard` on that machine
+2. `scripts/dc up -d`, then open `http://127.0.0.1:3000/dashboard` on that machine
    (through an SSH tunnel from another: the port is not published). Log in as `admin`
    with `WAHA_DASHBOARD_PASSWORD`, give the API key, start the session `default` and
    scan its QR code with the phone (WhatsApp > Linked devices).
