@@ -3,8 +3,8 @@
 import httpx
 import respx
 
-from intelligent_home_agent.tools import place_names
-from intelligent_home_agent.tools.place_names import PlaceNamer, precision_for, words_of
+from lineup_agent.tools import place_names
+from lineup_agent.tools.place_names import PlaceNamer, precision_for, words_of
 
 OSM = "https://osm.test/search"
 REVERSE = "https://osm.test/reverse"
@@ -116,7 +116,7 @@ async def test_a_spot_is_asked_once_politely_then_kept(monkeypatch):
         assert first["street"] == again["street"] and route.call_count == 1
 
         request = route.calls[0].request
-        assert request.headers["user-agent"].startswith("intelligent-home-agent")
+        assert request.headers["user-agent"].startswith("lineup")
         assert request.url.params["accept-language"] == "fr"
         assert request.url.params["zoom"] == "18"
 

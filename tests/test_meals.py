@@ -6,10 +6,10 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.guides import GuideError
-from intelligent_home_agent.llm import LLMResponse
-from intelligent_home_agent.meals import (
+from lineup_agent.conversations import Attachment
+from lineup_agent.guides import GuideError
+from lineup_agent.llm import LLMResponse
+from lineup_agent.meals import (
     ESTIMATES_AT_ONCE,
     MOMENTS,
     MealStore,
@@ -19,8 +19,8 @@ from intelligent_home_agent.meals import (
     validate_estimate,
     validate_meal,
 )
-from intelligent_home_agent.tools import ToolError, ToolRegistry, build_meal_tools
-from intelligent_home_agent.tools.meals import moment_key
+from lineup_agent.tools import ToolError, ToolRegistry, build_meal_tools
+from lineup_agent.tools.meals import moment_key
 from tests.conftest import FakeLLM
 
 

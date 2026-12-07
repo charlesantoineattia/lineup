@@ -12,9 +12,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent import main
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.hub_signing import (
+from lineup_agent import main
+from lineup_agent.conversations import Conversation
+from lineup_agent.hub_signing import (
     NAMESPACE,
     SIGNER,
     AmbiguousNote,
@@ -24,7 +24,7 @@ from intelligent_home_agent.hub_signing import (
     note_signer,
     signed_note,
 )
-from intelligent_home_agent.tools import (
+from lineup_agent.tools import (
     NotesRepo,
     ToolContext,
     ToolError,
@@ -32,9 +32,9 @@ from intelligent_home_agent.tools import (
     build_assistant_note_tools,
     build_handoff_run_tools,
 )
-from intelligent_home_agent.tools.assistant_notes import with_field
-from intelligent_home_agent.tools.assistant_reminders import parse
-from intelligent_home_agent.tools.github import API_URL
+from lineup_agent.tools.assistant_notes import with_field
+from lineup_agent.tools.assistant_reminders import parse
+from lineup_agent.tools.github import API_URL
 
 CONTENTS = f"{API_URL}/repos/me/config/contents"
 TODAY = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")

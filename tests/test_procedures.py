@@ -5,7 +5,7 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools import (
+from lineup_agent.tools import (
     GitHubFile,
     LocalFile,
     Memory,
@@ -13,7 +13,7 @@ from intelligent_home_agent.tools import (
     ToolRegistry,
     build_procedure_tools,
 )
-from intelligent_home_agent.tools.github import API_URL
+from lineup_agent.tools.github import API_URL
 
 URL = f"{API_URL}/repos/me/config/contents/nova/procedures.md"
 STEPS = "1. Open energy.example.com/documents\n2. Click on Bills\n3. Download the PDF"

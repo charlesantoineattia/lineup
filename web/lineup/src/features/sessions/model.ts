@@ -13,7 +13,7 @@ import { sessionsCopy } from './copy';
 
 // --- A session -----------------------------------------------------------------------------
 
-/** `intelligent-home-agent@hub-app`: the repo, with its worktree when there is one. */
+/** `lineup@hub-app`: the repo, with its worktree when there is one. */
 export function placeOf(session: Pick<SessionSummary, 'repo' | 'worktree'>): string | null {
   if (!session.repo) return null;
   return session.worktree ? `${session.repo}@${session.worktree}` : session.repo;
@@ -32,7 +32,7 @@ export function sessionTitle(session: SessionSummary): string {
   return displayTitle(session) ?? sessionsCopy.untitled;
 }
 
-/** `intelligent-home-agent@hub-app · feat/hub/native-app · mac`. */
+/** `lineup@hub-app · feat/hub/native-app · mac`. */
 export function sessionContext(session: SessionSummary): ContextPart[] {
   const parts: ContextPart[] = [];
   const place = placeOf(session);

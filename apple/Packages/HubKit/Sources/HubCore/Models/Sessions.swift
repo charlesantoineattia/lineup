@@ -110,7 +110,7 @@ public struct SessionSummary: Codable, Hashable, Sendable, Identifiable, SpaceSc
     /// `claude --resume <id>`, for "Copier la commande de reprise".
     public var resumeCommand: String { "claude --resume \(id)" }
 
-    /// `intelligent-home-agent@hub-app`: the repo, with its worktree when there is one.
+    /// `lineup@hub-app`: the repo, with its worktree when there is one.
     public var place: String? {
         guard let repo else { return nil }
         return worktree.map { "\(repo)@\($0)" } ?? repo

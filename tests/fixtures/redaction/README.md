@@ -1,7 +1,7 @@
 # Redaction corpus
 
 The cases both redaction layers are tested on (`tests/test_redaction.py`): the server's
-`intelligent_home_agent.redaction` and the copy the session uploader carries.
+`lineup_agent.redaction` and the copy the session uploader carries.
 
 - `must_mask.json`: text that holds a secret. `leaks` are the parts that must never come
   out; `expected`, when given, is the exact redacted text (with `[secret]`).

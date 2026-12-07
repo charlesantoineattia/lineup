@@ -3,8 +3,8 @@ import types
 
 import pytest
 
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.transcription import (
+from lineup_agent.i18n import strings
+from lineup_agent.transcription import (
     CUT_NOTE,
     MAX_MINUTES,
     SAMPLE_RATE,

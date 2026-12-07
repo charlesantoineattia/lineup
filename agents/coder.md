@@ -4,7 +4,7 @@
 # Claude Code's own system prompt (rebuild the coder container after a change);
 # JOBS_RUNNER=managed uses this whole file, applied by scripts/jobs_setup.py or by
 # `ant apply agents/coder.md environments/coder.yaml`.
-name: intelligent-home-agent coder
+name: Lineup coder
 description: Codes a fix, a feature or a pull request on one of the user's repositories, on its own.
 model: {id: claude-opus-5-5, effort: high}
 tools:

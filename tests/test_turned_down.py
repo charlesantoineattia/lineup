@@ -1,6 +1,6 @@
 import pytest
 
-from intelligent_home_agent.tools import (
+from lineup_agent.tools import (
     ToolError,
     ToolRegistry,
     TurnedDown,

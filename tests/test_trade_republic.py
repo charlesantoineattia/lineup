@@ -16,11 +16,11 @@ from cryptography.fernet import Fernet  # noqa: E402
 from pytr.api import TradeRepublicApi, TradeRepublicError  # noqa: E402
 from requests.cookies import RequestsCookieJar  # noqa: E402
 
-from intelligent_home_agent import main  # noqa: E402
-from intelligent_home_agent.conversations import Conversation  # noqa: E402
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry  # noqa: E402
-from intelligent_home_agent.tools import trade_republic as tr_module  # noqa: E402
-from intelligent_home_agent.tools.trade_republic import (  # noqa: E402
+from lineup_agent import main  # noqa: E402
+from lineup_agent.conversations import Conversation  # noqa: E402
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry  # noqa: E402
+from lineup_agent.tools import trade_republic as tr_module  # noqa: E402
+from lineup_agent.tools.trade_republic import (  # noqa: E402
     LoginNeeded,
     ReadOnlyViolation,
     SessionStore,

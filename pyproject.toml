@@ -1,5 +1,5 @@
 [project]
-name = "intelligent-home-agent"
+name = "lineup-agent"
 version = "0.1.0"
 description = "Self-hosted voice and briefing agent: a language model with tools for Home Assistant, weather, outdoor activities, calendar, mail and more."
 readme = "README.md"
@@ -139,7 +139,7 @@ build-backend = "hatchling.build"
 allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/intelligent_home_agent"]
+packages = ["src/lineup_agent"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -168,7 +168,7 @@ extend-immutable-calls = ["fastapi.Depends"]
 # Runs the installed ssh-keygen, when there is one, to check the hub's signatures against it.
 "tests/test_hub_signing.py" = ["S105", "S106", "S603", "S607"]
 "tests/test_handoff_runs.py" = ["S105", "S106", "S603", "S607"]
-# Runs python -m intelligent_home_agent.hub_backup as the operator would.
+# Runs python -m lineup_agent.hub_backup as the operator would.
 "tests/test_hub_backup.py" = ["S105", "S106", "S603"]
 # Runs scripts/update.sh on git repositories made in tmp, with a stand-in for docker.
 "tests/test_update_script.py" = ["S105", "S106", "S603", "S607"]

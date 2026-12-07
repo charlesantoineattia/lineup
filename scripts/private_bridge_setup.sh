@@ -8,6 +8,8 @@
 # On Windows, see docs/private-bridge.md (Task Scheduler).
 set -eu
 
+# Named before the project was called Lineup; kept, so an update finds the service and
+# the token it set up then.
 NAME=intelligent-home-agent-private-bridge
 CONFIG="$HOME/.config/intelligent-home-agent"
 TOKEN_FILE="$CONFIG/private-bridge-token"
@@ -94,7 +96,7 @@ else
   mkdir -p "$(dirname "$UNIT")"
   cat > "$UNIT" <<UNIT
 [Unit]
-Description=Private bridge for intelligent-home-agent (docs/private-bridge.md)
+Description=Private bridge for Lineup (docs/private-bridge.md)
 After=network-online.target
 
 [Service]

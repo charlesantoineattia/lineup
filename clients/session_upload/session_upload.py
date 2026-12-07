@@ -82,7 +82,7 @@ SESSION_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 
 # --- Redaction -------------------------------------------------------------------------
 
-# The rules are src/intelligent_home_agent/redaction.py's, the server's own:
+# The rules are src/lineup_agent/redaction.py's, the server's own:
 # scripts/vendor_redaction.py copies them here and tests/test_redaction.py checks both
 # copies are the same.
 

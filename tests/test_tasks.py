@@ -3,9 +3,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.tasks import TaskReports, TaskRunner, built_in_tasks, says_nothing
-from intelligent_home_agent.tools import LocalFolder, ToolError
+from lineup_agent.i18n import strings
+from lineup_agent.tasks import TaskReports, TaskRunner, built_in_tasks, says_nothing
+from lineup_agent.tools import LocalFolder, ToolError
 
 PARIS = ZoneInfo("Europe/Paris")
 

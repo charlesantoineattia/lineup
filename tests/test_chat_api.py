@@ -7,10 +7,10 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.agent import AgentReply
-from intelligent_home_agent.config import Settings, get_settings
-from intelligent_home_agent.tools import ToolRegistry, build_proposal_tools
+from lineup_agent import main
+from lineup_agent.agent import AgentReply
+from lineup_agent.config import Settings, get_settings
+from lineup_agent.tools import ToolRegistry, build_proposal_tools
 
 AUTH = {"Authorization": "Bearer secret-token"}
 CHAT = "15550100@c.us"

@@ -4,14 +4,14 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools import (
+from lineup_agent.tools import (
     ToolError,
     ToolRegistry,
     build_data_gouv_tools,
     data_gouv,
     data_gouv_client,
 )
-from intelligent_home_agent.tools.data_gouv import MCP_URL, TOOLS
+from lineup_agent.tools.data_gouv import MCP_URL, TOOLS
 
 READ_ONLY = {"readOnlyHint": True, "destructiveHint": False}
 SERVER_TOOLS = [{"name": name, "inputSchema": {}, "annotations": READ_ONLY} for name in TOOLS]
@@ -174,8 +174,8 @@ async def test_the_summary_is_in_the_users_language():
 
 
 def test_it_is_offered_in_france_only(monkeypatch):
-    from intelligent_home_agent import main
-    from intelligent_home_agent.config import Settings
+    from lineup_agent import main
+    from lineup_agent.config import Settings
 
     assert data_gouv.is_france("fr") and data_gouv.is_france(" FR ")
     assert not data_gouv.is_france("BE") and not data_gouv.is_france(None)

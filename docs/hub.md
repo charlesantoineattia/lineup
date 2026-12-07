@@ -87,7 +87,7 @@ computers: see the next section.
 | **What it does** | A note written in the app ("run it on the Mac now", or at a set time), or by the assistant on your own message, runs by itself on one of your computers, with no one there, and reports back under the note. A run that came back asking is answered, run again with another scope, repo or branch, or copied for another repo, from the app. |
 | **What you need** | The hub with a notes repository the token may write; on each computer, the handoff runner of [claude-code-kit](https://github.com/robinalexandre/claude-code-kit) (its `handoff` skill and config sync), whose sync repository is your `NOTES_REPO`. |
 | **Settings** | `HUB_SIGNING=true` ([settings.md](settings.md#the-hub-for-the-lineup-app)). |
-| **Check it works** | `scripts/dc exec agent python -m intelligent_home_agent.hub_signing` prints the key's fingerprint and the command to trust it; once a computer ran it, a note sent to that computer with "run now" shows `status: running`, then `done`. |
+| **Check it works** | `scripts/dc exec agent python -m lineup_agent.hub_signing` prints the key's fingerprint and the command to trust it; once a computer ran it, a note sent to that computer with "run now" shows `status: running`, then `done`. |
 | **Verified** | The test suite only: the signatures are checked by `ssh-keygen -Y verify` in the tests, as the runner checks them, and the hub's routes run against a simulated GitHub. Ported from a private deployment where Lineup's notes run daily on a Mac and a PC. |
 
 **How a computer decides.** The runner (`skills/handoff/handoff.sh` in claude-code-kit)
@@ -104,7 +104,7 @@ beside `HANDOFFS_PATH`), where the runner looks for it.
 anyone who can push there could replace it. Read the fingerprint from the server itself:
 
 ```bash
-scripts/dc exec agent python -m intelligent_home_agent.hub_signing
+scripts/dc exec agent python -m lineup_agent.hub_signing
 # Fingerprint: SHA256:…
 # On each computer that runs the notes, once: bash ~/.claude/skills/handoff/handoff.sh trust lineup SHA256:…
 ```
@@ -328,7 +328,7 @@ has to be trusted again on each computer.
 
 ## Backing it up
 
-`python -m intelligent_home_agent.hub_backup` writes a gzipped tar of `HUB_DIR` to its
+`python -m lineup_agent.hub_backup` writes a gzipped tar of `HUB_DIR` to its
 output, taken while the agent runs: each database is copied through SQLite's backup API, so
 a write in progress never leaves a broken copy.
 
@@ -339,7 +339,7 @@ a write in progress never leaves a broken copy.
 ```bash
 out=$HOME/backups/hub-$(date +%F).tar.gz
 ( umask 077 && mkdir -p "$HOME/backups" \
-  && scripts/dc exec -T agent python -m intelligent_home_agent.hub_backup > "$out" ) \
+  && scripts/dc exec -T agent python -m lineup_agent.hub_backup > "$out" ) \
   || { rm -f "$out"; echo "Hub backup failed" >&2; false; }
 ```
 

@@ -2,7 +2,7 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools import KnowledgeBase, ToolError, build_knowledge_tools
+from lineup_agent.tools import KnowledgeBase, ToolError, build_knowledge_tools
 
 URL = "http://kb:8800"
 HIT = {

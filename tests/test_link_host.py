@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from intelligent_home_agent.link_host import (
+from lineup_agent.link_host import (
     SHARED_LINK_HOST,
     app_id_list,
     hub_host,

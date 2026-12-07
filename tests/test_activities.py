@@ -1,6 +1,6 @@
 import pytest
 
-from intelligent_home_agent.activities import CATALOG, forecasts_for, match_activities, resolve
+from lineup_agent.activities import CATALOG, forecasts_for, match_activities, resolve
 
 
 @pytest.mark.parametrize(

@@ -14,15 +14,15 @@ from conftest import FakeLLM, text_response
 from test_api import settings_with
 from test_config_crypt import KEY
 
-from intelligent_home_agent import main
-from intelligent_home_agent.config_crypt import ConfigCrypt
-from intelligent_home_agent.hub_features import BY_NAME
-from intelligent_home_agent.hub_space import note_space
-from intelligent_home_agent.tools.assistant_notes import NotesRepo
-from intelligent_home_agent.tools.github import API_URL
-from intelligent_home_agent.tools.knowledge import KnowledgeBase
-from intelligent_home_agent.tools.memory import GitHubFile, LocalFile, Memory, build_memory_tools
-from intelligent_home_agent.tools.memory_notes import (
+from lineup_agent import main
+from lineup_agent.config_crypt import ConfigCrypt
+from lineup_agent.hub_features import BY_NAME
+from lineup_agent.hub_space import note_space
+from lineup_agent.tools.assistant_notes import NotesRepo
+from lineup_agent.tools.github import API_URL
+from lineup_agent.tools.knowledge import KnowledgeBase
+from lineup_agent.tools.memory import GitHubFile, LocalFile, Memory, build_memory_tools
+from lineup_agent.tools.memory_notes import (
     build_memory_mirrors,
     clean_topics,
     fact_entries,
@@ -34,7 +34,7 @@ from intelligent_home_agent.tools.memory_notes import (
     short_title,
     topics_prompt,
 )
-from intelligent_home_agent.tools.procedures import build_procedure_tools
+from lineup_agent.tools.procedures import build_procedure_tools
 
 CRYPT = ConfigCrypt(b"k" * 32, b"h" * 64, ["nova/**"])
 REPO = f"{API_URL}/repos/me/notes"

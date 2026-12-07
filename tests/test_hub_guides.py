@@ -10,10 +10,10 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from intelligent_home_agent import hub_guides, main
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.guides import GuideError, GuideStore, validate_guide, validate_log
-from intelligent_home_agent.hub_guides import instant_out, invalid_from, zone_name
+from lineup_agent import hub_guides, main
+from lineup_agent.config import get_settings
+from lineup_agent.guides import GuideError, GuideStore, validate_guide, validate_log
+from lineup_agent.hub_guides import instant_out, invalid_from, zone_name
 
 AGENT_TOKEN = "secret-token"
 BASE = "/hub/v1"

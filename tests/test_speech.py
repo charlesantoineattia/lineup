@@ -4,7 +4,7 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.speech import (
+from lineup_agent.speech import (
     API_URL,
     OUTPUT_FORMAT,
     QUOTA_PAUSE_SECONDS,
@@ -120,7 +120,7 @@ async def test_nothing_left_to_say_sends_nothing():
 
 
 def settings_with(monkeypatch, **env):
-    from intelligent_home_agent import main
+    from lineup_agent import main
 
     monkeypatch.setenv("AGENT_API_TOKEN", "t")
     monkeypatch.setenv("LLM_API_KEY", "k")
@@ -133,7 +133,7 @@ def settings_with(monkeypatch, **env):
 
 
 def test_the_key_comes_from_the_environment_and_stays_hidden(monkeypatch):
-    from intelligent_home_agent import main
+    from lineup_agent import main
 
     settings = settings_with(monkeypatch)
 
@@ -145,7 +145,7 @@ def test_the_key_comes_from_the_environment_and_stays_hidden(monkeypatch):
 
 @respx.mock
 async def test_the_voice_and_the_model_are_set_by_the_environment(monkeypatch):
-    from intelligent_home_agent import main
+    from lineup_agent import main
 
     settings = settings_with(
         monkeypatch, ELEVENLABS_VOICE_ID="myOwnVoice", ELEVENLABS_MODEL="eleven_multilingual_v2"
@@ -160,7 +160,7 @@ async def test_the_voice_and_the_model_are_set_by_the_environment(monkeypatch):
 
 
 def test_without_the_key_there_is_no_voice(monkeypatch):
-    from intelligent_home_agent import main
+    from lineup_agent import main
 
     monkeypatch.setenv("AGENT_API_TOKEN", "t")
     monkeypatch.setenv("LLM_API_KEY", "k")
@@ -170,7 +170,7 @@ def test_without_the_key_there_is_no_voice(monkeypatch):
 
 
 def test_the_chat_channels_get_the_voice_only_with_transcription(monkeypatch, tmp_path):
-    from intelligent_home_agent import main
+    from lineup_agent import main
 
     monkeypatch.setattr(main, "voice_available", lambda: True)
     settings_with(

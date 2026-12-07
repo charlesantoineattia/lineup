@@ -13,8 +13,8 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools import ToolError
-from intelligent_home_agent.tools.aqara import (
+from lineup_agent.tools import ToolError
+from lineup_agent.tools.aqara import (
     APP_ID,
     APP_KEY,
     MOVE_RETRY,
@@ -106,7 +106,7 @@ async def test_a_turn_always_ends_with_a_stop(monkeypatch):
     async def cut(_):
         raise asyncio.CancelledError
 
-    monkeypatch.setattr("intelligent_home_agent.tools.aqara.asyncio.sleep", cut)
+    monkeypatch.setattr("lineup_agent.tools.aqara.asyncio.sleep", cut)
     async with httpx.AsyncClient() as http:
         with pytest.raises(asyncio.CancelledError):
             await camera(http).turn("left", 3)
@@ -133,7 +133,7 @@ def no_wait(monkeypatch) -> list[float]:
     async def wait(seconds):
         waits.append(seconds)
 
-    monkeypatch.setattr("intelligent_home_agent.tools.aqara.asyncio.sleep", wait)
+    monkeypatch.setattr("lineup_agent.tools.aqara.asyncio.sleep", wait)
     return waits
 
 

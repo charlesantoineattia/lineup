@@ -4,10 +4,10 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from intelligent_home_agent.conversations import Attachment, Conversation
-from intelligent_home_agent.guides import GuideError, GuideStore, validate_guide, validate_log
-from intelligent_home_agent.lineup_web import lineup_link
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry, build_guide_tools
+from lineup_agent.conversations import Attachment, Conversation
+from lineup_agent.guides import GuideError, GuideStore, validate_guide, validate_log
+from lineup_agent.lineup_web import lineup_link
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry, build_guide_tools
 
 WORKOUT = {
     "kind": "workout",

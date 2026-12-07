@@ -25,7 +25,7 @@ settings, tests that build `Settings` clear the ones they care about; when in do
 ## Layout
 
 ```
-src/intelligent_home_agent/
+src/lineup_agent/
   main.py           FastAPI app: /v1/ask, /v1/briefing, /v1/files, auth, tool registry
                     wiring, the list of what waits for the user's go under a reply
   agent.py          tool-use loop: files, long results, taint tracking, memory scrubbing,
@@ -83,7 +83,7 @@ src/intelligent_home_agent/
                     for search; scanned PDFs read by the model where the provider can
   office.py         Word, Excel, PowerPoint, OpenDocument and iWork files as text or preview
   icloud_web.py     the iCloud session behind Reminders, Notes and Find My, and its
-                    login by hand (python -m intelligent_home_agent.icloud_web) or from
+                    login by hand (python -m lineup_agent.icloud_web) or from
                     the chat (ICloudLogin, icloud_login and the page main serves)
   notify.py         ntfy push
   shared_links.py   short-lived public links to a picture (reverse image search)
@@ -108,7 +108,7 @@ src/intelligent_home_agent/
                     app's places and the tasks waiting for a zone (docs/location.md);
                     hub_location_history.py keeps the positions of the days chosen, read
                     as stays; tools/location.py and tools/place_names.py are its tools
-  hub_backup.py     python -m intelligent_home_agent.hub_backup: a consistent tar of
+  hub_backup.py     python -m lineup_agent.hub_backup: a consistent tar of
                     HUB_DIR (docs/hub.md); a new file kept there goes in FILES, REBUILT
                     or LEFT_OUT
   hub_features.py   the optional features the Lineup app checks for (FEATURES, one list):
@@ -252,7 +252,7 @@ name, mimetype, data, origin="agent"))` then `ctx.actions.append({"type": "share
 One capability is one module in `tools/` plus its wiring. Do every step; skip one only
 when it truly doesn't apply, and say so in the pull request.
 
-1. **`src/intelligent_home_agent/tools/<feature>.py`**: a client class if it talks to a
+1. **`src/lineup_agent/tools/<feature>.py`**: a client class if it talks to a
    service, and `build_<feature>_tools(...) -> list[Tool]` that returns `[]` when the
    feature isn't configured. Set the flags from the table above: `taints=True` on
    anything that returns text written by others, `needs_clean_turn=True` on anything that

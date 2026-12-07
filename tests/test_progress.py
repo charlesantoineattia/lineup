@@ -1,6 +1,6 @@
 import json
 
-from intelligent_home_agent.progress import Tracker
+from lineup_agent.progress import Tracker
 
 
 class Clock:

@@ -4,9 +4,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.lineup_web import CSP, router
+from lineup_agent import main
+from lineup_agent.config import get_settings
+from lineup_agent.lineup_web import CSP, router
 
 INDEX = "<!doctype html><title>Lineup</title>"
 

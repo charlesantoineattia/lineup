@@ -5,11 +5,11 @@ import pytest
 import respx
 from conftest import FakeLLM, text_response
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.llm import LLMResponse
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry, build_web_tools
-from intelligent_home_agent.tools.base import ParkInstead
-from intelligent_home_agent.tools.web import (
+from lineup_agent.conversations import Conversation
+from lineup_agent.llm import LLMResponse
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry, build_web_tools
+from lineup_agent.tools.base import ParkInstead
+from lineup_agent.tools.web import (
     SearchResult,
     build_engine_web_tools,
     build_search_engine,
@@ -215,7 +215,7 @@ class Plan:
         self.calls = []
 
     async def complete(self, system, text, **kwargs):
-        from intelligent_home_agent.engine import SubscriptionUnavailable
+        from lineup_agent.engine import SubscriptionUnavailable
 
         self.calls.append((text, kwargs))
         if self.answer is None:
@@ -262,7 +262,7 @@ async def test_the_rules_of_a_search_hold_on_the_subscription_too(ctx):
 
 
 async def test_without_an_api_key_a_search_the_subscription_cannot_take_says_why(ctx):
-    from intelligent_home_agent.engine import NoApi, SubscriptionFirst
+    from lineup_agent.engine import NoApi, SubscriptionFirst
 
     with pytest.raises(ToolError, match="no API key is set"):
         await plan_search_tool(NoApi(), Plan(None)).handler({"query": "x"}, ctx)

@@ -1,4 +1,4 @@
-"""The shared secret redaction (src/intelligent_home_agent/redaction.py), run by the hub
+"""The shared secret redaction (src/lineup_agent/redaction.py), run by the hub
 server and, as a byte-for-byte copy, by the session uploader: both are tested on the corpus
 in tests/fixtures/redaction/."""
 
@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 
-from intelligent_home_agent import hub_sessions, redaction
-from intelligent_home_agent.tools import assistant_notes
+from lineup_agent import hub_sessions, redaction
+from lineup_agent.tools import assistant_notes
 from scripts import vendor_redaction
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,7 +72,7 @@ def _id(case: Any) -> str:
 
 
 def test_the_uploader_carries_the_server_rules_byte_for_byte():
-    source = (ROOT / "src" / "intelligent_home_agent" / "redaction.py").read_text(encoding="utf-8")
+    source = (ROOT / "src" / "lineup_agent" / "redaction.py").read_text(encoding="utf-8")
     uploader = UPLOADER.read_text(encoding="utf-8")
     block = vendor_redaction.shared(source, vendor_redaction.SOURCE)
     assert len(block.splitlines()) > 100
@@ -81,7 +81,7 @@ def test_the_uploader_carries_the_server_rules_byte_for_byte():
 
 
 def test_the_vendoring_script_puts_the_block_back_in_place():
-    source = (ROOT / "src" / "intelligent_home_agent" / "redaction.py").read_text(encoding="utf-8")
+    source = (ROOT / "src" / "lineup_agent" / "redaction.py").read_text(encoding="utf-8")
     uploader = UPLOADER.read_text(encoding="utf-8")
     start, end = vendor_redaction.block(uploader, UPLOADER)
     stale = uploader[:start] + "# --- shared redaction: begin\nold\n# --- shared redaction: end ---"
@@ -203,7 +203,7 @@ def test_the_server_logs_a_failed_redaction_without_the_text(monkeypatch, caplog
         raise RecursionError("too deep")
 
     monkeypatch.setattr(redaction, "_redacted", broken)
-    with caplog.at_level("WARNING", logger="intelligent_home_agent.redaction"):
+    with caplog.at_level("WARNING", logger="lineup_agent.redaction"):
         assert redaction.redact("password hunter22") == "[secret]"
     assert "RecursionError" in caplog.text
     assert "hunter22" not in caplog.text and "too deep" not in caplog.text

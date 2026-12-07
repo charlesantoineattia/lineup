@@ -4,9 +4,9 @@ from datetime import datetime
 
 import pytest
 
-from intelligent_home_agent.guides import GuideError
-from intelligent_home_agent.llm import LLMResponse
-from intelligent_home_agent.meals import (
+from lineup_agent.guides import GuideError
+from lineup_agent.llm import LLMResponse
+from lineup_agent.meals import (
     MealStore,
     advice_prompt,
     day_signature,

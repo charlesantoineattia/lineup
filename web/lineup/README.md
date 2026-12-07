@@ -1,7 +1,7 @@
 # Lineup on the web
 
 Lineup as an installable web app (PWA), for the computers that cannot run the native app
-(a work computer without admin rights, for example). intelligent-home-agent serves the build at
+(a work computer without admin rights, for example). The agent serves the build at
 `https://<AGENT_DOMAIN>/lineup/` and the app talks to the Hub API at `/hub/v1` on the same
 origin. The design follows the native Lineup app's (tokens, screens, French copy); the API
 is `docs/hub-api.md`; the operator's side, and the `GET /hub/v1/about` route the app reads
@@ -185,7 +185,7 @@ client's ETag copies and the service worker's API cache; a `401` does the same.
 - `src/pwa.test.ts` checks the installability rules (Lighthouse's): manifest fields, the
   icon sizes from the PNG headers, the service worker's fetch handler.
 
-The server (`src/intelligent_home_agent/lineup_web.py`) serves `dist/` at `/lineup/` with an
+The server (`src/lineup_agent/lineup_web.py`) serves `dist/` at `/lineup/` with an
 `index.html` fallback for the app's routes, a year of cache for `assets/`, `no-cache` for
 `index.html`, `sw.js` and the manifest, and a strict CSP (`default-src 'self'`, no
 `unsafe-inline`). Without a build it answers `404`.
@@ -207,7 +207,7 @@ npm run screenshots    # after a build: screenshots/<screen>-<light|dark>-<width
 ```
 
 `LINEUP_HUB_URL` defaults to `http://127.0.0.1:8000` (a local `uvicorn
-intelligent_home_agent.main:app`). The dev server has no CSP; the production one does, so never add
+lineup_agent.main:app`). The dev server has no CSP; the production one does, so never add
 an inline `<script>` or `<style>`: React's `style={…}` is fine (it goes through the CSSOM).
 
 `npm run screenshots` answers `/hub/v1` from the fixtures and pins the clock to their day;

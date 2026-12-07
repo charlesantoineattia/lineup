@@ -6,14 +6,14 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import hub_assistant, main
-from intelligent_home_agent.guides import GuideStore, validate_guide
-from intelligent_home_agent.hub import RateLimiter
-from intelligent_home_agent.hub_assistant import AssistantRequests, job_stopped
-from intelligent_home_agent.hub_assistant import router as assistant_router
-from intelligent_home_agent.jobs import REPORT_RUBRIC, REVIEW_RUBRIC, Job
-from intelligent_home_agent.tools.assistant_reminders import parse
-from intelligent_home_agent.tools.base import ToolError
+from lineup_agent import hub_assistant, main
+from lineup_agent.guides import GuideStore, validate_guide
+from lineup_agent.hub import RateLimiter
+from lineup_agent.hub_assistant import AssistantRequests, job_stopped
+from lineup_agent.hub_assistant import router as assistant_router
+from lineup_agent.jobs import REPORT_RUBRIC, REVIEW_RUBRIC, Job
+from lineup_agent.tools.assistant_reminders import parse
+from lineup_agent.tools.base import ToolError
 from tests.test_hub_notes import (  # noqa: F401 (fixtures)
     BASE,
     H,

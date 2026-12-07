@@ -6,10 +6,10 @@ from typing import Any
 import pytest
 import respx
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.ha_client import HomeAssistantClient
-from intelligent_home_agent.llm import LLMResponse
-from intelligent_home_agent.tools import EntityPolicy, ToolContext
+from lineup_agent.conversations import Conversation
+from lineup_agent.ha_client import HomeAssistantClient
+from lineup_agent.llm import LLMResponse
+from lineup_agent.tools import EntityPolicy, ToolContext
 
 HA_URL = "http://ha.test"
 

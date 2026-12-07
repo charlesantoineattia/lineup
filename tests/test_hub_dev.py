@@ -8,14 +8,14 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from intelligent_home_agent import hub_dev, hub_prs
-from intelligent_home_agent.hub import HubError, install
-from intelligent_home_agent.hub_cache import HubCache
-from intelligent_home_agent.hub_dev import PrSnapshot
-from intelligent_home_agent.hub_space import SpaceSettings
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.tools.assistant_notes import NotesRepo, RevChanged
-from intelligent_home_agent.tools.base import ToolError
+from lineup_agent import hub_dev, hub_prs
+from lineup_agent.hub import HubError, install
+from lineup_agent.hub_cache import HubCache
+from lineup_agent.hub_dev import PrSnapshot
+from lineup_agent.hub_space import SpaceSettings
+from lineup_agent.hub_store import HubStore
+from lineup_agent.tools.assistant_notes import NotesRepo, RevChanged
+from lineup_agent.tools.base import ToolError
 from tests.test_hub_cache import CRYPT, FakeGitHub
 
 BASE = "/hub/v1"
@@ -1228,7 +1228,7 @@ async def test_every_dev_route_needs_an_app_token(hub):
 
 @pytest.fixture
 def env(monkeypatch, tmp_path):
-    from intelligent_home_agent.config import get_settings
+    from lineup_agent.config import get_settings
 
     for name in ("GITHUB_TOKEN", "ANTHROPIC_API_KEY", "NTFY_URL", "HA_TOKEN", "NOTES_REPO"):
         monkeypatch.delenv(name, raising=False)
@@ -1250,8 +1250,8 @@ def _features(client) -> list[str]:
 def test_the_app_serves_dev_with_its_snapshot_only_when_asked(env, tmp_path):
     from fastapi.testclient import TestClient
 
-    from intelligent_home_agent import main
-    from intelligent_home_agent.config import get_settings
+    from lineup_agent import main
+    from lineup_agent.config import get_settings
 
     async def no_patterns(settings, http):
         return None

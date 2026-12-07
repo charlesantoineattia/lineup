@@ -7,17 +7,17 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from intelligent_home_agent import hub_notes
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_cache import HubCache
-from intelligent_home_agent.hub_location import HubLocation, LocationStore, PlaceStore, zones_of
-from intelligent_home_agent.hub_location import router as location_router
-from intelligent_home_agent.hub_notes import tasks_of
-from intelligent_home_agent.hub_space import SpaceSettings
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.tasks import zone_note
-from intelligent_home_agent.tools.assistant_notes import NotesRepo
-from intelligent_home_agent.tools.assistant_reminders import parse
+from lineup_agent import hub_notes
+from lineup_agent.hub import install
+from lineup_agent.hub_cache import HubCache
+from lineup_agent.hub_location import HubLocation, LocationStore, PlaceStore, zones_of
+from lineup_agent.hub_location import router as location_router
+from lineup_agent.hub_notes import tasks_of
+from lineup_agent.hub_space import SpaceSettings
+from lineup_agent.hub_store import HubStore
+from lineup_agent.tasks import zone_note
+from lineup_agent.tools.assistant_notes import NotesRepo
+from lineup_agent.tools.assistant_reminders import parse
 from tests.test_hub_cache import CRYPT, Clock
 from tests.test_hub_location import settings_with
 from tests.test_hub_notes import BASE, NOW, Hub, Repo, _pair, assert_error, note

@@ -33,7 +33,7 @@ def fetch(url: str, data: dict[str, Any] | None = None, form: bool = False) -> d
     """GET, or POST ``data`` as JSON (or as a form). Raises OSError when it fails."""
     if not url.startswith(("https://", "http://127.0.0.1", "http://localhost")):
         raise OSError(f"refusing a login endpoint that is not HTTPS: {url}")
-    body, headers = None, {"Accept": "application/json", "User-Agent": "intelligent-home-agent"}
+    body, headers = None, {"Accept": "application/json", "User-Agent": "lineup"}
     if data is not None and form:
         body = urllib.parse.urlencode(data).encode()
         headers["Content-Type"] = "application/x-www-form-urlencoded"
@@ -135,7 +135,7 @@ def main() -> None:
         client_id = args.client_id
         if not client_id:
             registration = {
-                "client_name": "intelligent-home-agent",
+                "client_name": "lineup",
                 "redirect_uris": [redirect_uri],
                 "grant_types": ["authorization_code", "refresh_token"],
                 "response_types": ["code"],

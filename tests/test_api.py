@@ -4,13 +4,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.agent import AgentReply
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.llm import LLMError
-from intelligent_home_agent.tools.documents import can_write_pdfs
+from lineup_agent import main
+from lineup_agent.agent import AgentReply
+from lineup_agent.config import get_settings
+from lineup_agent.conversations import Attachment
+from lineup_agent.hub_store import HubStore
+from lineup_agent.llm import LLMError
+from lineup_agent.tools.documents import can_write_pdfs
 
 NTFY_URL = "https://ntfy.example.com/some-random-topic"
 
@@ -511,7 +511,7 @@ def test_pages_and_investigations_follow_their_settings(monkeypatch):
 
 
 def test_a_shared_picture_is_served_only_while_its_link_lasts(client):
-    from intelligent_home_agent.shared_links import LINKS
+    from lineup_agent.shared_links import LINKS
 
     token = LINKS.share(b"\xff\xd8jpeg", "image/jpeg")
     # No bearer token: an image search engine fetches it; the address is the secret.
@@ -655,7 +655,7 @@ def test_a_write_after_a_read_waits_and_runs_on_yes_end_to_end(make_client, monk
     """The real agent and registry behind the API, with a scripted model."""
     from conftest import FakeLLM, text_response, tool_response
 
-    from intelligent_home_agent.tools import Tool
+    from lineup_agent.tools import Tool
 
     done = []
 
@@ -1061,8 +1061,8 @@ def test_the_pet_supplies_watch_needs_petkit_and_a_push_channel(monkeypatch, tmp
 
 
 def departure_of(lights_on: bool, **options):
-    from intelligent_home_agent.departure import Departure
-    from intelligent_home_agent.tools.base import Tool, ToolRegistry
+    from lineup_agent.departure import Departure
+    from lineup_agent.tools.base import Tool, ToolRegistry
 
     async def lights(args, ctx):
         room = {"room": "Hall", "lights": [{"name": "Hall", "on": lights_on, "reachable": True}]}
@@ -1122,7 +1122,7 @@ def test_a_departure_with_no_way_to_the_user_is_not_checked(client):
 
 
 def test_leaving_the_home_zone_starts_the_check_in_the_background(make_client, respx_mock):
-    from intelligent_home_agent.hub_location import LocationStore
+    from lineup_agent.hub_location import LocationStore
 
     client = make_client(NTFY_URL="https://ntfy.test/topic")
     push = respx_mock.post("https://ntfy.test/topic").respond(200)
@@ -1191,8 +1191,8 @@ def test_departure_is_pushed_to_ntfy(make_client, respx_mock):
 def car_departure(locked: bool):
     from datetime import UTC, datetime
 
-    from intelligent_home_agent.departure import Departure
-    from intelligent_home_agent.tools.base import Tool, ToolRegistry
+    from lineup_agent.departure import Departure
+    from lineup_agent.tools.base import Tool, ToolRegistry
 
     async def state(args, ctx):
         now = datetime.now(UTC).isoformat()
@@ -1229,7 +1229,7 @@ def test_leaving_the_car_needs_the_token_a_car_and_a_way_to_the_user(client):
 
 
 def test_leaving_the_car_is_pushed_with_the_lock_waiting_for_a_yes(make_client, respx_mock):
-    from intelligent_home_agent import main as app_main
+    from lineup_agent import main as app_main
 
     client = make_client(NTFY_URL="https://ntfy.test/topic", ASSISTANT_NAME="Nova")
     push = respx_mock.post("https://ntfy.test/topic").respond(200)
@@ -1253,7 +1253,7 @@ def test_leaving_the_car_is_pushed_with_the_lock_waiting_for_a_yes(make_client, 
 
 
 def subscription_env(monkeypatch, **env):
-    from intelligent_home_agent import engines
+    from lineup_agent import engines
 
     base_env(monkeypatch)
     # As if the "subscription" extra were installed: nothing here starts Claude Code.
@@ -1311,7 +1311,7 @@ def test_the_subscription_answers_the_chat_and_the_api_the_rest(monkeypatch, dat
 
 
 def test_the_subscription_alone_needs_no_api_key(monkeypatch):
-    from intelligent_home_agent.engine import NoApi
+    from lineup_agent.engine import NoApi
 
     subscription_env(monkeypatch, CODE_EXECUTION_ENABLED="true")
     monkeypatch.delenv("LLM_API_KEY")
@@ -1331,7 +1331,7 @@ def test_the_subscription_alone_needs_no_api_key(monkeypatch):
 
 
 def test_without_the_agent_sdk_the_subscription_is_absent_and_says_so(monkeypatch, caplog):
-    from intelligent_home_agent import engines
+    from lineup_agent import engines
 
     subscription_env(monkeypatch)
     monkeypatch.setattr(engines, "sdk_installed", lambda: False)
@@ -1499,7 +1499,7 @@ def test_settings_that_cannot_be_used_are_named_without_their_values(monkeypatch
 
 
 def test_startup_says_what_is_on_and_what_is_off(make_client, caplog, tmp_path):
-    with caplog.at_level("INFO", logger="intelligent_home_agent.main"):
+    with caplog.at_level("INFO", logger="lineup_agent.main"):
         make_client(DATA_DIR=str(tmp_path), NTFY_URL=NTFY_URL, WEB_PAGES_ENABLED="false")
     on = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("on: "))
     off = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("off: "))

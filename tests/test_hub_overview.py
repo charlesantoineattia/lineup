@@ -4,9 +4,9 @@ from datetime import datetime
 import httpx
 import pytest
 
-from intelligent_home_agent import hub_dev, hub_overview
-from intelligent_home_agent.hub_overview import next_time, note_state
-from intelligent_home_agent.hub_prs import build_id
+from lineup_agent import hub_dev, hub_overview
+from lineup_agent.hub_overview import next_time, note_state
+from lineup_agent.hub_prs import build_id
 from tests.test_hub_dev import (
     ADO,
     GH,

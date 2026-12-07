@@ -6,8 +6,8 @@ from zoneinfo import ZoneInfo
 from conftest import FakeLLM, text_response
 from test_api import settings_with
 
-from intelligent_home_agent import main
-from intelligent_home_agent.dreams import (
+from lineup_agent import main
+from lineup_agent.dreams import (
     NOTHING,
     PROPOSAL_MARK,
     DayTrace,
@@ -22,8 +22,8 @@ from intelligent_home_agent.dreams import (
     salience,
     turn_marks,
 )
-from intelligent_home_agent.journal import Journal
-from intelligent_home_agent.tools.base import ToolRegistry
+from lineup_agent.journal import Journal
+from lineup_agent.tools.base import ToolRegistry
 
 PARIS = ZoneInfo("Europe/Paris")
 NOTE = "---\nname: {name}\ntitle: {title}\ntype: fact\ncreated: {created}\n---\n\n{body}\n"

@@ -5,10 +5,10 @@ import httpx
 import respx
 from test_config_crypt import KEY
 
-from intelligent_home_agent.config_crypt import ConfigCrypt
-from intelligent_home_agent.tools import ReminderRepo, build_assistant_reminder_tools
-from intelligent_home_agent.tools.assistant_reminders import is_due, known_every, parse, runs_on
-from intelligent_home_agent.tools.github import API_URL
+from lineup_agent.config_crypt import ConfigCrypt
+from lineup_agent.tools import ReminderRepo, build_assistant_reminder_tools
+from lineup_agent.tools.assistant_reminders import is_due, known_every, parse, runs_on
+from lineup_agent.tools.github import API_URL
 
 BASE = f"{API_URL}/repos/me/config/contents/reminders"
 

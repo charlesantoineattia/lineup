@@ -6,10 +6,10 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-import intelligent_home_agent
-from intelligent_home_agent import hub_notes
-from intelligent_home_agent.hub_cache import CachedFile
-from intelligent_home_agent.hub_notes import (
+import lineup_agent
+from lineup_agent import hub_notes
+from lineup_agent.hub_cache import CachedFile
+from lineup_agent.hub_notes import (
     compose_draft,
     draft_steps,
     folder_repos,
@@ -18,7 +18,7 @@ from intelligent_home_agent.hub_notes import (
     safe_ref,
     safe_url,
 )
-from intelligent_home_agent.i18n import strings
+from lineup_agent.i18n import strings
 from tests.test_hub_notes import (  # noqa: F401 (fixtures)
     assert_error,
     github,
@@ -103,12 +103,12 @@ def with_pr_records(hub, monkeypatch, records: dict[str, dict]) -> None:  # noqa
 
 
 def with_dev(monkeypatch, rows: dict[str, list[dict]]) -> None:
-    module = ModuleType("intelligent_home_agent.hub_dev")
+    module = ModuleType("lineup_agent.hub_dev")
     module.dev_view_now = lambda request: DevView(rows)
-    monkeypatch.setitem(sys.modules, "intelligent_home_agent.hub_dev", module)
-    # Once the real hub_dev is imported, "from intelligent_home_agent import hub_dev" reads
+    monkeypatch.setitem(sys.modules, "lineup_agent.hub_dev", module)
+    # Once the real hub_dev is imported, "from lineup_agent import hub_dev" reads
     # the package's attribute first.
-    monkeypatch.setattr(intelligent_home_agent, "hub_dev", module, raising=False)
+    monkeypatch.setattr(lineup_agent, "hub_dev", module, raising=False)
 
 
 async def draft(hub, kind, item_id, mode="review", **extra):  # noqa: F811

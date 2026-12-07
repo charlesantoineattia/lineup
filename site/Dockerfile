@@ -2,7 +2,7 @@
 # Built from the repository's root (site/compose.yml sets the context).
 FROM python:3.13-alpine AS build
 WORKDIR /repo
-COPY src/intelligent_home_agent/link_host.py src/intelligent_home_agent/link_host.py
+COPY src/lineup_agent/link_host.py src/lineup_agent/link_host.py
 COPY site/build.py site/build.py
 COPY site/src site/src
 ARG LINEUP_SITE_URL

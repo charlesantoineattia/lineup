@@ -8,10 +8,10 @@ from email.policy import default as default_policy
 import pytest
 from test_chat_session import Chat
 
-from intelligent_home_agent import main
-from intelligent_home_agent.agent import own_words
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.followups import (
+from lineup_agent import main
+from lineup_agent.agent import own_words
+from lineup_agent.conversations import Conversation
+from lineup_agent.followups import (
     ANSWERED,
     ASKED,
     DRAFTED,
@@ -24,9 +24,9 @@ from intelligent_home_agent.followups import (
     follow_up_form,
     follow_up_request,
 )
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry, build_draft_tools
-from intelligent_home_agent.tools.mail import MailSummary, reply_headers
+from lineup_agent.i18n import strings
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry, build_draft_tools
+from lineup_agent.tools.mail import MailSummary, reply_headers
 
 ZONE = "Europe/Paris"
 SAM = {"to": "Sam@Example.com", "subject": "Kitchen quote", "name": "Sam Lee"}

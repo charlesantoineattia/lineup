@@ -1,7 +1,7 @@
 import pytest
 
-from intelligent_home_agent.tools import ToolError
-from intelligent_home_agent.tools.deliveries import Deliveries, build_delivery_tools
+from lineup_agent.tools import ToolError
+from lineup_agent.tools.deliveries import Deliveries, build_delivery_tools
 
 
 async def test_a_parcel_is_noted_updated_and_forgotten_a_week_after_delivery(tmp_path, ctx):

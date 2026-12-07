@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from conftest import FakeLLM, text_response
 
-from intelligent_home_agent.curation import LLMRunner, available, curate_lessons
+from lineup_agent.curation import LLMRunner, available, curate_lessons
 
 
 class FakeRepo:

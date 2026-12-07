@@ -5,9 +5,9 @@ from urllib.parse import quote
 import httpx
 import pytest
 
-from intelligent_home_agent import hub_dev, hub_github
-from intelligent_home_agent.hub_github import LOG_BYTES, LOG_LINES, job_state, log_excerpt
-from intelligent_home_agent.hub_space import SpaceSettings
+from lineup_agent import hub_dev, hub_github
+from lineup_agent.hub_github import LOG_BYTES, LOG_LINES, job_state, log_excerpt
+from lineup_agent.hub_space import SpaceSettings
 from tests.test_hub import assert_error
 from tests.test_hub_github import (
     ADO_RECORD,
@@ -265,7 +265,7 @@ async def test_the_route_needs_an_app_token(routes):
 
 
 async def test_the_main_app_mounts_the_route():
-    from intelligent_home_agent.main import app
+    from lineup_agent.main import app
 
     # Mounted: the path matches one of the app's routes (each answers 404 with the hub off).
     scope = {"type": "http", "method": "GET", "path": f"/hub/v1{route()}"}

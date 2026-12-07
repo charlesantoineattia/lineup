@@ -4,9 +4,9 @@ from zoneinfo import ZoneInfo
 import icalendar
 import pytest
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.main import with_waiting
-from intelligent_home_agent.tools import (
+from lineup_agent.conversations import Conversation
+from lineup_agent.main import with_waiting
+from lineup_agent.tools import (
     CalDavCalendar,
     ToolContext,
     ToolError,
@@ -14,13 +14,13 @@ from intelligent_home_agent.tools import (
     build_calendar_tools,
     build_calendar_write_tools,
 )
-from intelligent_home_agent.tools.calendar import (
+from lineup_agent.tools.calendar import (
     CalendarEvent,
     default_calendar_path,
     event_from_component,
     same_event,
 )
-from intelligent_home_agent.tools.proposals import build_proposal_tools
+from lineup_agent.tools.proposals import build_proposal_tools
 
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -169,7 +169,7 @@ async def test_an_event_goes_to_the_default_calendar_in_local_time(ctx):
     assert timed.decoded("dtstart") == datetime(2026, 10, 27, 10, 0, tzinfo=PARIS)
     assert timed.decoded("dtend") - timed.decoded("dtstart") == timedelta(hours=1)
     assert str(timed["location"]) == "North Beach"
-    assert str(timed["uid"]).endswith("@intelligent-home-agent")
+    assert str(timed["uid"]).endswith("@lineup")
     day = icalendar.Calendar.from_ical(calendar.added[1]).walk("VEVENT")[0]
     assert day.decoded("dtstart") == date(2026, 11, 1) and day.decoded("dtend") == date(2026, 11, 2)
     assert tool.proposable and tool.needs_clean_turn
@@ -384,7 +384,7 @@ def fake_server(monkeypatch, calendars, default=None):
         def principal(self):
             return Principal()
 
-    monkeypatch.setattr("intelligent_home_agent.tools.calendar.caldav.DAVClient", Client)
+    monkeypatch.setattr("lineup_agent.tools.calendar.caldav.DAVClient", Client)
 
 
 async def test_new_events_go_to_the_servers_default_calendar(monkeypatch):

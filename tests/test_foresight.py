@@ -7,9 +7,9 @@ import pytest
 from conftest import FakeLLM
 from test_api import settings_with
 
-from intelligent_home_agent import main
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.foresight import (
+from lineup_agent import main
+from lineup_agent.conversations import Conversation
+from lineup_agent.foresight import (
     Foresight,
     ForesightBook,
     Profile,
@@ -18,9 +18,9 @@ from intelligent_home_agent.foresight import (
     profile_from,
     score_from,
 )
-from intelligent_home_agent.journal import Journal
-from intelligent_home_agent.tools.base import ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.foresight import build_foresight_tools
+from lineup_agent.journal import Journal
+from lineup_agent.tools.base import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.foresight import build_foresight_tools
 
 PARIS = ZoneInfo("Europe/Paris")
 NIGHT = date(2026, 12, 4)

@@ -9,9 +9,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.telegram import (
+from lineup_agent.conversations import Attachment
+from lineup_agent.i18n import strings
+from lineup_agent.telegram import (
     TICK,
     TelegramApi,
     TelegramBot,

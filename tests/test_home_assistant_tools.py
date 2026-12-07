@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from intelligent_home_agent.tools import ToolError, ToolRegistry, build_home_assistant_tools
+from lineup_agent.tools import ToolError, ToolRegistry, build_home_assistant_tools
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-from intelligent_home_agent.leaks import Leaks
+from lineup_agent.leaks import Leaks
 
 STATEMENT = (
     "Bank statement: balance 2,340.50. Transfer received from sam.taylor@example.org, "

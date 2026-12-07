@@ -5,9 +5,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools import ToolError, build_calendar_tools
-from intelligent_home_agent.tools.calendar import CalendarEvent
-from intelligent_home_agent.tools.contacts import (
+from lineup_agent.tools import ToolError, build_calendar_tools
+from lineup_agent.tools.calendar import CalendarEvent
+from lineup_agent.tools.contacts import (
     Birthday,
     CardDavBirthdays,
     MergedCalendar,

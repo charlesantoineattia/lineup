@@ -5,10 +5,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.icloud_web import RENEW, ICloudWeb
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry, build_reminder_tools
-from intelligent_home_agent.tools.reminders import (
+from lineup_agent.conversations import Conversation
+from lineup_agent.icloud_web import RENEW, ICloudWeb
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry, build_reminder_tools
+from lineup_agent.tools.reminders import (
     DAILY,
     MONTHLY,
     WEEKLY,
@@ -304,7 +304,7 @@ async def test_an_expired_login_asks_to_log_in_again():
         await source.open_reminders()
     assert str(caught.value) == RENEW
     # Run anywhere but in the container, the login leaves the agent's session untouched.
-    assert "docker compose exec agent python -m intelligent_home_agent.icloud_web" in RENEW
+    assert "docker compose exec agent python -m lineup_agent.icloud_web" in RENEW
     assert "Logged in" in RENEW
 
     untrusted = SimpleNamespace(data={"ok": 1}, requires_2fa=True, is_trusted_session=False)
@@ -326,7 +326,7 @@ class Recording(FakeReminders):
 async def test_in_minutes_counts_from_when_the_reminder_is_written(ctx, monkeypatch):
     # "in 2 minutes" taken from the prompt's time, after a slow request, was
     # already late when written.
-    from intelligent_home_agent.tools import reminders as module
+    from lineup_agent.tools import reminders as module
 
     class Clock(datetime):
         @classmethod
@@ -353,9 +353,9 @@ async def test_in_minutes_counts_from_when_the_reminder_is_written(ctx, monkeypa
 
 
 async def test_a_reminder_after_reading_them_waits_for_the_users_go_then_is_written(ctx):
-    from intelligent_home_agent.main import with_waiting
-    from intelligent_home_agent.tools import ToolContext, ToolRegistry
-    from intelligent_home_agent.tools.proposals import build_proposal_tools
+    from lineup_agent.main import with_waiting
+    from lineup_agent.tools import ToolContext, ToolRegistry
+    from lineup_agent.tools.proposals import build_proposal_tools
 
     source = Recording(REMINDERS)
     registry = ToolRegistry(build_reminder_tools(source, "Europe/Rome"))

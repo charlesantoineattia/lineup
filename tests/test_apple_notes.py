@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from intelligent_home_agent.icloud_web import ICloudWeb
-from intelligent_home_agent.tools import ToolError, build_note_tools
-from intelligent_home_agent.tools.apple_notes import ICloudNotes
+from lineup_agent.icloud_web import ICloudWeb
+from lineup_agent.tools import ToolError, build_note_tools
+from lineup_agent.tools.apple_notes import ICloudNotes
 
 
 def summary(note_id, title, modified, folder="Notes", locked=False, deleted=False, snippet=""):

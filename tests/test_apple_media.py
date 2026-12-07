@@ -3,15 +3,15 @@ import json
 
 import pytest
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.tools.apple_media import (
+from lineup_agent.conversations import Conversation
+from lineup_agent.tools.apple_media import (
     AppleMedia,
     build_apple_media_tools,
     open_tunnel,
     parse_devices,
     route_through_proxy,
 )
-from intelligent_home_agent.tools.base import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.base import ToolContext, ToolError, ToolRegistry
 
 PROFILE = json.dumps(
     [

@@ -6,9 +6,9 @@ import asyncio
 import httpx
 import pytest
 
-from intelligent_home_agent.tools import home_exit as module
-from intelligent_home_agent.tools.base import ToolError
-from intelligent_home_agent.tools.home_exit import HomeExit
+from lineup_agent.tools import home_exit as module
+from lineup_agent.tools.base import ToolError
+from lineup_agent.tools.home_exit import HomeExit
 
 SHOP = "www.shop.example"
 

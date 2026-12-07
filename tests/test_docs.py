@@ -5,7 +5,7 @@ between the pages lead somewhere."""
 import re
 from pathlib import Path
 
-from intelligent_home_agent.config import Settings
+from lineup_agent.config import Settings
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"

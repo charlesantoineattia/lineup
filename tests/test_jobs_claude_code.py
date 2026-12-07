@@ -4,9 +4,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.jobs import DONE, IDLE, Event, SessionGone
-from intelligent_home_agent.jobs_claude_code import ClaudeCodeBackend
-from intelligent_home_agent.tools import ToolError
+from lineup_agent.jobs import DONE, IDLE, Event, SessionGone
+from lineup_agent.jobs_claude_code import ClaudeCodeBackend
+from lineup_agent.tools import ToolError
 
 CODER = "http://coder:8100"
 

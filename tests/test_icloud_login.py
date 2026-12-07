@@ -6,11 +6,11 @@ import pytest
 from conftest import FakeLLM, text_response, tool_response
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.agent import Agent
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.icloud_web import (
+from lineup_agent import main
+from lineup_agent.agent import Agent
+from lineup_agent.config import get_settings
+from lineup_agent.conversations import Conversation
+from lineup_agent.icloud_web import (
     RENEW,
     ICloudLogin,
     ICloudWeb,
@@ -18,9 +18,9 @@ from intelligent_home_agent.icloud_web import (
     find_my_renew,
     renew,
 )
-from intelligent_home_agent.prompts import PromptConfig
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.reminders import ICloudReminders
+from lineup_agent.prompts import PromptConfig
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.reminders import ICloudReminders
 
 pytest.importorskip("pyicloud")
 
@@ -103,7 +103,7 @@ async def test_the_password_on_the_page_then_the_code_in_the_chat_bring_reminder
         await reminders.list_names()
     # The expiry says the chat can redo the login, and still gives the server's command.
     assert "icloud_login" in str(expired.value)
-    assert "python -m intelligent_home_agent.icloud_web" in str(expired.value)
+    assert "python -m lineup_agent.icloud_web" in str(expired.value)
 
     link = login.link()
     assert link.startswith("https://agent.example.com/v1/icloud/login?state=")

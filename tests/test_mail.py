@@ -10,10 +10,10 @@ from email.policy import default as default_policy
 
 import pytest
 
-from intelligent_home_agent.config import MailAccount
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.main import with_waiting
-from intelligent_home_agent.tools import (
+from lineup_agent.config import MailAccount
+from lineup_agent.conversations import Attachment
+from lineup_agent.main import with_waiting
+from lineup_agent.tools import (
     ImapMailbox,
     ToolContext,
     ToolError,
@@ -21,7 +21,7 @@ from intelligent_home_agent.tools import (
     build_draft_tools,
     build_email_tools,
 )
-from intelligent_home_agent.tools.mail import (
+from lineup_agent.tools.mail import (
     MailSummary,
     decode_folder,
     encode_folder,
@@ -32,7 +32,7 @@ from intelligent_home_agent.tools.mail import (
     search_criteria,
     search_uids,
 )
-from intelligent_home_agent.tools.proposals import build_proposal_tools
+from lineup_agent.tools.proposals import build_proposal_tools
 
 
 def raw_email(subject, body, html=False, date="Tue, 14 Oct 2026 07:12:00 +0200"):
@@ -1046,7 +1046,7 @@ class BusyImap:
 
 @pytest.fixture
 def busy_imap(monkeypatch):
-    from intelligent_home_agent.tools import mail as mail_module
+    from lineup_agent.tools import mail as mail_module
 
     monkeypatch.setattr(BusyImap, "logins", 0)
     monkeypatch.setattr(BusyImap, "closed", 0)
@@ -1079,7 +1079,7 @@ def test_a_wrong_password_is_not_tried_again(busy_imap, monkeypatch):
 
 
 def test_one_account_opens_a_few_connections_at_once(busy_imap):
-    from intelligent_home_agent.tools.mail import MAX_SESSIONS_PER_ACCOUNT
+    from lineup_agent.tools.mail import MAX_SESSIONS_PER_ACCOUNT
 
     open_now, most, lock = 0, 0, threading.Lock()
 

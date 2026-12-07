@@ -28,9 +28,9 @@ import argparse
 import asyncio
 from pathlib import Path
 
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.tools.adb import Adb
-from intelligent_home_agent.tools.android_tv import Tunnel
+from lineup_agent.config import get_settings
+from lineup_agent.tools.adb import Adb
+from lineup_agent.tools.android_tv import Tunnel
 
 
 async def main(args: argparse.Namespace) -> None:

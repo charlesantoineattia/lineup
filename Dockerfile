@@ -55,4 +55,4 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
 # held at the fork can deadlock it, freezing the agent for good as a turn starts a
 # subprocess (the subscription engine's Claude Code run). asyncio's spawn
 # (_posixsubprocess) runs no Python between fork and exec.
-CMD ["uvicorn", "intelligent_home_agent.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--loop", "asyncio"]
+CMD ["uvicorn", "lineup_agent.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--loop", "asyncio"]

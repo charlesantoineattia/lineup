@@ -10,10 +10,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from intelligent_home_agent import hub_cache, hub_github
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_cache import CachedFile, HubCache
-from intelligent_home_agent.hub_github import (
+from lineup_agent import hub_cache, hub_github
+from lineup_agent.hub import install
+from lineup_agent.hub_cache import CachedFile, HubCache
+from lineup_agent.hub_github import (
     Advance,
     GitHubHost,
     HubGitHub,
@@ -36,8 +36,8 @@ from intelligent_home_agent.hub_github import (
     waiting_code,
     waiting_for,
 )
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.tools.assistant_notes import NotesRepo, WriteConflict
+from lineup_agent.hub_store import HubStore
+from lineup_agent.tools.assistant_notes import NotesRepo, WriteConflict
 from tests.test_hub import assert_error
 from tests.test_hub_cache import CRYPT, Clock, FakeGitHub
 from tests.test_redaction import MUST_MASK, MUST_PASS
@@ -1873,7 +1873,7 @@ async def test_open_github_needs_the_cache_and_a_token(wired, tmp_path):
     "route", [f"/dev/prs/{PR_ID}/approve", f"/dev/builds/{build_id(RUN_URL)}/rerun"]
 )
 async def test_the_main_app_mounts_the_host_action_routes(route):
-    from intelligent_home_agent.main import app
+    from lineup_agent.main import app
 
     # Mounted: the path matches one of the app's routes (each answers 404 with the hub off).
     scope = {"type": "http", "method": "POST", "path": f"{BASE}{route}"}

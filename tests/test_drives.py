@@ -7,9 +7,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent import main
-from intelligent_home_agent.conversations import Attachment, Conversation, safe_filename
-from intelligent_home_agent.tools import (
+from lineup_agent import main
+from lineup_agent.conversations import Attachment, Conversation, safe_filename
+from lineup_agent.tools import (
     LocalTrash,
     RcloneDrive,
     ToolContext,
@@ -17,7 +17,7 @@ from intelligent_home_agent.tools import (
     ToolRegistry,
     build_drive_tools,
 )
-from intelligent_home_agent.tools.drives import (
+from lineup_agent.tools.drives import (
     BACKENDS,
     KEY,
     OAUTH,
@@ -29,7 +29,7 @@ from intelligent_home_agent.tools.drives import (
     tree_by_folder,
     valid_remote,
 )
-from intelligent_home_agent.tools.proposals import build_proposal_tools
+from lineup_agent.tools.proposals import build_proposal_tools
 
 URL = "http://drive.test:5572"
 QUOTE = {
@@ -1085,7 +1085,7 @@ class FakeDrafts:
 
 @respx.mock
 async def test_drive_files_attached_after_reading_an_email_are_flagged(ctx):
-    from intelligent_home_agent.tools import build_draft_tools
+    from lineup_agent.tools import build_draft_tools
 
     respx.post(f"{URL}/operations/stat").mock(return_value=stat(QUOTE))
     respx.get(url__regex=rf"{URL}/\[docs:\]/.*").mock(

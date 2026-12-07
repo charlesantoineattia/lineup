@@ -8,9 +8,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from intelligent_home_agent.hub_apns import ApnsResult, Push
-from intelligent_home_agent.hub_cache import CachedFile, Change
-from intelligent_home_agent.hub_push import (
+from lineup_agent.hub_apns import ApnsResult, Push
+from lineup_agent.hub_cache import CachedFile, Change
+from lineup_agent.hub_push import (
     Event,
     Prefs,
     PushCenter,
@@ -26,8 +26,8 @@ from intelligent_home_agent.hub_push import (
     read_world,
     waiting,
 )
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.i18n import strings
+from lineup_agent.hub_store import HubStore
+from lineup_agent.i18n import strings
 
 PARIS = ZoneInfo("Europe/Paris")
 # 15:00 in Paris.

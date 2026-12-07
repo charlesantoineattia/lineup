@@ -19,7 +19,7 @@ public struct NoteRow: View {
     let preview: String?
 
     /// - Parameters:
-    ///   - context: "intelligent-home-agent · 3 liens", or "citée par" in the fiche.
+    ///   - context: "lineup · 3 liens", or "citée par" in the fiche.
     ///   - trailingText: replaces the age (a proche's score "0,72").
     ///   - preview: the first lines shown when the row is unfolded (Space on the Mac).
     public init(

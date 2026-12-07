@@ -34,7 +34,7 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from intelligent_home_agent.tools.audi import (  # noqa: E402
+from lineup_agent.tools.audi import (  # noqa: E402
     AUDIENCE,
     AUTHORIZE_URL,
     REDIRECT_URI,
@@ -46,7 +46,7 @@ from intelligent_home_agent.tools.audi import (  # noqa: E402
     discover_client_id,
     list_vehicles,
 )
-from intelligent_home_agent.tools.base import ToolError  # noqa: E402
+from lineup_agent.tools.base import ToolError  # noqa: E402
 
 
 def pkce() -> tuple[str, str]:

@@ -3,9 +3,9 @@ from types import SimpleNamespace as NS
 import pytest
 from conftest import FakeLLM, text_response
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.llm import LLMResponse
-from intelligent_home_agent.tools import ToolError, build_code_tools
+from lineup_agent.conversations import Attachment
+from lineup_agent.llm import LLMResponse
+from lineup_agent.tools import ToolError, build_code_tools
 
 
 class Content:

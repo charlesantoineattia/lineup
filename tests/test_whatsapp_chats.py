@@ -1,9 +1,9 @@
 import pytest
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.tools import build_whatsapp_chat_tools
-from intelligent_home_agent.tools.base import ToolError, ToolRegistry
-from intelligent_home_agent.tools.whatsapp_chats import (
+from lineup_agent.conversations import Attachment
+from lineup_agent.tools import build_whatsapp_chat_tools
+from lineup_agent.tools.base import ToolError, ToolRegistry
+from lineup_agent.tools.whatsapp_chats import (
     MAX_HOURS,
     MAX_MESSAGES_PER_CHAT,
     MAX_VOICE_MESSAGES,

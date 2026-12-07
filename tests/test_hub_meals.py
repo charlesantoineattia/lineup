@@ -18,11 +18,11 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageFile, ImageOps
 
-from intelligent_home_agent import hub_meals, main
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.guides import GuideError, validate_guide
-from intelligent_home_agent.hub_meals import recipe_text, scaled_quantity
-from intelligent_home_agent.meals import estimate_prompt, photo_jpeg, validate_estimate
+from lineup_agent import hub_meals, main
+from lineup_agent.config import get_settings
+from lineup_agent.guides import GuideError, validate_guide
+from lineup_agent.hub_meals import recipe_text, scaled_quantity
+from lineup_agent.meals import estimate_prompt, photo_jpeg, validate_estimate
 from tests.test_hub_guides import AGENT_TOKEN, BASE, WORKOUT, _pair, assert_error, tools
 
 MEAL = {"date": "2026-11-25", "time": "12:40", "moment": "lunch", "text": "4 eggs, 40 g parmesan"}
@@ -192,7 +192,7 @@ def test_the_about_lists_the_meals_and_a_journal_off_is_not_found(app, monkeypat
 
 
 def test_a_target_is_two_numbers_low_then_high(env, monkeypatch):
-    from intelligent_home_agent.config import Settings
+    from lineup_agent.config import Settings
 
     monkeypatch.setenv("MEALS_KCAL_TARGET", "2500,2000")
     with pytest.raises(ValueError, match="low then high"):

@@ -3,12 +3,12 @@ from datetime import date
 
 from conftest import FakeLLM, text_response, tool_response
 
-from intelligent_home_agent.agent import Agent
-from intelligent_home_agent.conversations import Attachment, Conversation
-from intelligent_home_agent.journal import Journal
-from intelligent_home_agent.prompts import PromptConfig
-from intelligent_home_agent.tools import build_home_assistant_tools
-from intelligent_home_agent.tools.base import Tool, ToolError, ToolRegistry
+from lineup_agent.agent import Agent
+from lineup_agent.conversations import Attachment, Conversation
+from lineup_agent.journal import Journal
+from lineup_agent.prompts import PromptConfig
+from lineup_agent.tools import build_home_assistant_tools
+from lineup_agent.tools.base import Tool, ToolError, ToolRegistry
 
 
 def make_agent(fake, registry, journal):

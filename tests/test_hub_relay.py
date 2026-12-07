@@ -13,18 +13,18 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub import router as hub_router
-from intelligent_home_agent.hub_apns import Push
-from intelligent_home_agent.hub_push import Event, Prefs, PushCenter, alert_payload, router
-from intelligent_home_agent.hub_relay import (
+from lineup_agent.hub import install
+from lineup_agent.hub import router as hub_router
+from lineup_agent.hub_apns import Push
+from lineup_agent.hub_push import Event, Prefs, PushCenter, alert_payload, router
+from lineup_agent.hub_relay import (
     REGISTRATION_FILE,
     RelayClient,
     build_relay,
     relay_payload,
 )
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.i18n import strings
+from lineup_agent.hub_store import HubStore
+from lineup_agent.i18n import strings
 
 RELAY = "https://relay.example.com"
 TOKEN = "ab" * 32

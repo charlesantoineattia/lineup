@@ -4,8 +4,8 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools import ToolError
-from intelligent_home_agent.tools.hue import Hue, build_hue_tools, rgb_to_xy
+from lineup_agent.tools import ToolError
+from lineup_agent.tools.hue import Hue, build_hue_tools, rgb_to_xy
 
 BRIDGE = "http://192.168.1.50"
 BASE = f"{BRIDGE}/api/key1"
@@ -212,8 +212,8 @@ async def test_lights_the_user_had_turned_on_are_flagged_until_off_or_late(ctx):
 
 @respx.mock
 async def test_a_task_turning_lights_on_is_not_the_user_asking():
-    from intelligent_home_agent.conversations import Conversation
-    from intelligent_home_agent.tools import ToolContext
+    from lineup_agent.conversations import Conversation
+    from lineup_agent.tools import ToolContext
 
     mock_bridge()
     respx.put(f"{BASE}/groups/4/action").mock(

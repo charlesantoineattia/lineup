@@ -13,13 +13,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import hub_cache, main
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.config_crypt import ConfigCrypt
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_cache import HubCache, router
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.tools.assistant_notes import NotesRepo
+from lineup_agent import hub_cache, main
+from lineup_agent.config import get_settings
+from lineup_agent.config_crypt import ConfigCrypt
+from lineup_agent.hub import install
+from lineup_agent.hub_cache import HubCache, router
+from lineup_agent.hub_store import HubStore
+from lineup_agent.tools.assistant_notes import NotesRepo
 
 REPO = "/repos/me/config/"
 BASE = "/hub/v1"
@@ -264,7 +264,7 @@ async def test_the_tree_lists_every_file_at_the_last_commit_and_blobs_are_decryp
 
 
 async def test_github_errors_on_the_tree_and_blobs_are_tool_errors(http, github):
-    from intelligent_home_agent.tools.base import ToolError
+    from lineup_agent.tools.base import ToolError
 
     writer = NotesRepo(http, "ghp_test", "me/config")
     github.down = True
@@ -592,7 +592,7 @@ async def test_an_odd_answer_from_github_is_an_error_not_a_crash(tmp_path, head,
     "content", [[{"content": "x"}], {"sha": "x"}, {"content": 3}, {"content": "%%not base64"}]
 )
 async def test_an_odd_file_answer_is_an_error_of_that_file(tmp_path, content):
-    from intelligent_home_agent.tools.base import ToolError
+    from lineup_agent.tools.base import ToolError
 
     async def odd(request):
         return httpx.Response(200, json=content)
@@ -955,7 +955,7 @@ async def test_a_hostile_webhook_path_makes_no_call_and_changes_nothing(
 
 
 async def test_the_writer_never_builds_a_url_outside_the_repo(http, github):
-    from intelligent_home_agent.tools.base import ToolError
+    from lineup_agent.tools.base import ToolError
 
     writer = NotesRepo(http, "ghp_test", "me/config")
     for path in (
@@ -969,7 +969,7 @@ async def test_the_writer_never_builds_a_url_outside_the_repo(http, github):
 
 
 async def test_a_sha_stays_one_segment_of_the_url(http, github):
-    from intelligent_home_agent.tools.base import ToolError
+    from lineup_agent.tools.base import ToolError
 
     writer = NotesRepo(http, "ghp_test", "me/config")
     with pytest.raises(ToolError):
@@ -1181,8 +1181,8 @@ async def test_refresh_is_for_paired_apps_only(http, tmp_path):
 
 
 async def test_routes_find_the_cache_or_answer_404(http, tmp_path):
-    from intelligent_home_agent.hub import HubError
-    from intelligent_home_agent.hub_cache import cache_of, notes_source
+    from lineup_agent.hub import HubError
+    from lineup_agent.hub_cache import cache_of, notes_source
 
     cache = make_cache(http, tmp_path)
     app, _, _ = refresh_app(tmp_path, cache)

@@ -4,7 +4,7 @@ from datetime import datetime
 
 import pytest
 
-from intelligent_home_agent.hub_signing import (
+from lineup_agent.hub_signing import (
     KEY_FILE,
     NAMESPACE,
     SIGNER,
@@ -20,7 +20,7 @@ from intelligent_home_agent.hub_signing import (
     signed_note,
     starts_over,
 )
-from intelligent_home_agent.tools.assistant_reminders import parse
+from lineup_agent.tools.assistant_reminders import parse
 
 NOTE = (
     "---\r\n"

@@ -90,7 +90,7 @@ def test_the_essential_path_alone_asks_little_and_writes_a_working_env(tmp_path,
     assert "Not offered here: browser (needs the agent reached through" in output
     assert "Not offered here: jobs (needs a chat or a push" in output
 
-    from intelligent_home_agent.config import Settings
+    from lineup_agent.config import Settings
 
     for name in ("GITHUB_TOKEN", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(name, raising=False)
@@ -305,7 +305,7 @@ def test_file_drives_get_a_sidecar_a_password_and_their_list(tmp_path, monkeypat
     assert len(env["DRIVE_PASSWORD"]) == 48 and env["DRIVE_PASSWORD"] not in output
     assert env["DRIVE_OCR"] == "model" and "docs/drives.md" in output
 
-    from intelligent_home_agent.config import Settings
+    from lineup_agent.config import Settings
 
     for name in ("GITHUB_TOKEN", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(name, raising=False)
@@ -328,7 +328,7 @@ def test_without_docker_no_compose_question_and_the_extras_to_install(tmp_path):
     assert (env["MEMORY_STORE"], env["MEMORY_REPO"]) == ("github", "someone/config")
     assert env["GITHUB_TOKEN"] == "gh-write-secret" and "gh-write-secret" not in output
     assert "MEMORY_CRYPT_KEY" in output and "Still empty" not in output
-    assert 'pip install ".[documents]" && uvicorn intelligent_home_agent.main:app' in output
+    assert 'pip install ".[documents]" && uvicorn lineup_agent.main:app' in output
     # What is a container of its own is not offered without Docker.
     for name in ("drives", "knowledge", "browser", "jobs"):
         assert f"Not offered here: {name} (needs Docker Compose)." in output
@@ -416,7 +416,7 @@ def test_apple_reminders_notes_and_find_my():
         "ICLOUD_FIND_MY": "false",
     }
     output = "\n".join(printed)
-    assert "python -m intelligent_home_agent.icloud_web" in output and "docs/apple.md" in output
+    assert "python -m lineup_agent.icloud_web" in output and "docs/apple.md" in output
 
     # No Apple ID given: nothing is set, and no step is promised.
     read, _ = scripted([""])
@@ -442,7 +442,7 @@ def test_servers_at_a_hosting_provider():
     setup.ask_hosting(setup.Prompter(read, lambda _: "", printed.append), env)
     assert env == {}
 
-    from intelligent_home_agent.tools.hosting import PROVIDERS
+    from lineup_agent.tools.hosting import PROVIDERS
 
     assert set(setup.HOSTING) == set(PROVIDERS)
 
@@ -561,7 +561,7 @@ def test_the_menu_offers_what_can_be_set_up_here_and_says_why_not_the_rest():
 
 
 def test_wizard_offers_every_provider_and_every_compose_file():
-    from intelligent_home_agent import llm
+    from lineup_agent import llm
 
     assert set(setup.MODELS) == set(llm.PROVIDERS)
     assert setup.KEYLESS == {p for p in llm.PROVIDERS if not llm.needs_key(p)}
@@ -571,10 +571,10 @@ def test_wizard_offers_every_provider_and_every_compose_file():
     for access, gate in setup.BROWSER_ACCESS.items():
         assert access in setup.ACCESS
         assert (ROOT / f"compose/browser/gate-{gate}.Caddyfile").is_file()
-    from intelligent_home_agent.tools.web import ENGINES
+    from lineup_agent.tools.web import ENGINES
 
     assert set(setup.SEARCH) == {*ENGINES, "off"}
-    from intelligent_home_agent.tools.documents import LETTER_COUNTRIES, PAPER_SIZES, paper_for
+    from lineup_agent.tools.documents import LETTER_COUNTRIES, PAPER_SIZES, paper_for
 
     assert set(setup.PAPERS) == set(PAPER_SIZES)
     assert {c.casefold() for c in setup.LETTER_COUNTRIES} == {
@@ -727,7 +727,7 @@ def test_features_are_added_to_an_existing_env_without_touching_the_rest(tmp_pat
         assert secret not in output
     assert "browser-auth.sh" in output and "Still empty" not in output
 
-    from intelligent_home_agent.config import Settings
+    from lineup_agent.config import Settings
 
     for name in ("GITHUB_TOKEN", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(name, raising=False)
@@ -749,7 +749,7 @@ def test_an_existing_env_says_how_the_agent_is_reached():
 
 
 def test_written_env_loads_into_settings(tmp_path, monkeypatch):
-    from intelligent_home_agent.config import Settings
+    from lineup_agent.config import Settings
 
     env = {"AGENT_API_TOKEN": "x", "LLM_API_KEY": "y", "OUTDOOR_ACTIVITIES": "surf,outdoors",
            "BRIEF_SECTIONS": "calendar,weather", "WEATHER_DETAIL": "short",
@@ -766,7 +766,7 @@ def test_written_env_loads_into_settings(tmp_path, monkeypatch):
 
 
 def test_every_key_the_wizard_writes_is_a_setting_or_a_compose_variable():
-    from intelligent_home_agent.config import Settings
+    from lineup_agent.config import Settings
 
     written = [k for _, keys in setup.GROUPS for k in keys]
     assert len(written) == len(set(written))
@@ -776,7 +776,7 @@ def test_every_key_the_wizard_writes_is_a_setting_or_a_compose_variable():
 
 
 def test_a_mailbox_is_asked_for_by_provider_and_only_read_unless_agreed():
-    from intelligent_home_agent.config import MailAccount
+    from lineup_agent.config import MailAccount
 
     answers = ["gmail", "", "sam@example.com", "n"]
     answers += ["other", "Work", "mail.example.com", "sam", "y"]
@@ -881,7 +881,7 @@ def test_claude_on_a_subscription_with_or_without_an_api_key(tmp_path):
 
 
 def test_alerts_are_offered_only_with_a_push_and_for_what_can_be_judged():
-    from intelligent_home_agent.config import LIVE_WIND_SOURCES
+    from lineup_agent.config import LIVE_WIND_SOURCES
 
     assert tuple(setup.LIVE_SOURCES) == LIVE_WIND_SOURCES
     silent = setup.Prompter(*scripted([])[:1], None, lambda _line: None)
@@ -1061,7 +1061,7 @@ def test_coding_jobs_need_a_chat_or_a_push_for_their_reports(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "test-key")
     for key, value in env.items():
         monkeypatch.setenv(key, value)
-    from intelligent_home_agent.config import Settings
+    from lineup_agent.config import Settings
 
     settings = Settings(_env_file=None)
     assert settings.review_repo == "sam/my-agent" and settings.jobs_runner == "claude_code"

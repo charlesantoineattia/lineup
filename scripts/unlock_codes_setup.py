@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from intelligent_home_agent.tools.unlock_codes import (  # noqa: E402
+from lineup_agent.tools.unlock_codes import (  # noqa: E402
     MIN_PHRASE_LETTERS,
     STEP_SECONDS,
     letters,

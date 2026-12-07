@@ -4,27 +4,27 @@ from datetime import datetime
 import pytest
 from conftest import FakeLLM, text_response, tool_response
 
-from intelligent_home_agent.agent import (
+from lineup_agent.agent import (
     Agent,
     _note_instructions,
     _tool_trace,
     compact_old_turns,
     file_blocks,
 )
-from intelligent_home_agent.conversations import Attachment, Conversation
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.journal import Journal
-from intelligent_home_agent.llm import LLMResponse
-from intelligent_home_agent.prompts import PromptConfig
-from intelligent_home_agent.tools import (
+from lineup_agent.conversations import Attachment, Conversation
+from lineup_agent.i18n import strings
+from lineup_agent.journal import Journal
+from lineup_agent.llm import LLMResponse
+from lineup_agent.prompts import PromptConfig
+from lineup_agent.tools import (
     Tool,
     ToolContext,
     ToolRegistry,
     build_general_tools,
     build_home_assistant_tools,
 )
-from intelligent_home_agent.tools.base import ParkInstead, WithImage
-from intelligent_home_agent.tools.long_results import PART_CHARS
+from lineup_agent.tools.base import ParkInstead, WithImage
+from lineup_agent.tools.long_results import PART_CHARS
 
 TZ = "Europe/Paris"
 CACHE = {"type": "ephemeral"}
@@ -1063,7 +1063,7 @@ class FakeEngine:
         self.results: list[tuple] = []
 
     async def run_turn(self, system, messages, tools, call, *, max_turns, progress=None):
-        from intelligent_home_agent.engine import EngineTurn, SubscriptionUnavailable
+        from lineup_agent.engine import EngineTurn, SubscriptionUnavailable
 
         self.runs.append({"system": system, "messages": list(messages), "max_turns": max_turns})
         out = []
@@ -1183,7 +1183,7 @@ async def test_the_api_takes_the_turn_when_the_engine_cannot_start_it():
 
 @pytest.mark.parametrize("language", ["en", "fr"])
 async def test_a_turn_out_of_rounds_on_the_engine_keeps_what_ran_and_says_it_stopped(language):
-    from intelligent_home_agent.engine import EngineTurn
+    from lineup_agent.engine import EngineTurn
 
     class Exhausted(FakeEngine):
         async def run_turn(self, *args, **kwargs):
@@ -1222,7 +1222,7 @@ async def test_the_engine_answers_only_where_its_start_up_time_is_fine():
 
 
 async def test_a_turn_the_engine_drops_after_a_tool_ran_is_not_done_twice():
-    from intelligent_home_agent.engine import SubscriptionUnavailable
+    from lineup_agent.engine import SubscriptionUnavailable
 
     engine = FakeEngine([("act", {})], "", fail_after=1)
     fake = FakeLLM([text_response("never")])
@@ -1234,7 +1234,7 @@ async def test_a_turn_the_engine_drops_after_a_tool_ran_is_not_done_twice():
 
 
 async def test_without_an_api_key_the_subscription_answers_everywhere_and_says_what_it_cannot():
-    from intelligent_home_agent.engine import ClaudeCodeEngine, NoApi
+    from lineup_agent.engine import ClaudeCodeEngine, NoApi
 
     engine = FakeEngine([], "By the subscription.")
     agent = make_agent(NoApi(), guarded_registry(), engine=engine, api_fallback=False)

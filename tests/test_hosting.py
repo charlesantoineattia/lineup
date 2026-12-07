@@ -4,11 +4,11 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.config import Settings
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.main import with_waiting
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry, build_proposal_tools
-from intelligent_home_agent.tools.hosting import (
+from lineup_agent.config import Settings
+from lineup_agent.conversations import Conversation
+from lineup_agent.main import with_waiting
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry, build_proposal_tools
+from lineup_agent.tools.hosting import (
     PROVIDERS,
     READS,
     WRITES,
@@ -128,7 +128,7 @@ async def test_a_risky_compose_is_flagged_in_the_users_language_and_a_link_is_re
 
 
 def test_every_risky_setting_has_its_words_in_each_language():
-    from intelligent_home_agent.i18n import LANGUAGES
+    from lineup_agent.i18n import LANGUAGES
 
     everything = (
         "privileged: true\nnetwork_mode: host\npid: 'host'\ncap_add:\n  - NET_ADMIN\n"

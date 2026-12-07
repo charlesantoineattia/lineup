@@ -8,8 +8,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_space import (
+from lineup_agent.hub import install
+from lineup_agent.hub_space import (
     KINDS,
     SpaceSettings,
     in_scope,
@@ -17,7 +17,7 @@ from intelligent_home_agent.hub_space import (
     router,
     space_of,
 )
-from intelligent_home_agent.hub_store import HubStore
+from lineup_agent.hub_store import HubStore
 
 BASE = "/hub/v1"
 NOW = datetime(2026, 11, 26, 9, 0, tzinfo=UTC)

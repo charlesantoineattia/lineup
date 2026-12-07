@@ -7,9 +7,9 @@ import pytest
 
 pytest.importorskip("androidtvremote2")  # the "android-tv" extra
 
-from intelligent_home_agent.tools import ToolError  # noqa: E402
-from intelligent_home_agent.tools import android_tv as mod  # noqa: E402
-from intelligent_home_agent.tools.android_tv import (  # noqa: E402
+from lineup_agent.tools import ToolError  # noqa: E402
+from lineup_agent.tools import android_tv as mod  # noqa: E402
+from lineup_agent.tools.android_tv import (  # noqa: E402
     AndroidTV,
     App,
     Tunnel,
@@ -337,7 +337,7 @@ def test_descriptions_name_the_device_as_the_user_does():
 
 
 def test_the_screen_elements_read_over_adb_keep_labels_and_focus():
-    from intelligent_home_agent.tools.adb import parse_elements
+    from lineup_agent.tools.adb import parse_elements
 
     xml = (
         b'<hierarchy><node text="" content-desc="" focused="false" bounds="[0,0][1,1]">'

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from intelligent_home_agent.config import Settings
+from lineup_agent.config import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "compose" / "browser" / "browser-proxy-sites.sh"

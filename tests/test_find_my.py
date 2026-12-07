@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from intelligent_home_agent.icloud_web import FIND_MY_RENEW, RENEW, ICloudWeb
-from intelligent_home_agent.tools import ToolError, ToolRegistry, build_find_my_tools, find_my
-from intelligent_home_agent.tools.find_my import FindMy, device_from
+from lineup_agent.icloud_web import FIND_MY_RENEW, RENEW, ICloudWeb
+from lineup_agent.tools import ToolError, ToolRegistry, build_find_my_tools, find_my
+from lineup_agent.tools.find_my import FindMy, device_from
 
 HOME = (0.0, 0.0)
 IPHONE = {
@@ -295,7 +295,7 @@ async def test_an_outage_leaves_the_keep_alive_trying(manager, caplog):
 
 
 def test_the_keep_alive_is_a_setting(monkeypatch):
-    from intelligent_home_agent import main
+    from lineup_agent import main
 
     for name in ("GITHUB_TOKEN", "ANTHROPIC_API_KEY", "PUBLIC_URL"):
         monkeypatch.delenv(name, raising=False)

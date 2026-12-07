@@ -6,16 +6,16 @@ import logging
 import httpx
 from conftest import FakeLLM, text_response
 
-from intelligent_home_agent import main
-from intelligent_home_agent.drive_content import (
+from lineup_agent import main
+from lineup_agent.drive_content import (
     DriveContent,
     build_drive_content_tools,
     build_drive_contents,
     model_ocr,
     pdf_text,
 )
-from intelligent_home_agent.llm import OpenAICompatibleClient
-from intelligent_home_agent.tools import RcloneDrive
+from lineup_agent.llm import OpenAICompatibleClient
+from lineup_agent.tools import RcloneDrive
 
 
 def pdf(text: str) -> bytes:
@@ -263,8 +263,8 @@ def test_drives_stay_off_until_the_sidecar_the_password_and_a_drive_are_set(monk
 
 
 def test_a_drive_object_is_built_per_entry(tmp_path):
-    from intelligent_home_agent.config import Drive
-    from intelligent_home_agent.tools import build_drives
+    from lineup_agent.config import Drive
+    from lineup_agent.tools import build_drives
 
     specs = [Drive(name="gdrive", remote="gdrive:", backend="Drive"), Drive(name="x", remote="x:")]
     first, second = build_drives(None, "http://d", "agent", "pw", specs, data_dir=tmp_path)
@@ -274,7 +274,7 @@ def test_a_drive_object_is_built_per_entry(tmp_path):
 
 
 async def test_the_subscription_reads_a_scan_first_from_a_folder_of_its_own():
-    from intelligent_home_agent.engine import SubscriptionUnavailable
+    from lineup_agent.engine import SubscriptionUnavailable
 
     class Plan:
         available = True

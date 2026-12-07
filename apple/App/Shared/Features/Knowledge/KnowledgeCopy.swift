@@ -124,7 +124,7 @@ enum KnowledgeCopy {
         return parts.joined(separator: ", ") + "."
     }
 
-    /// "intelligent-home-agent, sécurité, 41 fiches".
+    /// "lineup, sécurité, 41 fiches".
     static func groupAccessibility(_ label: String, count: Int) -> String {
         string("knowledge.map.a11y.group \(label.replacingOccurrences(of: " · ", with: ", ")) \(count)")
     }
@@ -133,7 +133,7 @@ enum KnowledgeCopy {
         mode == .byTopic ? key("knowledge.groups.mode.by_topic") : key("knowledge.groups.mode.by_source")
     }
 
-    /// "Dépôts, intelligent-home-agent, 41 fiches, 3 groupes".
+    /// "Dépôts, lineup, 41 fiches, 3 groupes".
     static func sourceAccessibility(_ source: KBFolderKey, count: Int, groups: Int) -> String {
         let name = folderWord(source).replacingOccurrences(of: " › ", with: ", ")
         return "\(name), \(notes(count)), \(self.groups(groups))"

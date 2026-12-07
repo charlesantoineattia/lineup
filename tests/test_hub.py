@@ -13,9 +13,9 @@ from fastapi import FastAPI, Request, Response
 from fastapi.testclient import TestClient
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from intelligent_home_agent import hub_store, main
-from intelligent_home_agent.config import Settings, get_settings
-from intelligent_home_agent.hub import (
+from lineup_agent import hub_store, main
+from lineup_agent.config import Settings, get_settings
+from lineup_agent.hub import (
     PAIR_ATTEMPTS,
     PAIR_FLOOD_FAILURES,
     RateLimiter,
@@ -26,7 +26,7 @@ from intelligent_home_agent.hub import (
     read_json,
     respond,
 )
-from intelligent_home_agent.hub_store import HubStore
+from lineup_agent.hub_store import HubStore
 
 AGENT_TOKEN = "secret-token"
 BASE = "/hub/v1"
@@ -374,7 +374,7 @@ def _flood_warnings(caplog) -> list[str]:
 
 
 def test_a_flood_of_wrong_codes_is_logged_and_still_answers_404(env, caplog):
-    caplog.set_level(logging.WARNING, logger="intelligent_home_agent.hub")
+    caplog.set_level(logging.WARNING, logger="lineup_agent.hub")
     proxied = ProxyHeadersMiddleware(main.app, trusted_hosts="testclient")
     with TestClient(proxied) as test_client:
         body = {"code": "ZZZZZZZZZZ", "platform": "ios"}
@@ -390,7 +390,7 @@ def test_a_flood_of_wrong_codes_is_logged_and_still_answers_404(env, caplog):
 
 
 def test_the_flood_is_logged_once_a_minute_however_long_it_lasts(env, caplog):
-    caplog.set_level(logging.WARNING, logger="intelligent_home_agent.hub")
+    caplog.set_level(logging.WARNING, logger="lineup_agent.hub")
     proxied = ProxyHeadersMiddleware(main.app, trusted_hosts="testclient")
     with TestClient(proxied) as test_client:
         now = [0.0]
@@ -413,7 +413,7 @@ def test_the_flood_is_logged_once_a_minute_however_long_it_lasts(env, caplog):
 
 
 def test_malformed_pairing_requests_spend_no_budget(env, caplog):
-    caplog.set_level(logging.WARNING, logger="intelligent_home_agent.hub")
+    caplog.set_level(logging.WARNING, logger="lineup_agent.hub")
     proxied = ProxyHeadersMiddleware(main.app, trusted_hosts="testclient")
     with TestClient(proxied) as test_client:
 
@@ -431,7 +431,7 @@ def test_malformed_pairing_requests_spend_no_budget(env, caplog):
 
 
 def test_every_spent_pairing_attempt_names_its_caller(env, caplog):
-    caplog.set_level(logging.INFO, logger="intelligent_home_agent.hub")
+    caplog.set_level(logging.INFO, logger="lineup_agent.hub")
     proxied = ProxyHeadersMiddleware(main.app, trusted_hosts="testclient")
     with TestClient(proxied) as test_client:
         body = {"code": "ZZZZZZZZZZ", "platform": "ios"}
@@ -446,7 +446,7 @@ def test_every_spent_pairing_attempt_names_its_caller(env, caplog):
 
 
 def test_an_address_over_its_own_budget_does_not_count_in_the_flood(env, caplog):
-    caplog.set_level(logging.WARNING, logger="intelligent_home_agent.hub")
+    caplog.set_level(logging.WARNING, logger="lineup_agent.hub")
     proxied = ProxyHeadersMiddleware(main.app, trusted_hosts="testclient")
     with TestClient(proxied) as test_client:
         body = {"code": "ZZZZZZZZZZ", "platform": "ios"}
@@ -490,7 +490,7 @@ def test_a_valid_code_pairs_during_a_flood_of_wrong_codes(env):
 
 
 def test_a_successful_pairing_does_not_count_in_the_flood(env, caplog):
-    caplog.set_level(logging.WARNING, logger="intelligent_home_agent.hub")
+    caplog.set_level(logging.WARNING, logger="lineup_agent.hub")
     proxied = ProxyHeadersMiddleware(main.app, trusted_hosts="testclient")
     with TestClient(proxied) as test_client:
         for n in range(PAIR_FLOOD_FAILURES + 5):
@@ -515,7 +515,7 @@ def test_a_flood_of_wrong_codes_locks_the_live_codes_at_the_threshold(env, monke
 
 def test_uvicorn_takes_the_trusted_proxy_from_forwarded_allow_ips(monkeypatch):
     monkeypatch.setenv("FORWARDED_ALLOW_IPS", "10.231.41.1")
-    config = uvicorn.Config("intelligent_home_agent.main:app", proxy_headers=True)
+    config = uvicorn.Config("lineup_agent.main:app", proxy_headers=True)
     assert config.forwarded_allow_ips == "10.231.41.1"
 
 
@@ -566,7 +566,7 @@ def test_an_untrusted_peer_cannot_pick_its_address_with_x_forwarded_for(env):
 
 
 def test_an_ignored_x_forwarded_for_from_a_private_peer_is_logged_once(env, caplog):
-    caplog.set_level(logging.WARNING, logger="intelligent_home_agent.hub")
+    caplog.set_level(logging.WARNING, logger="lineup_agent.hub")
     with TestClient(main.app, client=("172.18.0.1", 50000)) as test_client:
         body = {"code": "ZZZZZZZZZZ", "platform": "ios"}
         for _ in range(2):
@@ -578,7 +578,7 @@ def test_an_ignored_x_forwarded_for_from_a_private_peer_is_logged_once(env, capl
 
 
 def test_a_trusted_or_direct_caller_logs_no_forwarding_warning(env, caplog):
-    caplog.set_level(logging.WARNING, logger="intelligent_home_agent.hub")
+    caplog.set_level(logging.WARNING, logger="lineup_agent.hub")
     proxied = ProxyHeadersMiddleware(main.app, trusted_hosts="172.18.0.1")
     with TestClient(proxied, client=("172.18.0.1", 50000)) as test_client:
         body = {"code": "ZZZZZZZZZZ", "platform": "ios"}
@@ -636,7 +636,7 @@ def test_revoking_with_cascade_revokes_the_devices_it_paired(client):
 
 
 def test_pairing_events_are_logged_without_secrets(client, caplog):
-    caplog.set_level(logging.INFO, logger="intelligent_home_agent.hub")
+    caplog.set_level(logging.INFO, logger="lineup_agent.hub")
     phone, phone_token = pair(client)
     minted = mint(client, token=phone_token)
     wrong = client.post(f"{BASE}/devices/pair", json={"code": "ZZZZZZZZZZ", "platform": "ios"})
@@ -648,14 +648,14 @@ def test_pairing_events_are_logged_without_secrets(client, caplog):
     for _ in range(10):
         limited = client.post(f"{BASE}/devices/pair", json={"code": "x", "platform": "ios"})
         assert limited.status_code == 429
-    lines = [r.getMessage() for r in caplog.records if r.name == "intelligent_home_agent.hub"]
+    lines = [r.getMessage() for r in caplog.records if r.name == "lineup_agent.hub"]
     assert len([line for line in lines if "rate limited for testclient" in line]) == 1
     now[0] = 30.0
     client.post(f"{BASE}/devices/pair", json={"code": "x", "platform": "ios"})
     now[0] = 61.0
     limiter.wait("testclient")
     client.post(f"{BASE}/devices/pair", json={"code": "x", "platform": "ios"})
-    lines = [r.getMessage() for r in caplog.records if r.name == "intelligent_home_agent.hub"]
+    lines = [r.getMessage() for r in caplog.records if r.name == "lineup_agent.hub"]
     assert len([line for line in lines if "rate limited for testclient" in line]) == 2
     text = "\n".join(lines)
     assert any("minted by agent from testclient" in line for line in lines)

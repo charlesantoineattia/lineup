@@ -3,8 +3,8 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import respx
 
-from intelligent_home_agent.config import SurfSpot, WindSpot
-from intelligent_home_agent.tools.live_wind import (
+from lineup_agent.config import SurfSpot, WindSpot
+from lineup_agent.tools.live_wind import (
     METAR_URL,
     METEOFRANCE_API_URL,
     METEOFRANCE_TOKEN_URL,

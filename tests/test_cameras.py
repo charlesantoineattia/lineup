@@ -13,9 +13,9 @@ import pytest
 import respx
 from PIL import Image
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.cameras import (
+from lineup_agent.conversations import Conversation
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.cameras import (
     MAX_VIDEO_SECONDS,
     NO_STREAM,
     RTSP_TIMEOUT,
@@ -26,7 +26,7 @@ from intelligent_home_agent.tools.cameras import (
     parse_rtsp_cameras,
     rtsp_frame,
 )
-from intelligent_home_agent.tools.netatmo import TOKEN_URL, Netatmo, NetatmoAuth
+from lineup_agent.tools.netatmo import TOKEN_URL, Netatmo, NetatmoAuth
 
 TZ = "Europe/Paris"
 RTSP = "rtsp://cam:s3cret@192.168.1.60:8554/ch1"
@@ -221,7 +221,7 @@ async def test_every_camera_is_kept_and_sent(tmp_path, ctx, caplog):
     netatmo_api()
     entrance = respx.get(f"{VPN}/live/snapshot_720.jpg").mock(return_value=image_response(jpeg()))
     lounge = FakeGrab()
-    caplog.set_level(logging.DEBUG, logger="intelligent_home_agent")
+    caplog.set_level(logging.DEBUG, logger="lineup_agent")
     caplog.set_level(logging.WARNING, logger="httpx")  # as main.py sets it
     async with httpx.AsyncClient() as http:
         tools = camera_tools(http, tmp_path, grab=lounge)
@@ -305,7 +305,7 @@ def test_a_camera_with_no_stream_says_so_without_its_login(monkeypatch):
         def open(url, **_):
             raise NotFound(f"Server returned 404 Not Found: '{url}'")
 
-    monkeypatch.setattr("intelligent_home_agent.tools.cameras._av", lambda: FakeAv)
+    monkeypatch.setattr("lineup_agent.tools.cameras._av", lambda: FakeAv)
     with pytest.raises(ToolError, match="no stream to give") as error:
         rtsp_frame(RTSP, 5)
 

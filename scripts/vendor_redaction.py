@@ -1,4 +1,4 @@
-"""Copies the shared redaction rules (src/intelligent_home_agent/redaction.py) into the session
+"""Copies the shared redaction rules (src/lineup_agent/redaction.py) into the session
 uploader (clients/session_upload/session_upload.py), which runs alone on each computer and
 cannot import them. Run it after changing the rules; ``--check`` only says whether the two
 copies differ (exit 1 when they do), as tests/test_redaction.py does.
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "src" / "intelligent_home_agent" / "redaction.py"
+SOURCE = ROOT / "src" / "lineup_agent" / "redaction.py"
 UPLOADER = ROOT / "clients" / "session_upload" / "session_upload.py"
 BEGIN = "# --- shared redaction: begin"
 END = "# --- shared redaction: end ---"

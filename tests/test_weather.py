@@ -4,9 +4,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.config import HomeMove, WindSpot, home_on
-from intelligent_home_agent.tools import ToolError
-from intelligent_home_agent.tools.weather import (
+from lineup_agent.config import HomeMove, WindSpot, home_on
+from lineup_agent.tools import ToolError
+from lineup_agent.tools.weather import (
     FORECAST_URL,
     GEOCODING_URL,
     OpenMeteo,

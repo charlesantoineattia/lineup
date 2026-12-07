@@ -1,6 +1,6 @@
 import time
 
-from intelligent_home_agent.conversations import (
+from lineup_agent.conversations import (
     Attachment,
     Conversation,
     ConversationStore,

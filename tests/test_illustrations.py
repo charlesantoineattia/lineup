@@ -6,15 +6,15 @@ import pytest
 import respx
 from PIL import Image
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.tools import (
+from lineup_agent.conversations import Attachment
+from lineup_agent.tools import (
     ToolError,
     build_document_tools,
     build_illustration_tools,
     illustrations,
 )
-from intelligent_home_agent.tools.documents import can_write_pdfs
-from intelligent_home_agent.tools.illustrations import (
+from lineup_agent.tools.documents import can_write_pdfs
+from lineup_agent.tools.illustrations import (
     ExerciseBank,
     font_families,
     prepare_svg,

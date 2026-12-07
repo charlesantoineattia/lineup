@@ -8,8 +8,8 @@ import pytest
 from conftest import FakeLLM, text_response
 from PIL import Image
 
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.sentinel import (
+from lineup_agent.i18n import strings
+from lineup_agent.sentinel import (
     BATTERIES,
     FLAGGED,
     KNOWN,
@@ -24,7 +24,7 @@ from intelligent_home_agent.sentinel import (
     picture_describer,
     plain,
 )
-from intelligent_home_agent.tools.base import ToolError
+from lineup_agent.tools.base import ToolError
 
 NOON = datetime(2026, 12, 5, 11, 0, tzinfo=UTC)  # 12:00 in Paris
 HOME_ID = "home-1"

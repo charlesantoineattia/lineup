@@ -3,7 +3,7 @@ installed (`patchright install chromium`); skipped otherwise, as in CI."""
 
 import pytest
 
-from intelligent_home_agent.tools import browser as browser_module
+from lineup_agent.tools import browser as browser_module
 
 # An account's invoices page, in short: a long side bar, then rows with a check box and a
 # download button that is a bare icon.
@@ -203,7 +203,7 @@ async def test_a_check_box_without_a_label_is_named_as_one(page):
 
 
 async def test_the_signals_probe_reads_the_browser_from_the_pages_own_world(page):
-    from intelligent_home_agent import browser_signals
+    from lineup_agent import browser_signals
 
     signals = await page.evaluate(browser_signals.PROBE_JS, isolated_context=False)
 

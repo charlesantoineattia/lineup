@@ -7,8 +7,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.guides import TRASH_DAYS, GuideStore, guide_rev, validate_guide
+from lineup_agent import main
+from lineup_agent.guides import TRASH_DAYS, GuideStore, guide_rev, validate_guide
 from tests.test_hub_guides import (
     BASE,
     LOG,

@@ -4,9 +4,9 @@ import pytest
 from fpdf import FPDF
 from pypdf import PdfReader, PdfWriter
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.tools import ToolError, build_pdf_page_tools
-from intelligent_home_agent.tools.pdf_pages import page_numbers
+from lineup_agent.conversations import Attachment
+from lineup_agent.tools import ToolError, build_pdf_page_tools
+from lineup_agent.tools.pdf_pages import page_numbers
 
 
 def numbered(label: str, n: int) -> bytes:

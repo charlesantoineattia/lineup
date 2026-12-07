@@ -11,13 +11,13 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.coder_approvals import Approvals, build_coder_permission_tools
-from intelligent_home_agent.config import Settings, get_settings
-from intelligent_home_agent.conversations import ConversationStore
-from intelligent_home_agent.deliver import Delivery, DeliveryError
-from intelligent_home_agent.job_reports import CUT, MAX_CHARS, ReportWriter, clip, last_message
-from intelligent_home_agent.jobs import (
+from lineup_agent import main
+from lineup_agent.coder_approvals import Approvals, build_coder_permission_tools
+from lineup_agent.config import Settings, get_settings
+from lineup_agent.conversations import ConversationStore
+from lineup_agent.deliver import Delivery, DeliveryError
+from lineup_agent.job_reports import CUT, MAX_CHARS, ReportWriter, clip, last_message
+from lineup_agent.jobs import (
     DONE,
     IDLE,
     QUESTION,
@@ -27,8 +27,8 @@ from intelligent_home_agent.jobs import (
     UNFINISHED,
     Job,
 )
-from intelligent_home_agent.tools import ToolContext, ToolRegistry
-from intelligent_home_agent.tools.proposals import build_proposal_tools
+from lineup_agent.tools import ToolContext, ToolRegistry
+from lineup_agent.tools.proposals import build_proposal_tools
 
 JOB_TOOLS = {"start_job", "ask_job", "list_jobs", "stop_job"}
 

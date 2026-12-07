@@ -1,7 +1,7 @@
 import pytest
 
-from intelligent_home_agent.tools.base import ToolError
-from intelligent_home_agent.tools.unlock_codes import (
+from lineup_agent.tools.base import ToolError
+from lineup_agent.tools.unlock_codes import (
     LOCKOUT_SECONDS,
     MAX_WRONG_CODES,
     UnlockCodes,

@@ -6,15 +6,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from intelligent_home_agent.tools import (
+from lineup_agent.tools import (
     RemoteBrowser,
     ToolContext,
     ToolError,
     build_browser_tools,
     web_pages,
 )
-from intelligent_home_agent.tools import browser as browser_module
-from intelligent_home_agent.tools.base import WithImage
+from lineup_agent.tools import browser as browser_module
+from lineup_agent.tools.base import WithImage
 
 
 class Field:
@@ -1023,8 +1023,8 @@ async def test_a_click_chooses_a_list_entry_and_reaches_a_hidden_menu_link(
 async def test_a_login_on_a_new_site_after_another_site_waits_for_the_go(browser, ctx):
     # After one site was read, a login on another is not refused (the user would have
     # to ask again): it waits for their go, which sends the link.
-    from intelligent_home_agent.tools import ToolRegistry
-    from intelligent_home_agent.tools.proposals import build_proposal_tools
+    from lineup_agent.tools import ToolRegistry
+    from lineup_agent.tools.proposals import build_proposal_tools
 
     registry = ToolRegistry([*build_browser_tools(browser)])
     for t in build_proposal_tools(registry):

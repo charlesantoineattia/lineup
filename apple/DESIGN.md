@@ -88,7 +88,7 @@ iPhone, Mac, widgets and pushes agree. First match wins:
 | # | Item | Space |
 |---|---|---|
 | 1 | An explicit `space: pro` or `space: perso` front-matter key | That value |
-| 2 | Pull request, review request, pipeline run, issue, session (every repo, intelligent-home-agent included) | Pro |
+| 2 | Pull request, review request, pipeline run, issue, session (every repo, lineup included) | Pro |
 | 3 | Handoff (any) | Pro |
 | 4 | Reminder with `where`, or `machine`, or a `group` in the "Groupes Pro" setting (seeded with `Work`) | Pro |
 | 5 | Assistant task (`assistant/tasks`), programme, workout log, recipe, guide, meal, timer | Perso |
@@ -480,7 +480,7 @@ Large title "Pro". Inset grouped list. Each row: symbol, label, live summary, co
 | Issues | `smallcircle.filled.circle` | "2 mises à jour" |
 | Rappels | `bell` | "1 maintenant · 4 à venir" |
 | Handoffs | `arrow.left.arrow.right` | "1 à toi · 2 ouverts" |
-| Sessions | `text.bubble` | "Dernière : intelligent-home-agent, il y a 1 h" |
+| Sessions | `text.bubble` | "Dernière : lineup, il y a 1 h" |
 | Savoir | `point.3.connected.trianglepath.dotted` | "262 fiches · 11 groupes" (§7.12; opens with the space filter on Pro) |
 
 Footer: freshness chips for GitHub and Work.
@@ -786,7 +786,7 @@ version shown). Toasts "Se lance sur Mac à sa prochaine synchro", "Se lancera s
 always visible.
 
 - Row: title (custom title, else AI title, else first prompt), context
-  "`intelligent-home-agent@hub-app` · `feat/hub/native-app` · mac", age. Third line (secondary, one
+  "`lineup@hub-app` · `feat/hub/native-app` · mac", age. Third line (secondary, one
   line): the last prompt. Trailing PR capsules ("#135", tappable). A green dot when the
   session is open now on a computer.
 - Filter chips: "Interactives" (default) / "Automatisations", Dépôt, Ordinateur (mac /
@@ -1256,7 +1256,7 @@ Mac wireframe:
 ```
 ┌ Sidebar ───────┬ Liste ───────────────────┬ Carte ─────────────────────┬ Fiche ────────────┐
 │ Aujourd'hui  7 │ [Filtrer les fiches   ]  │                 · ·        │ ◆ Décision · Pro  │
-│ Savoir         │ HOME-AGENT · SÉCURITÉ 41 │    intelligent-home-agent  ·●· ·       │ Acme deploys only │
+│ Savoir         │ HOME-AGENT · SÉCURITÉ 41 │    lineup  ·●· ·       │ Acme deploys only │
 │ PRO            │ ◆ Acme deploys only on…  │        ·  · ·──●           │ on Tuesdays       │
 │ Pull requests  │ ● Rollback needs a…      │   ·  ·       ╲             │ acme-deploy-window│
 │ …              │ ATELIER 37            │  ·  ●  atelier  ·       │ [acme] [release]  │
@@ -1274,7 +1274,7 @@ iPhone wireframe (map, with the peek sheet up):
 │  Tout | Pro | Perso          │
 │        ·   ·                 │
 │   atelier  · ●  ·         │
-│      ·  ·──◉──·   intelligent-home-agent │   ◉ selected: tint ring, its edges lit, the rest dimmed
+│      ·  ·──◉──·   lineup │   ◉ selected: tint ring, its edges lit, the rest dimmed
 │         ·   ╲ ·              │
 │   ·           ●              │
 │                        [⌗]   │   ⌗ "Vue d'ensemble"
@@ -1362,7 +1362,7 @@ the camera sees (`distance / map radius`):
 
 | Tier | Camera | Labels |
 |---|---|---|
-| Far (over 2.2) | Whole map | Group labels only ("intelligent-home-agent · sécurité", `.footnote` semibold, secondary, with the count "41" in monospaced digits), plus the selected fiche |
+| Far (over 2.2) | Whole map | Group labels only ("lineup · sécurité", `.footnote` semibold, secondary, with the count "41" in monospaced digits), plus the selected fiche |
 | Mid (0.7 to 2.2) | A few groups | The group label of what is in view, plus the 12 highest-weight fiches in the frustum |
 | Near (under 0.7) | One neighbourhood | Every fiche within the focus depth, nearest to the screen centre first, 40 at most. Titles in `.caption`, one line, tail-truncated at 28 characters |
 
@@ -1479,7 +1479,7 @@ Order, top to bottom:
 2. **Title** in `.title2` semibold (two lines, then it wraps fully in the large
    detent). Under it the id in SF Mono, secondary: `acme-deploy-window`.
 3. **Facts line**, `.footnote` secondary, wrapping chips:
-   - folder chip (`folder` + "intelligent-home-agent"), tap = filter the map on that folder;
+   - folder chip (`folder` + "lineup"), tap = filter the map on that folder;
    - topic chips (tap = filter on that topic);
    - "Créée le 2 mars 2026";
    - validity, only when set: "Valable jusqu'au 1 janv. 2027", or in
@@ -1524,17 +1524,17 @@ the leading pane.
 the filter sheet, the Mac inspector with nothing selected) opens on a segmented "Par sujet
 / Par source", remembered per device (default "Par sujet"):
 
-- **Par sujet**: one row per group, "intelligent-home-agent · sécurité", count, the three top topics;
+- **Par sujet**: one row per group, "lineup · sécurité", count, the three top topics;
   tapping flies to the group.
 - **Par source**: one section per source, named as in the Dossier filter: the assistant's name and
   "Connaissances" first, then the others by size ("Mémoire globale", "Dépôts ›
-  intelligent-home-agent", "Dossiers › Atelier"). The source row (root symbol, name, count)
+  lineup", "Dossiers › Atelier"). The source row (root symbol, name, count)
   keeps only that source on the map (the Dossier filter) and frames it; tapping it again
   lifts the filter. Under it, the groups holding its fiches with the count of its own
   fiches, largest first, "Sans groupe" last; tapping one keeps the source and frames the
   group's fiches in it. Past four groups a source shows three and "Tout voir (9)".
   Counts follow the space and the other filters, never the Dossier filter, so choosing
-  a source leaves the others listed. VoiceOver: "Dépôts, intelligent-home-agent, 41 fiches,
+  a source leaves the others listed. VoiceOver: "Dépôts, lineup, 41 fiches,
   3 groupes".
 
 #### 7.12.9 Search
@@ -1565,7 +1565,7 @@ popover from the same button in the toolbar. Changes apply live.
 |---|---|---|
 | **Espace** | Segmented "Tout / Pro / Perso" | iPhone: also shown under the navigation bar. Mac: it is the toolbar `ScopePicker` |
 | **Type** | Multi-select chips with counts ("Projet 109") | The legend when colour = Type |
-| **Dossier** | Multi-select list, two levels (root, then project): "Connaissances", "Mémoire globale", "Dépôts › intelligent-home-agent", "Dossiers › Atelier" | |
+| **Dossier** | Multi-select list, two levels (root, then project): "Connaissances", "Mémoire globale", "Dépôts › lineup", "Dossiers › Atelier" | |
 | **Sujets** | The 20 most used topics as chips | |
 | **Liens affichés** | "Liens" / "Liens et proches" | |
 | **Couleur** | "Type" / "Espace" | |
@@ -1641,7 +1641,7 @@ Sizes: node hit target 44 pt; map buttons 44 pt (iPhone) / 28 pt (Mac); peek det
 - **VoiceOver on the map.** The map is one adjustable element: "Carte, 262 fiches,
   11 groupes. Fiche sélectionnée : Acme deploys only on Tuesdays." Swiping up and down
   walks the selected fiche's neighbours, or the groups when nothing is selected, and
-  announces each ("intelligent-home-agent, sécurité, 41 fiches"). Custom actions: "Ouvrir la
+  announces each ("lineup, sécurité, 41 fiches"). Custom actions: "Ouvrir la
   fiche", "Vue d'ensemble", "Zoom avant", "Zoom arrière", "Passer à la liste", "Plein
   écran" (or "Quitter le plein écran"; the escape gesture also leaves it).
 - **Rows**: "Acme deploys only on Tuesdays, décision, Pro, 2 liens, 4 proches, créée le

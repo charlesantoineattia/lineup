@@ -866,8 +866,8 @@ def test_unknown_lines_are_skipped(junk):
         ("/Users/x/dev/widgets", ("widgets", None)),
         ("/Users/x/dev/widgets/src/app", ("widgets", None)),
         (
-            "/Users/x/dev/intelligent-home-agent/.claude/worktrees/hub-app",
-            ("intelligent-home-agent", "hub-app"),
+            "/Users/x/dev/lineup/.claude/worktrees/hub-app",
+            ("lineup", "hub-app"),
         ),
         (r"C:\Users\x\dev\widgets", ("widgets", None)),
         (r"C:\Users\x\dev\widgets\.claude\worktrees\feature-wt", ("widgets", "feature-wt")),
@@ -930,7 +930,7 @@ def test_discover_skips_what_the_hub_would_refuse_as_a_session_id(paths):
 
 
 def test_the_uploader_and_the_hub_take_the_same_session_ids():
-    from intelligent_home_agent import hub_sessions
+    from lineup_agent import hub_sessions
 
     assert su.SESSION_ID.pattern == hub_sessions._INGEST_SESSION_ID.pattern
 
