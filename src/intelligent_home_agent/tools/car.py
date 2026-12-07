@@ -12,8 +12,9 @@ Guardrails, enforced here whatever the provider:
 - Unlocking asks for proof only the user has (tools/unlock_codes.py): their authenticator
   code or letters of their secret phrase. Without unlock codes there is no ``unlock_car``.
   It is never parked, as the answer would be stale by the time the user says yes.
-- Where the car is parked is the user's own data: after reading it, the request opens no new
-  site of its own choosing (ToolContext.account_read).
+- Where the car is parked, and its state (whether it is being driven, when it last
+  reported), are the user's own data: after reading them, the request opens no new site of
+  its own choosing (ToolContext.account_read).
 - A command is reported done only once the maker confirms the car carried it out.
 - A report older than an hour is flagged as the car's last known state, not its state now
   (a car underground has no network). Waking the car for a fresh one draws on its battery
@@ -214,8 +215,10 @@ def build_car_tools(
             "in deep sleep. What follows is its last known state.",
         }
 
-    async def get_car_state(args: dict[str, Any], _: ToolContext) -> dict[str, Any]:
+    async def get_car_state(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         state = dict(await car.state())
+        # Whether the car is being driven, and when it last reported, say where the user is.
+        ctx.account_read = True
         extra: dict[str, Any] = {}
         if args.get("refresh") and car.can(REFRESH):
             state, extra = await refreshed(state)
@@ -298,7 +301,8 @@ def build_car_tools(
                 "open doors and windows, range, fuel or battery level, mileage, and what else "
                 "the maker reports (service due, lights left on, the heating, whether the car "
                 "is online or in use), with when it last reported. A report older than an hour "
-                f"comes flagged as the last known state.{refresh}"
+                f"comes flagged as the last known state.{refresh} After it, no new site opens "
+                "in this request."
             ),
             input_schema=state_schema,
             handler=get_car_state,

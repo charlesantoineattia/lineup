@@ -253,8 +253,11 @@ async def test_a_car_in_use_says_so(api, tmp_path, ctx):
     driven["readiness"]["readinessStatus"]["value"]["connectionState"]["isActive"] = True
     api.get(url__startswith=f"{CAR}/selectivestatus").respond(207, json=driven)
     async with httpx.AsyncClient() as http:
+        assert not ctx.account_read
         result = await tools(http, tmp_path)["get_car_state"].handler({}, ctx)
     assert result["in_use"] is True
+    # Whether the car is being driven says where the user is: no new site opens after it.
+    assert ctx.account_read
 
 
 async def test_location_while_driving_and_parked(api, tmp_path, ctx):
