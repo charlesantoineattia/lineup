@@ -75,8 +75,12 @@ Everything is off until you configure it, and the assistant only knows about wha
   reminders, handoff notes and the assistant's tasks (read, added, edited, closed) in a
   Pro and a Perso space you define, requests to the assistant answered in your chat, a
   handoff note sent to a coding job, the knowledge base as a map, push notifications
-  through the app's relay or your own APNs key; off by default
-  ([docs/hub.md](docs/hub.md)).
+  through the app's relay or your own APNs key, and the links the assistant sends opening
+  in the app (universal links for a build you sign); off by default
+  ([docs/hub.md](docs/hub.md), [universal links](docs/hub.md#universal-links)).
+- A backup of the hub in one command, taken while it runs: devices, settings, sessions
+  and places, without what the server rebuilds or what should not outlive it
+  ([docs/hub.md](docs/hub.md#backing-it-up)).
 - Handoff notes that run by themselves on one of your computers, written in Lineup and
   signed by the hub's own key, which each computer trusts once (claude-code-kit's handoff
   runner); off by default ([docs/hub.md](docs/hub.md#handoffs-that-run-by-themselves)).
@@ -167,7 +171,8 @@ Everything is off until you configure it, and the assistant only knows about wha
   progress; off by default ([docs/guides.md](docs/guides.md)).
 - A food journal: meals noted in Lineup with a photo or a few words, or told in the chat,
   estimated by the model, with the day's totals against your targets and a word on its
-  balance; off by default ([docs/meals.md](docs/meals.md)).
+  balance, and a push once a day's estimates have landed if a device asks for it; off by
+  default ([docs/meals.md](docs/meals.md)).
 - Where you are, from Lineup on your phone: "where am I?", "where is my phone?", where you
   were (the days you choose, as stays), and tasks that run when you arrive somewhere or
   leave; street names from an OpenStreetMap server if you want them; off by default
@@ -179,6 +184,13 @@ Everything is off until you configure it, and the assistant only knows about wha
   the pr-watch skill's files and the server's own GitHub sync, with a push when one needs
   you; approve, merge and re-run on GitHub only if you allow it; off by default
   ([docs/dev-activity.md](docs/dev-activity.md)).
+- Features turned on and off from the app: Settings › Features (Réglages ›
+  Fonctionnalités) switches an optional feature for every device, its data kept; see
+  [Turning features on and off](#turning-features-on-and-off).
+- The native app on the iPhone and the Mac: [build it yourself](#the-native-lineup-app)
+  for now; a published build is planned. "Try without a hub" on its first screen runs it
+  on sample data, every feature shown, with no server, until you leave the demo in
+  Settings.
 
 **Connectors and hosting**
 
@@ -344,6 +356,33 @@ Environment variables, usually in `.env`. The wizard writes the common ones,
 | `WAHA_API_KEY`, `WHATSAPP_CHAT_ID` | unset | A WhatsApp chat (`compose/waha.yml`). |
 | `DATA_DIR` | `data` | Where the agent keeps what survives a restart (the `agent_data` volume in Docker). |
 
+### Turning features on and off
+
+`.env` says which optional features are on. Once a device is paired, Lineup can switch
+them too, for every device at once: **Settings › Features** (Réglages › Fonctionnalités)
+in the native app and on the web. A feature turned off disappears from the app (screens,
+widgets, shortcuts) and its data stays on the server; turning it on again brings it all
+back. A plain on/off (`MEALS_ENABLED`, `GUIDES_ENABLED`, `STANDING_APPROVALS`,
+`FOLLOW_UPS`, `SENTINEL`) can be turned on from the app; one that needs a service or a
+secret shows what to set up on the server instead. The app's choices are kept in
+`HUB_DIR/features.json` and win over `.env`; delete the file to go back to `.env`. Some
+changes finish at the server's next start, and the app says so. The routes are
+`GET /hub/v1/features` and `PUT /hub/v1/features/{name}`
+([hub-api.md §2.5](docs/hub-api.md#25-optional-features),
+[hub.md](docs/hub.md#turning-features-off-and-on-from-the-app)).
+
+### The native Lineup app
+
+The iPhone and Mac app is in [apple/](apple/): build it yourself for now, a published
+build is planned. You need a Mac with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(`brew install xcodegen`); the project file is generated, never committed. To install it
+on your own devices, copy `apple/Config/Signing.example.xcconfig` to
+`apple/Config/Signing.xcconfig` (gitignored) and set your team, bundle id and App Group
+there, then `cd apple && xcodegen generate` and open `Lineup.xcodeproj`. Pushes then need
+your own APNs key (`HUB_PUSH=direct`, [hub.md](docs/hub.md#push-notifications)). Names,
+targets and commands: [apple/ARCHITECTURE.md](apple/ARCHITECTURE.md) (§0, §9). Pair it
+with your hub as in [hub.md](docs/hub.md#pairing-the-first-device).
+
 ### Model providers
 
 The agent loop and the tools speak one message format and call the model through a small
@@ -394,8 +433,18 @@ was **not run against the real service** yet, collected from the feature pages:
 - **Voice replies**: ElevenLabs and WhatsApp's voice notes ran in an earlier,
   WhatsApp-only form of this code; Telegram's voice notes and the English text
   preparation were not run for real.
-- **Lineup on the web**: tested against a mocked hub only, not yet against this
+- **Lineup on the web**: this hub serves it at `/lineup/` (built into the Docker image);
+  the app itself was tested against a mocked hub only, not yet end to end against this
   repository's hub API.
+- **Feature switches**: Settings › Features and `HUB_DIR/features.json` ran against the
+  test suite and the apps' mocked hub only, not yet from a paired app against this
+  repository's hub.
+- **Today, the overview**: `GET /hub/v1/overview` built from what this hub serves ran
+  against the test suite only, not yet with the Lineup apps.
+- **Universal links**: the `apple-app-site-association` file and the `/lineup/...` links
+  were checked by the test suite only, not yet opened by a signed build on a device.
+- **The hub's backup**: the archive was tested by the test suite; the restore commands ran
+  on the private deployment this comes from, not from this repository.
 - **Coding sessions**: the uploader and the hub ran together in a private deployment;
   from this repository only against the test suite's fake hub and transcripts.
 - **Dev activity**: ported from a private deployment where it runs daily against GitHub
@@ -442,8 +491,9 @@ was **not run against the real service** yet, collected from the feature pages:
   simulated cameras. Aqara's US and CN servers were never tried.
 - **The router**: the Livebox reader ran on one Livebox in a private deployment; from this
   repository only against simulated answers, and no other router exists yet.
-- **Leaving home noticed by itself** (the home zone, the Wi-Fi): ran in a private
-  deployment; from this repository only against a simulated app, router and devices.
+- **Leaving home noticed by itself** (Lineup leaving the home zone, the phone leaving the
+  Wi-Fi, `DEPARTURE_ON_LEAVING_HOME`): ran in a private deployment; from this repository
+  only against a simulated app, router and devices, not yet with a real phone.
 - **Withings activity, sleep and other measures**: not run from this repository; the tests
   follow Withings' documented answers.
 - **Workouts and the Withings login link**: ported from a private deployment where they

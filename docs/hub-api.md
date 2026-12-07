@@ -1635,6 +1635,28 @@ a relayed push only when it is the id its hub gave (§2.4, §11.1), then fetches
 The relay sees a device token, a generic alert, a kind of event, a badge count and an
 opaque `ref`, never a title, a body or an item id.
 
+**Device tokens at the relay.** A relay pushes only to the device tokens a hub registered
+first, so a hub cannot push to someone else's phone. What a hub should expect:
+
+- `POST /relay/v1/devices` answers `201`, or `200` when this hub has the token already.
+  A token belongs to the first hub that registers it until that hub removes it
+  (`DELETE /relay/v1/devices`, sent when the device unregisters), deletes itself, Apple
+  says the token is gone, or the hub has pushed nothing at all for 30 days; until then
+  another hub gets `409 taken`. A hub holds 100 tokens at most (`409 too_many`).
+- A push to a token this hub has not registered is `403`: the hub registers it and tries
+  once more (`hub_relay.py`), which is also how a hub recovers its claims after the relay
+  forgot them.
+- A hub that has not sent one push 7 days after registering is deleted with its tokens;
+  its secret then answers `401`, and the hub registers again.
+- The token travels in the body, never in a path, so no access log keeps it.
+
+**What the relay keeps.** Nothing about a push: no payload, no token, no count on disk
+(the rate counts live in memory). A hub's record is its id, its name, the hash of its
+secret, when it registered and the day of its last push; a device token is kept only as
+its SHA-256. Logs name a hub by its id and a token by the first 12 hex of its hash. So a
+hub should never put a title or a body in a relayed push: the generic alert above and
+`ref` are all the app needs.
+
 ## 13. Route index
 
 | Method + path | Token | Section |
