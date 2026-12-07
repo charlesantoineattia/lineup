@@ -439,6 +439,11 @@ class Strings:
     meal_portions: str  # {count}
     meal_recipe_share: str  # {portions} {servings}
     meal_recipe_whole: str  # {portions}
+    # The page Withings brings the user back to after a login from withings_login's link
+    # (main.withings_callback).
+    withings_login_cancelled: str
+    withings_login_done: str
+    withings_login_failed: str
     decimal_separator: str
 
 
@@ -840,6 +845,7 @@ LANGUAGES: dict[str, Strings] = {
             "pets": ("Pets (PetKit)", "feeder and litter box: state, feed, clean"),
             "car": ("Car", "state, position, lock, heating"),
             "health": ("Health (Withings)", "weigh-ins and measures"),
+            "sport": ("Sport", "the week's sport sessions, totals by day and by sport"),
             "location": ("Find My", "your family's Apple devices, make one ring"),
             "places": ("Places (Lineup)", "where you are and where you were, from your phone"),
             "outdoor": (
@@ -1044,6 +1050,11 @@ LANGUAGES: dict[str, Strings] = {
         meal_portions="{count} servings",
         meal_recipe_share="{portions} of {servings}",
         meal_recipe_whole="{portions}, the whole recipe's quantities",
+        withings_login_cancelled="Withings login cancelled.",
+        withings_login_done="Withings is connected, you can close this page.",
+        withings_login_failed=(
+            "The Withings login did not go through: ask the assistant for a new link."
+        ),
         decimal_separator=".",
     ),
     "fr": Strings(
@@ -1469,6 +1480,7 @@ LANGUAGES: dict[str, Strings] = {
             "pets": ("Animaux (PetKit)", "distributeur et litière : état, nourrir, nettoyer"),
             "car": ("Voiture", "état, position, verrouiller, chauffage"),
             "health": ("Santé (Withings)", "pesées et mesures"),
+            "sport": ("Sport", "les séances de sport de la semaine, par jour et par sport"),
             "location": ("Localiser", "les appareils Apple de la famille, en faire sonner un"),
             "places": ("Lieux (Lineup)", "où tu es et où tu étais, d'après ton téléphone"),
             "outdoor": (
@@ -1688,6 +1700,11 @@ LANGUAGES: dict[str, Strings] = {
         meal_portions="{count} portions",
         meal_recipe_share="{portions} sur {servings}",
         meal_recipe_whole="{portions}, quantités de la recette entière",
+        withings_login_cancelled="Connexion Withings annulée.",
+        withings_login_done="Withings est connecté, tu peux fermer cette page.",
+        withings_login_failed=(
+            "La connexion Withings n'a pas abouti : redemande un lien à l'assistant."
+        ),
         decimal_separator=",",
     ),
 }

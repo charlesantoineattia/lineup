@@ -50,6 +50,8 @@ may ask, round by round, how hard it felt (RPE 1 to 10) with a short note.
   and reps, loads, efforts, feeling and notes only as you said them. A session of the same
   programme already there within two hours is not added again. Its link opens the session
   in Lineup, where you add how it felt.
+- `get_workouts` counts these sessions with the other sports of the week, a session the
+  watch recorded too given once ([health.md](health.md#workouts)).
 
 ## Data
 

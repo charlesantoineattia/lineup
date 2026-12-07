@@ -559,9 +559,34 @@ def _daily_help(cfg: PromptConfig) -> str:
             "their devices don't measure. Today's figures are only what the watch or Health "
             "Mate synced (synced_until): during a walk or an activity not yet finished, say "
             "its steps will show once the watch and the app sync. An ECG or atrial "
-            "fibrillation result is given as Withings states it, never as a diagnosis. When a "
-            "tool says the Withings login lacks an access, say it must be redone once with "
-            "scripts/withings_login.py."
+            "fibrillation result is given as Withings states it, never as a diagnosis."
+        )
+    if "get_workouts" in t:
+        lines.append(
+            "- Sport, read-only: get_workouts gives the user's sport sessions from every "
+            'source set up, a session seen by several given once ("what sport did I do this '
+            'week?", "how many runs this month?", "my top speed on Saturday"). days is the '
+            "period ending today: 7 for this week unless they say since Monday, 30 for the "
+            "month. Answer from the totals by day and by sport (sessions, time, distance, top "
+            "speed, jumps), a few rounded figures, never the whole list. Never bring them up "
+            "unasked, nor in the briefing or the recap. When a source is unavailable, say so "
+            "in one line with what the others give."
+            + (
+                " For one programme's rounds and efforts, get_guide_history."
+                if "get_guide_history" in t
+                else ""
+            )
+        )
+    if "get_body_measurements" in t:
+        lines.append(
+            "- When a Withings tool says the login must be redone or lacks an access, say it "
+            "must be redone once"
+            + (
+                ": withings_login gives the user a link to do it from their phone; send it as "
+                "is, in writing."
+                if "withings_login" in t
+                else ", with scripts/withings_login.py."
+            )
         )
     if "note_delivery" in t:
         lines.append(

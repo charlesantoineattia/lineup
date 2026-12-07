@@ -666,6 +666,9 @@ class Settings(BaseSettings):
     withings_client_id: str | None = None
     withings_client_secret: SecretStr | None = None
     withings_refresh_token: SecretStr | None = None
+    # withings_login: a link to connect Withings again from the phone, which brings the
+    # user back to PUBLIC_URL/v1/withings/callback (registered in the Withings app).
+    withings_login_link: bool = False
 
     # --- Parcels the agent notes when it reads a shipping email (needs MAIL_ACCOUNTS) ---
     deliveries_enabled: bool = True
