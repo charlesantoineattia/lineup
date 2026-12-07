@@ -793,11 +793,12 @@ def test_the_night_dreams_are_asked_only_with_a_way_to_reach_the_user():
     assert env == {} and "set one up first" in printed[0]
 
     env = {"NTFY_URL": "https://ntfy.example.com/t"}
-    read, queue = scripted(["y", "5", "05:15", "health news, sailing ,"])
+    read, queue = scripted(["y", "5", "05:15", "health news, sailing ,", "y"])
     setup.ask_night(setup.Prompter(read, None, printed.append), env)
     assert queue == [] and "  As HH:MM, such as 04:45." in printed
     assert env["DREAMS_ENABLED"] == "true" and env["DREAMS_AT"] == "05:15"
     assert env["DREAMS_LEAVE_OUT"] == "health news,sailing"
+    assert env["FORESIGHT_ENABLED"] == "true"
 
     env = {"NTFY_URL": "x"}
     setup.ask_night(setup.Prompter(*scripted(["", ""])[:1], None, lambda _l: None), env)

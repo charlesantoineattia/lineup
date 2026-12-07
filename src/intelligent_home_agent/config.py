@@ -854,6 +854,13 @@ class Settings(BaseSettings):
     dreams_notes_repo: str | None = None
     dreams_notes_path: str = "knowledge"
 
+    # --- Foresight (docs/foresight.md) ---------------------------------------------------
+    # Off by default; needs the night dreams. After the dream, by the same model: the
+    # day's guesses are checked against its journal, the next day's are made (told only
+    # once they prove right), an idea is proposed some nights, and once a week a portrait
+    # of the user is rewritten, which every request reads only after they adopt it.
+    foresight_enabled: bool = False
+
     # --- Push notifications (ntfy, optional) -------------------------------------------
     # Full topic URL, e.g. https://ntfy.sh/some-long-random-topic or a self-hosted server.
     ntfy_url: str | None = None

@@ -71,6 +71,7 @@ from intelligent_home_agent.drive_content import (
 from intelligent_home_agent.engine import NoApi, SubscriptionFirst
 from intelligent_home_agent.engines import check_subscription, subscription_engine
 from intelligent_home_agent.followups import FollowUps, build_follow_up_tools, follow_up_request
+from intelligent_home_agent.foresight import Foresight, ForesightBook, Profile
 from intelligent_home_agent.guides import GuideStore
 from intelligent_home_agent.ha_client import HomeAssistantClient
 from intelligent_home_agent.home_devices import (
@@ -227,6 +228,7 @@ from intelligent_home_agent.tools.data_gouv import (
 )
 from intelligent_home_agent.tools.deliveries import Deliveries, build_delivery_tools
 from intelligent_home_agent.tools.documents import FONT_DIR, build_document_tools, paper_for
+from intelligent_home_agent.tools.foresight import build_foresight_tools
 from intelligent_home_agent.tools.generation import (
     OPENAI_URL,
     Gemini,
@@ -698,6 +700,13 @@ def build_registry(
     )
     registry.extend(build_turned_down_tools(kept.turned_down))
     registry.extend(build_past_conversation_tools(kept.journal))
+    # What the night learns of the user (docs/foresight.md), after the dream.
+    registry.foresight = build_foresight(settings, llm, kept)
+    registry.extend(
+        build_foresight_tools(
+            kept.profile, registry.foresight, settings.timezone, settings.language
+        )
+    )
     if settings.web_pages_enabled:
         trusted = trusted_domains(settings.home_country, settings.web_trusted_domains)
         registry.extend(build_web_page_tools(WebPages(trusted), language=settings.language))
@@ -1114,12 +1123,16 @@ class Kept:
     procedures: Memory | None = None
     turned_down: TurnedDown | None = None
     journal: Journal | None = None
+    # The portrait the user adopted (foresight.py), when foresight is on.
+    profile: Profile | None = None
 
     async def prompt_text(self) -> str:
-        """For the system prompt: the facts kept, and the alerts the user turned down."""
+        """For the system prompt: the facts kept, the portrait the user adopted, and the
+        alerts they turned down."""
         facts = await self.memory.prompt_text() if self.memory else ""
+        portrait = self.profile.prompt_text() if self.profile else ""
         turned_down = self.turned_down.prompt_text() if self.turned_down else ""
-        return "\n\n".join(p for p in (facts, turned_down) if p)
+        return "\n\n".join(p for p in (facts, portrait, turned_down) if p)
 
 
 def memory_paths(settings: Settings) -> tuple[str, str]:
@@ -1557,6 +1570,28 @@ def night_completer(settings: Settings, llm: LLMClient, max_tokens: int) -> Comp
     return complete
 
 
+FORESIGHT_TOKENS = 2500  # room for a whole portrait in its JSON answer
+
+
+def build_foresight(settings: Settings, llm: LLMClient, kept: Kept) -> Foresight | None:
+    """Guesses, ideas and the portrait (docs/foresight.md), with the night dreams on; sets
+    the kept portrait every request reads once the user adopted it."""
+    if not (settings.foresight_enabled and settings.dreams_enabled and kept.journal):
+        return None
+    kept.profile = Profile(Path(settings.data_dir) / "profile.json")
+    return Foresight(
+        kept.journal,
+        night_completer(settings, llm, FORESIGHT_TOKENS),
+        ForesightBook(Path(settings.data_dir) / "foresight.json"),
+        kept.profile,
+        settings.timezone,
+        assistant_name=settings.assistant_name,
+        user_name=settings.user_name or "the user",
+        language=settings.language,
+        leave_out=tuple(settings.dreams_leave_out),
+    )
+
+
 def start_dreams(app: FastAPI, http: httpx.AsyncClient, background: list) -> Dreamer | None:
     """The night's dream (docs/dreams.md), when DREAMS_ENABLED and something carries it to
     the user; appends its loop to what runs in the background."""
@@ -1594,6 +1629,7 @@ def start_dreams(app: FastAPI, http: httpx.AsyncClient, background: list) -> Dre
         recall=getattr(registry, "knowledge", None),
         calendar=getattr(registry, "calendar", None),
         reminders=getattr(registry, "reminders", None),
+        foresight=getattr(registry, "foresight", None),
         send=lambda text: tell_user(app, s.dream_title, text),
         assistant_name=settings.assistant_name,
         user_name=settings.user_name or "the user",
@@ -2035,9 +2071,15 @@ async def run_digest(
     dream = dreamer.pending() if dreamer is not None else None
     if dreamer is not None and dream is not None:
         request += dreamer.briefing_note(dream)
+    # So do the night's sure guesses, its idea and the portrait that waits.
+    foresight: Foresight | None = getattr(app.state, "foresight", None)
+    foreseen = foresight.briefing_note() if foresight is not None else ""
+    request += foreseen
     reply = await answer_task(app, request, quiet=True, held=held)
     if dreamer is not None and dream is not None:
         dreamer.told(dream)
+    if foresight is not None and foreseen:
+        foresight.told()
     if reply is not None:
         reports.put(title, reply)
     text = reply or "\n\n".join(found)
@@ -2715,6 +2757,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     job_runner = start_jobs(app, http, background)
     # The night's dream, told by the morning briefing (docs/dreams.md).
     app.state.dreamer = start_dreams(app, http, background)
+    # What the night learns of the user, told by the briefing too; it runs after the dream.
+    foresight = getattr(registry, "foresight", None)
+    app.state.foresight = foresight if app.state.dreamer is not None else None
     if app.state.hub is not None:
         # What the Lineup app hands to the assistant: a request answered in the chat, a
         # handoff sent to a coding job (hub_assistant.py).
@@ -2758,6 +2803,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "tasks": runner is not None,
                 "nightly_review": job_runner is not None and bool(settings.review_repo),
                 "dreams": app.state.dreamer is not None,
+                "foresight": app.state.foresight is not None,
                 "standing_approvals": registry.autonomy is not None,
                 "follow_ups": watching_follow_ups is not None,
                 "sentinel": isinstance(sentinel, Sentinel),
@@ -2779,6 +2825,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "pet supplies alerts": pets is not None,
             "nightly review": job_runner is not None and bool(settings.review_repo),
             "night dreams": app.state.dreamer is not None,
+            "foresight": app.state.foresight is not None,
         },
     )
     watchdog = LoopWatchdog()

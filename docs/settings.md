@@ -247,6 +247,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `DREAMS_FAR_EVERY` | `3` | One night in this many also reads older days of the journal; `0`: never. |
 | `DREAMS_LEAVE_OUT` | unset | Topics the night never brings up, beside health and body measurements. |
 | `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | unset, `knowledge` | A notes repository and its folder, whose notes of the last 7 days the dream reads. |
+| `FORESIGHT_ENABLED` | `false` | After the dream: guesses of your next day checked the night after, ideas, a weekly portrait you adopt ([foresight.md](foresight.md)). |
 
 #### What the agent keeps on disk
 
@@ -261,6 +262,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `sentinel.json` | The sentinel's rules, what it saw last and its latest alerts. |
 | `journal/` | One line per request, one file per day. |
 | `dreams.json` | The night dreams, the facts they would keep, and when each was told. |
+| `foresight.json`, `profile.json` | The guesses of your days and their score, the ideas, the portrait adopted and the one that waits. |
 | `conversations/`, `files/` | Chats in progress and their files. |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |

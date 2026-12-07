@@ -4,6 +4,10 @@ from intelligent_home_agent.prompts import PromptConfig, build_system_prompt
 ALL_TOOLS = {
     "get_my_location",
     "get_my_location_history",
+    "read_my_portrait",
+    "adopt_portrait",
+    "drop_portrait",
+    "how_well_i_guess",
     "list_standing_approvals",
     "revoke_standing_approval",
     "grant_standing_approval",

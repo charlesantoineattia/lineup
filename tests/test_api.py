@@ -229,6 +229,10 @@ def test_registry_only_has_configured_tools(monkeypatch, tmp_path):
     assert not names & {
         "get_my_location",
         "get_my_location_history",
+        "read_my_portrait",
+        "adopt_portrait",
+        "drop_portrait",
+        "how_well_i_guess",
         "save_guide",
         "list_guides",
         "get_guide",
