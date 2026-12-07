@@ -109,6 +109,21 @@ waited by default) are kept with each one's own file in `DATA_DIR` and win over 
 settings. `GET /hub/v1/about` lists which of them this server serves, so the app shows
 only those screens.
 
+## Turning features off and on from the app
+
+Settings > Features in the app lists every optional feature: the meals, the workouts and
+recipes, the reminders, the knowledge base... Turning one off hides it everywhere in the
+app (screens, cards, widgets, shortcuts) and on every device; its data stays, so turning
+it on again brings it all back. A feature that is a plain on/off in `.env`
+(`MEALS_ENABLED`, `GUIDES_ENABLED`, `STANDING_APPROVALS`, `FOLLOW_UPS`, `SENTINEL`) can
+also be turned on from the app when nothing else is missing; one that needs a service or
+a secret (`NOTES_REPO`, `KB_URL`, a chat, coding jobs, `HUB_PUSH`) shows what to set up
+on the server instead (the setup wizard). The app's choices are kept in
+`HUB_DIR/features.json` and win over `.env`, which stays the default; delete the file to
+go back to `.env`. Some changes finish at the server's next start (the assistant's own
+tools for the meals or the guides): the app says so
+([hub-api.md](hub-api.md#25-optional-features)).
+
 ## Push notifications
 
 `HUB_PUSH` picks how pushes leave:
@@ -139,7 +154,7 @@ device picks its categories and whether its icon counts everything, Pro only or 
 Everything is under `HUB_DIR` (`DATA_DIR/hub` by default), a folder the agent makes
 readable by its own user only: `hub.sqlite` (devices and token hashes, push
 registrations, the last 7 days of notification texts, idempotency keys), `settings.json`,
-`cache.json` (the copy of the notes repository, decrypted when it is encrypted),
+`features.json` (the features turned off or on in the app), `cache.json` (the copy of the notes repository, decrypted when it is encrypted),
 `kb-graph.json` (the last map of the knowledge base, no note's text in it) and
 `push-relay.json`. Back it up with `DATA_DIR`; losing it unpairs every device.
 

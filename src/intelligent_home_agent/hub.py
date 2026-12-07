@@ -384,10 +384,15 @@ def _machine(body: dict[str, Any]) -> str | None:
 
 
 def hub_store(request: Request) -> HubStore:
-    """The hub's store; every hub route answers 404 while HUB_ENABLED is off."""
+    """The hub's store; every hub route answers 404 while HUB_ENABLED is off, and a
+    feature's routes while the user turned it off (hub_features.py)."""
+    from intelligent_home_agent.hub_features import gate
+
     store: HubStore | None = getattr(request.app.state, "hub", None)
     if store is None:
         raise not_found("The hub is off on this server (HUB_ENABLED).")
+    if _in_hub(request):
+        gate(request, request.url.path.removeprefix(ROUTE))
     return store
 
 
@@ -685,11 +690,14 @@ async def pair_device(request: Request) -> Response:
 @router.get("/about")
 async def about(request: Request) -> Response:
     """What the app shows before pairing and which of its screens to offer: no token, and
-    nothing about the user but the assistant's name."""
+    nothing about the user but the assistant's name. A feature the user turned off is not
+    listed (hub_features.py)."""
+    from intelligent_home_agent.hub_features import listed
+
     hub_store(request)
     settings = request.app.state.settings
     languages = [settings.language, *(lang for lang in LANGUAGES if lang != settings.language)]
-    features = {"devices", *getattr(request.app.state, "hub_features", set())}
+    features = listed(request.app)
     content = {
         "assistant_name": settings.assistant_name,
         "languages": languages,

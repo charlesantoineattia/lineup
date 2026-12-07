@@ -88,6 +88,8 @@ from intelligent_home_agent.hub_assistant import router as hub_assistant_router
 from intelligent_home_agent.hub_autonomy import router as hub_autonomy_router
 from intelligent_home_agent.hub_cache import HubCache
 from intelligent_home_agent.hub_cache import router as hub_cache_router
+from intelligent_home_agent.hub_features import open_features, switches, with_choices
+from intelligent_home_agent.hub_features import router as hub_features_router
 from intelligent_home_agent.hub_followups import router as hub_followups_router
 from intelligent_home_agent.hub_guides import router as hub_guides_router
 from intelligent_home_agent.hub_kb import open_kb
@@ -2248,31 +2250,18 @@ def start_hub(
     app.state.followups = getattr(registry, "followups", None)
     app.state.sentinel = getattr(registry, "sentinel", None)
     app.state.reachable_repos = getattr(registry, "reachable_repos", None)
-    app.state.guides = getattr(registry, "guides", None)
-    app.state.meals = getattr(registry, "meals", None)
-    loop, push = asyncio.get_running_loop(), app.state.hub_push
-    if app.state.guides is not None:
-        # A guide saved from the chat reaches the app's list by a silent push.
-        app.state.guides.on_changed.append(
-            lambda: loop.call_soon_threadsafe(push.refresh_devices, {"guides"}, [])
-        )
-    if app.state.meals is not None:
-        # So does an estimate or a day's advice made in the background.
-        app.state.meals.on_estimated.append(
-            lambda meal: loop.call_soon_threadsafe(push.refresh_devices, {"meals"}, [])
-        )
-        app.state.meals.on_advised.append(
-            lambda day, advice, landed: loop.call_soon_threadsafe(
-                push.refresh_devices, {"meals"}, []
-            )
-        )
-    # What GET /hub/v1/about lists, so the app offers only the screens served here.
+    serve_guides(app, getattr(registry, "guides", None))
+    serve_meals(app, getattr(registry, "meals", None))
+    # What runs, for GET /hub/v1/about: it lists what of it the user did not turn off
+    # (hub_features.py), so the app offers only the screens served here.
     features = {"settings"} | ({"push"} if app.state.hub_push.enabled else set())
     features |= {
         name
         for name in ("autonomy", "followups", "sentinel", "guides", "meals")
         if getattr(app.state, name) is not None
     }
+    if (held := switches(app)) is not None:
+        held.live.update(live_switches(app, settings, registry))
     if app.state.hub_cache is not None:
         features |= {"reminders", "handoffs", "tasks"}
     if getattr(app.state, "hub_location", None) is not None:
@@ -2284,6 +2273,66 @@ def start_hub(
         features |= {"kb", "knowledge"}
     app.state.hub_features = features
     return tasks
+
+
+def serve_guides(app: FastAPI, store: GuideStore | None) -> None:
+    """The guides the hub serves; a guide saved from the chat reaches the app's list by a
+    silent push."""
+    app.state.guides = store
+    if store is not None:
+        loop, push = asyncio.get_running_loop(), app.state.hub_push
+        store.on_changed.append(
+            lambda: loop.call_soon_threadsafe(push.refresh_devices, {"guides"}, [])
+        )
+
+
+def serve_meals(app: FastAPI, store: MealStore | None) -> None:
+    """The food journal the hub serves; so does an estimate or a day's advice made in the
+    background."""
+    app.state.meals = store
+    if store is not None:
+        loop, push = asyncio.get_running_loop(), app.state.hub_push
+        store.on_estimated.append(
+            lambda meal: loop.call_soon_threadsafe(push.refresh_devices, {"meals"}, [])
+        )
+        store.on_advised.append(
+            lambda day, advice, landed: loop.call_soon_threadsafe(
+                push.refresh_devices, {"meals"}, []
+            )
+        )
+
+
+def live_switches(
+    app: FastAPI, settings: Settings, registry: object
+) -> dict[str, Callable[[bool], bool]]:
+    """What the app's switches (hub_features.py) start or stop while the server runs; each
+    answers whether nothing is left for the next start. The guides and the meals start for
+    the app at once (the assistant's own tools for them come with the next start); standing
+    approvals stop applying at once."""
+    granted = getattr(registry, "autonomy", None)
+
+    def guides(on: bool) -> bool:
+        if on and app.state.guides is None:
+            serve_guides(app, GuideStore(Path(settings.guides_path), settings.timezone))
+            app.state.hub_features.add("guides")
+        return (getattr(registry, "guides", None) is not None) == on
+
+    def meals(on: bool) -> bool:
+        if on and app.state.meals is None:
+            turned_on = settings.model_copy(update={"meals_enabled": True})
+            llm = getattr(registry, "llm", None) or NoApi()
+            serve_meals(app, build_meals(turned_on, llm, app.state.guides))
+            app.state.hub_features.add("meals")
+        return (getattr(registry, "meals", None) is not None) == on
+
+    def autonomy(on: bool) -> bool:
+        if granted is None:
+            return not on
+        if isinstance(registry, ToolRegistry):
+            registry.autonomy = granted if on else None
+        return True
+
+    return {"guides": guides, "meals": meals, "autonomy": autonomy}
 
 
 async def stop_hub(app: FastAPI, tasks: list[asyncio.Task]) -> None:
@@ -2744,7 +2793,9 @@ def load_settings() -> Settings:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    settings = load_settings()
+    env = load_settings()
+    # The features the user switched in the Lineup app win over .env (hub_features.py).
+    settings = with_choices(env)
     ha = None
     if settings.ha_token:
         ha = HomeAssistantClient(
@@ -2761,6 +2812,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await load_crypt_patterns(settings, http)
     # The hub for the Lineup app (docs/hub.md): its store first, for the pairing tool.
     app.state.hub = open_hub(app, settings.hub_path) if settings.hub_enabled else None
+    app.state.hub_switches = open_features(app, env) if settings.hub_enabled else None
     # Where the user is, from Lineup (docs/location.md): before the agent, for its tools.
     location = open_location(app, settings, home_today_of(settings), place_namer(settings, http))
     app.state.agent = build_agent(settings, ha, http, home, app.state.hub, location)
@@ -2933,6 +2985,7 @@ _bearer = HTTPBearer(auto_error=False)
 # The hub for the Lineup app, under /hub/v1 (docs/hub-api.md): 404 while HUB_ENABLED is off.
 install_hub(app)
 app.include_router(hub_space_router)
+app.include_router(hub_features_router)
 app.include_router(hub_cache_router)
 app.include_router(hub_notes_router)
 app.include_router(hub_assistant_router)
