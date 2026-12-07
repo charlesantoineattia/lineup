@@ -75,7 +75,29 @@ def test_each_device_comes_with_its_settings(monkeypatch, tmp_path):
         "get_camera_events",
         "get_netatmo_measures",
         "set_camera_monitoring",
+        "take_camera_snapshot",
+        "save_camera_event_media",
     }
+
+
+def test_rtsp_cameras_and_the_aqara_come_with_their_settings(monkeypatch, tmp_path):
+    pytest.importorskip("av")
+    rtsp = {"CAMERAS_RTSP": "Lounge=rtsp://cam:pw@192.168.1.62:554/ch1"}
+    assert names(monkeypatch, tmp_path, rtsp) == {"take_camera_snapshot"}
+    aqara = {"AQARA_TOKEN": "t", "AQARA_CAMERA_DID": "lumi1.000000000001"}
+    assert names(monkeypatch, tmp_path, {**rtsp, **aqara}) == {
+        "take_camera_snapshot",
+        "turn_camera",
+    }
+    # An Aqara session alone, without its stream, gives nothing.
+    monkeypatch.delenv("CAMERAS_RTSP")
+    assert names(monkeypatch, tmp_path, aqara) == set()
+
+
+def test_a_wrong_camera_setting_is_said_without_its_login(monkeypatch, tmp_path, caplog):
+    wrong = {"CAMERAS_RTSP": "http://cam:s3cret@192.168.1.62/"}
+    assert names(monkeypatch, tmp_path, wrong) == set()
+    assert "CAMERAS_RTSP entry 1" in caplog.text and "s3cret" not in caplog.text
 
 
 def test_a_hue_bridge_without_its_key_adds_nothing(monkeypatch, tmp_path):

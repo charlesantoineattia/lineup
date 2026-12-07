@@ -240,6 +240,7 @@ def build_home_device_tools(
         tools.extend(build_petkit_tools(petkit, language=language))
         if found is not None:
             found["petkit"] = petkit
+    netatmo = None
     if settings.netatmo_client_id and settings.netatmo_client_secret:
         token = settings.netatmo_refresh_token
         auth = NetatmoAuth(
@@ -253,4 +254,55 @@ def build_home_device_tools(
         tools.extend(build_netatmo_tools(netatmo, settings.timezone, language=language))
         if found is not None:
             found["netatmo"] = netatmo
+    tools.extend(camera_tools(settings, netatmo, http))
     return tools
+
+
+def rtsp_cameras(settings: Settings) -> list[Any]:
+    """The cameras of CAMERAS_RTSP; none, with the reason logged, when the setting is wrong
+    or the "video" extra that reads a stream is missing."""
+    from intelligent_home_agent.tools.cameras import parse_rtsp_cameras
+
+    if not settings.cameras_rtsp:
+        return []
+    try:
+        cameras = parse_rtsp_cameras(settings.cameras_rtsp.get_secret_value())
+    except ValueError as exc:
+        log.warning("%s The RTSP cameras stay off.", exc)
+        return []
+    if cameras and not has_extra("av", "video", "The RTSP cameras"):
+        return []
+    return cameras
+
+
+def camera_tools(
+    settings: Settings, netatmo: Netatmo | None, http: httpx.AsyncClient | None
+) -> list[Tool]:
+    """take_camera_snapshot and its kin, for Netatmo's cameras and those of CAMERAS_RTSP; an
+    Aqara among them is woken and turned through Aqara's cloud when its session is set."""
+    from intelligent_home_agent.tools.aqara import AqaraCamera, AqaraCloud
+    from intelligent_home_agent.tools.cameras import build_camera_tools
+
+    rtsp = rtsp_cameras(settings)
+    if netatmo is None and not rtsp:
+        return []
+    aqara = None
+    if rtsp and settings.aqara_token and settings.aqara_camera_did:
+        cloud = AqaraCloud(
+            http,  # type: ignore[arg-type]
+            settings.aqara_token.get_secret_value(),
+            settings.aqara_phone_id,
+            settings.aqara_region,
+        )
+        aqara = AqaraCamera(cloud, settings.aqara_camera_did)
+    return build_camera_tools(
+        settings.timezone,
+        netatmo,
+        rtsp,
+        settings.home_proxy_url or settings.ha_proxy_url,
+        aqara=aqara,
+        aqara_camera=settings.aqara_camera,
+        wake_settle=settings.camera_wake_seconds,
+        turn_settle=settings.camera_turn_seconds,
+        language=settings.language,
+    )

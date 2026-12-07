@@ -29,7 +29,9 @@ from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError
 AUTHORIZE_URL = "https://api.netatmo.com/oauth2/authorize"
 TOKEN_URL = "https://api.netatmo.com/oauth2/token"  # noqa: S105 - an endpoint, not a secret
 API_URL = "https://api.netatmo.com/api"
-SCOPES = "read_camera write_camera read_station read_thermostat"
+# access_camera: without it Netatmo's home status carries no live address (vpn_url), so no
+# picture now and no recorded video.
+SCOPES = "read_camera write_camera access_camera read_station read_thermostat"
 LOGIN_AGAIN = "run scripts/netatmo_login.py again"
 CAMERA_TYPES = {
     "NACamera": "indoor camera",
@@ -229,6 +231,28 @@ class Netatmo:
         known = ", ".join(f"{c.name} ({c.id})" for c in cameras)
         raise ToolError(f"Which camera? Give its id: {known}.")
 
+    async def vpn_url(self, camera: Camera) -> str:
+        """The camera's own address for live images and recorded videos: it changes on each
+        reconnection and opens the camera without a login, so it is never shown or logged."""
+        status = await self.home_status(camera.home_id)
+        connected = False
+        for module in (status.get("home") or {}).get("modules") or []:
+            if module.get("id") == camera.id:
+                url = module.get("vpn_url")
+                if isinstance(url, str) and url.startswith("https://"):
+                    return url.rstrip("/")
+                connected = module.get("monitoring") == "on"
+        if connected:
+            raise ToolError(
+                f"The camera {camera.name} is on, but Netatmo gives no live address for it: "
+                f"the login lacks the live access, {LOGIN_AGAIN}."
+            )
+        raise ToolError(f"The camera {camera.name} gives no live image: it is off or disconnected.")
+
+    async def live_snapshot(self, camera: Camera) -> bytes:
+        url = await self.vpn_url(camera)
+        return await self._image(f"{url}/live/snapshot_720.jpg", f"the camera {camera.name}")
+
     async def event_picture(self, event: dict[str, Any]) -> bytes | None:
         """The picture Netatmo kept of an event: its snapshot, else its thumbnail."""
         for key in ("snapshot", "vignette"):
@@ -236,23 +260,24 @@ class Netatmo:
             if not isinstance(picture, dict):
                 continue
             if isinstance(picture.get("url"), str) and picture["url"].startswith("https://"):
-                return await self._image(picture["url"])
+                return await self._image(picture["url"], "Netatmo")
             if picture.get("id") and picture.get("key"):
                 return await self._image(
                     f"{API_URL}/getcamerapicture",
+                    "Netatmo",
                     params={"image_id": picture["id"], "key": picture["key"]},
                 )
         return None
 
-    async def _image(self, url: str, params: dict[str, Any] | None = None) -> bytes:
+    async def _image(self, url: str, source: str, params: dict[str, Any] | None = None) -> bytes:
         # The address carries the camera's access: errors never quote it.
         try:
             resp = await self._http.get(url, params=params, timeout=30)
-        except httpx.HTTPError as exc:
-            raise ToolError("No image from Netatmo: it did not answer.") from exc
+        except httpx.HTTPError:
+            raise ToolError(f"No image from {source}: it did not answer.") from None
         kind = resp.headers.get("content-type", "")
         if resp.status_code != 200 or not kind.startswith("image/"):
-            raise ToolError(f"No image from Netatmo (HTTP {resp.status_code}).")
+            raise ToolError(f"No image from {source} (HTTP {resp.status_code}).")
         return resp.content
 
     async def set_monitoring(self, camera: Camera, on: bool) -> None:
@@ -343,6 +368,10 @@ def has_picture(event: dict[str, Any]) -> bool:
     )
 
 
+def has_video(event: dict[str, Any]) -> bool:
+    return bool(event.get("video_id")) and event.get("video_status", "available") == "available"
+
+
 def build_netatmo_tools(netatmo: Netatmo, timezone: str, *, language: str = "en") -> list[Tool]:
     tz = ZoneInfo(timezone)
     s = strings(language)
@@ -416,6 +445,7 @@ def build_netatmo_tools(netatmo: Netatmo, timezone: str, *, language: str = "en"
         for event in reversed(found[-count:]):
             kind = str(event.get("type") or "")
             shown: dict[str, Any] = {
+                "id": event.get("id"),
                 "at": when(event.get("time")),
                 "type": EVENT_KINDS.get(kind, kind),
             }
@@ -432,6 +462,10 @@ def build_netatmo_tools(netatmo: Netatmo, timezone: str, *, language: str = "en"
                 shown["detected"] = [EVENT_KINDS.get(s, s) for s in subtypes]
             if message := _text(event.get("message")):
                 shown["message"] = message
+            if has_picture(event):
+                shown["picture"] = True
+            if has_video(event):
+                shown["video"] = True
             listed.append(shown)
         if not listed:
             return {"events": [], "note": "No camera event."}
@@ -513,7 +547,9 @@ def build_netatmo_tools(netatmo: Netatmo, timezone: str, *, language: str = "en"
             description=(
                 "The latest events of the user's Netatmo cameras, newest first: a known person "
                 "seen (by name) or an unknown face, someone leaving, movement, camera turned on "
-                "or off, connected or disconnected, with the time and the camera. count: how "
+                "or off, connected or disconnected, with the time, the camera, the event's id, "
+                "and whether it has a picture or a video (save_camera_event_media keeps them, "
+                "when the cameras' tools are set up). count: how "
                 f"many (10 by default, at most {MAX_EVENTS}). After it, no new site opens in "
                 "this request."
             ),

@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **What it does** | Drives a few devices directly: Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a PetKit feeder and litter box, a connected car (an Audi so far); reads who is on the home network from the router (an Orange Livebox so far); says what is still on or unlocked when you leave home; and, with the sentinel, alerts you of a new device on the network, motion while you are away, low batteries and devices offline. |
+| **What it does** | Drives a few devices directly: Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a picture now from the home's cameras (Netatmo, any RTSP camera, an Aqara woken and turned), a PetKit feeder and litter box, a connected car (an Audi so far); reads who is on the home network from the router (an Orange Livebox so far); says what is still on or unlocked when you leave home; and, with the sentinel, alerts you of a new device on the network, motion while you are away, low batteries and devices offline. |
 | **What you need** | Per device: its address on the home network or its cloud account. Three rest on an optional library (`EXTRAS=documents,devices`). No Home Assistant needed. |
 | **Settings** | The table below, per device; the wizard's `devices` item. All of them: [settings.md](settings.md#home-devices). |
 | **Check it works** | The startup log lists the device's tools (`list_hue_lights`, `get_lock_state`...); ask "which lights are on?". A device whose library is missing is named in the log. |
-| **Verified** | Run against the real service: `navigate_tv` on one Google TV projector with Claude; the car's code on one Audi and one account ([below](#audi-myaudi-an-unofficial-api)); the Livebox reader on one Livebox, in a private deployment. Not run: the other devices and the sentinel (the test suite only, against simulated ones), `navigate_tv` with other models, other cars and markets, other Livebox models and firmwares. |
+| **Verified** | Run against the real service: `navigate_tv` on one Google TV projector with Claude; the car's code on one Audi and one account ([below](#audi-myaudi-an-unofficial-api)); the Livebox reader on one Livebox, and the cameras' pictures on one Netatmo camera and one Aqara camera (woken and turned, EU account), in a private deployment. Not run: the other devices and the sentinel (the test suite only, against simulated ones), `navigate_tv` with other models, other cars and markets, other Livebox models and firmwares. |
 
 The agent can drive some devices directly, each one on when its settings are filled in.
 Home Assistant stays the way to reach everything else, and the two work side by side: a
@@ -22,6 +22,7 @@ Assistant.
 | Nuki smart lock | Nuki's cloud | `NUKI_API_TOKEN` | `get_lock_state`, `get_lock_activity`, `lock_door`, `unlock_door` |
 | Netatmo cameras, weather station, thermostat | Netatmo's cloud | `NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET`, `NETATMO_REFRESH_TOKEN` | `get_home_security_status`, `get_camera_events`, `get_netatmo_measures`, `set_camera_monitoring` |
 | A connected car (Audi so far) | the maker's cloud, unofficial API | `CAR_PROVIDER`, `CAR_VIN`, `CAR_REFRESH_TOKEN`, `CAR_CLIENT_ID`, `CAR_PIN`, `CAR_NAME` | `get_car_state`, `get_car_location`, `lock_car`, `unlock_car`, `start_car_heating`, `stop_car_heating` |
+| Cameras with an RTSP stream; an Aqara woken and turned | home network; Aqara's cloud, unofficial API | `CAMERAS_RTSP`; `AQARA_TOKEN`, `AQARA_PHONE_ID`, `AQARA_CAMERA_DID`, `AQARA_REGION`, `AQARA_CAMERA` | `take_camera_snapshot` (Netatmo's too), `save_camera_event_media`; `turn_camera` |
 | PetKit feeder, litter box | PetKit's cloud | `PETKIT_USERNAME`, `PETKIT_PASSWORD`, `PETKIT_REGION` | `get_pet_devices_status`, `feed_pet_now`, `clean_litter_box_now` |
 | The home's router (an Orange Livebox so far), read-only | home network, unofficial API | `ROUTER_PROVIDER`, `ROUTER_URL`, `ROUTER_USERNAME`, `ROUTER_PASSWORD`, `ROUTER_PRESENCE_DEVICES` | `who_is_home`, `list_home_network_devices` |
 
@@ -382,11 +383,74 @@ and secret, sign in on the page it opens and accept. It writes three lines to ad
 
 - `get_home_security_status`: the cameras, on or off, and the people they recognise, at
   home or away.
-- `get_camera_events`: who was seen, movement, a camera going offline.
+- `get_camera_events`: who was seen, movement, a camera going offline, with each event's
+  id and whether Netatmo kept a picture or a video of it.
 - `get_netatmo_measures`: the weather station's modules and each room's thermostat.
 - `set_camera_monitoring`: turns a camera's monitoring on or off, always after your yes.
 
-The agent reads events, not pictures or video.
+Pictures now and an event's picture or video are the [cameras](#cameras)' tools. They need
+the live access (`access_camera`), which the login script asks for since this version: a
+login made before it gives events only, and the tools then say to run the script again.
+
+## Cameras
+
+`take_camera_snapshot` takes a picture now from the home's cameras: every Netatmo camera,
+by its name in Netatmo, and every camera of `CAMERAS_RTSP`, a camera on the home network
+that gives an RTSP stream (most do: check its app for "RTSP" and set a login there). Ask
+"is the cat in the lounge?": the agent takes the picture, looks at it (`read_saved_file`)
+before saying what it shows, and sends it in the chat unless asked not to;
+`send_saved_file` sends one kept earlier. `save_camera_event_media` keeps the picture or
+the video (two minutes at most) Netatmo recorded of an event.
+
+```
+CAMERAS_RTSP=Lounge=rtsp://user:password@192.168.1.60:554/ch1; Garden=rtsp://...
+```
+
+- A stream is read with PyAV: the `video` extra (`EXTRAS=documents,video` with Docker).
+  Without it, the RTSP cameras stay off and the log says so.
+- From elsewhere the stream goes through `HOME_PROXY_URL`, through a local tunnel the
+  agent opens for each picture ([above](#reaching-the-home-network)).
+- An RTSP address carries the camera's login and Netatmo's live address opens its camera
+  without one: neither is ever shown, written in an error or logged.
+- A picture is the user's own data: after it, no new site of the agent's own choosing opens
+  in that request.
+- A near-black, flat picture is a camera in a privacy mode (lens closed), and is said so
+  rather than described; a flat gray one (a lens still opening) is taken again twice, then
+  given with a warning.
+
+### An Aqara camera: woken and turned (unofficial)
+
+Some Aqara cameras close their lens in a privacy mode, often while someone is home, and
+then give no picture. Through Aqara's cloud the agent can wake such a camera for the
+picture and put it back to sleep after, and turn it (`turn_camera`: left, right, up or
+down, for up to 8 seconds, then a picture of the new view). **Aqara publishes no API for
+this**: the calls are those of Aqara's phone app, as community projects worked them out.
+They may change or stop without notice, and using them may not be allowed by Aqara's
+terms: read them before turning this on. It ran on one camera and one account (EU); the
+US and CN servers were not tried.
+
+On a computer with Python (not necessarily the server):
+
+```bash
+python scripts/aqara_login.py --region EU    # EU, US or CN: your Aqara account's region
+```
+
+It asks for the account's email and password (an account made with "Sign in with Apple"
+needs a password set in the Aqara app first), lists the account's cameras, and writes
+`AQARA_TOKEN`, `AQARA_PHONE_ID`, `AQARA_CAMERA_DID` and `AQARA_REGION` to
+`aqara-credentials.env` without showing them. Add them to `.env`, with `AQARA_CAMERA` (the camera's name
+in `CAMERAS_RTSP`; not needed when it is the only one there), then delete the file. The
+password goes to Aqara only and is kept nowhere; signing out of every device in the Aqara
+app ends the session, and the tools then say to run the script again.
+
+Waking or turning the camera acts on the home:
+
+- never in a task the agent runs by itself (a picture of an awake camera is fine);
+- after the request read others' content, or in a reply quoting a message, it waits for
+  your go; `turn_camera` is listed as "Turn the camera "Lounge" left for 3 s";
+- the camera is put back to sleep after the picture, even when it fails; it is given
+  `CAMERA_WAKE_SECONDS` (5) after waking and `CAMERA_TURN_SECONDS` (3) after a turn to get
+  its lens and exposure ready.
 
 ## PetKit (feeder and litter box)
 

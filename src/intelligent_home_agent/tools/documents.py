@@ -371,6 +371,14 @@ def build_document_tools(
             ctx.tainted = True
         return file
 
+    async def send_saved_file(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+        name = str(args.get("file_name") or "")
+        if name not in ctx.conversation.files:
+            raise ToolError(f"No saved file named {name}: see list_saved_files.")
+        if not any(a.get("type") == "share_file" and a.get("name") == name for a in ctx.actions):
+            ctx.actions.append({"type": "share_file", "name": name})
+        return {"sent_in_chat": name}
+
     tools = [
         Tool(
             name="list_saved_files",
@@ -397,6 +405,20 @@ def build_document_tools(
             handler=read_saved_file,
             # Even a file the user sent was mostly written by others, like an email.
             taints=True,
+        ),
+        Tool(
+            name="send_saved_file",
+            description=(
+                "Send a kept file (see list_saved_files) to the user, as it is: a camera "
+                "picture kept without sending, a PDF or a picture made earlier, when the user "
+                "asks to see it. Never redraw or remake a file just to show it."
+            ),
+            input_schema={
+                "type": "object",
+                "properties": {"file_name": {"type": "string"}},
+                "required": ["file_name"],
+            },
+            handler=send_saved_file,
         ),
     ]
     if not can_write_pdfs():
