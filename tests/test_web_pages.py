@@ -4,9 +4,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.tools import ToolError, WebPages, build_web_page_tools, web_pages
-from intelligent_home_agent.tools.web_pages import suspicious, trusted_domains, urls_in
+from lineup_agent.conversations import Attachment
+from lineup_agent.tools import ToolError, WebPages, build_web_page_tools, web_pages
+from lineup_agent.tools.web_pages import suspicious, trusted_domains, urls_in
 
 PUBLIC = {"directory.service.example": "93.184.215.14", "example.com": "93.184.215.14"}
 PRIVATE = {"sidecar": "172.20.0.3", "localhost": "127.0.0.1", "metadata": "169.254.169.254"}
@@ -572,8 +572,8 @@ async def test_with_no_trusted_site_nothing_opens_after_private_content(ctx):
 
 @respx.mock
 async def test_a_page_after_private_content_waits_for_the_users_go_then_opens():
-    from intelligent_home_agent.conversations import Conversation
-    from intelligent_home_agent.tools import ToolContext, ToolRegistry
+    from lineup_agent.conversations import Conversation
+    from lineup_agent.tools import ToolContext, ToolRegistry
 
     respx.get("https://example.com/hours").mock(return_value=httpx.Response(200, html=PAGE))
     (english,) = build_web_page_tools(WebPages(["service.example"]))

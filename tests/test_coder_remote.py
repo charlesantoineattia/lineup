@@ -10,16 +10,16 @@ import json
 import pytest
 
 from coder import remote_control, setup, sync_repos
-from intelligent_home_agent.coder_approvals import (
+from lineup_agent.coder_approvals import (
     Approvals,
     build_coder_permission_tools,
     decision,
     describe,
 )
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.proposals import build_proposal_tools
+from lineup_agent.conversations import Conversation
+from lineup_agent.i18n import strings
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.proposals import build_proposal_tools
 
 
 class User:

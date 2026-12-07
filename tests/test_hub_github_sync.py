@@ -10,17 +10,17 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from intelligent_home_agent import hub_dev, hub_github_sync
-from intelligent_home_agent.github_limits import SEARCH, GitHubLimits
-from intelligent_home_agent.hub_cache import HubCache
-from intelligent_home_agent.hub_github import HubGitHub, record_name
-from intelligent_home_agent.hub_github_sync import (
+from lineup_agent import hub_dev, hub_github_sync
+from lineup_agent.github_limits import SEARCH, GitHubLimits
+from lineup_agent.hub_cache import HubCache
+from lineup_agent.hub_github import HubGitHub, record_name
+from lineup_agent.hub_github_sync import (
     ConditionalHost,
     GitHubSync,
     open_github_sync,
     targets_of,
 )
-from intelligent_home_agent.tools.assistant_notes import FileVersion, NotesRepo, WriteConflict
+from lineup_agent.tools.assistant_notes import FileVersion, NotesRepo, WriteConflict
 from tests.test_hub_cache import CRYPT, START, Clock, FakeGitHub, blob_sha
 from tests.test_hub_github import (
     ADO_RECORD,
@@ -649,7 +649,7 @@ async def test_searches_go_one_at_a_time_two_seconds_apart(wired):
 
 async def test_the_poll_logs_its_requests_and_the_windows(wired, caplog):
     wired.host.window = {"core": ("148", "5000"), "search": ("8", "30")}
-    with caplog.at_level("INFO", logger="intelligent_home_agent.hub_github_sync"):
+    with caplog.at_level("INFO", logger="lineup_agent.hub_github_sync"):
         await wired.github.refresh("poll")
     line = next(r.message for r in caplog.records if "requests" in r.message)
     assert line.startswith("the hub's GitHub poll: ")

@@ -26,7 +26,7 @@ enum SessionsCopy {
         session.displayTitle ?? string("sessions.session.untitled")
     }
 
-    /// `intelligent-home-agent@hub-app · feat/hub/native-app · mac`, then the state a computer reports.
+    /// `lineup@hub-app · feat/hub/native-app · mac`, then the state a computer reports.
     static func context(of session: SessionSummary) -> [ItemRow<EmptyView>.Part] {
         var parts: [ItemRow<EmptyView>.Part] = []
         if let place = session.place { parts.append(.ref(place)) }

@@ -7,12 +7,12 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.jobs import DONE, Job, JobRunner, JobStore
-from intelligent_home_agent.prompts import PromptConfig, build_system_prompt
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.base import JobGrant
-from intelligent_home_agent.tools.repos import Repositories
-from intelligent_home_agent.tools.vulnerabilities import (
+from lineup_agent.jobs import DONE, Job, JobRunner, JobStore
+from lineup_agent.prompts import PromptConfig, build_system_prompt
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.base import JobGrant
+from lineup_agent.tools.repos import Repositories
+from lineup_agent.tools.vulnerabilities import (
     MERGE_RULE,
     NO_MERGE,
     OSV_URL,
@@ -100,7 +100,7 @@ async def test_flaws_come_most_serious_first_with_their_fix(ctx):
 
 
 def test_pnpm_lockfiles_are_read():
-    from intelligent_home_agent.tools.vulnerabilities import _pnpm
+    from lineup_agent.tools.vulnerabilities import _pnpm
 
     lock = (
         "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies: {}\npackages:\n"

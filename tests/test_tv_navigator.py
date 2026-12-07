@@ -6,16 +6,16 @@ from conftest import FakeLLM, text_response, tool_response
 
 pytest.importorskip("androidtvremote2")  # the "android-tv" extra
 
-from intelligent_home_agent import home_devices  # noqa: E402
-from intelligent_home_agent.config import Settings  # noqa: E402
-from intelligent_home_agent.engine import NoApi, SubscriptionUnavailable  # noqa: E402
-from intelligent_home_agent.home_devices import build_home_device_tools  # noqa: E402
-from intelligent_home_agent.llm import LLMError  # noqa: E402
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry  # noqa: E402
-from intelligent_home_agent.tools import tv_navigator as nav  # noqa: E402
-from intelligent_home_agent.tools.adb import Element  # noqa: E402
-from intelligent_home_agent.tools.android_tv import parse_apps  # noqa: E402
-from intelligent_home_agent.tools.tv_navigator import (  # noqa: E402
+from lineup_agent import home_devices  # noqa: E402
+from lineup_agent.config import Settings  # noqa: E402
+from lineup_agent.engine import NoApi, SubscriptionUnavailable  # noqa: E402
+from lineup_agent.home_devices import build_home_device_tools  # noqa: E402
+from lineup_agent.llm import LLMError  # noqa: E402
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry  # noqa: E402
+from lineup_agent.tools import tv_navigator as nav  # noqa: E402
+from lineup_agent.tools.adb import Element  # noqa: E402
+from lineup_agent.tools.android_tv import parse_apps  # noqa: E402
+from lineup_agent.tools.tv_navigator import (  # noqa: E402
     Navigator,
     build_navigator_tools,
 )

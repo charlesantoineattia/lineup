@@ -9,9 +9,9 @@ import pytest
 import respx
 from test_config_crypt import KEY
 
-from intelligent_home_agent.config_crypt import ConfigCrypt
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.tools import (
+from lineup_agent.config_crypt import ConfigCrypt
+from lineup_agent.conversations import Conversation
+from lineup_agent.tools import (
     LocalFolder,
     NotesRepo,
     ToolContext,
@@ -19,8 +19,8 @@ from intelligent_home_agent.tools import (
     ToolRegistry,
     build_assistant_note_tools,
 )
-from intelligent_home_agent.tools.assistant_notes import slugify
-from intelligent_home_agent.tools.github import API_URL
+from lineup_agent.tools.assistant_notes import slugify
+from lineup_agent.tools.github import API_URL
 
 CONTENTS = f"{API_URL}/repos/me/config/contents"
 TODAY = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")

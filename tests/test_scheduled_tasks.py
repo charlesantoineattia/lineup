@@ -7,10 +7,10 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.tasks import built_in_tasks
-from intelligent_home_agent.tools import (
+from lineup_agent.conversations import Conversation
+from lineup_agent.i18n import strings
+from lineup_agent.tasks import built_in_tasks
+from lineup_agent.tools import (
     LocalFolder,
     NotesRepo,
     ReminderRepo,
@@ -20,8 +20,8 @@ from intelligent_home_agent.tools import (
     ToolRegistry,
     build_task_tools,
 )
-from intelligent_home_agent.tools.assistant_reminders import parse
-from intelligent_home_agent.tools.github import API_URL
+from lineup_agent.tools.assistant_reminders import parse
+from lineup_agent.tools.github import API_URL
 
 CONTENTS = f"{API_URL}/repos/me/config/contents"
 TODAY = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")

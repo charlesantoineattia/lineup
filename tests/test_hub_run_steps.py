@@ -5,15 +5,15 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from intelligent_home_agent import hub_dev, hub_github
-from intelligent_home_agent.hub_github import (
+from lineup_agent import hub_dev, hub_github
+from lineup_agent.hub_github import (
     NO_DETAILS,
     HostDown,
     build_id,
     run_steps_of,
     steps_path,
 )
-from intelligent_home_agent.hub_space import SpaceSettings
+from lineup_agent.hub_space import SpaceSettings
 from tests.test_hub_github import ADO_RUN_URL, BASE, RUN_URL, Wiring, make_app
 
 TOKEN = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"

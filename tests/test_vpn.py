@@ -3,9 +3,9 @@ import json
 import httpx
 import pytest
 
-from intelligent_home_agent.tools import ToolError
-from intelligent_home_agent.tools import vpn as vpn_module
-from intelligent_home_agent.tools.vpn import Vpn, country_name
+from lineup_agent.tools import ToolError
+from lineup_agent.tools import vpn as vpn_module
+from lineup_agent.tools.vpn import Vpn, country_name
 
 
 class Gluetun:

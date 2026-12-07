@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from intelligent_home_agent import pet_alerts
-from intelligent_home_agent.pet_alerts import PetAlerts
+from lineup_agent import pet_alerts
+from lineup_agent.pet_alerts import PetAlerts
 
 NOON = datetime(2026, 11, 14, 12, 0, tzinfo=UTC)
 NIGHT = datetime(2026, 11, 14, 23, 30, tzinfo=UTC)

@@ -26,7 +26,7 @@ names them, are read: the Hub refuses any other session id.
 | Title, last prompt, PR links, cwd, branch, version, entry point | |
 
 Every text is redacted here before it is sent, then cut at 20 000 characters; the server
-redacts again. Both run the same rules: they live in `src/intelligent_home_agent/redaction.py`, and
+redacts again. Both run the same rules: they live in `src/lineup_agent/redaction.py`, and
 this script carries a byte-for-byte copy of them between its two `shared redaction` lines
 (it runs alone, so it cannot import them). Change the rules there, then run
 `python3 scripts/vendor_redaction.py`; `tests/test_redaction.py` fails while the copies

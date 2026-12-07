@@ -7,9 +7,9 @@ import pytest
 from PIL import Image
 from pypdf import PdfReader
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.tools import ToolError, ToolRegistry, build_document_tools, documents
-from intelligent_home_agent.tools.documents import (
+from lineup_agent.conversations import Attachment
+from lineup_agent.tools import ToolError, ToolRegistry, build_document_tools, documents
+from lineup_agent.tools.documents import (
     can_write_pdfs,
     find_fonts,
     paper_for,
@@ -52,6 +52,20 @@ def _pdf(data: bytes) -> PdfReader:
 
 def _images_in(data: bytes) -> int:
     return sum(len(page.images) for page in _pdf(data).pages)
+
+
+@pytest.mark.parametrize(
+    ("creator", "expected"), [("lineup", True), ("intelligent-home-agent", True), ("Word", False)]
+)
+def test_a_pdf_kept_from_before_the_rename_is_still_the_agents_own(creator, expected):
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    writer.add_metadata({"/Creator": creator})
+    out = BytesIO()
+    writer.write(out)
+    assert written_here(Attachment("r.pdf", "application/pdf", out.getvalue(), "agent")) is expected
 
 
 @needs_pango

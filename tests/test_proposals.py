@@ -3,17 +3,17 @@ from pathlib import Path
 
 import pytest
 
-import intelligent_home_agent
-from intelligent_home_agent.conversations import Attachment, ConversationStore
-from intelligent_home_agent.main import with_waiting
-from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.proposals import build_proposal_tools
+import lineup_agent
+from lineup_agent.conversations import Attachment, ConversationStore
+from lineup_agent.main import with_waiting
+from lineup_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.proposals import build_proposal_tools
 
 
 def test_every_write_that_waits_for_a_go_says_what_it_does_in_words():
     # The user is shown it: a sentence, never the tool's name and arguments.
     missing = []
-    for file in Path(intelligent_home_agent.__file__).parent.rglob("*.py"):
+    for file in Path(lineup_agent.__file__).parent.rglob("*.py"):
         for node in ast.walk(ast.parse(file.read_text())):
             if not (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "Tool"):
                 continue

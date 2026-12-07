@@ -1,16 +1,16 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.lineup_links import (
+from lineup_agent import main
+from lineup_agent.config import get_settings
+from lineup_agent.lineup_links import (
     SITE_ASSOCIATION_PATHS,
     app_ids,
     deep_link,
     lineup_root,
     universal_link,
 )
-from intelligent_home_agent.lineup_web import lineup_link
+from lineup_agent.lineup_web import lineup_link
 
 HOST = "https://agent.example.com"
 TEAM = "ABCDE12345"

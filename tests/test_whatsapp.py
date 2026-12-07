@@ -6,9 +6,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.whatsapp import Waha, WhatsAppChannel
+from lineup_agent.conversations import Attachment
+from lineup_agent.i18n import strings
+from lineup_agent.whatsapp import Waha, WhatsAppChannel
 
 WAHA_URL = "http://waha.test"
 CHAT = "15550100@c.us"

@@ -101,7 +101,7 @@ struct RowsPage: View {
                     "feat(sync): retry once on 409",
                     titleLanguage: english,
                     leading: .status(.attention),
-                    context: [.ref("intelligent-home-agent #133"), .status("Conflit à résoudre", .attention)],
+                    context: [.ref("lineup #133"), .status("Conflit à résoudre", .attention)],
                     trailing: .age(GallerySamples.ago(minutes: 35)),
                     space: .pro,
                     isUnread: true,
@@ -169,7 +169,7 @@ struct RowsPage: View {
                     "refactor: split the store in two",
                     titleLanguage: english,
                     leading: .status(.parked),
-                    context: [.ref("intelligent-home-agent #120"), .text("en attente d'une décision")],
+                    context: [.ref("lineup #120"), .text("en attente d'une décision")],
                     trailing: .age(GallerySamples.ago(minutes: 9 * 1440)),
                     density: density
                 )
@@ -178,7 +178,7 @@ struct RowsPage: View {
                     "fix(guides): open an exercise from the programme",
                     titleLanguage: english,
                     leading: .status(.ready),
-                    context: [.ref("intelligent-home-agent #134"), .status("Prête à fusionner", .ready)],
+                    context: [.ref("lineup #134"), .status("Prête à fusionner", .ready)],
                     trailing: .age(GallerySamples.ago(minutes: 50)),
                     space: .pro,
                     density: density
@@ -203,7 +203,7 @@ struct RowsPage: View {
                 ItemRow(
                     "Design system de Lineup",
                     leading: .status(.quiet),
-                    context: [.ref("intelligent-home-agent@hub-app"), .ref("feat/hub/app-a6"), .text("mac")],
+                    context: [.ref("lineup@hub-app"), .ref("feat/hub/app-a6"), .text("mac")],
                     trailing: .age(GallerySamples.ago(minutes: 130)),
                     density: density,
                     detail: "Construis A6 : jetons, composants, galerie, captures Duo et Mac…",

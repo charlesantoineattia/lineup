@@ -22,7 +22,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
-LINK_HOST_MODULE = HERE.parent / "src" / "intelligent_home_agent" / "link_host.py"
+LINK_HOST_MODULE = HERE.parent / "src" / "lineup_agent" / "link_host.py"
 LANGUAGES = ("en", "fr")
 PAGES = ("index.html", "h.html", "404.html")
 

@@ -7,8 +7,8 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools import ToolError, ToolRegistry
-from intelligent_home_agent.tools.netatmo import (
+from lineup_agent.tools import ToolError, ToolRegistry
+from lineup_agent.tools.netatmo import (
     TOKEN_URL,
     Netatmo,
     NetatmoAuth,

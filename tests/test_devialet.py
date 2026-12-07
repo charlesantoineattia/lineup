@@ -4,8 +4,8 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools import ToolError
-from intelligent_home_agent.tools.devialet import Devialet, build_devialet_tools
+from lineup_agent.tools import ToolError
+from lineup_agent.tools.devialet import Devialet, build_devialet_tools
 
 BASE = "http://192.168.1.51/ipcontrol/v1"
 SOURCES = {

@@ -3,10 +3,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.departure import NOTE, SAME_DEPARTURE, Departure, record
-from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.proposals import build_proposal_tools
+from lineup_agent.conversations import Conversation
+from lineup_agent.departure import NOTE, SAME_DEPARTURE, Departure, record
+from lineup_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.proposals import build_proposal_tools
 
 
 class Home:
@@ -462,7 +462,7 @@ async def test_the_watch_tells_each_departure_once(tmp_path, monkeypatch):
     async def tell():
         told.append(home.now)
 
-    monkeypatch.setattr("intelligent_home_agent.departure.asyncio.sleep", step)
+    monkeypatch.setattr("lineup_agent.departure.asyncio.sleep", step)
     with pytest.raises(asyncio.CancelledError):
         await departure.watch(tell, 120)
     assert told == [MIDDAY + timedelta(minutes=30)]

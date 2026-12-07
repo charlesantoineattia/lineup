@@ -40,7 +40,7 @@ describe('Sessions model', () => {
 
   it('reads the context as repo@worktree · branch · machine', () => {
     const lineup = sessionFixtures.sessions.sessions[2]!;
-    expect(sessionContext(lineup).map((part) => part.text)).toEqual(['intelligent-home-agent@hub-app', 'feat/hub/native-app', 'mac']);
+    expect(sessionContext(lineup).map((part) => part.text)).toEqual(['lineup@hub-app', 'feat/hub/native-app', 'mac']);
   });
 
   it('groups sessions by day, newest first', () => {

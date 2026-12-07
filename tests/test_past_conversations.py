@@ -3,8 +3,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from intelligent_home_agent.journal import Journal
-from intelligent_home_agent.tools import ToolError, build_past_conversation_tools
+from lineup_agent.journal import Journal
+from lineup_agent.tools import ToolError, build_past_conversation_tools
 
 TZ = ZoneInfo("Europe/Paris")
 

@@ -1,9 +1,9 @@
 from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
-from intelligent_home_agent.jobs import DONE, Job, JobStore
-from intelligent_home_agent.journal import Journal
-from intelligent_home_agent.review import (
+from lineup_agent.jobs import DONE, Job, JobStore
+from lineup_agent.journal import Journal
+from lineup_agent.review import (
     NightlyReview,
     journal_text,
     lessons,

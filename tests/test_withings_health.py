@@ -6,16 +6,16 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.prompts import PromptConfig, build_system_prompt
-from intelligent_home_agent.tools import ToolError, Withings, WithingsAuth
-from intelligent_home_agent.tools.withings import (
+from lineup_agent.prompts import PromptConfig, build_system_prompt
+from lineup_agent.tools import ToolError, Withings, WithingsAuth
+from lineup_agent.tools.withings import (
     HEART_URL,
     MEASURE_URL,
     MEASURE_V2_URL,
     SLEEP_URL,
     TOKEN_URL,
 )
-from intelligent_home_agent.tools.withings_health import build_withings_health_tools
+from lineup_agent.tools.withings_health import build_withings_health_tools
 
 TZ = "Europe/Paris"
 ZONE = ZoneInfo(TZ)

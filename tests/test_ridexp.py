@@ -6,11 +6,11 @@ import pytest
 import respx
 from pydantic import ValidationError
 
-from intelligent_home_agent.activity_alerts import ActivityAlert, Conditions
-from intelligent_home_agent.config import Settings, SurfSpot, WindSpot
-from intelligent_home_agent.tools.ridexp import API_URL, RideXP
-from intelligent_home_agent.tools.surf import build_surf_tools, harbour_tides
-from intelligent_home_agent.tools.weather import (
+from lineup_agent.activity_alerts import ActivityAlert, Conditions
+from lineup_agent.config import Settings, SurfSpot, WindSpot
+from lineup_agent.tools.ridexp import API_URL, RideXP
+from lineup_agent.tools.surf import build_surf_tools, harbour_tides
+from lineup_agent.tools.weather import (
     FORECAST_URL,
     MARINE_URL,
     OpenMeteo,

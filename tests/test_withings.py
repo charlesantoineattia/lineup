@@ -7,8 +7,8 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.tools import (
+from lineup_agent.conversations import Conversation
+from lineup_agent.tools import (
     ToolContext,
     ToolError,
     Withings,
@@ -16,7 +16,7 @@ from intelligent_home_agent.tools import (
     WithingsLogin,
     build_withings_tools,
 )
-from intelligent_home_agent.tools.withings import AUTHORIZE_URL, MEASURE_URL, TOKEN_URL
+from lineup_agent.tools.withings import AUTHORIZE_URL, MEASURE_URL, TOKEN_URL
 
 TZ = "Europe/Paris"
 
@@ -281,7 +281,7 @@ async def test_a_login_link_expires_and_never_runs_from_a_task(tmp_path):
 
 
 async def test_a_login_link_waits_after_a_read_and_counts_as_account_data(tmp_path):
-    from intelligent_home_agent.tools.base import ToolRegistry
+    from lineup_agent.tools.base import ToolRegistry
 
     async with httpx.AsyncClient() as http:
         auth, login = login_for(http, tmp_path)

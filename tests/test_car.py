@@ -10,11 +10,11 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent import main
-from intelligent_home_agent.config import Settings
-from intelligent_home_agent.tools.audi import BFF_URL, TOKEN_URL, Audi, AudiAuth
-from intelligent_home_agent.tools.base import ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.car import (
+from lineup_agent import main
+from lineup_agent.config import Settings
+from lineup_agent.tools.audi import BFF_URL, TOKEN_URL, Audi, AudiAuth
+from lineup_agent.tools.base import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.car import (
     HEATING,
     LOCATION,
     LOCK,
@@ -27,8 +27,8 @@ from intelligent_home_agent.tools.car import (
     build_car_tools,
     providers,
 )
-from intelligent_home_agent.tools.proposals import build_proposal_tools
-from intelligent_home_agent.tools.unlock_codes import UnlockCodes, totp
+from lineup_agent.tools.proposals import build_proposal_tools
+from lineup_agent.tools.unlock_codes import UnlockCodes, totp
 
 VIN = "WAUZZZF40KA000001"
 CAR = f"{BFF_URL}/vehicle/v1/vehicles/{VIN}"

@@ -9,19 +9,19 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.config import LocationZone, Settings, SurfSpot, WindSpot
-from intelligent_home_agent.hub_location import (
+from lineup_agent.config import LocationZone, Settings, SurfSpot, WindSpot
+from lineup_agent.hub_location import (
     LATE_TRANSITION,
     HubLocation,
     LocationStore,
     zones_of,
 )
-from intelligent_home_agent.hub_location_history import HistorySettings, LocationHistory
-from intelligent_home_agent.tasks import TaskRunner
-from intelligent_home_agent.tools import Tool, ToolError, ToolRegistry
-from intelligent_home_agent.tools.assistant_reminders import zone_names, zone_trigger
-from intelligent_home_agent.tools.location import build_location_tools
-from intelligent_home_agent.tools.place_names import PlaceNamer
+from lineup_agent.hub_location_history import HistorySettings, LocationHistory
+from lineup_agent.tasks import TaskRunner
+from lineup_agent.tools import Tool, ToolError, ToolRegistry
+from lineup_agent.tools.assistant_reminders import zone_names, zone_trigger
+from lineup_agent.tools.location import build_location_tools
+from lineup_agent.tools.place_names import PlaceNamer
 from tests.test_hub import (
     AGENT_TOKEN,
     BASE,
@@ -101,8 +101,8 @@ def located(env, monkeypatch):  # noqa: F811
     )
     from fastapi.testclient import TestClient
 
-    from intelligent_home_agent import main
-    from intelligent_home_agent.config import get_settings
+    from lineup_agent import main
+    from lineup_agent.config import get_settings
 
     get_settings.cache_clear()
     with TestClient(main.app) as client:
@@ -212,7 +212,7 @@ def test_the_routes_need_a_paired_app(located):
 def test_the_routes_answer_404_when_sharing_is_off(env):  # noqa: F811
     from fastapi.testclient import TestClient
 
-    from intelligent_home_agent import main
+    from lineup_agent import main
 
     with TestClient(main.app) as client:
         _device, token = pair(client)
@@ -263,7 +263,7 @@ def test_what_lineup_sends_is_kept_as_its_encoder_writes_it(located):
 
 
 def test_a_refused_position_is_logged(located, caplog):
-    with caplog.at_level("WARNING", logger="intelligent_home_agent.hub_location"):
+    with caplog.at_level("WARNING", logger="lineup_agent.hub_location"):
         located.put(f"{BASE}/location", json={"latitude": "47", "longitude": 0})
     assert "PUT /location refused: 422" in caplog.text
 
@@ -478,7 +478,7 @@ async def test_the_position_never_goes_into_a_write_of_the_same_request(tmp_path
 
 
 def test_the_writes_that_keep_text_count_as_writes():
-    from intelligent_home_agent.tools.deliveries import Deliveries, build_delivery_tools
+    from lineup_agent.tools.deliveries import Deliveries, build_delivery_tools
 
     tools = {t.name: t for t in build_delivery_tools(Deliveries(Path("unused.json")))}
     assert tools["note_delivery"].writes and not tools["list_deliveries"].writes

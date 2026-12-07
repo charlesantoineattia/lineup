@@ -5,8 +5,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from intelligent_home_agent import hub_store
-from intelligent_home_agent.hub_store import (
+from lineup_agent import hub_store
+from lineup_agent.hub_store import (
     CODE_ALPHABET,
     CODE_LENGTH,
     HubStore,

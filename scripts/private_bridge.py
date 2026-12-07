@@ -37,6 +37,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+# Named before the project was called Lineup; kept, so a computer set up then keeps its
+# token, browser profile and service.
 CONFIG_DIR = Path.home() / ".config" / "intelligent-home-agent"
 TOKEN_FILE = CONFIG_DIR / "private-bridge-token"
 PROFILE_DIR = CONFIG_DIR / "private-bridge-browser"

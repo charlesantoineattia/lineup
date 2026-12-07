@@ -4,13 +4,13 @@ import re
 from pathlib import Path
 from typing import Any
 
-import intelligent_home_agent
-import intelligent_home_agent.tools
-from intelligent_home_agent.autonomy import Autonomy
-from intelligent_home_agent.i18n import LANGUAGES
-from intelligent_home_agent.tools import ToolRegistry
-from intelligent_home_agent.tools.base import Tool
-from intelligent_home_agent.tools.capabilities import (
+import lineup_agent
+import lineup_agent.tools
+from lineup_agent.autonomy import Autonomy
+from lineup_agent.i18n import LANGUAGES
+from lineup_agent.tools import ToolRegistry
+from lineup_agent.tools.base import Tool
+from lineup_agent.tools.capabilities import (
     DOMAINS,
     HELPERS,
     MAX_CHARS,
@@ -22,21 +22,21 @@ from intelligent_home_agent.tools.capabilities import (
     module_of,
     overview,
 )
-from intelligent_home_agent.tools.documents import build_document_tools
-from intelligent_home_agent.tools.general import build_general_tools
-from intelligent_home_agent.tools.long_results import PART_CHARS, build_long_result_tools
-from intelligent_home_agent.tools.pdf_forms import build_pdf_form_tools
-from intelligent_home_agent.tools.proposals import build_proposal_tools
-from intelligent_home_agent.tools.standing_approvals import build_standing_approval_tools
+from lineup_agent.tools.documents import build_document_tools
+from lineup_agent.tools.general import build_general_tools
+from lineup_agent.tools.long_results import PART_CHARS, build_long_result_tools
+from lineup_agent.tools.pdf_forms import build_pdf_form_tools
+from lineup_agent.tools.proposals import build_proposal_tools
+from lineup_agent.tools.standing_approvals import build_standing_approval_tools
 
-SRC = Path(intelligent_home_agent.__file__).parent
+SRC = Path(lineup_agent.__file__).parent
 
 
 def tool_from(module: str, name: str, description: str = "Does it. More words.") -> Tool:
     async def handler(_args: dict[str, Any], _ctx: Any) -> str:
         return ""
 
-    handler.__module__ = f"intelligent_home_agent.{module}"
+    handler.__module__ = f"lineup_agent.{module}"
     return Tool(name=name, description=description, input_schema={}, handler=handler)
 
 
@@ -61,9 +61,7 @@ def defines_tools(path: Path) -> bool:
 
 
 def test_every_module_that_defines_tools_has_a_domain():
-    modules = {
-        f"tools.{m.name}" for m in pkgutil.iter_modules(intelligent_home_agent.tools.__path__)
-    }
+    modules = {f"tools.{m.name}" for m in pkgutil.iter_modules(lineup_agent.tools.__path__)}
     elsewhere = {f"{p.stem}" for p in SRC.glob("*.py") if defines_tools(p)}
     unlabeled = sorted(
         m for m in modules | elsewhere if m not in MODULE_DOMAINS and m not in HELPERS

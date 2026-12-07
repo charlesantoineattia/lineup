@@ -25,8 +25,8 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from intelligent_home_agent.tools.aqara import SERVERS, AqaraCamera, AqaraCloud  # noqa: E402
-from intelligent_home_agent.tools.base import ToolError  # noqa: E402
+from lineup_agent.tools.aqara import SERVERS, AqaraCamera, AqaraCloud  # noqa: E402
+from lineup_agent.tools.base import ToolError  # noqa: E402
 
 
 async def login(region: str, email: str, password: str) -> tuple[str, str, list[dict[str, str]]]:

@@ -31,7 +31,7 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from intelligent_home_agent.tools.netatmo import (  # noqa: E402
+from lineup_agent.tools.netatmo import (  # noqa: E402
     AUTHORIZE_URL,
     CAMERA_TYPES,
     ENERGY_TYPES,

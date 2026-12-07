@@ -2,14 +2,14 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.config import SurfSpot
-from intelligent_home_agent.tools.surf import (
+from lineup_agent.config import SurfSpot
+from lineup_agent.tools.surf import (
     build_surf_tools,
     summarize_surf_day,
     tide_turns,
     wind_effect,
 )
-from intelligent_home_agent.tools.weather import FORECAST_URL, MARINE_URL, OpenMeteo
+from lineup_agent.tools.weather import FORECAST_URL, MARINE_URL, OpenMeteo
 
 DAY = "2026-10-14"
 TIMES = [f"{DAY}T{h:02d}:00" for h in range(24)]

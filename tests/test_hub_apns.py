@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
-from intelligent_home_agent.hub_apns import (
+from lineup_agent.hub_apns import (
     ApnsClient,
     ApnsConfig,
     ApnsKeyError,
@@ -211,7 +211,7 @@ async def test_a_transient_failure_is_tried_once_more(key, first):
 
 
 async def test_a_gateway_down_is_tried_once_more_after_a_delay(key, monkeypatch):
-    from intelligent_home_agent import hub_apns
+    from lineup_agent import hub_apns
 
     calls = []
 

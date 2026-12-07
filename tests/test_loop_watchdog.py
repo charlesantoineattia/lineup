@@ -2,7 +2,7 @@ import asyncio
 import logging
 import time
 
-from intelligent_home_agent.loop_watchdog import EXIT_CODE, LoopWatchdog, stacks
+from lineup_agent.loop_watchdog import EXIT_CODE, LoopWatchdog, stacks
 
 
 class Clock:

@@ -245,7 +245,7 @@ FeatureState = {
   sends the other devices a silent refresh with `changed: ["features"]`.
 
 **Adding a feature.** Every optional feature the app checks for is one `Feature` in
-`FEATURES` (`src/intelligent_home_agent/hub_features.py`), and its module adds its name
+`FEATURES` (`src/lineup_agent/hub_features.py`), and its module adds its name
 to `app.state.hub_features` once it runs:
 
 ```text
@@ -1051,7 +1051,7 @@ stored offset and turns each JSONL line into at most one message:
 Every `text` and `label` goes through the client's secret redaction (tokens, keys,
 bearer values, passwords, whole private key blocks become `[secret]`) and is cut at
 20 000 characters. The server redacts again with the same rules: one rule set,
-`src/intelligent_home_agent/redaction.py`, that the uploader carries byte for byte (a test
+`src/lineup_agent/redaction.py`, that the uploader carries byte for byte (a test
 fails when the copies differ), tested on one corpus (`tests/fixtures/redaction/`). It
 fails closed: a value is masked unless it is known to be harmless (a reference to a value
 kept elsewhere with nothing after it but the end of its statement, a placeholder, plain

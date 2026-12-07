@@ -17,9 +17,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from intelligent_home_agent import hub_dev, hub_prs
-from intelligent_home_agent.hub_cache import HubCache
-from intelligent_home_agent.tools.assistant_notes import NotesRepo
+from lineup_agent import hub_dev, hub_prs
+from lineup_agent.hub_cache import HubCache
+from lineup_agent.tools.assistant_notes import NotesRepo
 
 DATA = Path(__file__).parent / "samples" / "pr_watch"
 # The sha256 (first 12 characters) of the pr_watch.py the samples were made with.

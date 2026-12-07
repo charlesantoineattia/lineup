@@ -10,8 +10,8 @@ pytest.importorskip("pypetkitapi")  # the "petkit" extra
 
 from pypetkitapi import Feeder, Litter, PetKitClient, PetkitSessionExpiredError  # noqa: E402
 
-from intelligent_home_agent.tools import ToolError  # noqa: E402
-from intelligent_home_agent.tools.petkit import (  # noqa: E402
+from lineup_agent.tools import ToolError  # noqa: E402
+from lineup_agent.tools.petkit import (  # noqa: E402
     PetKit,
     build_petkit_tools,
     feeder_status,

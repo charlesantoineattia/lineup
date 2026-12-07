@@ -5,9 +5,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.github_limits import GitHubLimits
-from intelligent_home_agent.tools import GitHub, ToolError, build_github_tools
-from intelligent_home_agent.tools.github import API_URL, QUERIES
+from lineup_agent.github_limits import GitHubLimits
+from lineup_agent.tools import GitHub, ToolError, build_github_tools
+from lineup_agent.tools.github import API_URL, QUERIES
 
 
 def item(repo, title, days_open):

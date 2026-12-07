@@ -34,15 +34,15 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from intelligent_home_agent.activities import (  # noqa: E402
+from lineup_agent.activities import (  # noqa: E402
     CATALOG,
     FORECASTS,
     forecasts_for,
     match_activities,
 )
-from intelligent_home_agent.i18n import strings  # noqa: E402
+from lineup_agent.i18n import strings  # noqa: E402
 
-# Kept in step with intelligent_home_agent.llm (not imported: it needs httpx installed).
+# Kept in step with lineup_agent.llm (not imported: it needs httpx installed).
 MODELS = {
     "anthropic": "Claude, with an Anthropic API key",
     "openai": "OpenAI, with an API key",
@@ -347,7 +347,7 @@ def ask_identity(p: Prompter, env: dict[str, str]) -> None:
     if user := p.ask("Your first name, as it should call you (empty: no name)"):
         env["USER_NAME"] = user
     while (language := p.ask("Language: en or fr", "en").casefold()) not in {"en", "fr"}:
-        p.say("  en and fr are supported; see src/intelligent_home_agent/i18n.py to add one.")
+        p.say("  en and fr are supported; see src/lineup_agent/i18n.py to add one.")
     env["LANGUAGE"] = language
     while True:
         tz = p.ask("Time zone (IANA name)", detect_timezone())
@@ -900,7 +900,7 @@ DEVICE_STEPS = {
     "withings": "run python scripts/withings_login.py and add the lines it writes to .env",
     "icloud": (
         "log in once, with your Apple ID password and the code your devices show: "
-        "docker compose exec agent python -m intelligent_home_agent.icloud_web "
+        "docker compose exec agent python -m lineup_agent.icloud_web "
         '(without Docker: pip install ".[icloud]", then the same python -m command); '
         "docs/apple.md says when to do it again"
     ),
@@ -1736,7 +1736,7 @@ def closing(
         if "DRIVES" in env:
             p.say("  Drives: log each one in before asking about your files (docs/drives.md).")
     else:
-        p.say(f'  Start: pip install ".[{extras}]" && uvicorn intelligent_home_agent.main:app')
+        p.say(f'  Start: pip install ".[{extras}]" && uvicorn lineup_agent.main:app')
     p.say("  Check: docs/setup.md, step 6. Clients authenticate with AGENT_API_TOKEN from .env.")
     for channel in channels:
         p.say(f"  {NEXT_STEPS[channel]}")
@@ -1795,7 +1795,7 @@ def run(
     lookup: Callable[[str, str], dict | None] = geocode,
     find_chat: Callable[[str], tuple[int, str] | None] = telegram_chat,
 ) -> bool:
-    p.say("intelligent-home-agent setup. Press Enter to keep the value in brackets.")
+    p.say("Lineup setup. Press Enter to keep the value in brackets.")
     existing = None
     if path.exists():
         choice = p.pick(f"{path} exists", EXISTING, "add")

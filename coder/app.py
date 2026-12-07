@@ -491,7 +491,7 @@ async def clone(repo: str, branch: str, into: Path) -> Path:
     return target
 
 
-app = FastAPI(title="intelligent-home-agent coder")
+app = FastAPI(title="Lineup coder")
 _bearer = HTTPBearer(auto_error=False)
 
 

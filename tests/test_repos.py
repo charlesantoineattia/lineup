@@ -4,9 +4,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.config_crypt import ConfigCrypt
-from intelligent_home_agent.tools import Repositories, ToolError, build_repository_tools
-from intelligent_home_agent.tools.github import API_URL
+from lineup_agent.config_crypt import ConfigCrypt
+from lineup_agent.tools import Repositories, ToolError, build_repository_tools
+from lineup_agent.tools.github import API_URL
 
 CONFIG = f"{API_URL}/repos/me/config/contents"
 

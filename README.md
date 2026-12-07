@@ -1,10 +1,14 @@
-# intelligent-home-agent
+# Lineup
 
-A self-hosted personal assistant for your home and your day. A language model of your
-choice is the brain; Home Assistant, your mailbox, your calendar, your files and the web
-are what it can reach; Siri, a chat in WhatsApp or Telegram, a voice satellite or a push
-notification is how you talk to it. It runs on a machine of yours, and the rules that keep
-it safe are enforced by code, not by the prompt.
+Lineup is a self-hosted personal assistant for your home and your day. A language model
+of your choice is the brain; Home Assistant, your mailbox, your calendar, your files and
+the web are what it can reach; Siri, a chat in WhatsApp or Telegram, a voice satellite, a
+push notification or the Lineup app is how you talk to it. It runs on a machine of yours,
+and the rules that keep it safe are enforced by code, not by the prompt.
+
+Site: [lineup-agent.tech](https://lineup-agent.tech). The project was called
+intelligent-home-agent until December 2026; the old links redirect here, and an install
+made before the rename updates in place (see [Renamed from intelligent-home-agent](#renamed-from-intelligent-home-agent)).
 
 <p align="center">
   <img src="docs/images/lineup-demo.gif" width="800" alt="A recipe page hides an order to email the user's contacts: the page is flagged hostile, both writes wait for the user's go, the user ticks only the shopping list, and the email is never sent.">
@@ -28,7 +32,7 @@ data, with a scripted model.</sub></p>
  you                                    your server                          what it reaches
 ┌───────────────────────────┐         ┌──────────────────────────┐         ┌─────────────────────────────┐
 │ Siri · HA Assist · Alexa  │──HTTPS─►│                          │────────►│ a model: Claude, OpenAI,    │
-│ Google Home · your client │         │  intelligent-home-agent  │         │ Mistral, Gemini, Ollama...  │
+│ Google Home · your client │         │          Lineup          │         │ Mistral, Gemini, Ollama...  │
 ├───────────────────────────┤         │                          │         ├─────────────────────────────┤
 │ WhatsApp · Telegram       │◄─polls──│  agent loop + tools      │────────►│ Home Assistant, devices     │
 ├───────────────────────────┤         │  rules enforced in code  │         │ mail, calendar, drives      │
@@ -46,8 +50,8 @@ look up, read, file or prepare, and what you would like to be told without askin
 With Docker, ten minutes:
 
 ```bash
-git clone https://github.com/robinalexandre/intelligent-home-agent.git
-cd intelligent-home-agent
+git clone https://github.com/robinalexandre/lineup.git
+cd lineup
 python3 scripts/setup.py              # a few questions, writes .env
 scripts/dc up -d --build
 curl -s localhost:8000/health
@@ -422,7 +426,7 @@ by Claude whatever model answers you.
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python scripts/setup.py               # or: cp .env.example .env and edit it
-uvicorn intelligent_home_agent.main:app --reload
+uvicorn lineup_agent.main:app --reload
 
 curl -s localhost:8000/v1/ask \
   -H "Authorization: Bearer $AGENT_API_TOKEN" -H "Content-Type: application/json" \
@@ -434,7 +438,7 @@ laid out, the tool flags and how to add a feature, a provider or a chat channel:
 [AGENTS.md](AGENTS.md).
 
 ```
-src/intelligent_home_agent/   the app, the agent loop, prompts, settings, tools/
+src/lineup_agent/   the app, the agent loop, prompts, settings, tools/
 scripts/                      setup.py (the wizard), build_shortcuts.py (Siri), mcp_login.py,
                               one login or pairing script per device that needs it
 compose/                      one Compose file per optional container or way to reach the agent
@@ -442,6 +446,24 @@ coder/, agents/, environments/  the coding jobs' container, house rules and sand
 docs/                         setup step by step, one page per feature, settings reference
 tests/                        pytest, no network
 ```
+
+## Renamed from intelligent-home-agent
+
+The project, its repository and its Python package were renamed in December 2026
+(`intelligent_home_agent` became `lineup_agent`, the distribution `lineup-agent`). An
+install made before keeps working after `git pull`:
+
+- With Docker, nothing to do: the image starts the new package.
+- Without Docker, a command or a systemd unit that names `intelligent_home_agent.main:app`
+  needs `lineup_agent.main:app`, after `pip install` again.
+- Kept under the old name on purpose, because data lives behind it: the Docker Compose
+  project (`name: intelligent-home-agent`, so the volumes stay
+  `intelligent-home-agent_agent_data` and the others), the private bridge's folder
+  `~/.config/intelligent-home-agent` and its service, and the PDFs the agent wrote before,
+  which it still recognises as its own. Settings, `.env` names and `DATA_DIR` are unchanged.
+- The old GitHub address redirects; `git remote set-url origin
+  https://github.com/robinalexandre/lineup.git` updates a clone. A Doppler project created
+  under the old name keeps working: `scripts/dc` uses the one configured for the folder.
 
 ## Not verified yet
 

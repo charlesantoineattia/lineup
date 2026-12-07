@@ -3,6 +3,8 @@
 # Add one file from compose/ to choose how it is reached: scripts/setup.py writes the
 # choice as COMPOSE_FILE in .env, so `docker compose up -d` is always the whole command.
 # See docs/setup.md.
+# The project's name from before it was called Lineup: the volumes (agent_data and the
+# others) are named after it, so renaming it would start every install on empty volumes.
 name: intelligent-home-agent
 
 services:

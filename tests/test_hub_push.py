@@ -10,10 +10,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_apns import ApnsResult, Push
-from intelligent_home_agent.hub_cache import CachedFile, Change
-from intelligent_home_agent.hub_push import (
+from lineup_agent.hub import install
+from lineup_agent.hub_apns import ApnsResult, Push
+from lineup_agent.hub_cache import CachedFile, Change
+from lineup_agent.hub_push import (
     CATEGORIES,
     HIDDEN_THREAD,
     Event,
@@ -31,10 +31,10 @@ from intelligent_home_agent.hub_push import (
     router,
     silent_payload,
 )
-from intelligent_home_agent.hub_space import SpaceSettings
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.meals import MealStore, validate_estimate, validate_meal
+from lineup_agent.hub_space import SpaceSettings
+from lineup_agent.hub_store import HubStore
+from lineup_agent.i18n import strings
+from lineup_agent.meals import MealStore, validate_estimate, validate_meal
 
 BASE = "/hub/v1"
 ZONE = ZoneInfo("Europe/Paris")

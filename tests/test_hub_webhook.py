@@ -11,13 +11,13 @@ import pytest
 from fastapi import FastAPI
 from pydantic import SecretStr
 
-from intelligent_home_agent import main
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_cache import HubCache
-from intelligent_home_agent.hub_features import FeatureSwitches
-from intelligent_home_agent.hub_push import PushCenter
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.hub_webhook import (
+from lineup_agent import main
+from lineup_agent.hub import install
+from lineup_agent.hub_cache import HubCache
+from lineup_agent.hub_features import FeatureSwitches
+from lineup_agent.hub_push import PushCenter
+from lineup_agent.hub_store import HubStore
+from lineup_agent.hub_webhook import (
     MAX_LISTED_COMMITS,
     BadSignatures,
     HubWebhook,
@@ -26,7 +26,7 @@ from intelligent_home_agent.hub_webhook import (
     router,
     signed,
 )
-from intelligent_home_agent.tools.assistant_notes import NotesRepo
+from lineup_agent.tools.assistant_notes import NotesRepo
 from tests.test_hub_cache import CRYPT, REPO_FILES, FakeGitHub
 from tests.test_hub_push import FakeTransport
 
@@ -511,7 +511,7 @@ async def test_a_push_refreshes_its_paths_and_the_diff_becomes_a_notification(tm
 def test_the_app_mounts_the_webhook_and_push_routes_and_starts_without_apns(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
-    from intelligent_home_agent.config import get_settings
+    from lineup_agent.config import get_settings
 
     for name in ("GITHUB_TOKEN", "ANTHROPIC_API_KEY", "NTFY_URL", "HA_TOKEN", "NOTES_REPO"):
         monkeypatch.delenv(name, raising=False)

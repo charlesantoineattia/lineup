@@ -11,15 +11,15 @@ import pytest
 from test_api import AUTH, base_env, settings_with
 from test_config_crypt import KEY
 
-from intelligent_home_agent import main, prompts, tasks
-from intelligent_home_agent.agent import REPEATING_TAG, TASK_TAG, AgentReply
-from intelligent_home_agent.conversations import ConversationStore
-from intelligent_home_agent.deliver import Delivery, DeliveryError, NtfyReports, Outbox
-from intelligent_home_agent.dreams import DreamBook, Dreamer
-from intelligent_home_agent.foresight import Foresight, ForesightBook, Profile
-from intelligent_home_agent.journal import Journal
-from intelligent_home_agent.notify import Ntfy
-from intelligent_home_agent.tools import LocalFolder, RepoFolder
+from lineup_agent import main, prompts, tasks
+from lineup_agent.agent import REPEATING_TAG, TASK_TAG, AgentReply
+from lineup_agent.conversations import ConversationStore
+from lineup_agent.deliver import Delivery, DeliveryError, NtfyReports, Outbox
+from lineup_agent.dreams import DreamBook, Dreamer
+from lineup_agent.foresight import Foresight, ForesightBook, Profile
+from lineup_agent.journal import Journal
+from lineup_agent.notify import Ntfy
+from lineup_agent.tools import LocalFolder, RepoFolder
 
 NTFY_URL = "https://ntfy.example.com/some-random-topic"
 
@@ -484,7 +484,7 @@ def test_the_api_serves_the_last_reports(monkeypatch, data_dir):
     from fastapi.testclient import TestClient
     from test_api import StubAgent
 
-    from intelligent_home_agent.config import get_settings
+    from lineup_agent.config import get_settings
 
     base_env(monkeypatch)
     monkeypatch.setenv("NTFY_URL", NTFY_URL)

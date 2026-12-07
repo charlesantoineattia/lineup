@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from intelligent_home_agent import hub_backup
-from intelligent_home_agent.hub_store import HubStore
+from lineup_agent import hub_backup
+from lineup_agent.hub_store import HubStore
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -184,7 +184,7 @@ def test_the_folder_is_the_one_the_agent_uses(monkeypatch):
 
 def run(*args: str) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(
-        [sys.executable, "-m", "intelligent_home_agent.hub_backup", *args],
+        [sys.executable, "-m", "lineup_agent.hub_backup", *args],
         capture_output=True,
         cwd=ROOT,
         env={"PYTHONPATH": str(ROOT / "src")},

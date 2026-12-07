@@ -12,7 +12,7 @@ struct KnowledgeSourceGroupsTests {
         #expect(sources.map(\.source) == [
             KBFolderKey(root: .assistant, project: ""),
             KBFolderKey(root: .knowledge, project: ""),
-            KBFolderKey(root: .memoryRepos, project: "intelligent-home-agent"),
+            KBFolderKey(root: .memoryRepos, project: "lineup"),
             KBFolderKey(root: .memoryRepos, project: "widgets"),
             KBFolderKey(root: .memory, project: ""),
             KBFolderKey(root: .memoryFolders, project: "notes"),
@@ -23,11 +23,11 @@ struct KnowledgeSourceGroupsTests {
     @Test("A source's groups count only its own fiches, largest first, the ungrouped last")
     func subGroups() throws {
         let sources = graph.sourceGroups(KBFilter())
-        let repo = try #require(sources.first { $0.source.project == "intelligent-home-agent" })
+        let repo = try #require(sources.first { $0.source.project == "lineup" })
         #expect(repo.subGroups.map(\.id) == ["mail", "work", "-"])
         #expect(repo.subGroups.map(\.count) == [4, 2, 1])
         #expect(repo.subGroups.first?.group?.cluster.label == "email · browser")
-        #expect(repo.subGroups.allSatisfy { sub in sub.members.allSatisfy { graph.nodes[$0].project == "intelligent-home-agent" } })
+        #expect(repo.subGroups.allSatisfy { sub in sub.members.allSatisfy { graph.nodes[$0].project == "lineup" } })
         let assistant = try #require(sources.first)
         #expect(assistant.subGroups.map(\.id) == ["sport", "mail"])
         #expect(assistant.subGroups.map(\.count) == [2, 1])
@@ -63,9 +63,9 @@ struct KnowledgeSourceGroupsTests {
             (.assistant, "assistant", .perso, "sport", 2),
             (.assistant, "assistant", .perso, "mail", 1),
             (.memory, "", .pro, "work", 1),
-            (.memoryRepos, "intelligent-home-agent", .pro, "mail", 4),
-            (.memoryRepos, "intelligent-home-agent", .pro, "work", 2),
-            (.memoryRepos, "intelligent-home-agent", .pro, nil, 1),
+            (.memoryRepos, "lineup", .pro, "mail", 4),
+            (.memoryRepos, "lineup", .pro, "work", 2),
+            (.memoryRepos, "lineup", .pro, nil, 1),
             (.memoryRepos, "widgets", .perso, "sport", 5),
             (.memoryFolders, "notes", .pro, "work", 1),
         ]

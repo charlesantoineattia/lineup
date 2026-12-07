@@ -1,9 +1,9 @@
 """Writes the JSON fixtures of HubKit (one per API response, docs/hub-api.md) by running
-the real Hub routes of intelligent-home-agent on synthetic data with a frozen clock, so every
+the real Hub routes of lineup on synthetic data with a frozen clock, so every
 field, null and ordering is the server's own.
 
-Run it from an intelligent-home-agent checkout that holds the backend
-(``src/intelligent_home_agent/hub*.py`` and its ``tests``), with the project's virtualenv:
+Run it from an lineup checkout that holds the backend
+(``src/lineup_agent/hub*.py`` and its ``tests``), with the project's virtualenv:
 
     .venv/bin/python apple/Packages/HubKit/Tests/Fixtures/make_fixtures.py \
         apple/Packages/HubKit/Tests/Fixtures
@@ -48,9 +48,9 @@ from pydantic import SecretStr  # noqa: E402
 
 # Loaded first, as the app and the tests do: hub_cache imported first reaches hub_location
 # through the tools package while hub_cache is still half loaded.
-import intelligent_home_agent.tools  # noqa: E402, F401
-from intelligent_home_agent import guides as guides_module  # noqa: E402
-from intelligent_home_agent import (  # noqa: E402
+import lineup_agent.tools  # noqa: E402, F401
+from lineup_agent import guides as guides_module  # noqa: E402
+from lineup_agent import (  # noqa: E402
     hub_assistant,
     hub_dev,
     hub_notes,
@@ -58,29 +58,29 @@ from intelligent_home_agent import (  # noqa: E402
     hub_prs,
     hub_push,
 )
-from intelligent_home_agent import meals as meals_module  # noqa: E402
-from intelligent_home_agent.guides import GuideStore, validate_guide  # noqa: E402
-from intelligent_home_agent.hub import install, open_hub  # noqa: E402
-from intelligent_home_agent.hub_assistant import AssistantRequests  # noqa: E402
-from intelligent_home_agent.hub_assistant import router as assistant_router  # noqa: E402
-from intelligent_home_agent.hub_cache import HubCache  # noqa: E402
-from intelligent_home_agent.hub_cache import router as cache_router  # noqa: E402
-from intelligent_home_agent.hub_dev import PrSnapshot, open_dev  # noqa: E402
-from intelligent_home_agent.hub_dev import router as dev_router  # noqa: E402
-from intelligent_home_agent.hub_github import GitHubHost, HubGitHub, pull_ref  # noqa: E402
-from intelligent_home_agent.hub_github import router as github_router  # noqa: E402
-from intelligent_home_agent.hub_guides import router as guides_router  # noqa: E402
-from intelligent_home_agent.hub_meals import router as meals_router  # noqa: E402
-from intelligent_home_agent.hub_notes import router as notes_router  # noqa: E402
-from intelligent_home_agent.hub_overview import router as overview_router  # noqa: E402
-from intelligent_home_agent.hub_push import router as push_router  # noqa: E402
-from intelligent_home_agent.hub_sessions import SessionStore  # noqa: E402
-from intelligent_home_agent.hub_sessions import router as sessions_router  # noqa: E402
-from intelligent_home_agent.hub_signing import HandoffKey  # noqa: E402
-from intelligent_home_agent.hub_space import SpaceSettings  # noqa: E402
-from intelligent_home_agent.hub_space import router as space_router  # noqa: E402
-from intelligent_home_agent.meals import MealStore  # noqa: E402
-from intelligent_home_agent.tools.assistant_notes import NotesRepo  # noqa: E402
+from lineup_agent import meals as meals_module  # noqa: E402
+from lineup_agent.guides import GuideStore, validate_guide  # noqa: E402
+from lineup_agent.hub import install, open_hub  # noqa: E402
+from lineup_agent.hub_assistant import AssistantRequests  # noqa: E402
+from lineup_agent.hub_assistant import router as assistant_router  # noqa: E402
+from lineup_agent.hub_cache import HubCache  # noqa: E402
+from lineup_agent.hub_cache import router as cache_router  # noqa: E402
+from lineup_agent.hub_dev import PrSnapshot, open_dev  # noqa: E402
+from lineup_agent.hub_dev import router as dev_router  # noqa: E402
+from lineup_agent.hub_github import GitHubHost, HubGitHub, pull_ref  # noqa: E402
+from lineup_agent.hub_github import router as github_router  # noqa: E402
+from lineup_agent.hub_guides import router as guides_router  # noqa: E402
+from lineup_agent.hub_meals import router as meals_router  # noqa: E402
+from lineup_agent.hub_notes import router as notes_router  # noqa: E402
+from lineup_agent.hub_overview import router as overview_router  # noqa: E402
+from lineup_agent.hub_push import router as push_router  # noqa: E402
+from lineup_agent.hub_sessions import SessionStore  # noqa: E402
+from lineup_agent.hub_sessions import router as sessions_router  # noqa: E402
+from lineup_agent.hub_signing import HandoffKey  # noqa: E402
+from lineup_agent.hub_space import SpaceSettings  # noqa: E402
+from lineup_agent.hub_space import router as space_router  # noqa: E402
+from lineup_agent.meals import MealStore  # noqa: E402
+from lineup_agent.tools.assistant_notes import NotesRepo  # noqa: E402
 from tests.test_hub_cache import CRYPT  # noqa: E402
 from tests.test_hub_dev import DATA, Repo, sample_files  # noqa: E402
 from tests.test_hub_github import FakeHost  # noqa: E402
@@ -1285,8 +1285,8 @@ def sessions_payloads() -> list[tuple[str, dict]]:
             datetime(2026, 11, 26, 9, 12, tzinfo=UTC),
             "Lis DESIGN.md et propose la liste des écrans de l'app.",
             "Voici les écrans, par onglet : Aujourd'hui, Pro, Perso, Recherche.",
-            cwd="/Users/me/dev/intelligent-home-agent/.claude/worktrees/hub-app",
-            repo="intelligent-home-agent",
+            cwd="/Users/me/dev/lineup/.claude/worktrees/hub-app",
+            repo="lineup",
             worktree="hub-app",
             branch="feat/hub/native-app",
             title="Lineup screens",
@@ -1366,8 +1366,8 @@ def sessions_payloads() -> list[tuple[str, dict]]:
                     (6, "text", "Plan prêt, je commence par le cache."),
                     (6.1, "turn", 360000),
                 ],
-                cwd="/Users/me/dev/intelligent-home-agent",
-                repo="intelligent-home-agent",
+                cwd="/Users/me/dev/lineup",
+                repo="lineup",
                 branch="feat/reminders/offline",
                 last_prompt="Oui, 60 jours.",
             ),

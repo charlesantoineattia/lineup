@@ -70,7 +70,7 @@ def main() -> None:
 
     vault_id = args.vault_id
     if not vault_id and args.github_token:
-        vault = client.beta.vaults.create(display_name="intelligent-home-agent coder")
+        vault = client.beta.vaults.create(display_name="Lineup coder")
         client.beta.vaults.credentials.create(
             vault.id,
             display_name="GitHub token for the coder",

@@ -8,4 +8,4 @@
 #   scripts/browser-signals.sh https://www.browserscan.net/bot-detection
 set -eu
 cd "$(dirname "$0")/.."
-exec docker compose exec -T agent python -m intelligent_home_agent.browser_signals "$@"
+exec docker compose exec -T agent python -m lineup_agent.browser_signals "$@"

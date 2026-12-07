@@ -8,19 +8,19 @@ from pathlib import Path
 import pytest
 from test_chat_session import Chat
 
-import intelligent_home_agent
-from intelligent_home_agent import main
-from intelligent_home_agent.autonomy import ELIGIBLE, Autonomy
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.tools import (
+import lineup_agent
+from lineup_agent import main
+from lineup_agent.autonomy import ELIGIBLE, Autonomy
+from lineup_agent.conversations import Conversation
+from lineup_agent.i18n import strings
+from lineup_agent.tools import (
     Tool,
     ToolContext,
     ToolError,
     ToolRegistry,
     build_proposal_tools,
 )
-from intelligent_home_agent.tools.standing_approvals import build_standing_approval_tools
+from lineup_agent.tools.standing_approvals import build_standing_approval_tools
 
 S = strings("en")
 YES, NO = S.autonomy_yes, S.autonomy_no
@@ -39,7 +39,7 @@ def test_the_eligible_writes_are_frozen():
 
 def test_only_the_eligible_tools_say_what_a_grant_fixes():
     found = set()
-    for file in Path(intelligent_home_agent.__file__).parent.rglob("*.py"):
+    for file in Path(lineup_agent.__file__).parent.rglob("*.py"):
         for node in ast.walk(ast.parse(file.read_text())):
             if not (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "Tool"):
                 continue

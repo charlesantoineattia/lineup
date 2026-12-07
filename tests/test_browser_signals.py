@@ -1,6 +1,6 @@
 """The report of what a bot check sees of the remote browser (scripts/browser-signals.sh)."""
 
-from intelligent_home_agent import browser_signals
+from lineup_agent import browser_signals
 
 SIGNALS = {
     "webdriver": False,

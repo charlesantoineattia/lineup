@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from intelligent_home_agent import home_devices
-from intelligent_home_agent.config import Settings
-from intelligent_home_agent.home_devices import build_home_device_tools
+from lineup_agent import home_devices
+from lineup_agent.config import Settings
+from lineup_agent.home_devices import build_home_device_tools
 
 BASE_ENV = {"AGENT_API_TOKEN": "t", "LLM_API_KEY": "k"}
 CLOUD = {

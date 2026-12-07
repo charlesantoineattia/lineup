@@ -33,15 +33,15 @@ Docker Compose needs, since `docker-compose.yml` reads `env_file: .env`.
    configs, use `prd` for the server:
 
    ```bash
-   doppler projects create intelligent-home-agent
+   doppler projects create lineup
    ```
 
 2. **Import the `.env` you have**, piped from the server so it is never copied on your
    computer and never shown:
 
    ```bash
-   ssh <server> 'cat /path/to/intelligent-home-agent/.env' \
-     | doppler secrets upload /dev/stdin --project intelligent-home-agent --config prd --silent
+   ssh <server> 'cat /path/to/lineup/.env' \
+     | doppler secrets upload /dev/stdin --project lineup --config prd --silent
    ```
 
    A value that holds a literal `$` must be stored as `$$`: the mounted file is read by
@@ -52,8 +52,8 @@ Docker Compose needs, since `docker-compose.yml` reads `env_file: .env`.
    on Linux and Git Bash):
 
    ```bash
-   ssh <server> "grep '^LLM_API_KEY=' /path/to/intelligent-home-agent/.env | cut -d= -f2- | shasum -a 256"
-   doppler secrets get LLM_API_KEY --project intelligent-home-agent --config prd --plain | shasum -a 256
+   ssh <server> "grep '^LLM_API_KEY=' /path/to/lineup/.env | cut -d= -f2- | shasum -a 256"
+   doppler secrets get LLM_API_KEY --project lineup --config prd --plain | shasum -a 256
    ```
 
 4. **Give the server a read-only service token**, scoped to the stack's folder, piped
@@ -61,8 +61,8 @@ Docker Compose needs, since `docker-compose.yml` reads `env_file: .env`.
    argument on a command line, so it is in no shell history):
 
    ```bash
-   doppler configs tokens create <server-name> --project intelligent-home-agent --config prd --plain \
-     | ssh <server> 'doppler configure set token --scope /path/to/intelligent-home-agent --silent'
+   doppler configs tokens create <server-name> --project lineup --config prd --plain \
+     | ssh <server> 'doppler configure set token --scope /path/to/lineup --silent'
    ```
 
    Install the CLI on the server first. Service tokens are read-only unless created with
@@ -71,7 +71,7 @@ Docker Compose needs, since `docker-compose.yml` reads `env_file: .env`.
 5. **Run through `scripts/dc`** on the server, then remove the file and its copies:
 
    ```bash
-   cd /path/to/intelligent-home-agent
+   cd /path/to/lineup
    mv .env .env.check && scripts/dc config --services && scripts/dc up -d
    scripts/dc logs agent | grep tools:     # the same tools as before
    rm -f .env.check .env.bak .env.old      # or, if something is missing: mv .env.check .env
@@ -89,7 +89,7 @@ Doppler is unreachable; the CLI also keeps an encrypted fallback copy for `scrip
 on the command line):
 
 ```bash
-printf '%s' "$NEW_VALUE" | doppler secrets set LLM_API_KEY --project intelligent-home-agent --config prd --silent
+printf '%s' "$NEW_VALUE" | doppler secrets set LLM_API_KEY --project lineup --config prd --silent
 ```
 
 then `scripts/dc up -d` on the server: Compose recreates the containers whose settings

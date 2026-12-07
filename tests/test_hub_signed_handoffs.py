@@ -5,13 +5,13 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.hub_assistant import router as assistant_router
-from intelligent_home_agent.hub_cache import HubCache
-from intelligent_home_agent.hub_signing import HandoffKey
-from intelligent_home_agent.tools.assistant_notes import with_field
-from intelligent_home_agent.tools.assistant_reminders import parse
+from lineup_agent import main
+from lineup_agent.config import get_settings
+from lineup_agent.hub_assistant import router as assistant_router
+from lineup_agent.hub_cache import HubCache
+from lineup_agent.hub_signing import HandoffKey
+from lineup_agent.tools.assistant_notes import with_field
+from lineup_agent.tools.assistant_reminders import parse
 from tests.test_hub_cache import env  # noqa: F401 (fixture)
 from tests.test_hub_notes import (  # noqa: F401 (fixtures)
     BASE,

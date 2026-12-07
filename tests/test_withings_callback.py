@@ -6,9 +6,9 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.tools.withings import TOKEN_URL
+from lineup_agent import main
+from lineup_agent.config import get_settings
+from lineup_agent.tools.withings import TOKEN_URL
 
 
 def env(monkeypatch, tmp_path, **extra):

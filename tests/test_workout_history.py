@@ -3,8 +3,8 @@ import json
 import pytest
 from test_guides import WORKOUT
 
-from intelligent_home_agent.guides import GuideStore, validate_guide, validate_log
-from intelligent_home_agent.tools import ToolError, ToolRegistry, build_guide_tools
+from lineup_agent.guides import GuideStore, validate_guide, validate_log
+from lineup_agent.tools import ToolError, ToolRegistry, build_guide_tools
 
 PARIS = "Europe/Paris"
 

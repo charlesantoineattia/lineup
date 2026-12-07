@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from intelligent_home_agent.config_crypt import ConfigCrypt, CryptError, patterns_from_attributes
+from lineup_agent.config_crypt import ConfigCrypt, CryptError, patterns_from_attributes
 
 # A key file in the format of `git-crypt export-key` (format 2), made for this test from
 # counting bytes (AES key 00..1f, HMAC key 40..7f), and `notes/note.md` as git-crypt

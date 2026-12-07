@@ -9,15 +9,15 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import hub_notes, main
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.config_crypt import ConfigCrypt
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_cache import CachedFile, HubCache
-from intelligent_home_agent.hub_notes import next_time, router, schedule_state
-from intelligent_home_agent.hub_space import SpaceSettings
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.tools.assistant_notes import (
+from lineup_agent import hub_notes, main
+from lineup_agent.config import get_settings
+from lineup_agent.config_crypt import ConfigCrypt
+from lineup_agent.hub import install
+from lineup_agent.hub_cache import CachedFile, HubCache
+from lineup_agent.hub_notes import next_time, router, schedule_state
+from lineup_agent.hub_space import SpaceSettings
+from lineup_agent.hub_store import HubStore
+from lineup_agent.tools.assistant_notes import (
     HoldsSecret,
     NoFreeName,
     NoFrontMatter,
@@ -28,8 +28,8 @@ from intelligent_home_agent.tools.assistant_notes import (
     with_reply,
     without_field,
 )
-from intelligent_home_agent.tools.assistant_reminders import parse
-from intelligent_home_agent.tools.base import ToolError
+from lineup_agent.tools.assistant_reminders import parse
+from lineup_agent.tools.base import ToolError
 from tests.test_hub_cache import CRYPT, REPO, Clock, FakeGitHub
 
 BASE = "/hub/v1"

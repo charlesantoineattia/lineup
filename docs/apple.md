@@ -82,7 +82,7 @@ break now and then until the pin is raised.
    `ICLOUD_NOTES=false` or `ICLOUD_FIND_MY=false` leaves one of them out.
 3. Log in, inside the running agent (the password is asked, not echoed):
    ```bash
-   scripts/dc exec agent python -m intelligent_home_agent.icloud_web
+   scripts/dc exec agent python -m lineup_agent.icloud_web
    ```
    Approve the sign-in on one of your devices and type the six-digit code. It is done only
    once it prints `Logged in: N Reminders lists`. Without Docker, run the same

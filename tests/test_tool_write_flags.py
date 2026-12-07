@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
+from lineup_agent.conversations import Conversation
+from lineup_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "intelligent_home_agent"
+SRC = Path(__file__).resolve().parents[1] / "src" / "lineup_agent"
 WRITE_FLAGS = {"keeps", "needs_clean_turn", "proposable", "always_propose", "needs_user_request"}
 
 # Reviewed: these read, look up or show to the user only. A lookup's query may name where

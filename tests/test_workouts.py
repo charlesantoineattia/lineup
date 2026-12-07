@@ -7,8 +7,8 @@ import pytest
 import respx
 from test_guides import WORKOUT
 
-from intelligent_home_agent.guides import GuideStore, validate_guide, validate_log
-from intelligent_home_agent.tools import (
+from lineup_agent.guides import GuideStore, validate_guide, validate_log
+from lineup_agent.tools import (
     GuideLogWorkouts,
     ToolError,
     ToolRegistry,
@@ -18,8 +18,8 @@ from intelligent_home_agent.tools import (
     Workout,
     build_workout_tools,
 )
-from intelligent_home_agent.tools.withings import MEASURE_V2_URL, TOKEN_URL
-from intelligent_home_agent.tools.workouts import withings_workout
+from lineup_agent.tools.withings import MEASURE_V2_URL, TOKEN_URL
+from lineup_agent.tools.workouts import withings_workout
 
 TZ = "Europe/Paris"
 

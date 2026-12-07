@@ -9,11 +9,11 @@ from fastapi import FastAPI
 from test_followups import SAM, ZONE, Choices, Clock, FakeMail, at
 from test_hub_autonomy import _pair, assert_error
 
-from intelligent_home_agent.followups import ASKED, WAITING_REPLY, FollowUps, follow_up_form
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_followups import router
-from intelligent_home_agent.hub_space import SpaceSettings
-from intelligent_home_agent.hub_store import HubStore
+from lineup_agent.followups import ASKED, WAITING_REPLY, FollowUps, follow_up_form
+from lineup_agent.hub import install
+from lineup_agent.hub_followups import router
+from lineup_agent.hub_space import SpaceSettings
+from lineup_agent.hub_store import HubStore
 
 BASE = "/hub/v1"
 

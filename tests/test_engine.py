@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from intelligent_home_agent.engine import (
+from lineup_agent.engine import (
     FAILURE_PAUSE_SECONDS,
     LIMIT_PAUSE_SECONDS,
     BuiltinGuard,
@@ -19,7 +19,7 @@ from intelligent_home_agent.engine import (
     render_prompt,
     subscription_first,
 )
-from intelligent_home_agent.tools import ToolRegistry
+from lineup_agent.tools import ToolRegistry
 
 
 @dataclass
@@ -135,7 +135,7 @@ class FakeSdk:
 
 
 def registry() -> ToolRegistry:
-    from intelligent_home_agent.tools import Tool
+    from lineup_agent.tools import Tool
 
     async def lights(_args, _ctx):
         return {"on": ["living room"]}
@@ -517,7 +517,7 @@ def test_the_prompt_renders_tool_calls_results_and_old_files_in_the_history():
 
 def test_a_schema_without_properties_asks_for_no_argument_on_the_real_sdk():
     claude_agent_sdk = pytest.importorskip("claude_agent_sdk")
-    from intelligent_home_agent.engine import wire_schema
+    from lineup_agent.engine import wire_schema
 
     async def handler(_args: Any) -> dict[str, Any]:
         return {"content": []}
@@ -532,7 +532,7 @@ def test_a_schema_without_properties_asks_for_no_argument_on_the_real_sdk():
 
 
 def test_a_picture_in_a_tool_result_reaches_the_engine_as_a_picture():
-    from intelligent_home_agent.engine import FILE_NOTE, _mcp_content
+    from lineup_agent.engine import FILE_NOTE, _mcp_content
 
     blocks = _mcp_content(
         [
@@ -567,7 +567,7 @@ class Plan:
 async def test_a_plain_model_call_goes_to_the_plan_first_and_anything_else_to_the_api():
     from conftest import FakeLLM, text_response
 
-    from intelligent_home_agent.engine import SubscriptionFirst
+    from lineup_agent.engine import SubscriptionFirst
 
     plain = dict(
         model="m",
@@ -602,8 +602,8 @@ async def test_a_plain_model_call_goes_to_the_plan_first_and_anything_else_to_th
 
 
 async def test_without_an_api_key_what_the_plan_cannot_take_fails_with_the_reason():
-    from intelligent_home_agent.engine import NoApi, NoApiKey, SubscriptionFirst
-    from intelligent_home_agent.llm import LLMError
+    from lineup_agent.engine import NoApi, NoApiKey, SubscriptionFirst
+    from lineup_agent.llm import LLMError
 
     with pytest.raises(NoApiKey, match="no API key is set") as caught:
         await SubscriptionFirst(Plan(None), NoApi()).create(

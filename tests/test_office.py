@@ -6,9 +6,9 @@ from docx import Document
 from openpyxl import Workbook
 from pptx import Presentation
 
-from intelligent_home_agent.agent import file_blocks
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.office import EXCEL, POWERPOINT, WORD, check_zip
+from lineup_agent.agent import file_blocks
+from lineup_agent.conversations import Attachment
+from lineup_agent.office import EXCEL, POWERPOINT, WORD, check_zip
 
 ODT = "application/vnd.oasis.opendocument.text"
 ODS = "application/vnd.oasis.opendocument.spreadsheet"

@@ -8,9 +8,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import hub_sessions, main
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.hub_sessions import (
+from lineup_agent import hub_sessions, main
+from lineup_agent.config import get_settings
+from lineup_agent.hub_sessions import (
     Batch,
     Gap,
     SessionMeta,
@@ -879,7 +879,7 @@ def three_sessions(client, uploader, windows):
         [prompt(1, "an automation", 60)],
         session_id=sid("sdk"),
         entrypoint="sdk-py",
-        repo="intelligent-home-agent",
+        repo="lineup",
     )
     send(
         client,
@@ -977,7 +977,7 @@ def test_facets(client, uploader, windows, app_token):
     facets = get(client, app_token, "/sessions/facets")
     assert facets == {
         "repos": [
-            {"repo": "intelligent-home-agent", "sessions": 1},
+            {"repo": "lineup", "sessions": 1},
             {"repo": "shop", "sessions": 1},
             {"repo": "widgets", "sessions": 1},
         ],

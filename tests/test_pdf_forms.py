@@ -6,9 +6,9 @@ from fpdf import FPDF
 from pdfminer.high_level import extract_pages
 from pdfminer.layout import LTTextLine
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.tools import ToolError, build_pdf_form_tools, pdf_forms, pdf_pages
-from intelligent_home_agent.tools.pdf_forms import _is_box, read_layout
+from lineup_agent.conversations import Attachment
+from lineup_agent.tools import ToolError, build_pdf_form_tools, pdf_forms, pdf_pages
+from lineup_agent.tools.pdf_forms import _is_box, read_layout
 
 NO_FONTS = Path("/nonexistent")
 

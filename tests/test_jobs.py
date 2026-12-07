@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.jobs import (
+from lineup_agent.conversations import Conversation
+from lineup_agent.jobs import (
     DENIED,
     DONE,
     FAILED,
@@ -32,9 +32,9 @@ from intelligent_home_agent.jobs import (
     SessionGone,
     asks_user,
 )
-from intelligent_home_agent.jobs_managed import ManagedAgentsBackend
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry, build_job_tools
-from intelligent_home_agent.tools.base import MAX_TASK_JOBS, JobGrant
+from lineup_agent.jobs_managed import ManagedAgentsBackend
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry, build_job_tools
+from lineup_agent.tools.base import MAX_TASK_JOBS, JobGrant
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -180,7 +180,7 @@ async def test_a_job_takes_another_rubric_and_its_stops_are_heard(tmp_path):
 
 
 async def test_a_writer_rewrites_the_report_from_every_message(tmp_path):
-    from intelligent_home_agent.job_reports import ReportWriter
+    from lineup_agent.job_reports import ReportWriter
 
     asked: list[tuple[str, str]] = []
 
@@ -212,7 +212,7 @@ async def test_a_writer_rewrites_the_report_from_every_message(tmp_path):
 
 
 async def test_a_job_the_user_waits_for_is_tracked_with_what_its_coder_last_said(tmp_path):
-    from intelligent_home_agent.progress import Tracker
+    from lineup_agent.progress import Tracker
 
     async def send(text):
         pass
@@ -243,7 +243,7 @@ async def test_a_job_the_user_waits_for_is_tracked_with_what_its_coder_last_said
 
 
 async def test_by_default_a_job_sends_no_progress_only_its_stops(tmp_path):
-    from intelligent_home_agent.progress import Tracker
+    from lineup_agent.progress import Tracker
 
     sent = []
 
@@ -804,7 +804,7 @@ def load_setup_script():
 def test_the_agent_and_environment_files_are_valid_create_bodies():
     setup = load_setup_script()
     agent = setup.load_agent()
-    assert agent["name"] == "intelligent-home-agent coder"
+    assert agent["name"] == "Lineup coder"
     assert agent["model"] == {"id": "claude-opus-5-5", "effort": "high"}
     toolset = agent["tools"][0]
     assert toolset["type"] == "agent_toolset_20260401"

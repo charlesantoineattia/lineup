@@ -4,9 +4,9 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools.base import ToolError, ToolRegistry
-from intelligent_home_agent.tools.nuki import API_URL, Nuki, build_nuki_tools
-from intelligent_home_agent.tools.unlock_codes import UnlockCodes
+from lineup_agent.tools.base import ToolError, ToolRegistry
+from lineup_agent.tools.nuki import API_URL, Nuki, build_nuki_tools
+from lineup_agent.tools.unlock_codes import UnlockCodes
 
 TOKEN = "nuki-token"
 

@@ -7,15 +7,15 @@ import pytest
 import respx
 from conftest import FakeLLM, text_response, tool_response
 
-from intelligent_home_agent import main
-from intelligent_home_agent.agent import Agent
-from intelligent_home_agent.config import McpServer
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.prompts import PromptConfig
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.connectors import Connector, build_connector_tools
-from intelligent_home_agent.tools.mcp_client import MCPClient, OAuthToken, StaticToken
-from intelligent_home_agent.tools.proposals import build_proposal_tools
+from lineup_agent import main
+from lineup_agent.agent import Agent
+from lineup_agent.config import McpServer
+from lineup_agent.conversations import Conversation
+from lineup_agent.prompts import PromptConfig
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.connectors import Connector, build_connector_tools
+from lineup_agent.tools.mcp_client import MCPClient, OAuthToken, StaticToken
+from lineup_agent.tools.proposals import build_proposal_tools
 
 URL = "https://mcp.bank.test/mcp"
 SPECS = [

@@ -1,5 +1,5 @@
-from intelligent_home_agent.activities import CATALOG
-from intelligent_home_agent.prompts import PromptConfig, build_system_prompt
+from lineup_agent.activities import CATALOG
+from lineup_agent.prompts import PromptConfig, build_system_prompt
 
 ALL_TOOLS = {
     "get_my_location",

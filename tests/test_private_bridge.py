@@ -13,9 +13,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from intelligent_home_agent import main
-from intelligent_home_agent.tools.connectors import Connector
-from intelligent_home_agent.tools.mcp_client import MCPClient, StaticToken
+from lineup_agent import main
+from lineup_agent.tools.connectors import Connector
+from lineup_agent.tools.mcp_client import MCPClient, StaticToken
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "private_bridge.py"
 spec = importlib.util.spec_from_file_location("private_bridge", SCRIPT)

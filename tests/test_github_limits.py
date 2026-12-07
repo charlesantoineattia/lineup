@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 
-from intelligent_home_agent.github_limits import (
+from lineup_agent.github_limits import (
     CORE,
     LONGEST_SECONDARY_WAIT,
     SEARCH,

@@ -5,14 +5,14 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.activity_alerts import (
+from lineup_agent.activity_alerts import (
     ActivityAlerts,
     Conditions,
     build_activity_alert_tools,
 )
-from intelligent_home_agent.config import SurfSpot, WindSpot
-from intelligent_home_agent.tools import ToolError, ToolRegistry
-from intelligent_home_agent.tools.weather import (
+from lineup_agent.config import SurfSpot, WindSpot
+from lineup_agent.tools import ToolError, ToolRegistry
+from lineup_agent.tools.weather import (
     FORECAST_URL,
     GEOCODING_URL,
     MARINE_URL,

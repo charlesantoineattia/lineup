@@ -6,8 +6,8 @@ to do it: pick the one that matches what you already have. Everything can be cha
 The short version, on a machine with Docker:
 
 ```bash
-git clone https://github.com/robinalexandre/intelligent-home-agent.git
-cd intelligent-home-agent
+git clone https://github.com/robinalexandre/lineup.git
+cd lineup
 python3 scripts/setup.py        # asks steps 2 to 5, writes .env
 scripts/dc up -d --build
 curl -s localhost:8000/health
@@ -53,7 +53,7 @@ line, so the command is always `scripts/dc up -d --build`.
 python3 -m venv .venv && . .venv/bin/activate
 pip install ".[documents]"
 python scripts/setup.py                # answer "n" to the Docker question
-uvicorn intelligent_home_agent.main:app --host 127.0.0.1 --port 8000
+uvicorn lineup_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
 Step 4 is then yours to set up (a reverse proxy, `tailscale serve 8000`, `cloudflared`),

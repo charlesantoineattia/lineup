@@ -8,10 +8,10 @@ from fastapi import FastAPI
 from test_hub_autonomy import _pair, assert_error
 from test_sentinel import NOON, Away, FakeRouter, S, World, device
 
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_sentinel import router
-from intelligent_home_agent.hub_store import HubStore
-from intelligent_home_agent.sentinel import MOTION_AWAY, NEW_DEVICE, Sentinel
+from lineup_agent.hub import install
+from lineup_agent.hub_sentinel import router
+from lineup_agent.hub_store import HubStore
+from lineup_agent.sentinel import MOTION_AWAY, NEW_DEVICE, Sentinel
 
 BASE = "/hub/v1"
 

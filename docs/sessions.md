@@ -50,7 +50,7 @@ and where each of its sessions stands (running, waiting for you, silent, cut by 
   plans, the session's title, branch, folder and pull request links.
 - **Never sent:** tool output of any kind (only whether it worked), thinking, images (only
   their count), Claude Code's own framing.
-- **Secrets** are masked twice with one rule set, `src/intelligent_home_agent/redaction.py`:
+- **Secrets** are masked twice with one rule set, `src/lineup_agent/redaction.py`:
   by the uploader before anything leaves (it carries a byte-for-byte copy;
   `scripts/vendor_redaction.py` keeps the two in step and a test fails when they differ),
   then by the hub. The rules fail closed: a value is masked unless it is known to be

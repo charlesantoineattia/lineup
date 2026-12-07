@@ -7,8 +7,8 @@ import pytest
 import respx
 from PIL import Image
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.tools import (
+from lineup_agent.conversations import Attachment
+from lineup_agent.tools import (
     Gemini,
     OpenAI,
     ToolError,

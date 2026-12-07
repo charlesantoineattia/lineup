@@ -25,7 +25,7 @@ from androidtvremote2 import AndroidTVRemote
 from androidtvremote2.certificate_generator import generate_selfsigned_cert
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from intelligent_home_agent.tools.android_tv import (  # noqa: E402
+from lineup_agent.tools.android_tv import (  # noqa: E402
     CLIENT_NAME,
     AndroidTV,
     _state,

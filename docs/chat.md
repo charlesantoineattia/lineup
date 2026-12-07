@@ -281,7 +281,7 @@ before anything else looks at it.
 
 ## Adding another app
 
-A channel is a class with the methods of `ChatChannel` (`src/intelligent_home_agent/chat.py`):
+A channel is a class with the methods of `ChatChannel` (`src/lineup_agent/chat.py`):
 receive the user's messages with their files and the message they reply to, send text
 and files, send a choice and report what is ticked, and optionally show typing and
 marks. `chat_session.py` does the rest for every channel (the agent, what waits for a

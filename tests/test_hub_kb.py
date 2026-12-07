@@ -16,11 +16,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import hub_kb, main
-from intelligent_home_agent.config import Settings, get_settings
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_cache import router as cache_router
-from intelligent_home_agent.hub_kb import (
+from lineup_agent import hub_kb, main
+from lineup_agent.config import Settings, get_settings
+from lineup_agent.hub import install
+from lineup_agent.hub_cache import router as cache_router
+from lineup_agent.hub_kb import (
     BODY_LIMIT,
     GRAPH_FILE,
     KnowledgeMap,
@@ -30,8 +30,8 @@ from intelligent_home_agent.hub_kb import (
     snippet,
     truncated_body,
 )
-from intelligent_home_agent.hub_space import SpaceSettings
-from intelligent_home_agent.hub_store import HubStore
+from lineup_agent.hub_space import SpaceSettings
+from lineup_agent.hub_store import HubStore
 from tests.test_hub import AGENT_TOKEN, BASE, assert_error, bearer, pair
 
 KB_TOKEN = "kb-token-of-the-tests"
@@ -737,7 +737,7 @@ async def test_kb_down_serves_the_stored_copy_as_stale(routes, caplog):
     await get(routes.app, "/kb/graph", routes.token)
     routes.fake.down = True
     routes.clock.now += timedelta(minutes=1)
-    with caplog.at_level(logging.WARNING, logger="intelligent_home_agent.hub_kb"):
+    with caplog.at_level(logging.WARNING, logger="lineup_agent.hub_kb"):
         answer = await get(routes.app, "/kb/graph", routes.token)
     assert answer.status_code == 200
     kb = answer.json()["sources"]["kb"]
@@ -904,7 +904,7 @@ async def test_an_unreadable_stored_copy_starts_empty(routes, caplog, content):
     routes.hub_dir.mkdir(parents=True, exist_ok=True)
     (routes.hub_dir / GRAPH_FILE).write_text(content)
     kb = make_map(routes.http, routes.hub_dir, routes.clock)
-    with caplog.at_level(logging.WARNING, logger="intelligent_home_agent.hub_kb"):
+    with caplog.at_level(logging.WARNING, logger="lineup_agent.hub_kb"):
         kb.load()
     assert "unreadable" in caplog.text
     assert kb.freshness()["notes"] is None

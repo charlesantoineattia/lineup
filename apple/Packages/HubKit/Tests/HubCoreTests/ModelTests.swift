@@ -450,7 +450,7 @@ import Testing
     #expect(open.agents == 1 && open.prs.first?.number == 412)
     #expect(open.resumeCommand == "claude --resume \(open.id)")
     let lineup = try #require(page.sessions.first { $0.worktree != nil })
-    #expect(lineup.place == "intelligent-home-agent@hub-app")
+    #expect(lineup.place == "lineup@hub-app")
     let untitled = try #require(page.sessions.first { $0.title == nil })
     #expect(untitled.lastPrompt == nil && untitled.displayTitle == "shop-api")
     #expect(try Fixtures.overview.recentSessions.contains { $0.title == nil })

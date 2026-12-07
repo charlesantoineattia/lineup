@@ -2,10 +2,10 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.activities import CATALOG
-from intelligent_home_agent.tools import ToolError, build_outdoor_tools
-from intelligent_home_agent.tools.outdoor import summarize_activity_day
-from intelligent_home_agent.tools.weather import FORECAST_URL, OpenMeteo
+from lineup_agent.activities import CATALOG
+from lineup_agent.tools import ToolError, build_outdoor_tools
+from lineup_agent.tools.outdoor import summarize_activity_day
+from lineup_agent.tools.weather import FORECAST_URL, OpenMeteo
 
 DAY = "2026-10-14"
 TIMES = [f"{DAY}T{h:02d}:00" for h in range(24)]

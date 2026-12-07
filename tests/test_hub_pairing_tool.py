@@ -11,19 +11,19 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import main
-from intelligent_home_agent.chat import quote_note, reaction_note
-from intelligent_home_agent.config import get_settings
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.hub_store import HIDDEN, HubStore, grouped, hide_pairing_codes
-from intelligent_home_agent.tools.base import ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.hub_pairing import (
+from lineup_agent import main
+from lineup_agent.chat import quote_note, reaction_note
+from lineup_agent.config import get_settings
+from lineup_agent.conversations import Conversation
+from lineup_agent.hub_store import HIDDEN, HubStore, grouped, hide_pairing_codes
+from lineup_agent.tools.base import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.hub_pairing import (
     PAIR_ACTION,
     TOOL_NAME,
     build_hub_pairing_tools,
     pairing_lines,
 )
-from intelligent_home_agent.tools.proposals import build_proposal_tools
+from lineup_agent.tools.proposals import build_proposal_tools
 
 NOW = datetime(2026, 11, 27, 13, 32, 40, tzinfo=UTC)
 

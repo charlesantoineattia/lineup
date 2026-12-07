@@ -6,9 +6,9 @@ import pytest
 import respx
 from test_config_crypt import ENCRYPTED, KEY, PLAIN
 
-from intelligent_home_agent.config_crypt import ConfigCrypt
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.tools import (
+from lineup_agent.config_crypt import ConfigCrypt
+from lineup_agent.conversations import Conversation
+from lineup_agent.tools import (
     GitHubFile,
     LocalFile,
     Memory,
@@ -17,8 +17,8 @@ from intelligent_home_agent.tools import (
     ToolRegistry,
     build_memory_tools,
 )
-from intelligent_home_agent.tools.github import API_URL
-from intelligent_home_agent.tools.memory import folder_name
+from lineup_agent.tools.github import API_URL
+from lineup_agent.tools.memory import folder_name
 
 URL = f"{API_URL}/repos/me/config/contents/nova/memory.md"
 EXISTING = "# Nova — long-term memory\n\n- My plumber is Sam Lee (2026-10-01)\n"
@@ -139,7 +139,7 @@ async def test_the_last_text_read_is_used_while_github_fails(monkeypatch, tmp_pa
         mem = copied(http, tmp_path / "copy" / "nova--memory.md")
         assert "Sam Lee" in await mem.prompt_text()
 
-        monkeypatch.setattr("intelligent_home_agent.tools.memory.CACHE_SECONDS", 0)
+        monkeypatch.setattr("lineup_agent.tools.memory.CACHE_SECONDS", 0)
         route.mock(return_value=httpx.Response(502))
         assert "Sam Lee" in await mem.prompt_text()
         with pytest.raises(ToolError, match="HTTP 502"):
@@ -148,7 +148,7 @@ async def test_the_last_text_read_is_used_while_github_fails(monkeypatch, tmp_pa
 
 @respx.mock
 async def test_a_forgotten_fact_stays_forgotten_while_github_fails(monkeypatch, tmp_path):
-    monkeypatch.setattr("intelligent_home_agent.tools.memory.CACHE_SECONDS", 0)
+    monkeypatch.setattr("lineup_agent.tools.memory.CACHE_SECONDS", 0)
     route = respx.get(URL).mock(return_value=file_response(EXISTING))
     respx.put(URL).mock(return_value=httpx.Response(200, json={}))
     async with httpx.AsyncClient() as http:

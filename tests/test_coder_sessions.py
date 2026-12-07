@@ -11,17 +11,17 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent import main
-from intelligent_home_agent.coder_sessions import (
+from lineup_agent import main
+from lineup_agent.coder_sessions import (
     DOWN_AFTER,
     CoderSessions,
     SessionWatcher,
     build_coder_session_tools,
 )
-from intelligent_home_agent.config import Settings
-from intelligent_home_agent.conversations import Conversation, ConversationStore
-from intelligent_home_agent.deliver import Delivery
-from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry
+from lineup_agent.config import Settings
+from lineup_agent.conversations import Conversation, ConversationStore
+from lineup_agent.deliver import Delivery
+from lineup_agent.tools import ToolContext, ToolError, ToolRegistry
 
 CODER = "http://coder:8100"
 BOOT = "2026-11-15T09:00:00Z"
@@ -342,7 +342,7 @@ async def test_only_the_users_own_message_writes_to_a_session():
     sent = respx.post(f"{CODER}/sessions/abc/messages").mock(
         return_value=httpx.Response(200, json={"sent": True})
     )
-    from intelligent_home_agent.tools.proposals import build_proposal_tools
+    from lineup_agent.tools.proposals import build_proposal_tools
 
     async with httpx.AsyncClient() as http:
         registry = ToolRegistry()

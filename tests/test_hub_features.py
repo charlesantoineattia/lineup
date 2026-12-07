@@ -8,7 +8,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from intelligent_home_agent import (
+from lineup_agent import (
     hub_assistant,
     hub_autonomy,
     hub_dev,
@@ -26,9 +26,9 @@ from intelligent_home_agent import (
     hub_webhook,
     main,
 )
-from intelligent_home_agent.config import Settings, get_settings
-from intelligent_home_agent.hub import ROUTE
-from intelligent_home_agent.hub_features import BY_NAME, FEATURES, feature_of, with_choices
+from lineup_agent.config import Settings, get_settings
+from lineup_agent.hub import ROUTE
+from lineup_agent.hub_features import BY_NAME, FEATURES, feature_of, with_choices
 from tests.test_hub_guides import AGENT_TOKEN, BASE, _pair, assert_error
 
 MEAL = {"date": "2026-11-25", "time": "12:40", "moment": "lunch", "text": "4 eggs"}

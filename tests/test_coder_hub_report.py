@@ -83,7 +83,7 @@ def paths(su, tmp_path):
 
 def transcript(config: Path, session: str, *, ended: bool, mtime: float) -> None:
     base = {
-        "cwd": "/work/jobs/j1/intelligent-home-agent",
+        "cwd": "/work/jobs/j1/lineup",
         "entrypoint": "sdk-py",
         "sessionId": session,
     }

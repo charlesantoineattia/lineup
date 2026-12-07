@@ -7,9 +7,9 @@ from PIL import Image
 from PIL.ExifTags import GPS, IFD, Base
 from pypdf import PdfWriter
 
-from intelligent_home_agent.conversations import Attachment
-from intelligent_home_agent.tools import Investigator, ToolError, build_osint_tools
-from intelligent_home_agent.tools.osint import average_hash, domain_of, registered_domain
+from lineup_agent.conversations import Attachment
+from lineup_agent.tools import Investigator, ToolError, build_osint_tools
+from lineup_agent.tools.osint import average_hash, domain_of, registered_domain
 
 RDAP = "https://rdap.test/domain/"
 CDX = "https://archive.test/cdx"
@@ -60,7 +60,7 @@ async def test_a_photo_tells_when_where_and_with_what_it_was_taken(ctx):
     assert exif["gps"]["address"] == "Eiffel Tower, Paris"
     assert "openstreetmap.org" in exif["gps"]["map"]
     assert facts["size"] == "64x48" and len(facts["sha256"]) == 64
-    assert reverse.calls[0].request.headers["user-agent"].startswith("intelligent-home-agent")
+    assert reverse.calls[0].request.headers["user-agent"].startswith("lineup")
     assert not ctx.tainted  # the user's own photo
 
 
@@ -257,7 +257,7 @@ async def test_a_place_is_checked_on_openstreetmap(ctx):
 
 
 def test_shared_links_expire_and_stay_few():
-    from intelligent_home_agent.shared_links import MAX_LINKS, SharedLinks
+    from lineup_agent.shared_links import MAX_LINKS, SharedLinks
 
     now = [0.0]
     links = SharedLinks(clock=lambda: now[0])
@@ -272,7 +272,7 @@ def test_shared_links_expire_and_stay_few():
 async def test_a_sent_photo_goes_online_stripped_for_a_reverse_search(ctx):
     from urllib.parse import unquote
 
-    from intelligent_home_agent.shared_links import SharedLinks
+    from lineup_agent.shared_links import SharedLinks
 
     links = SharedLinks()
     ctx.conversation.files["profile.jpg"] = Attachment("profile.jpg", "image/jpeg", photo())
@@ -294,7 +294,7 @@ async def test_a_sent_photo_goes_online_stripped_for_a_reverse_search(ctx):
 
 
 async def test_only_a_photo_the_user_sent_goes_online(ctx):
-    from intelligent_home_agent.shared_links import SharedLinks
+    from lineup_agent.shared_links import SharedLinks
 
     ctx.conversation.files["attached.jpg"] = Attachment(
         "attached.jpg", "image/jpeg", photo(), "mail"
@@ -312,7 +312,7 @@ async def test_only_a_photo_the_user_sent_goes_online(ctx):
 
 
 async def test_what_the_tools_read_is_others_words_and_nothing_private(ctx):
-    from intelligent_home_agent.tools import ToolRegistry
+    from lineup_agent.tools import ToolRegistry
 
     async with httpx.AsyncClient() as http:
         investigator = Investigator(http, resolve_dns=False)

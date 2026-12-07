@@ -23,7 +23,7 @@ knowledge base's embedding model about 500 MB of disk each, Claude Code 400 MB.
 ## With Docker
 
 ```bash
-git clone https://github.com/robinalexandre/intelligent-home-agent.git && cd intelligent-home-agent
+git clone https://github.com/robinalexandre/lineup.git && cd lineup
 python3 scripts/setup.py          # or: cp .env.example .env && chmod 600 .env, and edit it
 scripts/dc up -d --build
 scripts/dc logs -f agent          # the startup log lists the tools that are on
@@ -65,21 +65,21 @@ running unless it changed). What to back up:
 python3 -m venv .venv && . .venv/bin/activate
 pip install ".[documents]"             # add the extras you use: ".[documents,voice,icloud]"
 python scripts/setup.py                # answer "n" to the Docker question
-uvicorn intelligent_home_agent.main:app --host 127.0.0.1 --port 8000
+uvicorn lineup_agent.main:app --host 127.0.0.1 --port 8000
 ```
 
-To keep it running on Linux, a systemd unit (`/etc/systemd/system/home-agent.service`,
-then `systemctl enable --now home-agent`):
+To keep it running on Linux, a systemd unit (`/etc/systemd/system/lineup.service`,
+then `systemctl enable --now lineup`):
 
 ```ini
 [Unit]
-Description=intelligent-home-agent
+Description=Lineup
 After=network-online.target
 
 [Service]
 User=agent
-WorkingDirectory=/opt/intelligent-home-agent
-ExecStart=/opt/intelligent-home-agent/.venv/bin/uvicorn intelligent_home_agent.main:app --host 127.0.0.1 --port 8000
+WorkingDirectory=/opt/lineup
+ExecStart=/opt/lineup/.venv/bin/uvicorn lineup_agent.main:app --host 127.0.0.1 --port 8000
 Restart=on-failure
 
 [Install]
@@ -177,9 +177,9 @@ index are built on the server.
 An add-on is a Docker image plus a small manifest, published from a Git repository:
 
 ```
-intelligent-home-agent-addon/
+lineup-addon/
   repository.yaml        # name/url of the add-on repository
-  intelligent_home_agent/
+  lineup_agent/
     config.yaml          # name, slug, arch, ports, options schema (API keys...)
     Dockerfile           # FROM the HA base image, installs this package
     run.sh               # reads /data/options.json, exports env vars, starts uvicorn

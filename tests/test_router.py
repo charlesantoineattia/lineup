@@ -8,11 +8,11 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent import main
-from intelligent_home_agent.config import Settings
-from intelligent_home_agent.tools.base import ToolError
-from intelligent_home_agent.tools.livebox import ACTIVE_DEVICES, ALL_DEVICES, Livebox
-from intelligent_home_agent.tools.router import (
+from lineup_agent import main
+from lineup_agent.config import Settings
+from lineup_agent.tools.base import ToolError
+from lineup_agent.tools.livebox import ACTIVE_DEVICES, ALL_DEVICES, Livebox
+from lineup_agent.tools.router import (
     NetworkDevice,
     RouterAccount,
     build_router,

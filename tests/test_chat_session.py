@@ -5,20 +5,20 @@ import asyncio
 import httpx
 import pytest
 
-from intelligent_home_agent.agent import AgentReply
-from intelligent_home_agent.chat import DONE, FAILED
-from intelligent_home_agent.chat_session import (
+from lineup_agent.agent import AgentReply
+from lineup_agent.chat import DONE, FAILED
+from lineup_agent.chat_session import (
     PLAN_TAG,
     RESUME_TAG,
     ChatSession,
     choice_options,
 )
-from intelligent_home_agent.conversations import Attachment, Conversation
-from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.main import with_waiting
-from intelligent_home_agent.tasks import SILENT_REPLY
-from intelligent_home_agent.tools import Tool, ToolRegistry, build_proposal_tools
-from intelligent_home_agent.tools.base import ToolContext, ToolError, park
+from lineup_agent.conversations import Attachment, Conversation
+from lineup_agent.i18n import strings
+from lineup_agent.main import with_waiting
+from lineup_agent.tasks import SILENT_REPLY
+from lineup_agent.tools import Tool, ToolRegistry, build_proposal_tools
+from lineup_agent.tools.base import ToolContext, ToolError, park
 
 S = strings("en")
 VALIDATE, CANCEL = S.poll_validate, S.poll_cancel

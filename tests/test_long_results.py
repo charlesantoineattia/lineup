@@ -1,10 +1,10 @@
 from conftest import FakeLLM, text_response, tool_response
 
-from intelligent_home_agent.agent import Agent
-from intelligent_home_agent.conversations import Conversation
-from intelligent_home_agent.prompts import PromptConfig
-from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
-from intelligent_home_agent.tools.long_results import (
+from lineup_agent.agent import Agent
+from lineup_agent.conversations import Conversation
+from lineup_agent.prompts import PromptConfig
+from lineup_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.long_results import (
     MAX_KEPT,
     PART_CHARS,
     LongResult,

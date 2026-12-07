@@ -2,8 +2,8 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.tools import ToolError
-from intelligent_home_agent.tools.travel import NOMINATIM_URL, OSRM_URL, Router, build_travel_tools
+from lineup_agent.tools import ToolError
+from lineup_agent.tools.travel import NOMINATIM_URL, OSRM_URL, Router, build_travel_tools
 
 # Public places: from the Louvre to the Eiffel Tower.
 HOME = (48.8606, 2.3376)
@@ -50,7 +50,7 @@ async def test_geocoder_retries_without_the_venue_name(tool, ctx):
         "Lena's place, 1 Example Street, Springfield",
         "1 Example Street, Springfield",
     ]
-    assert "intelligent-home-agent" in geocoder.calls[0].request.headers["user-agent"]
+    assert "lineup" in geocoder.calls[0].request.headers["user-agent"]
 
 
 @respx.mock

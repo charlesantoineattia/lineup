@@ -6,8 +6,8 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent import main
-from intelligent_home_agent.llm import (
+from lineup_agent import main
+from lineup_agent.llm import (
     AnthropicClient,
     LLMError,
     OpenAICompatibleClient,

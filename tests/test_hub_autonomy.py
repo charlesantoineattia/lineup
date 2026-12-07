@@ -6,10 +6,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from intelligent_home_agent.autonomy import Autonomy
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_autonomy import router
-from intelligent_home_agent.hub_store import HubStore
+from lineup_agent.autonomy import Autonomy
+from lineup_agent.hub import install
+from lineup_agent.hub_autonomy import router
+from lineup_agent.hub_store import HubStore
 
 BASE = "/hub/v1"
 

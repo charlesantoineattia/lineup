@@ -14,11 +14,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from intelligent_home_agent import hub_kb
-from intelligent_home_agent.hub import install
-from intelligent_home_agent.hub_kb import GRAPH_FILE, KnowledgeMap
-from intelligent_home_agent.hub_space import SpaceSettings
-from intelligent_home_agent.hub_store import HubStore
+from lineup_agent import hub_kb
+from lineup_agent.hub import install
+from lineup_agent.hub_kb import GRAPH_FILE, KnowledgeMap
+from lineup_agent.hub_space import SpaceSettings
+from lineup_agent.hub_store import HubStore
 from tests.test_hub import BASE, bearer
 
 kb_embed = pytest.importorskip("kb.embed")
