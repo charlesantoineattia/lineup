@@ -824,6 +824,10 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
     p.say("  computer trusts the hub's key (docs/hub.md#handoffs-that-run-by-themselves).")
     if p.yes("Let the hub sign such notes?", False):
         env["HUB_SIGNING"] = "true"
+    p.say("  Coding sessions: your Claude Code sessions from each computer, read and searched")
+    p.say("  in the app; each computer pairs a small uploader (docs/sessions.md).")
+    if p.yes("Turn the coding sessions on?", False):
+        env["HUB_SESSIONS"] = "true"
 
 
 def ask_night(p: Prompter, env: dict[str, str]) -> None:
@@ -1429,6 +1433,7 @@ GROUPS = [
         "Where you are (docs/location.md)",
         ["LOCATION_ENABLED", "LOCATION_PLACE_NAMES", "NOMINATIM_USER_AGENT"],
     ),
+    ("Coding sessions (docs/sessions.md)", ["HUB_SESSIONS"]),
     ("Servers at a hosting provider (docs/hosting.md)", ["HOSTING_PROVIDER", "HOSTING_API_TOKEN"]),
     (
         "Investments, read-only (docs/investments.md)",

@@ -3527,14 +3527,14 @@ def check_url(url: str) -> str:
         parts = urllib.parse.urlsplit(url)
         parts.port  # noqa: B018 (raises on a port that is not a number)
     except ValueError:
-        raise ValueError("l'adresse du Hub est mal formée") from None
+        raise ValueError("the hub's address is malformed") from None
     local = parts.hostname in ("localhost", "127.0.0.1", "::1")
     if parts.scheme != "https" and not (parts.scheme == "http" and local):
-        raise ValueError("l'adresse du Hub doit commencer par https://")
+        raise ValueError("the hub's address must start with https://")
     if not parts.hostname:
-        raise ValueError("l'adresse du Hub n'a pas de nom d'hôte")
+        raise ValueError("the hub's address has no host name")
     if "@" in parts.netloc or "?" in url or "#" in url:
-        raise ValueError("l'adresse du Hub ne prend ni identifiant, ni « ? », ni « # »")
+        raise ValueError("the hub's address takes no user, no '?' and no '#'")
     return url.rstrip("/")
 
 
@@ -4557,11 +4557,11 @@ def settings(paths: Paths) -> Settings | None:
     bound = recorded or (origin_of(check_url(paired)) if paired else None)
     if not bound:
         raise ValueError(
-            f"aucune adresse appairée n'est connue pour ce jeton, {URL_OVERRIDE} est refusée : "
-            "appaire à nouveau avec « pair »"
+            f"no paired address is known for this token, so {URL_OVERRIDE} is refused: "
+            "pair again with 'pair'"
         )
     if origin_of(url) != bound:
-        raise ValueError(f"le jeton a été appairé avec {bound}, pas avec {origin_of(url)}")
+        raise ValueError(f"the token was paired with {bound}, not with {origin_of(url)}")
     return Settings(url, token, machine_name(paths, config), None if recorded else bound)
 
 
@@ -4915,20 +4915,20 @@ def pair(
 
 def _ago(stamp: str | None, now: float) -> str:
     if not stamp:
-        return "jamais"
+        return "never"
     try:
         then = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     except (TypeError, ValueError):
         return str(stamp)
     seconds = max(0, int(now - then.timestamp()))
     if seconds < 60:
-        return "à l'instant"
+        return "just now"
     if seconds < 3600:
-        return f"il y a {seconds // 60} min"
+        return f"{seconds // 60} min ago"
     if seconds < 86400:
-        return f"il y a {seconds // 3600} h"
+        return f"{seconds // 3600} h ago"
     days = seconds // 86400
-    return f"il y a {days} j"
+    return f"{days} d ago"
 
 
 def _count(n: int, one: str, many: str) -> str:
@@ -4973,9 +4973,9 @@ def status(paths: Paths, check: bool = False) -> dict[str, Any]:
             found = settings(paths)
         except ValueError as error:
             found = None
-            report["check"] = {"ok": False, "message": f"adresse refusée ({error})"}
+            report["check"] = {"ok": False, "message": f"address refused ({error})"}
         if found is None:
-            report.setdefault("check", {"ok": False, "message": "pas appairé"})
+            report.setdefault("check", {"ok": False, "message": "not paired"})
         else:
             client = Client(found.url, found.token, lambda: 10.0)
             try:
@@ -5002,53 +5002,51 @@ def _private(path: Path) -> bool | None:
 def render_status(report: dict[str, Any], now: float | None = None) -> str:
     now = now or time.time()
     rows: list[tuple[str, str]] = []
-    rows.append(("Hub", report.get("url") or "non configuré · lance « pair »"))
+    rows.append(("Hub", report.get("url") or "not set up · run 'pair'"))
     if not report["token"]:
-        held = "absent · lance « pair »"
+        held = "missing · run 'pair'"
     elif report.get("token_private") is False:
-        held = "présent · lisible par d'autres comptes (chmod 600)"
+        held = "present · readable by other accounts (chmod 600)"
     else:
-        held = "présent"
-    rows.append(("Jeton", held))
+        held = "present"
+    rows.append(("Token", held))
     if report.get("home_private") is False:
-        rows.append(("Dossier", f"{report['home']} · lisible par d'autres comptes (chmod 700)"))
+        rows.append(("Folder", f"{report['home']} · readable by other accounts (chmod 700)"))
     sent = report.get("last_sent") or {}
     if sent:
         what = (
             f"{_count(sent.get('streams', 0), 'transcript', 'transcripts')}, "
             f"{_count(sent.get('messages', 0), 'message', 'messages')}"
         )
-        rows.append(("Dernier envoi", f"{_ago(sent.get('at'), now)} · {what}"))
+        rows.append(("Last send", f"{_ago(sent.get('at'), now)} · {what}"))
     else:
-        rows.append(("Dernier envoi", "jamais"))
+        rows.append(("Last send", "never"))
     last = report.get("last_run") or {}
     if last:
         left = last.get("left") or 0
-        rest = f" · {_count(left, 'transcript reste', 'transcripts restent')}" if left else ""
-        rows.append(("Dernier passage", f"{_ago(last.get('at'), now)}{rest}"))
+        rest = f" · {_count(left, 'transcript left', 'transcripts left')}" if left else ""
+        rows.append(("Last run", f"{_ago(last.get('at'), now)}{rest}"))
     error = report.get("last_error")
     if error and (not report.get("last_ok") or str(error.get("at", "")) > report["last_ok"]):
-        rows.append(("Erreur", f"{_ago(error.get('at'), now)} · {error.get('message')}"))
+        rows.append(("Error", f"{_ago(error.get('at'), now)} · {error.get('message')}"))
     if report.get("retry_at"):
         why = (
-            "Hub injoignable, prochain essai après"
+            "hub unreachable, next try after"
             if report.get("retry_reason") == "unreachable"
-            else "le Hub a demandé d'attendre jusqu'à"
+            else "the hub asked to wait until"
         )
-        rows.append(("En pause", f"{why} {report['retry_at']}"))
-    sessions = _count(report["sessions"], "session envoyée", "sessions envoyées")
+        rows.append(("Paused", f"{why} {report['retry_at']}"))
+    sessions = _count(report["sessions"], "session sent", "sessions sent")
     refused = report.get("refused") or 0
-    rest = (
-        f" · {_count(refused, 'refusé', 'refusés')} par le Hub, réessai demain" if refused else ""
-    )
-    rows.append(("Suivi", f"{sessions} · {report['waiting']} en attente{rest}"))
+    rest = f" · {refused} refused by the hub, tried again tomorrow" if refused else ""
+    rows.append(("Tracked", f"{sessions} · {report['waiting']} waiting{rest}"))
     check = report.get("check")
     if check:
-        verdict = f"joignable · « {check.get('device')} »" if check["ok"] else check["message"]
-        rows.append(("Vérification", verdict))
-    rows.append(("Journal", report["log"]))
+        verdict = f"reachable · '{check.get('device')}'" if check["ok"] else check["message"]
+        rows.append(("Check", verdict))
+    rows.append(("Log", report["log"]))
     width = max(len(label) for label, _ in rows)
-    lines = [f"Envoi des sessions · {report['machine']}", ""]
+    lines = [f"Session upload · {report['machine']}", ""]
     lines += [f"  {label.ljust(width)}  {value}" for label, value in rows]
     return "\n".join(lines)
 
@@ -5135,7 +5133,7 @@ def main(argv: list[str] | None = None, paths: Paths | None = None) -> int:
             watchdog.cancel()
         return 0
     if args.command == "backfill":
-        print(f"Envoi des {args.days:g} derniers jours…", flush=True)
+        print(f"Sending the last {args.days:g} days…", flush=True)
         tty = sys.stderr.isatty()
         try:
             result = upload(
@@ -5149,37 +5147,35 @@ def main(argv: list[str] | None = None, paths: Paths | None = None) -> int:
             )
         except Exception as error:  # noqa: BLE001 (a message, not a traceback)
             log(paths, f"backfill: unexpected {type(error).__name__}: {error}")
-            print(
-                f"Erreur inattendue : {safe_text(str(error))} (voir {paths.log}).", file=sys.stderr
-            )
+            print(f"Unexpected error: {safe_text(str(error))} (see {paths.log}).", file=sys.stderr)
             return 1
         if tty:
             print(file=sys.stderr)
         if result.get("reason") == "not_paired":
-            print("Pas encore appairé : lance d'abord « pair ».", file=sys.stderr)
+            print("Not paired yet: run 'pair' first.", file=sys.stderr)
             return 1
         if result.get("reason") == "busy":
-            print("Un envoi est déjà en cours, réessaie dans un instant.", file=sys.stderr)
+            print("A send is already running: try again in a moment.", file=sys.stderr)
             return 1
         if result.get("reason") == "bad_url":
-            print(f"Adresse du Hub refusée : {result['error']}.", file=sys.stderr)
+            print(f"Hub address refused: {result['error']}.", file=sys.stderr)
             return 1
         if result.get("reason") == "retry_later":
             print(
-                f"Le Hub a demandé d'attendre : réessaie après {result['retry_at']}.",
+                f"The hub asked to wait: try again after {result['retry_at']}.",
                 file=sys.stderr,
             )
             return 1
         if result["streams"]:
             sent = (
                 f"{_count(result['streams'], 'transcript', 'transcripts')} · "
-                f"{_count(result['messages'], 'message envoyé', 'messages envoyés')}"
+                f"{_count(result['messages'], 'message sent', 'messages sent')}"
             )
         else:
-            sent = "Rien de nouveau à envoyer"
-        print(sent + (f" · {result['left']} restent" if result["left"] else "") + ".")
+            sent = "Nothing new to send"
+        print(sent + (f" · {result['left']} left" if result["left"] else "") + ".")
         if result.get("error"):
-            print(f"Erreur : {result['error']}", file=sys.stderr)
+            print(f"Error: {result['error']}", file=sys.stderr)
             return 1
         return 0
     if args.command == "status":
@@ -5192,20 +5188,20 @@ def main(argv: list[str] | None = None, paths: Paths | None = None) -> int:
         try:
             done = pair(paths, args.url, args.code, args.name, args.machine)
         except ValueError as error:
-            print(f"Adresse refusée : {error}.", file=sys.stderr)
+            print(f"Address refused: {error}.", file=sys.stderr)
             return 2
         except HubError as error:
             message = {
-                404: "code inconnu, déjà utilisé ou expiré",
-                429: "trop d'essais, attends une minute",
+                404: "unknown code, already used or expired",
+                429: "too many tries, wait a minute",
             }.get(error.status, error.detail)
-            print(f"Appairage refusé : {message}.", file=sys.stderr)
+            print(f"Pairing refused: {message}.", file=sys.stderr)
             return 1
         except Unreachable as error:
-            print(f"Hub injoignable : {error}.", file=sys.stderr)
+            print(f"Hub unreachable: {error}.", file=sys.stderr)
             return 1
         name = done["device"].get("name") or done["machine"]
-        print(f"Appairé : « {name} ». Jeton enregistré dans {paths.token}.")
+        print(f"Paired: '{name}'. Token saved in {paths.token}.")
         return 0
     for message in preview(args.transcript, args.limit):
         print(json.dumps(message, ensure_ascii=False))

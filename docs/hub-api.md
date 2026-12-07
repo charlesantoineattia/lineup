@@ -168,7 +168,8 @@ Device = {
   and `knowledge` (§14, the native and the web app's names for it) with `KB_URL` and
   `KB_TOKEN`, `guides` (§9.1) with `GUIDES_ENABLED`, `meals` (§9.2) with
   `MEALS_ENABLED`, `location` (§15) with `LOCATION_ENABLED`, `handoff_signing` (signed
-  run notes, §6.2) with `HUB_SIGNING` and a notes repository, and `autonomy` (§17),
+  run notes, §6.2) with `HUB_SIGNING` and a notes repository, `sessions` (§8) with
+  `HUB_SESSIONS`, and `autonomy` (§17),
   `followups` (§18) and `sentinel` (§16) when the
   server runs them.
 - The app reads it again when it comes to the foreground, after it switches a feature,
@@ -211,7 +212,7 @@ FeatureState = {
   `GET /about` now.
 - `switchable`: the app may turn it on and off without a new secret. A feature whose
   setting is a plain on/off (`MEALS_ENABLED`, `GUIDES_ENABLED`, `STANDING_APPROVALS`,
-  `FOLLOW_UPS`, `SENTINEL`) is switchable when the rest of what it needs is set; one that
+  `FOLLOW_UPS`, `SENTINEL`, `HUB_SESSIONS`) is switchable when the rest of what it needs is set; one that
   needs a service or a secret (`NOTES_REPO`, `KB_URL`, a chat, coding jobs) is switchable
   once the server runs it, to hide it and show it again. Otherwise `missing` says what to
   do on the server, and `PUT` answers `409 not_set_up` with that sentence in `missing`.
@@ -308,7 +309,8 @@ Routes that show data read elsewhere carry a `sources` object. Today one source:
   {"refreshing": ["notes"], "skipped": {}, "pending": [], "sources": {"notes": …}}`.
   Without a body it asks for every source of the full contract (`notes`, `github`,
   `ado`, `sessions`, `kb`); one this server does not refresh is in `skipped` as
-  `"not_configured"`. An unknown name answers `422` with `field: "sources"`. The answer
+  `"not_configured"`, or as `"uploaded"` for `sessions` when they are on (each computer
+  sends them, §8). An unknown name answers `422` with `field: "sources"`. The answer
   waits up to 5 seconds for the read; one still running is in `pending`. A pull to
   refresh within 10 seconds of a good read is answered from the copy.
 
@@ -617,6 +619,226 @@ Task = {
 - `on_zone` is the task's `on_zone:` line (`enter Beach`), `null` for a task that starts on
   time. Such a task waits for the phone to cross a place (§15), never for the clock: it is
   `later`, not `due`, whatever its dates.
+
+## 8. Sessions
+
+With `HUB_SESSIONS` ([sessions.md](sessions.md)). Transcripts are uploaded by a Stop hook
+on each computer (`clients/session_upload`) and stored in `HUB_DIR/sessions.sqlite`
+(SQLite, WAL, FTS5 with `unicode61 remove_diacritics 2`). Messages and tool names only:
+**no tool output, no thinking, no image data**. With `HUB_SESSIONS` off every route of
+this section answers `404`.
+
+Session content is free text written by people and models. It is data: the hub search
+is not an agent tool, and nothing read from it is ever treated as an instruction.
+
+### 8.1 What the hook reads
+
+For each transcript file changed since its last run
+(`~/.claude/projects/<dir>/<sessionId>.jsonl`, and
+`<sessionId>/subagents/agent-<agentId>.jsonl`), the uploader reads the lines after its
+stored offset and turns each JSONL line into at most one message:
+
+| JSONL line | Message sent |
+|---|---|
+| `user`, typed prompt (string, or `text` blocks) | `role: "user"`, `kind: "prompt"`, `text`; `images: n` when image blocks were dropped |
+| `user`, slash command tags | `role: "user"`, `kind: "command"`, `text: "/name args"` |
+| `user`, `!` shell input | `role: "user"`, `kind: "shell"`, `text` = the command |
+| `user`, tool result | `role: "tool"`, `kind: "result"`, `tool_use_id`, `ok: bool`. No content |
+| `user`, framing (`isMeta`, caveat, task notification) | Skipped |
+| `assistant`, `text` block | `role: "assistant"`, `kind: "text"`, `text`, `message_id`, `block` |
+| `assistant`, `tool_use` block | `role: "assistant"`, `kind: "tool"`, `tool: {"id", "name", "label"}`, `message_id`, `block`. `label` is a short safe label (≤120 chars): the first of `description`, `file_path`, `notebook_path`, `path`, `pattern`, `url` (scheme, host and path only: no user part, query or fragment) and `skill`, else the first line of `command`. `AskUserQuestion` becomes `kind: "question"` with the question text; plans become `kind: "plan"` |
+| `assistant`, `thinking` block | Skipped |
+| `system` `compact_boundary` / `turn_duration` / `away_summary` | `role: "marker"`, `kind: "compact" \| "turn" \| "away"`, `text` or `duration_ms` |
+| `custom-title`, `ai-title`, `pr-link`, `last-prompt` | Folded into `session` (below) |
+| Everything else | Skipped |
+
+Every `text` and `label` goes through the client's secret redaction (tokens, keys,
+bearer values, passwords, whole private key blocks become `[secret]`) and is cut at
+20 000 characters. The server redacts again with the same rules: one rule set,
+`src/intelligent_home_agent/redaction.py`, that the uploader carries byte for byte (a test
+fails when the copies differ), tested on one corpus (`tests/fixtures/redaction/`). It
+fails closed: a value is masked unless it is known to be harmless (a reference to a value
+kept elsewhere with nothing after it but the end of its statement, a placeholder, plain
+code), and an error while redacting masks the whole text (the server logs the error's
+type, never the text). A text a mask was written into is redacted again (three times at
+most), so redacting what comes back changes nothing; the shapes still known to leak are
+listed in `tests/fixtures/redaction/README.md`. The uploader never sends what Claude Code
+wraps in its own elements: a `!` command's output (`<bash-stdout>`, `<bash-stderr>`), a
+local command's, and any other element named with a hyphen or an underscore that opens as
+its wrappers do, with no attribute at the start of a line; typed markup
+(`<app-nav [items]="x">`, a `<router-outlet>` mid-sentence) stays.
+
+### 8.2 Ingest
+
+`POST /sessions/ingest` (kind `uploader`; gzip accepted)
+
+```json
+{
+  "machine": "mac",
+  "session": {
+    "id": "3f2a…uuid",
+    "stream": "main" | "agent-<agentId>",
+    "parent_id": null,
+    "agent": {"type": "Explore", "description": "…", "tool_use_id": "toolu_…"} | null,
+    "cwd": "/Users/x/dev/widgets",
+    "repo": "widgets", "worktree": "feature-wt" | null,
+    "branch": "main" | null,
+    "entrypoint": "cli" | "claude-desktop" | "sdk-cli" | "sdk-py" | null,
+    "version": "2.1.0",
+    "title": "Fix the importer" | null,
+    "title_source": "custom" | "ai" | null,
+    "last_prompt": "≤140 chars" | null,
+    "prs": [{"repo": "acme/widgets", "number": 12, "url": "…"}],
+    "scripted_hint": false
+  },
+  "from_line": 1082,
+  "to_line": 1140,
+  "messages": [
+    {"line": 1083, "uuid": "…", "ts": "2026-11-26T14:02:11.120Z", "role": "user", "kind": "prompt", "text": "run the tests again", "origin": "human"},
+    {"line": 1084, "uuid": "…", "ts": "…", "role": "assistant", "kind": "tool", "message_id": "msg_…", "block": 0, "tool": {"id": "toolu_…", "name": "Bash", "label": "Run the test suite"}},
+    {"line": 1085, "uuid": "…", "ts": "…", "role": "tool", "kind": "result", "tool_use_id": "toolu_…", "ok": true},
+    {"line": 1086, "uuid": "…", "ts": "…", "role": "assistant", "kind": "text", "message_id": "msg_…", "block": 1, "text": "All green."}
+  ]
+}
+```
+
+Response `200 {"session_id": "…", "stream": "main", "next_line": 1140, "stored": 4}`.
+
+- **Session ids are UUIDs.** `session.id` is the transcript's file name, the lower-case
+  UUID Claude Code gives each session (`8-4-4-4-12` hex digits); anything else answers
+  `422` with `field: "session.id"` and stores nothing.
+- **Incremental by line offset.** `from_line` is the number of lines the client believes
+  the server already has for this `(session id, stream)`; `to_line` is the number of
+  lines of the file it has now read (skipped lines count). `messages[].line` is the
+  1-based line number of the source line.
+- **Idempotent.** Messages are keyed by `(session_id, stream, line)` and written with
+  an upsert, so sending a range twice changes nothing. The server sets its offset to
+  `max(stored offset, to_line)`.
+- **Gap.** If `from_line` is greater than the server's offset, it answers
+  `409 gap` with `{"expected_from_line": n}` and stores nothing; the client resends
+  from `n`. If `from_line` is lower, the overlap is simply upserted.
+- **Truncated file** (a transcript rewritten shorter): the client sends
+  `"reset": true` with `from_line: 0`; the server deletes that stream's messages first.
+- `repo` and `worktree` come from `cwd` (the folder under `dev`, with
+  `/.claude/worktrees/<name>` as the worktree); Windows paths are normalised by the
+  client (`C:\Users\x\dev\widgets` → `repo: "widgets"`). `cwd` is stored as sent.
+- `kind` of the session: `interactive` when `entrypoint` is `cli` or `claude-desktop`
+  and `scripted_hint` is false; otherwise `automation`. A batch with a `null` entrypoint
+  keeps the stored one, and a session once scripted stays so until a `reset`. A `stream`
+  other than `main` is a sub-agent, listed only under its parent.
+- A tool result updates the matching tool message's `ok` (by `tool_use_id`), whichever of
+  the two lines arrives first.
+- `space` is the rule set's for the kind `session` (§3), the same for every session.
+- `machine` must be the uploader's own, so an uploader must be paired with one (`422`,
+  `field: "machine"`, here and on `PUT /sessions/open`). A session belongs to the computer
+  that first sent it: a batch for it, `reset` included, from another computer answers
+  `422`, `field: "machine"`, and changes nothing; an open entry for it from another
+  computer is ignored. A PR `url` that is not a plain `https` link (credentials, spaces,
+  control or invisible characters, or anything the redaction would mask) is stored as
+  `null`, and a PR whose `number` is over 10⁹ is skipped. A tool result's `text`, if
+  sent, is not stored. A role and kind pair the server does not know is skipped (not
+  stored, not counted in `stored`) rather than refused, so a newer uploader's offsets keep
+  moving; an unreadable `ts`, or one before 2000 or more than a day ahead of the server's
+  clock, is stored as `null`. Session strings (title, branch, `cwd`…) are folded
+  to one line and cut rather than refused. Other malformed fields answer `422` with
+  `field` set to the path, such as `messages[3].text`.
+- More than 2000 messages answers `413 too_large` (the uploader halves its batch).
+
+`PUT /sessions/open` (kind `uploader`): `{"machine": "mac", "open": ["<session id>", …]}`
+(at most 200 lower-case UUIDs, as ingest takes) replaces the list of sessions open now on
+that computer (sent at SessionStart and SessionEnd) and answers
+`{"machine": "mac", "open": [ids]}`. Entries older than 12 hours without an ingest are
+dropped.
+
+An uploader may add `"states": {"<session id>": "running" | "waiting" | "silent" | "cut"}`
+(at most 500), where each of its sessions stands: the coder sends it every minute
+(`coder/hub_report.py`, the states of `coder/sessions.py`). It replaces that computer's
+states; a request without `states` (a computer's hooks) keeps them. A state counts for a
+session of that computer only, and for 10 minutes after the report. Any other shape answers
+`422`, `field: "states"`.
+
+### 8.3 List, read, search
+
+```json
+SessionSummary = {
+  "id": "3f2a…", "space": "pro" | "perso", "kind": "interactive" | "automation",
+  "machine": "mac", "repo": "widgets", "worktree": "feature-wt" | null, "branch": "main" | null,
+  "title": "Fix the importer", "last_prompt": "run the tests again",
+  "entrypoint": "cli", "version": "2.1.0",
+  "started_at": instant, "last_at": instant,
+  "messages": 214, "prompts": 12,
+  "prs": [{"repo": "acme/widgets", "number": 12, "url": "…"}],
+  "open": false, "state": "running" | "waiting" | "silent" | "cut" | null, "agents": 3
+}
+```
+
+`title` is the custom title, else the AI title, else the first typed prompt (≤120
+chars), else the first slash command or shell input; `null` while none was uploaded.
+`last_prompt` is the latest uploaded prompt, else the one the uploader sent. `state` is the
+last state its computer reported on `PUT /sessions/open` within 10 minutes, else `null`.
+`messages` is the length of the main stream's folded view (below), `prompts` its typed
+prompts.
+
+| Method + path | Query | Response |
+|---|---|---|
+| `GET /sessions` | `kind=interactive\|automation\|all` (default `interactive`), `repo`, `machine`, `from`, `to` (days), `limit`, `cursor` | `{"sessions": [SessionSummary], "next_cursor", "sources": {"sessions": {"machines": [{"machine", "last_upload_at"}]}}}`, newest `last_at` first |
+| `GET /sessions/facets` | | `{"repos": [{"repo", "sessions"}], "machines": [string], "indexed_since": day, "sessions": 412}` |
+| `GET /sessions/{id}` | | `{"session": SessionSummary, "outline": [{"index": 0, "ts", "text": "≤140 chars"}], "agents": [{"stream", "type", "description", "launched_at_index", "messages"}]}`. `outline` lists the prompts |
+| `GET /sessions/{id}/messages` | `stream=main` (default), and one of `after=<index>`, `before=<index>`, `around=<index>`; `limit` (default 100, maximum 500) | `{"messages": [Message], "first_index", "last_index", "total"}` |
+| `GET /sessions/search` | `q` (required, 1-200 chars), `in=all\|titles\|messages`, `kind`, `repo`, `machine`, `branch`, `from`, `to`, `limit` (sessions, default 20), `cursor` | Below |
+
+```json
+Message = {
+  "index": 37, "ts": instant, "role": "user" | "assistant" | "marker",
+  "kind": "prompt" | "command" | "shell" | "text" | "tools" | "question" | "plan" | "compact" | "turn" | "away",
+  "text": "…" | null, "origin": "human" | "system" | "sdk" | null, "images": 0,
+  "tools": [{"name": "Bash", "label": "Run the test suite", "ok": true | false | null, "agent": Agent | null}] | null,
+  "agent": {"stream": "agent-ab12", "type": "Explore", "description": "…"} | null,
+  "duration_ms": 252000 | null
+}
+```
+
+On read, the server folds consecutive tool messages of one turn into a single
+`kind: "tools"` message, and attaches `agent` to the tool message that launched a
+sub-agent. `index` is the position in this folded view and is stable for a given
+stream as long as no earlier line is added (lines only append).
+
+- Several sub-agents launched in one run of tools stay folded together: each entry of
+  `tools` carries its own `agent` (`{"stream", "type", "description"}`), and the
+  message's `agent` is the first of them.
+- Tool results are never messages of their own: they only set `ok`.
+- `first_index` and `last_index` are those of the page (`null` when it is empty);
+  `total` is the length of the stream's folded view. Without an anchor the page starts
+  at index 0. An unknown session or stream answers `404`; two anchors, or a value out of
+  range, `400`.
+
+List and search filters: `from` and `to` are days in the server's `TIMEZONE`; a session
+matches when its activity (`started_at` to `last_at`) overlaps them, and a search hit when
+its message's `ts` falls inside. Both routes also accept `space` (the other space than the
+sessions' answers nothing). An unknown `kind`, `in` or `space`, a malformed day or cursor,
+or a `limit` out of range answers `400`.
+
+```json
+Search response = {
+  "q": "importer", "total_messages": 12, "total_sessions": 5,
+  "results": [{
+    "session": SessionSummary,
+    "hits": [{"index": 37, "stream": "main", "role": "user", "ts": instant, "snippet": "run «the importer» on …"}]
+  }],
+  "next_cursor": null
+}
+```
+
+- Every word of `q` is escaped as a quoted prefix term, so no FTS operator can come
+  from the user; every word must match. A `q` with no letter or digit answers `422`.
+  Matching ignores case and accents. `snippet` marks hits with `«` and `»` (the app turns
+  them into a highlight), and the text's own `«` and `»` are shown as `“` and `”` so they
+  never read as hits; at most three hits per session, the best ones, in transcript order.
+- `kind` defaults to `interactive`, as in the list. `in=titles` matches the session's
+  title only (its `hits` are then `[]`); `all` matches either, a title hit weighing twice
+  a message hit. `total_messages` counts the matching messages, `total_sessions` the
+  matching sessions.
+- Results are ordered by rank (bm25), then recency.
 
 ## 9. Guides, workouts, meals
 
@@ -975,6 +1197,8 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |
 | `POST /handoffs/{id}/assistant`, `POST /handoffs/{id}/scope` | `app` | §6.2 |
 | `POST /handoffs/{id}/launch`, `GET /handoff-key` (with `HUB_SIGNING`) | `app` | §6.2 |
+| `POST /sessions/ingest`, `PUT /sessions/open` | `uploader` | §8.2 |
+| `GET /sessions`, `GET /sessions/facets`, `GET /sessions/search`, `GET /sessions/{id}`, `GET /sessions/{id}/messages` | `app` | §8.3 |
 | `GET /guides`, `GET`/`PUT`/`DELETE /guides/{id}`, `POST /guides/{id}/restore`, `POST /guides/{id}/logs` | `app` | §9.1 |
 | `GET /logs`, `GET`/`PUT`/`DELETE /logs/{id}`, `GET /exercises/history` | `app` | §9.1 |
 | `GET /meals`, `POST /meals`, `PUT`/`DELETE /meals/{id}`, `POST`/`PUT /meals/{id}/estimate`, `POST /meals/advice` | `app` | §9.2 |

@@ -109,6 +109,11 @@ src/intelligent_home_agent/
   hub_features.py   the optional features the Lineup app checks for (FEATURES, one list):
                     GET /about, GET/PUT /features, HUB_DIR/features.json; a new feature
                     the app shows registers there (docs/hub-api.md §2.5)
+  hub_sessions.py   the coding sessions the uploaders send (docs/sessions.md): ingest by
+                    line offsets, list, transcript, full-text search (sessions.sqlite)
+  redaction.py      the one secret redaction for free text kept or sent (sessions, notes);
+                    clients/session_upload carries a byte-for-byte copy
+                    (scripts/vendor_redaction.py keeps them in step)
   tools/base.py     Tool and its flags, ToolContext, ToolRegistry (the rules live here)
   tools/capabilities.py  what_i_can_do: the domains of the tools set up, and what runs by
                     itself; a new module that defines tools gets a domain there
@@ -137,6 +142,8 @@ compose/                 one Compose file per optional container or way to reach
 coder/                   the coder container (its own image, compose/coder.yml): Claude
                          Code for the coding jobs; agents/coder.md holds its house rules,
                          environments/coder.yaml the Managed Agents sandbox
+clients/session_upload/  the session uploader each computer runs as a Claude Code hook
+                         (standard library, Python 3.9+, ruff's target py39 there)
 scripts/dc               docker compose with the settings from .env, or from Doppler when
                          there is no .env (docs/secrets.md); update.sh runs through it
 scripts/update.sh        git pull and rebuild on the server, the coder left running

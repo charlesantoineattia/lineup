@@ -1158,7 +1158,7 @@ def test_a_stream_refused_three_times_waits_a_day(paired, hub):
     assert len(hub.ingests()) == 3
     su.upload(paired, budget=5)
     assert len(hub.ingests()) == 3
-    assert "1 refusé par le Hub" in su.render_status(su.status(paired))
+    assert "1 refused by the hub" in su.render_status(su.status(paired))
     key = f"-Users-x-dev-widgets/{SESSION}.jsonl"
     state = su.read_json(paired.state, {})
     state["streams"][key]["failed_at"] = time.time() - 2 * 86400
@@ -1214,7 +1214,7 @@ def test_a_transcript_that_raises_does_not_stop_the_others(paired, hub, monkeypa
     su.write_json(paired.state, {})
     assert su.main(["backfill", "--days", "1"], paths=paired) == 1
     err = capsys.readouterr().err
-    assert "Erreur : " in err and "Traceback" not in err
+    assert "Error: " in err and "Traceback" not in err
 
 
 def test_backfill_explains_an_unexpected_error(paired, monkeypatch, capsys):
@@ -1223,7 +1223,7 @@ def test_backfill_explains_an_unexpected_error(paired, monkeypatch, capsys):
 
     monkeypatch.setattr(su, "discover", broken)
     assert su.main(["backfill", "--days", "1"], paths=paired) == 1
-    assert "Erreur inattendue : disk on fire" in capsys.readouterr().err
+    assert "Unexpected error: disk on fire" in capsys.readouterr().err
 
 
 def test_a_stream_the_watchdog_stopped_on_goes_last_and_counts(paired, hub):
@@ -1307,7 +1307,7 @@ def test_a_hub_that_stays_away_pauses_the_hook_for_a_while(paths, capsys):
     assert state["retry_reason"] == "unreachable"
     assert 50 < state["retry_at"] - time.time() <= su.UNREACHABLE_PAUSE
     assert su.upload(paths, budget=2)["reason"] == "retry_later"
-    assert "Hub injoignable, prochain essai" in su.render_status(su.status(paths))
+    assert "hub unreachable, next try" in su.render_status(su.status(paths))
     # By hand, the pause the uploader took on its own does not hold.
     assert su.main(["backfill", "--days", "1"], paths=paths) == 1
     assert "unreachable" in capsys.readouterr().err
@@ -1349,7 +1349,7 @@ def test_the_folder_and_its_files_are_private(paired, hub):
     if os.name != "nt":
         report = su.status(paired)
         assert report["home_private"] is False
-        assert "lisible par d'autres comptes (chmod 700)" in su.render_status(report)
+        assert "readable by other accounts (chmod 700)" in su.render_status(report)
     su.upload(paired, budget=5)
     su.write_json(paired.config, su.read_json(paired.config, {}))
     su.log(paired, "a line")
@@ -1378,8 +1378,8 @@ def test_retry_after_pauses_the_next_runs(paired, hub, capsys):
     assert su.upload(paired, budget=5)["reason"] == "retry_later"
     assert len(hub.ingests()) == 1
     assert su.main(["backfill", "--days", "1"], paths=paired) == 1
-    assert "Le Hub a demandé d'attendre" in capsys.readouterr().err
-    assert "En pause" in su.render_status(su.status(paired))
+    assert "The hub asked to wait" in capsys.readouterr().err
+    assert "Paused" in su.render_status(su.status(paired))
     state = su.read_json(paired.state, {})
     state["retry_at"] = time.time() - 1
     su.write_json(paired.state, state)
@@ -1476,9 +1476,9 @@ def test_a_state_that_cannot_be_written_is_logged(paired, hub, monkeypatch):
 def test_a_bad_url_in_the_config_is_explained(paired, capsys):
     su.write_json(paired.config, {"url": "http://agent.example/hub/v1", "machine": "mac"})
     assert su.main(["backfill", "--days", "1"], paths=paired) == 1
-    assert "Adresse du Hub refusée" in capsys.readouterr().err
+    assert "Hub address refused" in capsys.readouterr().err
     assert su.main(["status", "--check"], paths=paired) == 0
-    assert "adresse refusée" in capsys.readouterr().out
+    assert "address refused" in capsys.readouterr().out
     assert su.main(["upload"], paths=paired) == 0
     assert su.main(["open"], paths=paired) == 0
     assert "bad Hub URL" in paired.log.read_text()
@@ -1501,7 +1501,7 @@ def test_the_token_goes_only_to_the_hub_it_was_paired_with(paths, hub, monkeypat
         write_lines(transcript(paths), conversation())
         monkeypatch.setenv(su.URL_OVERRIDE, other.url)
         result = su.upload(paths, budget=5)
-        assert result["reason"] == "bad_url" and "appairé avec" in result["error"]
+        assert result["reason"] == "bad_url" and "paired with" in result["error"]
         # The config edited by hand is refused too: the origin is kept with the token.
         monkeypatch.delenv(su.URL_OVERRIDE)
         su.write_json(paths.config, {"url": other.url, "machine": "mac"})
@@ -1517,10 +1517,10 @@ def test_an_override_without_a_paired_origin_is_refused(paths, hub, monkeypatch,
     write_lines(transcript(paths), conversation())
     monkeypatch.setenv(su.URL_OVERRIDE, hub.url)
     result = su.upload(paths, budget=5)
-    assert result["reason"] == "bad_url" and "appaire à nouveau" in result["error"]
+    assert result["reason"] == "bad_url" and "pair again" in result["error"]
     assert su.send_open(paths, {}, 5)["reason"] == "bad_url"
     assert su.main(["status", "--check"], paths=paths) == 0
-    assert "appaire à nouveau" in capsys.readouterr().out
+    assert "pair again" in capsys.readouterr().out
     assert hub.requests == []
     assert su.paired_origin(paths) is None
 
@@ -1704,15 +1704,15 @@ def test_old_history_waits_for_backfill(paired, hub, capsys):
     assert hub.ingests() == []
     assert su.main(["backfill", "--days", "2"], paths=paired) == 0
     assert hub.ingests() == []
-    assert "Rien de nouveau à envoyer." in capsys.readouterr().out
+    assert "Nothing new to send." in capsys.readouterr().out
     assert su.main(["backfill", "--days", "7"], paths=paired) == 0
     assert len(hub.ingests()) == 1
-    assert "1 transcript · 4 messages envoyés." in capsys.readouterr().out
+    assert "1 transcript · 4 messages sent." in capsys.readouterr().out
 
 
 def test_backfill_reports_failures(paths, capsys):
     assert su.main(["backfill", "--days", "1"], paths=paths) == 1
-    assert "Pas encore appairé" in capsys.readouterr().err
+    assert "Not paired yet" in capsys.readouterr().err
 
 
 def test_not_paired_does_nothing_quietly(paths, capsys):
@@ -1839,12 +1839,12 @@ def test_pair_stores_a_private_token_and_the_config(paths, hub, capsys):
     assert config == {"url": hub.url, "machine": "windows", "device_id": "d_1"}
     body = hub.requests[-1]["body"]
     assert body["machine"] == "windows" and body["platform"] in ("macos", "windows", "linux")
-    assert "Appairé" in capsys.readouterr().out
+    assert "Paired" in capsys.readouterr().out
 
 
 def test_pair_explains_a_bad_code(paths, hub, capsys):
     assert su.main(["pair", "--url", hub.url, "--code", "WRONG"], paths=paths) == 1
-    assert "code inconnu" in capsys.readouterr().err
+    assert "unknown code" in capsys.readouterr().err
     assert not paths.token.exists()
     assert su.main(["pair", "--url", "http://example.com", "--code", "X"], paths=paths) == 2
 
@@ -1864,9 +1864,9 @@ def test_status_reads_well(paired, hub, capsys):
     write_lines(transcript(paired, "waiting"), conversation())
     assert su.main(["status", "--check"], paths=paired) == 0
     out = capsys.readouterr().out
-    assert out.startswith("Envoi des sessions · mac")
-    assert "1 session envoyée · 1 en attente" in out
-    assert "joignable · « mac »" in out
+    assert out.startswith("Session upload · mac")
+    assert "1 session sent · 1 waiting" in out
+    assert "reachable · 'mac'" in out
     assert "1 transcript, 4 messages" in out
     assert TOKEN not in out
     assert su.main(["status", "--json"], paths=paired) == 0
@@ -1877,7 +1877,7 @@ def test_status_reads_well(paired, hub, capsys):
 def test_status_before_pairing(paths, capsys):
     assert su.main(["status", "--check"], paths=paths) == 0
     out = capsys.readouterr().out
-    assert "absent · lance « pair »" in out and "pas appairé" in out
+    assert "missing · run 'pair'" in out and "not paired" in out
 
 
 def test_status_shows_the_last_error(paired):
@@ -1887,17 +1887,17 @@ def test_status_shows_the_last_error(paired):
     }
     su.write_json(paired.state, state)
     out = su.render_status(su.status(paired))
-    assert "Erreur" in out and "il y a 2 min · hub unreachable" in out
+    assert "Error" in out and "2 min ago · hub unreachable" in out
 
 
 @pytest.mark.parametrize(
     ("seconds", "said"),
-    [(10, "à l'instant"), (300, "il y a 5 min"), (7200, "il y a 2 h"), (3 * 86400, "il y a 3 j")],
+    [(10, "just now"), (300, "5 min ago"), (7200, "2 h ago"), (3 * 86400, "3 d ago")],
 )
 def test_ago(seconds, said):
     now = time.time()
     assert su._ago(su.iso(now - seconds), now) == said
-    assert su._ago(None, now) == "jamais"
+    assert su._ago(None, now) == "never"
 
 
 def test_preview_prints_what_would_be_sent(paths, capsys):

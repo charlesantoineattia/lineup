@@ -212,6 +212,13 @@ FEATURES: tuple[Feature, ...] = (
         paths=("/location",),
     ),
     Feature(
+        "sessions",
+        "HUB_SESSIONS",
+        {"en": "Coding sessions", "fr": "Sessions de code"},
+        _wizard("Needs HUB_SESSIONS", "Il faut HUB_SESSIONS"),
+        paths=("/sessions",),
+    ),
+    Feature(
         "autonomy",
         "STANDING_APPROVALS",
         {"en": "Standing approvals", "fr": "Accords permanents"},

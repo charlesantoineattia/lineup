@@ -167,6 +167,9 @@ Everything is off until you configure it, and the assistant only knows about wha
   were (the days you choose, as stays), and tasks that run when you arrive somewhere or
   leave; street names from an OpenStreetMap server if you want them; off by default
   ([docs/location.md](docs/location.md)).
+- Your Claude Code sessions from every computer (and the coder's): listed, read and
+  searched in Lineup, with which ones are open; a small uploader on each computer sends
+  them, secrets masked before they leave; off by default ([docs/sessions.md](docs/sessions.md)).
 
 **Connectors and hosting**
 
@@ -300,6 +303,7 @@ Each feature adds its own rules on top, described on its page:
 | [Where you are](docs/location.md#what-the-assistant-does-with-it) | Off by default. A write of a request that read your position is refused when it carries it (street, landmark, map link, coordinates); such a turn keeps its tool names only in the journal. Place names are off by default: on, each lookup sends a position outside your places to the map server you chose, and its names reach the model cut short, without any that speak to an assistant. |
 | [Night dreams](docs/dreams.md#rules) | Off by default. Two model calls without tools; what the journal, notes, events and reminders say is data. A thought or a fact to remember is a proposal told in the briefing, and nothing is written to the memory without your yes. |
 | [Foresight](docs/foresight.md#rules) | Off by default. No tools; guesses are told only once they prove right and never acted on. The portrait is read by requests only after your own clean yes, its text the night's; the score keeps numbers only, so others' words never reach what lasts. |
+| [Coding sessions](docs/sessions.md#what-leaves-a-computer-and-what-the-hub-keeps) | Off by default. Each computer's uploader has its own token, which can send but read nothing, and only for its own machine; it sends prompts, replies and tool names, never tool output, thinking or images, with secrets masked by the same rules on both sides. The sessions are data: no tool of the assistant reads them. |
 | [Coding jobs](docs/jobs.md#guardrails), [nightly review](docs/review.md) | The coder has none of the agent's secrets and can touch only what its GitHub token can. What its sessions say is data, and only your own message is passed to one. The review hands a day of your conversations to the coder, and only to a private repository. |
 | [Claude subscription](docs/subscription.md#what-claude-code-may-do-here) | Claude Code is used as the model only: its own tools are off, the agent's tools and rules apply. |
 
@@ -381,6 +385,8 @@ was **not run against the real service** yet, collected from the feature pages:
   preparation were not run for real.
 - **Lineup on the web**: tested against a mocked hub only, not yet against this
   repository's hub API.
+- **Coding sessions**: the uploader and the hub ran together in a private deployment;
+  from this repository only against the test suite's fake hub and transcripts.
 - **WhatsApp**: this version ran only against a fake WAHA; `compose/waha.yml` was not started.
 - **Private bridge**: tested against a fake MCP server only; not started on a real
   computer from this repository, with Playwright's MCP server or another.

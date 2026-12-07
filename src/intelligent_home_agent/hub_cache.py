@@ -660,7 +660,10 @@ async def refresh(request: Request, _: AppDevice) -> Response:
     content: dict[str, Any] = {"refreshing": [], "skipped": {}, "pending": []}
     for source in asked:
         if readers.get(source) is None:
-            content["skipped"][source] = "not_configured"
+            # A source served here that no read can hurry says why (``uploaded``: each
+            # computer sends it); any other is not set up on this server.
+            skips = getattr(request.app.state, "hub_refresh_skips", {})
+            content["skipped"][source] = skips.get(source, "not_configured")
         else:
             content["refreshing"].append(source)
     if content["refreshing"]:

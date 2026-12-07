@@ -657,6 +657,12 @@ class Settings(BaseSettings):
     # identifies your install (an app name and a contact). Empty: a generic one.
     nominatim_user_agent: str = ""
 
+    # --- Coding sessions in the Lineup app (docs/sessions.md) ---------------------------
+    # The Claude Code sessions of your computers (and of the coder), sent by the session
+    # uploader (clients/session_upload) and read, searched and followed in the app.
+    # Needs HUB_ENABLED.
+    hub_sessions: bool = False
+
     # --- Guides: workouts, recipes, step-by-step guides (docs/guides.md) ---------------
     # Written by the assistant, followed in the Lineup app (HUB_ENABLED) with timers, and
     # the workout sessions logged there. Off: no guide tool and no guide route.
