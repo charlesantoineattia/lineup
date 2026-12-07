@@ -151,7 +151,14 @@ final class AppModel {
         guard !pairing.needsPairing else { return }
         let capabilities = capabilities
         let client = repository.client
-        Task { await capabilities.refresh(using: client) }
+        let knowledge = knowledge
+        Task {
+            // A hub that names the assistant's notes root after it is known only from /about:
+            // a graph read before that is read again with the name.
+            let before = KBRoot.assistantName
+            await capabilities.refresh(using: client)
+            if KBRoot.assistantName != before, knowledge.state.value != nil { await knowledge.rebuild() }
+        }
         await repository.stores.cache.applyRetention(now: repository.now())
         watchNetwork()
         async let replay: Void = flushOutbox()

@@ -112,6 +112,13 @@ final class KnowledgeStore {
         }
     }
 
+    /// Builds the graph again even at the same `rev`: the hub's assistant name, learnt after a
+    /// first read, changes which root some notes decode to (`KBRoot.assistantName`).
+    func rebuild() async {
+        graph = nil
+        await refresh()
+    }
+
     /// Pull to refresh and ⌘R: ask the hub to read kb again, then reload.
     func requestRefresh() async {
         _ = try? await repository.client.send(Routes.refresh([.kb]))

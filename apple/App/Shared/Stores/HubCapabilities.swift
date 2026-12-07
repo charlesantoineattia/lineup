@@ -29,6 +29,7 @@ final class HubCapabilities {
         let saved = defaults?.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
         about = saved?.about
         missing = saved?.missing ?? []
+        KBRoot.assistantName = saved?.about?.assistantName
     }
 
     /// The assistant's name as the hub gives it, else "Assistant".
@@ -71,6 +72,7 @@ final class HubCapabilities {
 
     func update(_ about: HubAbout) {
         self.about = about
+        KBRoot.assistantName = about.assistantName
         if let listed = about.features {
             let known = Set(listed.compactMap(HubFeature.init(rawValue:)))
             missing = Set(HubFeature.allCases).subtracting(known)
@@ -87,6 +89,7 @@ final class HubCapabilities {
 
     func forget() {
         about = nil
+        KBRoot.assistantName = nil
         missing = []
         defaults?.removeObject(forKey: Self.key)
         announced = nil
