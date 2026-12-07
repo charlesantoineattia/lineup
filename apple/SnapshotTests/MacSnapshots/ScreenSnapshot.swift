@@ -487,9 +487,21 @@ final class ShellLinkTests: XCTestCase {
     }
 
     func testQuickActionsMatchTheComposeEntries() {
-        XCTAssertEqual(ComposeMenu.Entry(shortcutType: "lineup.compose.meal-photo"), .mealPhoto)
-        XCTAssertEqual(ComposeMenu.Entry(shortcutType: "lineup.compose.reminder"), .reminder)
-        XCTAssertNil(ComposeMenu.Entry(shortcutType: "compose.reminder"))
+        XCTAssertEqual(ComposeMenu.Entry(shortcutType: "lineup.compose.meal-photo", idPrefix: "lineup"), .mealPhoto)
+        XCTAssertEqual(ComposeMenu.Entry(shortcutType: "lineup.compose.reminder", idPrefix: "lineup"), .reminder)
+        XCTAssertNil(ComposeMenu.Entry(shortcutType: "compose.reminder", idPrefix: "lineup"))
+        XCTAssertEqual(
+            ComposeMenu.Entry(shortcutType: LineupIdentity.idPrefix + ".compose.handoff"), .handoff
+        )
+    }
+
+    /// An earlier build named its quick actions after its bundle id: built with that id as
+    /// `LINEUP_ID_PREFIX`, the app answers the ones the system already shows.
+    func testQuickActionsFollowTheIDPrefix() {
+        let prefix = "com.example.app"
+        XCTAssertEqual(ComposeMenu.Entry(shortcutType: "com.example.app.compose.log", idPrefix: prefix), .log)
+        XCTAssertNil(ComposeMenu.Entry(shortcutType: "lineup.compose.log", idPrefix: prefix))
+        XCTAssertNil(ComposeMenu.Entry(shortcutType: "com.example.app.compose.log", idPrefix: "lineup"))
     }
 
     func testMockPairingSucceedsAndAnExpiredCodeSaysSo() async {
