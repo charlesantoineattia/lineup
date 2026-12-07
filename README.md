@@ -61,6 +61,8 @@ curl -s --retry 10 --retry-all-errors --retry-delay 2 localhost:8000/health
 
 The last line waits for the agent to start and prints `{"status":"ok",...}`. This path
 was run from scratch on a clean Ubuntu 24.04: [the run, step by step](docs/clean-install.md).
+The image is built on your machine; from the first release on, a
+[prebuilt one](docs/setup.md#a-prebuilt-image) for amd64 and arm64 can replace that build.
 
 The wizard asks for the essentials (a name, a model, where you live, Home Assistant or
 not, how you reach it, how you talk to it), then offers the optional features in one menu
@@ -571,6 +573,10 @@ was **not run against the real service** yet, collected from the feature pages:
   simulated map server).
 - **Night dreams and foresight**: ported from a private deployment where they ran against
   a real model; from this repository they ran against a scripted model only.
+- **Prebuilt images**: the publishing workflow has not run on a release yet, so no image
+  is published; the image built for amd64 and arm64 on a laptop, and `compose/prebuilt.yml`
+  pulled and started an image from a local registry on the clean Ubuntu 24.04 of
+  [clean-install.md](docs/clean-install.md), not from GHCR.
 - **Not recorded**: runs against real services of the model providers other than
   Anthropic, of the search engines (DuckDuckGo, SearXNG, Brave, Tavily), of an
   OpenAI-compatible image server, of the Home Assistant, Google Home and Alexa recipes,

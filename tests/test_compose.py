@@ -60,8 +60,18 @@ FULL = {
 VARIABLE = re.compile(r"\$\{[A-Z0-9_]+(?::?[-?+][^}]*)?\}")
 
 
+RESET = object()
+
+
+class ComposeLoader(yaml.SafeLoader):
+    """Compose's YAML: `!reset` takes a key out of what the earlier files gave."""
+
+
+ComposeLoader.add_constructor("!reset", lambda _loader, _node: RESET)
+
+
 def load(name: str) -> dict:
-    return yaml.safe_load((ROOT / name).read_text()) or {}
+    return yaml.load((ROOT / name).read_text(), Loader=ComposeLoader) or {}  # noqa: S506
 
 
 def with_needs(files: list[str]) -> list[str]:
@@ -80,7 +90,9 @@ def merged(files: list[str]) -> dict:
     def merge(old: dict, new: dict, where: str) -> dict:
         out = dict(old)
         for key, value in new.items():
-            if key not in out:
+            if value is RESET:
+                out.pop(key, None)
+            elif key not in out:
                 out[key] = value
             elif isinstance(out[key], dict) and isinstance(value, dict):
                 out[key] = merge(out[key], value, f"{where}.{key}")
