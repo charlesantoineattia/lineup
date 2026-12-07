@@ -579,6 +579,19 @@ State/
   answered `404 not_found` by the hub itself (`FeatureWatchingClient`, `HubFeature`) hides
   its places, tabs and sidebar items until it answers again. A bare `404` from a proxy hides
   nothing. Mock mode serves every feature.
+- **Features turned off on the hub** (hub-api.md §2.5). The user turns an optional feature
+  off and on again in Réglages › Fonctionnalités (`FeaturesSettings`, `GET /features`,
+  `PUT /features/{name}`); `/about` then leaves it out. `/about` is read again at launch, back
+  in the foreground, after a switch and on a silent push naming `features`. A missing feature
+  hides everything of it: `Route.features` sends any screen of it (tab, link, notification,
+  intent) to `FeatureOffView` ("turned off on your hub", with "Rallumer" when switchable);
+  Aujourd'hui filters the overview (`Overview.offered`) and the hero; the compose menu, the
+  palette, the Go menu, the Réglages sections and the row actions (send to the assistant, a
+  coding job, add as a meal) drop it; its notifications keep no button
+  (`NotificationCategory.actions(offering:)`). The missing set is written to the App Group
+  (`FeatureAvailability`) so the widgets show "Coupée sur ton hub" and the intents refuse with
+  `IntentFailure.turnedOff`; demo mode shows everything. Static Home Screen quick actions and
+  App Shortcuts cannot be removed at run time: they land on `FeatureOffView` or the refusal.
 - `AppLock`: optional Face ID / Touch ID gate on the Pro space (LocalAuthentication),
   re-armed after 5 minutes in the background.
 - « Mes positions » (`Features/Settings/PositionHistoryView.swift`, docs/hub-api.md §15):

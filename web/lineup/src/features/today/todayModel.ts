@@ -3,11 +3,13 @@
  * native `TodayLayout`, `TodaySentence`, `TodayMapping`). The screen only renders this.
  */
 
+import type { Feature } from '../../api/about';
 import type { AssistantTask, AttentionItem, Overview, Reminder, SessionSummary } from '../../api/overview';
 import type { Scope, SourceName } from '../../api/types';
 import { paths } from '../../app/links';
 import type { ItemStatus } from '../../design/components';
 import { clock, daysBetween, parseInstant, parseMoment, relativeDay, shortDate, spokenTime, timeOfDay } from '../../shared/format';
+import { offers } from '../../shared/assistant';
 import { level, type Freshness } from '../../shared/freshness';
 import { inScope } from '../../shared/scope';
 import { todayCopy, type TodaySectionId } from './copy';
@@ -158,6 +160,55 @@ export interface RowLink {
 }
 
 /** Where a row leads: the deep link path of its kind (`app/links.ts`). */
+/** The feature an attention item belongs to, as `GET /about` names it. */
+function itemFeature(item: AttentionItem): Feature | null {
+  switch (item.kind) {
+    case 'pr':
+    case 'review':
+    case 'build':
+    case 'issue':
+      return 'dev';
+    case 'reminder':
+      return 'reminders';
+    case 'handoff':
+      return 'handoffs';
+    case 'task':
+      return 'tasks';
+    case 'session':
+      return 'sessions';
+    default:
+      return item.reason === 'estimated' ? 'meals' : null;
+  }
+}
+
+/**
+ * The overview without what belongs to a feature turned off on the hub (docs/hub-api.md
+ * §2.5), so no section, card or row leads to a screen that is not there.
+ */
+export function offeredOverview(overview: Overview, offered: (feature: Feature) => boolean = offers): Overview {
+  const keep = (items: AttentionItem[]) =>
+    items.filter((item) => {
+      const feature = itemFeature(item);
+      return feature === null || offered(feature);
+    });
+  const today = overview.today;
+  return {
+    ...overview,
+    attention: keep(overview.attention),
+    running: keep(overview.running),
+    news: keep(overview.news),
+    since_yesterday: keep(overview.since_yesterday),
+    ready: keep(overview.ready),
+    today: {
+      reminders_later: offered('reminders') ? today.reminders_later : [],
+      tasks: offered('tasks') ? today.tasks : [],
+      meals: offered('meals') ? today.meals : null,
+      last_workout: offered('guides') ? today.last_workout : null,
+    },
+    recent_sessions: offered('sessions') ? overview.recent_sessions : [],
+  };
+}
+
 export function itemLink(item: AttentionItem): RowLink | null {
   switch (item.kind) {
     case 'pr':

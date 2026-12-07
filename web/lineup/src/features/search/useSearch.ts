@@ -7,6 +7,7 @@ import { isHubError } from '../../api/errors';
 import { hub } from '../../api/hub';
 import { refreshSources } from '../../api/refresh';
 import { searchSessions, type SessionSearch } from '../../api/sessions';
+import { offers } from '../../shared/assistant';
 import { commonCopy, errorMessage } from '../../shared/copy';
 import { useScope } from '../../shared/scope';
 import { useToast } from '../../shared/toast';
@@ -28,7 +29,7 @@ export function useSearchIndex(enabled = true): { items: SearchItem[]; inbox: Se
 /** Whether a query goes to the server's full-text search (not `>` verbs nor `#412`). */
 export function asksSessions(raw: string): boolean {
   const text = raw.trim();
-  return text.length >= 2 && !text.startsWith('>') && !text.startsWith('#');
+  return offers('sessions') && text.length >= 2 && !text.startsWith('>') && !text.startsWith('#');
 }
 
 /** The one server-side group (DESIGN §8): sessions in full text, 250 ms after the last key. */

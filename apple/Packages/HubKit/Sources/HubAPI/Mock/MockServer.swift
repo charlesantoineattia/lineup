@@ -122,6 +122,7 @@ public actor MockServer: HubTransport {
         case "kb": return try knowledgeRoute(request, parts: Array(parts.dropFirst()))
         case "devices", "pairing-codes": return try devicesRoute(request, parts: parts)
         case "settings", "refresh", "notifications": return try miscRoute(request, parts: parts)
+        case "features": return try featuresRoute(request, parts: parts)
         case "location": return try locationRoute(request, parts: parts, ifMatch: ifMatch)
         case "followups": return try followUpsRoute(request, parts: parts)
         case "sentinel": return try sentinelRoute(request, parts: parts)

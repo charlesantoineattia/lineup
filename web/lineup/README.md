@@ -16,6 +16,14 @@ assistant is a getter or a function calling `assistantName()`, `ofAssistant()` (
 `offers(feature)` hides what the server does not list. Tests name the assistant "Sam"
 (`src/test/setup.ts`).
 
+The user may turn a feature off on the hub (Réglages › Fonctionnalités, docs/hub-api.md
+§2.5): `/about` then leaves it out, and the app hides all of it. A feature's routes are
+wrapped by `gated()` in `app/routes.tsx` (a deep link lands on « … est coupée sur ton hub »
+with « Rallumer » when the hub allows it); Aujourd’hui keeps what is on
+(`offeredOverview`), and the palette and Recherche neither fetch nor search the rest
+(`corpus.ts`). `/about` is read again when the window comes back to the front and right
+after a switch. A demo or mock hub leaves `features` out: everything shows.
+
 The words are French only, kept in each feature's `copy.ts`.
 
 Vite + React + TypeScript (strict), react-router, TanStack Query; plain CSS with the
@@ -104,7 +112,10 @@ already list every feature.
 3. Rows use `ItemRow` (they get J/K for free inside a `data-list` container), states
    `StatusGlyph` / `statusTone`, freshness `FreshnessChip`, empty states `EmptyState`.
 4. Fetch with TanStack Query and the shared client (`hub` from `api/hub.ts`).
-5. Tests next to the code (`*.test.tsx`); `src/test/renderApp.tsx` renders the whole app
+5. When the hub may leave it out, name it in `FEATURES` (`api/about.ts`, the name `/about`
+   lists), wrap its routes with `gated()` in `app/routes.tsx`, set `feature` on its
+   sidebar place, and check `offers()` wherever another screen leads to it.
+6. Tests next to the code (`*.test.tsx`); `src/test/renderApp.tsx` renders the whole app
    at a path with `fetch` mocked, `src/test/fixtures.ts` loads the hub's answers
    from `src/test/responses/` (fictional data).
 

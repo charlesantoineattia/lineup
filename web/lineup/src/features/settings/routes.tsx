@@ -1,13 +1,37 @@
 import type { RouteObject } from 'react-router';
 import { PAGES } from '../../app/links';
 import { ApprovalsScreen } from './ApprovalsScreen';
+import { Offered } from './FeatureGate';
+import { FeaturesScreen } from './FeaturesScreen';
 import { FollowUpsScreen } from './FollowUpsScreen';
 import { SentinelScreen } from './SentinelScreen';
 import { SettingsScreen } from './SettingsScreen';
 
 export const settingsRoutes: RouteObject[] = [
   { path: PAGES.settings, element: <SettingsScreen /> },
-  { path: PAGES.followUps, element: <FollowUpsScreen /> },
-  { path: PAGES.sentinel, element: <SentinelScreen /> },
-  { path: PAGES.approvals, element: <ApprovalsScreen /> },
+  { path: PAGES.features, element: <FeaturesScreen /> },
+  {
+    path: PAGES.followUps,
+    element: (
+      <Offered feature="followups">
+        <FollowUpsScreen />
+      </Offered>
+    ),
+  },
+  {
+    path: PAGES.sentinel,
+    element: (
+      <Offered feature="sentinel">
+        <SentinelScreen />
+      </Offered>
+    ),
+  },
+  {
+    path: PAGES.approvals,
+    element: (
+      <Offered feature="autonomy">
+        <ApprovalsScreen />
+      </Offered>
+    ),
+  },
 ];

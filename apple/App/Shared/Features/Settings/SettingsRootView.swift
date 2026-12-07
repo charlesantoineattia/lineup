@@ -51,6 +51,7 @@ struct SettingsSectionView: View {
         Group {
             switch section {
             case .spaces: SpacesSettings()
+            case .features: FeaturesSettings()
             case .notifications: NotificationSettings()
             case .workout: WorkoutSettings()
             case .meals: MealsSettings()
@@ -135,7 +136,7 @@ struct SettingsHome: View {
             Section {
                 SettingsIdentityHeader()
             }
-            ForEach(Array(SettingsRoute.Section.groups.enumerated()), id: \.offset) { _, group in
+            ForEach(Array(SettingsRoute.Section.groups(offered: model.capabilities).enumerated()), id: \.offset) { _, group in
                 Section {
                     ForEach(group, id: \.self) { section in
                         PaneLink(value: SettingsRoute.section(section)) {
@@ -183,7 +184,7 @@ struct SettingsHome: View {
                 settings.cacheBytes.map(SettingsCopy.bytes)
             }
         case .about: SettingsAppInfo.shortVersion
-        case .workout, .meals, .sessions, .assistant: nil
+        case .workout, .meals, .sessions, .assistant, .features: nil
         }
     }
 
@@ -228,7 +229,7 @@ struct SettingsWindow: View {
         // width must fit "Journal alimentaire" whatever width the window restores.
         HStack(spacing: 0) {
             List(selection: Binding($selection)) {
-                ForEach(Array(SettingsRoute.Section.groups.enumerated()), id: \.offset) { _, group in
+                ForEach(Array(SettingsRoute.Section.groups(offered: model.capabilities).enumerated()), id: \.offset) { _, group in
                     Section {
                         ForEach(group, id: \.self) { section in
                             Label {

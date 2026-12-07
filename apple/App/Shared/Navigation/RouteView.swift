@@ -8,11 +8,16 @@ import SwiftUI
 struct RouteView: View {
     let route: Route
     @Environment(RemindersStore.self) private var reminders
+    @Environment(HubCapabilities.self) private var capabilities
 
     var body: some View {
-        // Every Pro screen, however it was reached (a tab, a link, a notification, `reveal`),
-        // stands behind the Pro lock (DESIGN §9.3).
-        content.proLockInStack(space: route.lockedSpace(reminderSpace: { reminders.reminder(id: $0)?.space }))
+        // A screen of a feature turned off on the hub, however it was reached, says so
+        // (hub-api.md §2.5). Every Pro screen stands behind the Pro lock (DESIGN §9.3).
+        if let missing = capabilities.missingFeature(for: route) {
+            FeatureOffView(feature: missing)
+        } else {
+            content.proLockInStack(space: route.lockedSpace(reminderSpace: { reminders.reminder(id: $0)?.space }))
+        }
     }
 
     @ViewBuilder private var content: some View {

@@ -6,7 +6,7 @@ are named "hub" (`/hub/v1`, `HUB_*`, `hub*.py`, the `hub://` links).
 
 The sections keep the numbers of the app's full contract, so a section this server does
 not serve yet is missing here rather than renumbered. Served today: §1 (basics), §2
-(devices and pairing), §3 (the `space` field and `/settings`), §4 (freshness, for the
+(devices, pairing and the optional features), §3 (the `space` field and `/settings`), §4 (freshness, for the
 notes repository), §6 (reminders, handoffs and assistant tasks, without signed runs),
 §9.1, §9.3 and §9.4 (guides, workout logs, timers and images, with `GUIDES_ENABLED`),
 §9.2 and the meal photos of §9.4 (the food journal, with `MEALS_ENABLED`),
@@ -45,7 +45,8 @@ Every error is `{"detail": string, "code": string, "field"?: string}`.
 | 400 | `bad_request` | Malformed JSON, unknown query value |
 | 401 | `unauthorized` | Missing, unknown or revoked token |
 | 403 | `forbidden` | The token's kind may not call this route (§2.1) |
-| 404 | `not_found` | Unknown route or id, or the feature is not configured |
+| 404 | `not_found` | Unknown route or id, or the feature is not configured or turned off (§2.5) |
+| 409 | `not_set_up` | A feature the app cannot turn on: `missing` says what to do on the server (§2.5) |
 | 412 | `changed_elsewhere` | `If-Match` does not match. The body also carries `current` (the item as it is now) |
 | 413 | `too_large` | Body over the route's limit |
 | 422 | `invalid` | Validation. `field` names the field when there is one |
@@ -158,19 +159,102 @@ Device = {
 
 - `languages`: the server's `LANGUAGE` first, then the others it speaks.
 - `features`: the resources this hub serves, so the app offers only those screens. A
-  route of a feature not listed answers `404 not_found`. Today: `devices` and `settings`
-  always, `push` with `HUB_PUSH` on, `reminders`, `handoffs` and `tasks` (§6) with a
-  notes repository, `requests` (§9.5) with a chat, `jobs` (a handoff sent to a coding
-  job, §6.2) with coding jobs on, `kb` and `knowledge` (§14, the native and the web
-  app's names for it) with `KB_URL` and `KB_TOKEN`, `guides` (§9.1) with
-  `GUIDES_ENABLED`, `meals` (§9.2) with `MEALS_ENABLED`, `location` (§15) with
-  `LOCATION_ENABLED`, and `autonomy` (§17), `followups` (§18) and `sentinel` (§16) when the
+  route of a feature not listed answers `404 not_found`. `devices` and `settings` are
+  always there; every other name is an optional feature (§2.5), listed while the server
+  runs it and the user did not turn it off. Today: `push` with `HUB_PUSH` on,
+  `reminders`, `handoffs` and `tasks` (§6) with a notes repository, `requests` (§9.5)
+  with a chat, `jobs` (a handoff sent to a coding job, §6.2) with coding jobs on, `kb`
+  and `knowledge` (§14, the native and the web app's names for it) with `KB_URL` and
+  `KB_TOKEN`, `guides` (§9.1) with `GUIDES_ENABLED`, `meals` (§9.2) with
+  `MEALS_ENABLED`, `location` (§15) with `LOCATION_ENABLED`, and `autonomy` (§17),
+  `followups` (§18) and `sentinel` (§16) when the
   server runs them.
+- The app reads it again when it comes to the foreground, after it switches a feature,
+  and on a silent push whose `changed` holds `features` (§11.2).
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
   there (`h_…`, §11.4), and only when the call carries an `app` token. Not a secret, but
   the app shows only the relayed pushes that carry it, so it keeps the id only from an
   answer to its own token over https. Absent otherwise.
 - Nothing else: no device, no setting, nothing about the user but the assistant's name.
+
+### 2.5 Optional features
+
+The user may turn an optional feature off in the app (Settings > Features) and on again
+later. Off, it leaves `GET /about`, its routes answer `404 not_found` and the app hides
+every screen, tab, card, widget, shortcut and notification action of it; its data stays
+where it is, so turning it on again brings everything back.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /features` | | `{"features": [FeatureState]}`, in the order of the list below |
+| `PUT /features/{name}` | `{"on": bool}` | `{"feature": FeatureState}` |
+
+```json
+FeatureState = {
+  "name": "meals",
+  "label": "Meals",
+  "setting": "MEALS_ENABLED",
+  "on": true,
+  "default": true,
+  "served": true,
+  "switchable": true,
+  "missing": null,
+  "restart_needed": false
+}
+```
+
+- `label` and `missing` are in the language of `?lang=` (`en`, `fr`), else the first of
+  `Accept-Language` the server speaks, else its `LANGUAGE`.
+- `on`: the user's choice, else the setting (`default`, what `.env` says). `served`: in
+  `GET /about` now.
+- `switchable`: the app may turn it on and off without a new secret. A feature whose
+  setting is a plain on/off (`MEALS_ENABLED`, `GUIDES_ENABLED`, `STANDING_APPROVALS`,
+  `FOLLOW_UPS`, `SENTINEL`) is switchable when the rest of what it needs is set; one that
+  needs a service or a secret (`NOTES_REPO`, `KB_URL`, a chat, coding jobs) is switchable
+  once the server runs it, to hide it and show it again. Otherwise `missing` says what to
+  do on the server, and `PUT` answers `409 not_set_up` with that sentence in `missing`.
+  `push` is set on each device (§11.1): `PUT` answers `400`.
+- `restart_needed`: the change is kept, but part of it waits for the server's next
+  start. Turned on, a feature the server did not start shows at once where it can (the
+  guides and the meals start for the app; the assistant's own tools for them come with
+  the next start), else at the next start. Turned off, it is hidden at once; standing
+  approvals stop applying at once, and what the assistant does with the others (its
+  tools, its watch) stops at the next start.
+- The assistant's own features, with no screen in the app, are listed too, never in
+  `GET /about`: `dreams`, `foresight` (`DREAMS_ENABLED`, `FORESIGHT_ENABLED`), `workouts`
+  (Withings), `investments` (Trade Republic), `car`, `cameras`, `router`, `voice_replies`
+  (ElevenLabs) and `browser`. For them `served` says whether the server runs it now, and
+  every switch applies at its next start (`restart_needed`). One with a plain on/off is
+  switchable when the rest is set; another is switchable once `.env` sets it up, and
+  turning it off blanks its setting at startup (`CAR_PROVIDER`, `ELEVENLABS_API_KEY`...)
+  until it is turned on again.
+- The choices are kept in `HUB_DIR/features.json` (mode 600) and win over `.env` at
+  startup too: `.env` stays the default for a feature the app never switched.
+- `PUT` needs an `app` token; each change is logged with the device that made it, and
+  sends the other devices a silent refresh with `changed: ["features"]`.
+
+**Adding a feature.** Every optional feature the app checks for is one `Feature` in
+`FEATURES` (`src/intelligent_home_agent/hub_features.py`), and its module adds its name
+to `app.state.hub_features` once it runs:
+
+```text
+Feature(
+    "meals",                                  # its name in GET /about
+    "MEALS_ENABLED",                          # the setting that turns it on
+    {"en": "Meals", "fr": "Repas"},           # its name for the user
+    _wizard("Needs MEALS_ENABLED", "Il faut MEALS_ENABLED"),  # what to do on the server
+    paths=("/meals", "/meal-photos"),         # its routes, 404 while it is off
+    requires=None,                            # what else a boolean setting needs, if any
+),
+```
+
+A feature of the assistant alone sets `runs=lambda s: ...` (whether it runs with these
+settings) instead of `paths`, and, when its setting is not a plain on/off, `off={...}`
+(the settings that turn it off at startup).
+
+A name no `Feature` claims is still listed as it runs, but the user cannot turn it off:
+register it. `tests/test_hub_features.py` checks that every route of a feature's module
+belongs to it.
 
 ## 3. The `space` field
 
@@ -813,6 +897,7 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /devices/me` | `app`, `uploader` | §2.3 |
 | `PATCH /devices/me` | `app` | §2.3 |
 | `DELETE /devices/{id}` | `app` | §2.3 |
+| `GET /features`, `PUT /features/{name}` | `app` | §2.5 |
 | `GET /settings`, `PUT /settings` | `app` | §3 |
 | `POST /refresh` | `app` | §4 |
 | `GET /reminders`, `POST /reminders`, `GET`/`PUT`/`DELETE /reminders/{id}`, `POST /reminders/{id}/done`, `/snooze`, `/restore` | `app` | §6.1 |

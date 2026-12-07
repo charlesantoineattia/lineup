@@ -139,6 +139,30 @@ public struct IntentRuntime: Sendable {
 
     /// The instant the fixtures call now in demo mode, so a demo widget reads like the app.
     public var now: Date { repository.now() }
+
+    /// Whether the hub serves a feature, as the app last read `GET /about` (hub-api.md §2.5);
+    /// demo mode shows everything.
+    public func offers(_ feature: HubFeature) -> Bool {
+        connection == .demo || !FeatureAvailability.missing.contains(feature)
+    }
+
+    /// Throws "turned off on your hub" for an intent whose feature the user turned off.
+    public func require(_ feature: HubFeature) throws(IntentFailure) {
+        guard offers(feature) else { throw .turnedOff }
+    }
+}
+
+/// The features the paired hub does not serve, written by the app each time it reads
+/// `GET /about`, so the widgets, controls and intents hide or refuse them too.
+public enum FeatureAvailability {
+    private static let key = "lineup.hub-missing-features"
+
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: StorageLocation.appGroup) }
+
+    public static var missing: Set<HubFeature> {
+        get { Set((defaults?.stringArray(forKey: key) ?? []).compactMap(HubFeature.init(rawValue:))) }
+        set { defaults?.set(newValue.map(\.rawValue).sorted(), forKey: key) }
+    }
 }
 
 /// The client after unpairing: every call answers "not paired".

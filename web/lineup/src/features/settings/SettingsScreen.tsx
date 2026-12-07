@@ -45,6 +45,16 @@ export function SettingsScreen() {
         </button>
         <p className="t-subheadline">{copy.signOutFooter}</p>
       </div>
+      <div className="settings__group">
+        <h2 className="t-section-header">{copy.features.title}</h2>
+        <nav className="settings__links" aria-label={copy.features.title}>
+          <Link to={paths.features()} className="settings__link">
+            <span className="t-headline">{copy.features.title}</span>
+            <span className="t-subheadline t-secondary">{copy.features.linkFooter}</span>
+            <Icon name="chevronRight" size={14} />
+          </Link>
+        </nav>
+      </div>
       {links.length > 0 ? (
         <div className="settings__group">
           <h2 className="t-section-header">{copy.assistant.title}</h2>

@@ -106,6 +106,9 @@ src/intelligent_home_agent/
                     app's places and the tasks waiting for a zone (docs/location.md);
                     hub_location_history.py keeps the positions of the days chosen, read
                     as stays; tools/location.py and tools/place_names.py are its tools
+  hub_features.py   the optional features the Lineup app checks for (FEATURES, one list):
+                    GET /about, GET/PUT /features, HUB_DIR/features.json; a new feature
+                    the app shows registers there (docs/hub-api.md §2.5)
   tools/base.py     Tool and its flags, ToolContext, ToolRegistry (the rules live here)
   tools/capabilities.py  what_i_can_do: the domains of the tools set up, and what runs by
                     itself; a new module that defines tools gets a domain there
@@ -298,6 +301,8 @@ Everything kept is under `Path(settings.data_dir)`: `journal/`, `conversations/`
 they took, the last night reviewed), `dreams.json` (the night dreams), `foresight.json`
 and `profile.json` (the guesses, ideas and the portrait).
 `coder-sessions.json` (what was already told of the coder's sessions).
+`HUB_DIR/features.json` (the features switched in the Lineup app, read before the tools
+are built: `hub_features.with_choices`).
 `standing-approvals.json`, `memory-copy/`, `followups.json`, `guides/` (unless `GUIDES_DIR`), `meals/` (unless
 `MEALS_DIR`). In the hub's folder, with `LOCATION_ENABLED`: `location.json`, `places.json`,
 `location-history.sqlite`, `location-settings.json`.

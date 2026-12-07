@@ -159,7 +159,8 @@ struct TodayInbox: View {
 
     @ViewBuilder
     private var rows: some View {
-        let value = overview.state.value
+        // Nothing of a feature turned off on the hub (hub-api.md §2.5).
+        let value = overview.state.value?.offered(model.capabilities.offers)
         banners(value)
         if let value {
             content(value)
@@ -653,10 +654,12 @@ struct TodayInbox: View {
         PersoHeroResolver(model: model, saved: saved, leavesLiveToRunning: true)
     }
 
-    private var heroChoice: PersoHeroChoice? { resolver.choice() }
+    private var heroChoice: PersoHeroChoice? {
+        resolver.choice().flatMap { choice in choice.feature.map(model.capabilities.offers) == false ? nil : choice }
+    }
 
     private var savedCooking: PersoHeroChoice.SavedCooking? {
-        model.scope == .pro ? nil : resolver.cooking
+        model.scope == .pro || !model.capabilities.offers(HubFeature.guides) ? nil : resolver.cooking
     }
 
     /// The timer "En cours" shows: one that rings, else the most urgent. The list and the
@@ -681,7 +684,7 @@ struct TodayInbox: View {
 
     /// Every row a selection can land on, top to bottom, as the list draws them.
     private var orderedRows: [TodayRow] {
-        guard let value = overview.state.value else { return [] }
+        guard let value = overview.state.value?.offered(model.capabilities.offers) else { return [] }
         let scope = model.scope
         let layout = layout(value)
         var rows: [TodayRow] = []
@@ -799,7 +802,9 @@ struct TodayInbox: View {
         // The hero reads the saved local state and the guides: they load alongside the overview,
         // so the hero is laid out with the first rows instead of pushing them down later.
         async let overviewLoaded: Void = overview.refresh(scope: model.scope)
-        if model.scope != .pro {
+        // What is turned off on the hub is not asked for (hub-api.md §2.5).
+        let offers = model.capabilities
+        if model.scope != .pro, offers.offers(HubFeature.guides) {
             saved = await model.repository.stores.local.value
             if model.guides.state.value == nil { await model.guides.refresh() }
             if let id = PersoHeroResolver(model: model, saved: saved).nextSessionGuideID, model.guides.guides[id]?.value == nil {
@@ -812,8 +817,8 @@ struct TodayInbox: View {
         debug.clearAfterLoad()
         await asked.apply(model: model, overview: overview, router: router, unfold: { _ = unfolded.insert($0) })
         #endif
-        if reminders.state.value == nil { await reminders.refresh() }
-        guard model.scope != .pro else { return }
+        if reminders.state.value == nil, offers.offers(HubFeature.reminders) { await reminders.refresh() }
+        guard model.scope != .pro, offers.offers(HubFeature.meals) else { return }
         let today = LocalDay.today()
         if model.meals.state(day: today).value == nil { await model.meals.refresh(day: today) }
     }

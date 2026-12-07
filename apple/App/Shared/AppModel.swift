@@ -91,6 +91,7 @@ final class AppModel {
     ) {
         self.mode = mode
         self.capabilities = capabilities
+        HubCapabilities.current = capabilities
         self.pairing = pairing
         repository = Repository(client: client, stores: stores, now: { HubClock.now })
         images = stores.images(client: client)

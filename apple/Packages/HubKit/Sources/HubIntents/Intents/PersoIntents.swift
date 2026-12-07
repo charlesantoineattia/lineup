@@ -14,7 +14,8 @@ public struct MealPhotoIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        PendingLink.open(HubLinks.meals(LocalDay.today(), new: .photo))
+        try IntentRuntime.current().require(.meals)
+        return PendingLink.open(HubLinks.meals(LocalDay.today(), new: .photo))
     }
 }
 
@@ -26,7 +27,8 @@ public struct LogMealIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        PendingLink.open(HubLinks.meals(LocalDay.today(), new: .text))
+        try IntentRuntime.current().require(.meals)
+        return PendingLink.open(HubLinks.meals(LocalDay.today(), new: .text))
     }
 }
 
@@ -51,6 +53,7 @@ public struct StartWorkoutIntent: AppIntent {
     }
 
     public func perform() async throws -> some IntentResult {
+        try IntentRuntime.current().require(.guides)
         guard programme.kind == .workout else { throw IntentFailure.notAProgramme(programme.title) }
         guard !programme.sessions.isEmpty else { throw IntentFailure.noSession(programme.title) }
         let index: Int
@@ -79,6 +82,7 @@ public struct ResumeWorkoutIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
+        try IntentRuntime.current().require(.guides)
         let model = await WidgetLoader(runtime: .current()).workout()
         return PendingLink.open(model.link ?? HubLinks.today)
     }

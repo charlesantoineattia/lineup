@@ -51,7 +51,14 @@ final class Notifications {
         assert(NotificationCategory.timerDone.rawValue == TimerAlarms.category && NotificationResponse.timerKeyInfo == TimerAlarms.keyInfo)
         self.model = model
         NotificationActionContext.use(model.repository)
-        center.setNotificationCategories(Self.categories)
+        center.setNotificationCategories(Self.categories(offering: model.capabilities.offers))
+        // A feature turned off on the hub keeps no button on its notifications, and the
+        // widgets redraw without it (hub-api.md §2.5).
+        model.capabilities.onChange = { [weak self, weak model] in
+            guard let self, let model else { return }
+            center.setNotificationCategories(Self.categories(offering: model.capabilities.offers))
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         NotificationCenterRelay.shared.attach(self)
         SilentPushInbox.shared.attach(self)
         await refreshAuthorization()
@@ -396,17 +403,18 @@ final class Notifications {
         case .logs: { await model.logs.refresh() }
         case .meals: { await model.meals.refresh() }
         case .knowledge: { await model.knowledge.refresh() }
+        case .features: { await model.capabilities.refresh(using: model.repository.client) }
         }
     }
 
-    static var categories: Set<UNNotificationCategory> {
-        Set(NotificationCategory.allCases.map(\.system))
+    static func categories(offering offers: (HubFeature) -> Bool) -> Set<UNNotificationCategory> {
+        Set(NotificationCategory.allCases.map { $0.system(actions: $0.actions(offering: offers)) })
     }
 }
 
 extension NotificationCategory {
     /// The system category with its buttons (DESIGN §11.1).
-    var system: UNNotificationCategory {
+    func system(actions: [NotificationAction]) -> UNNotificationCategory {
         let actions = actions.map(\.system)
         return UNNotificationCategory(
             identifier: rawValue, actions: actions, intentIdentifiers: [],
