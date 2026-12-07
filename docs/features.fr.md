@@ -7,6 +7,20 @@ pas, et dit ce qu'il lui faut. Quoi que vous allumiez, les mêmes
 qu'il lit dans un mail ou une page web sans vous le demander, et vous voyez tout avant que
 ça arrive. Les liens mènent à la documentation, en anglais.
 
+## Il apprend à vous connaître
+
+<!-- category: learns -->
+
+Avec le temps, il apprend comment vous vivez et travaillez, et en fait plus avant que vous demandiez : une pensée chaque matin, des habitudes qu'il vérifie face à ce que vous avez vraiment fait, des idées, un portrait de vous que vous lisez puis adoptez ou écartez. Tout reste sur votre ordinateur.
+
+- **Une nuit pour y repenser** : chaque nuit, il repasse votre journée et garde une pensée pour le matin : un lien avec un jour plus ancien, une intuition, une question, une suggestion ; parfois un fait à retenir, gardé seulement si vous dites oui. _En option : allumé dans les réglages._ [En savoir plus](dreams.md) <!-- hub: dreams -->
+- **Il apprend vos habitudes** : chaque nuit, il devine ce que vous lui demanderez le lendemain, puis vérifie avec ce que vous avez vraiment fait ; les sortes de pronostics qui se réalisent sont gardées, les autres abandonnées. _En option : les pensées de la nuit ci-dessus._ [En savoir plus](foresight.md#guesses-checked) <!-- hub: foresight -->
+- **Prêt avant que vous demandiez** : une fois ses pronostics assez souvent justes, le point du matin prépare ce dont vous avez d'habitude besoin (la météo de votre sortie de l'après-midi) et vous le propose en une ligne ; un pronostic ne le fait jamais agir. _En option : les habitudes ci-dessus._ [En savoir plus](foresight.md#silent-until-they-prove-right)
+- **Une idée certains matins** : une tâche qu'il pourrait faire pour vous, une habitude qu'il pourrait prendre en charge, un lien entre deux de vos projets, posée en question ; rien ne démarre sans votre accord. _En option : les habitudes ci-dessus._ [En savoir plus](foresight.md#ideas) <!-- tools: foresight -->
+- **Votre portrait** : une fois par semaine, il écrit comment il vous voit (comment vous travaillez, comment vous décidez, ce qui compte pour vous en ce moment, vos rythmes) ; vous le lisez en entier, puis l'adoptez ou l'écartez, et il ne s'en sert qu'une fois adopté. _En option : les habitudes ci-dessus._ [En savoir plus](foresight.md#the-portrait) <!-- tools: foresight -->
+- **« Tu me connais bien ? »** : il vous dit combien de ses derniers pronostics se sont réalisés. _En option : les habitudes ci-dessus._ [En savoir plus](foresight.md#guesses-checked) <!-- tools: foresight -->
+- **Ce qu'il apprend reste à vous** : gardé dans des fichiers sur votre propre ordinateur, jamais utilisé pour entraîner une IA ; le portrait est à vous de lire, d'adopter ou d'écarter, la mémoire un fichier texte que vous pouvez modifier. _Intégré._ [En savoir plus](foresight.md)
+
 ## Lui parler
 
 <!-- category: talk -->
@@ -196,7 +210,7 @@ Un journal alimentaire à partir d'une photo, des programmes d'entraînement et 
 
 <!-- category: memory -->
 
-Les faits et procédures qu'il retient, les conversations passées, vos notes Markdown cherchées et montrées en carte, les rêves de la nuit et les prévisions.
+Les faits et procédures qu'il retient, les conversations passées, vos propres notes cherchées et montrées en carte.
 
 - **Mémoire** : ce que vous lui demandez de retenir (« l'anniversaire de ma sœur est en mai »), dans un simple fichier texte que vous pouvez lire et modifier ; un fait valable un temps s'en va après son dernier jour. _Intégré._ [En savoir plus](memory.md) <!-- tools: memory -->
 - **La mémoire dans votre propre dépôt** : la mémoire gardée dans un dépôt GitHub à vous, un commit par changement, une copie locale quand GitHub est en panne. _En option : un jeton GitHub._ [En savoir plus](memory.md#a-github-repository) <!-- tools: memory -->
@@ -207,8 +221,6 @@ Les faits et procédures qu'il retient, les conversations passées, vos notes Ma
 - **Vos notes** : vos propres notes cherchées par mots, par sens et par les liens entre elles avant qu'il dise ne pas savoir. _En option : un dépôt de notes et le conteneur de la base de connaissances._ [En savoir plus](knowledge.md) <!-- tools: knowledge; hub: kb -->
 - **La carte du savoir** : vos notes en carte, en liste et en recherche dans l'app. _En option : la base de connaissances._ [En savoir plus](hub.md#the-knowledge-base) <!-- hub: kb -->
 - **La mémoire sur la carte du savoir** : chaque fait et chaque procédure en note rangée par sujet à côté des vôtres. _En option : la base de connaissances et un dossier chiffré._ [En savoir plus](memory-notes.md) <!-- tools: memory_notes; hub: memory_notes -->
-- **Les rêves de la nuit** : la nuit il repasse la journée, et le point du matin peut dire une pensée, un lien avec des jours plus anciens ou un fait à garder. _En option : allumé dans les réglages._ [En savoir plus](dreams.md) <!-- hub: dreams -->
-- **Prévisions** : des pronostics sur votre lendemain vérifiés la nuit suivante, une idée certains matins, un portrait de vous qu'il lit une fois que vous l'adoptez. _En option : les rêves de la nuit._ [En savoir plus](foresight.md) <!-- tools: foresight; hub: foresight -->
 - **Des leçons dans vos notes** : ce que la revue de nuit a appris devient des notes de votre base de connaissances. _En option : la revue de nuit et l'extra curation._ [En savoir plus](review.md#lessons-for-your-knowledge-base-optional)
 
 ## Rappels et tâches

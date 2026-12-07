@@ -377,24 +377,28 @@ main {
   gap: 8px 24px;
 }
 
-.proactive > p {
+.proactive > p,
+.learn > p {
   margin-top: 16px;
   max-width: 40em;
   color: var(--label-secondary);
 }
 
-.proactive dl {
+.proactive dl,
+.learn dl {
   margin: 32px 0 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: 28px clamp(24px, 4vw, 48px);
 }
 
-.proactive dt {
+.proactive dt,
+.learn dt {
   font: 650 1.05rem/1.3 var(--font-rounded);
 }
 
-.proactive dt::before {
+.proactive dt::before,
+.learn dt::before {
   content: "";
   display: block;
   width: 10px;
@@ -404,10 +408,33 @@ main {
   background: var(--tint);
 }
 
-.proactive dd {
+.learn dt::before {
+  background: var(--apex);
+}
+
+.proactive dd,
+.learn dd {
   margin: 6px 0 0;
   font-size: 15px;
   color: var(--label-secondary);
+}
+
+.learn {
+  padding: clamp(48px, 7vw, 88px) 0;
+  border-top: 1px solid var(--separator);
+}
+
+.learn .promise {
+  margin-top: 32px;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--tint-wash);
+  color: var(--label);
+  max-width: 48em;
+}
+
+.learn .more-line {
+  margin-top: 20px;
 }
 
 h2 {

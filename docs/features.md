@@ -6,6 +6,20 @@ Whatever you turn on, the same [rules](../README.md#security-model) protect you:
 assistant never acts on what it reads in an email or a web page without asking you, and
 you see everything before it happens.
 
+## It gets to know you
+
+<!-- category: learns -->
+
+Over time it learns how you live and work and does more before you ask: a thought each morning, habits it checks against what you really did, ideas, a portrait of you that you read and adopt or drop. All of it stays on your computer.
+
+- **A night to think it over**: each night it goes back over your day and keeps one thought for the morning: a link with an older day, a hunch, a question, a suggestion; sometimes a fact worth remembering, kept only if you say yes. _Optional: turned on in the settings._ [More](dreams.md) <!-- hub: dreams -->
+- **It learns your habits**: each night it guesses what you will ask the next day, then checks against what you really did; the kinds of guesses that come true are kept, the others dropped. _Optional: the night thoughts above._ [More](foresight.md#guesses-checked) <!-- hub: foresight -->
+- **Ready before you ask**: once its guesses have proved right often enough, the morning briefing gets ready what you usually need (the weather for your afternoon outing) and offers it in one line; a guess never makes it act. _Optional: the habits above._ [More](foresight.md#silent-until-they-prove-right)
+- **An idea some mornings**: a task it could run for you, a habit it could take over, a link between two of your projects, asked as a question; nothing starts before you say so. _Optional: the habits above._ [More](foresight.md#ideas) <!-- tools: foresight -->
+- **Your portrait**: once a week it writes how it sees you (how you work, how you decide, what matters to you now, your rhythms); you read it whole, then adopt it or drop it, and it only uses it once adopted. _Optional: the habits above._ [More](foresight.md#the-portrait) <!-- tools: foresight -->
+- **"How well do you know me?"**: it tells you how many of its recent guesses came true. _Optional: the habits above._ [More](foresight.md#guesses-checked) <!-- tools: foresight -->
+- **What it learns stays yours**: kept in files on your own computer, never used to train an AI; the portrait is yours to read, adopt or drop, the memory a text file you can edit. _Built in._ [More](foresight.md)
+
 ## Talk to it
 
 <!-- category: talk -->
@@ -195,7 +209,7 @@ A food journal from a photo, workout programmes and their runner, recipes with t
 
 <!-- category: memory -->
 
-Facts and procedures it remembers, past conversations, your Markdown notes searched and shown as a map, night dreams and foresight.
+Facts and procedures it remembers, past conversations, your own notes searched and shown as a map.
 
 - **Memory**: what you ask it to remember ("my sister's birthday is in May"), in a plain text file you can read and edit; a fact that holds for a while leaves after its last day. _Built in._ [More](memory.md) <!-- tools: memory -->
 - **Memory in your own repository**: the memory kept in a GitHub repository of yours, one commit per change, a local copy when GitHub is down. _Optional: a GitHub token._ [More](memory.md#a-github-repository) <!-- tools: memory -->
@@ -206,8 +220,6 @@ Facts and procedures it remembers, past conversations, your Markdown notes searc
 - **Your notes**: your own notes searched by words, by meaning and by the links between them before it says it doesn't know. _Optional: a notes repository and the knowledge base container._ [More](knowledge.md) <!-- tools: knowledge; hub: kb -->
 - **The knowledge map**: your notes as a map, a list and a search in the app. _Optional: the knowledge base._ [More](hub.md#the-knowledge-base) <!-- hub: kb -->
 - **Memory on the knowledge map**: each fact and each procedure as a note filed by subject beside your own. _Optional: the knowledge base and an encrypted folder._ [More](memory-notes.md) <!-- tools: memory_notes; hub: memory_notes -->
-- **Night dreams**: at night it goes back over the day, and the briefing may tell a thought, a link with older days or a fact worth keeping. _Optional: turned on in the settings._ [More](dreams.md) <!-- hub: dreams -->
-- **Foresight**: guesses of your next day checked the night after, an idea some mornings, a portrait of you it reads once you adopt it. _Optional: the night dreams._ [More](foresight.md) <!-- tools: foresight; hub: foresight -->
 - **Lessons into your notes**: what the nightly review learnt becomes notes of your knowledge base. _Optional: the nightly review and the curation extra._ [More](review.md#lessons-for-your-knowledge-base-optional)
 
 ## Reminders & tasks

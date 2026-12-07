@@ -83,8 +83,9 @@ model costs, what leaves your server, the hardware and platforms it runs on.
 Everything is off until you configure it, and the assistant only knows about what is on.
 
 <!-- features:start -->
-204 features in 17 categories, each in a line here:
+209 features in 18 categories, each in a line here:
 
+- **It gets to know you** (7): Over time it learns how you live and work and does more before you ask: a thought each morning, habits it checks against what you really did, ideas, a portrait of you that you read and adopt or drop. All of it stays on your computer.
 - **Talk to it** (22): A chat in the app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice notes understood and answered aloud, push notifications, a morning briefing, your own client.
 - **The Lineup app** (21): iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro and Perso spaces, widgets, Live Activities, Shortcuts, search, notifications, a demo with no server. Its words are in French for now.
 - **Mail & calendar** (9): Any IMAP mailbox read, searched, drafted and filed (never sent), CalDAV calendars, birthdays, follow-ups, parcels, when to leave.
@@ -94,7 +95,7 @@ Everything is off until you configure it, and the assistant only knows about wha
 - **Places & travel** (6): Where you are and where you were, tasks when you arrive or leave, travel time, a home that moves, Find My.
 - **Weather & outdoors** (9): Weather anywhere, wind per spot, surf per beach, dry windows for a ride or a hike, the wind measured now, tides, and a message when a good window is coming.
 - **Food & health** (14): A food journal from a photo, workout programmes and their runner, recipes with timers, Withings weight, sleep, heart and sport, all kept on your server.
-- **Memory & knowledge** (12): Facts and procedures it remembers, past conversations, your Markdown notes searched and shown as a map, night dreams and foresight.
+- **Memory & knowledge** (10): Facts and procedures it remembers, past conversations, your own notes searched and shown as a map.
 - **Reminders & tasks** (8): Scheduled tasks that stay quiet when there is nothing new, reminders on your phone, in a repository or in Apple Reminders, and standing approvals.
 - **Web & browser** (14): Search with any model, pages read from site to site, hostile pages caught, investigations, and a real Chrome for the sites behind your login.
 - **Work & code** (16): For people who code: pull requests and repositories, coding jobs that end in a pull request, a security watch, your Claude Code sessions, handoffs that run by themselves.
@@ -103,7 +104,7 @@ Everything is off until you configure it, and the assistant only knows about wha
 - **Security** (10): Enforced in the code, whatever the model is told: what it reads can't make it act, every write is shown first, word for word, and locks, deletes and the outside world wait for your yes.
 - **Self-hosting** (15): A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
 
-**[All 204 features, one line each](docs/features.md)**, also on [lineup-agent.tech](https://lineup-agent.tech/en/features/).
+**[All 209 features, one line each](docs/features.md)**, also on [lineup-agent.tech](https://lineup-agent.tech/en/features/).
 <!-- features:end -->
 
 The native app on the iPhone and the Mac: [build it yourself](#the-native-lineup-app) for
