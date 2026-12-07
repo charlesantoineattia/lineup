@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from intelligent_home_agent import hub_assistant, main
+from intelligent_home_agent.guides import GuideStore, validate_guide
 from intelligent_home_agent.hub import RateLimiter
 from intelligent_home_agent.hub_assistant import AssistantRequests, job_stopped
 from intelligent_home_agent.hub_assistant import router as assistant_router
@@ -110,6 +111,21 @@ async def test_a_retried_request_runs_once_and_spends_nothing(assist, asked):
     for n in range(2):
         answer = await assist.call("POST", "/assistant/requests", {"text": f"Other {n}"})
         assert answer.status_code == 202
+
+
+async def test_a_request_lists_the_guides_it_saved(assist, tmp_path):
+    guides = GuideStore(tmp_path / "guides")
+    guides.save(validate_guide({"kind": "recipe", "title": "Old soup", "steps": ["Heat."]}))
+
+    async def ask(text: str) -> None:
+        guides.save(
+            validate_guide({"kind": "recipe", "title": "Courgette gratin", "steps": ["Bake."]})
+        )
+
+    assist.app.state.assistant_requests = AssistantRequests(ask, guides=guides)
+    answer = await assist.call("POST", "/assistant/requests", {"text": "A gratin, please"})
+    done = await _finished(assist, answer.json()["request"]["id"])
+    assert done["status"] == "done" and done["guides"] == ["courgette-gratin"]
 
 
 async def test_a_failed_request_says_so(assist):

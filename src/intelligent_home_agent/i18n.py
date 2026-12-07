@@ -375,6 +375,12 @@ class Strings:
     hub_push_handoff_done: str  # {where}
     hub_push_hidden_title: str
     hub_push_hidden_body: str
+    # The guides (guides.py, tools/guides.py): the name of a session or circuit left
+    # unnamed, and how saving one reads when it waits for the user's go.
+    guide_session_name: str  # {n}
+    guide_circuit_name: str  # {n}
+    guide_kinds: dict[str, str]
+    guide_save_summary: str  # {kind} {title}
 
 
 LANGUAGES: dict[str, Strings] = {
@@ -753,6 +759,11 @@ LANGUAGES: dict[str, Strings] = {
                 "Standing approvals",
                 "the writes I do without asking you, with your agreement",
             ),
+            "guides": (
+                "Guides",
+                "workout programmes, recipes and step-by-step guides followed in Lineup, "
+                "and the sessions you logged",
+            ),
             "lineup": (
                 "The Lineup app",
                 "a link to pair an iPhone or a Mac with the app",
@@ -863,6 +874,10 @@ LANGUAGES: dict[str, Strings] = {
         hub_push_handoff_done="Done on {where}",
         hub_push_hidden_title="Lineup",
         hub_push_hidden_body="Something new for you",
+        guide_session_name="Session {n}",
+        guide_circuit_name="Circuit {n}",
+        guide_kinds={"workout": "workout", "recipe": "recipe", "guide": "guide"},
+        guide_save_summary="Save “{title}” ({kind}) in Lineup",
     ),
     "fr": Strings(
         name="French",
@@ -1271,6 +1286,11 @@ LANGUAGES: dict[str, Strings] = {
                 "Autorisations permanentes",
                 "les écritures que je fais sans te demander, sur ton accord",
             ),
+            "guides": (
+                "Guides",
+                "programmes de sport, recettes et guides pas à pas suivis dans Lineup, "
+                "et les séances que tu as notées",
+            ),
             "lineup": (
                 "L'app Lineup",
                 "un lien pour appairer un iPhone ou un Mac avec l'app",
@@ -1382,6 +1402,10 @@ LANGUAGES: dict[str, Strings] = {
         hub_push_handoff_done="Terminé sur {where}",
         hub_push_hidden_title="Lineup",
         hub_push_hidden_body="Du nouveau pour toi",
+        guide_session_name="Séance {n}",
+        guide_circuit_name="Circuit {n}",
+        guide_kinds={"workout": "programme", "recipe": "recette", "guide": "guide"},
+        guide_save_summary="Enregistrer « {title} » ({kind}) dans Lineup",
     ),
 }
 

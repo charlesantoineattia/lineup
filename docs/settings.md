@@ -249,6 +249,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |
 | `car.json` | The car's renewed login. |
 | `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret). |
+| `guides/` | The guides (unless `GUIDES_DIR`): `guides.json`, `logs.json` (the sessions logged), `trash.json` (guides deleted in the last 30 days), `images/`. |
 | `icloud-web/`, `whisper/`, `claude/`, `drive-trash/` | The iCloud session, the speech model, Claude Code's transcripts, copies of files deleted from a drive. |
 
 ### Tasks and alerts
@@ -284,6 +285,15 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `HUB_APNS_BUNDLE_ID` | unset | The app's bundle id, the APNs topic: needed for `direct`, optional for `relay`. |
 | `HUB_APNS_KEY`, `HUB_APNS_KEY_ID`, `HUB_APNS_TEAM_ID` | unset | `direct`: your `.p8` key (PEM, or its base64 on one line), its key id and your Apple team id. |
 | `HUB_PUSH_RELAY_URL` | unset | `relay`: the relay's `https://` address. |
+
+### Guides
+
+[guides.md](guides.md).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `GUIDES_ENABLED` | `false` | Workout programmes, recipes and step-by-step guides the assistant writes, followed in Lineup (`HUB_ENABLED`), and the sessions logged there. |
+| `GUIDES_DIR` | `DATA_DIR/guides` | Where the guides, the logged sessions, the trash and the guides' images are kept. |
 
 ### Connectors and hosting
 

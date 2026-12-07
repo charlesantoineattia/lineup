@@ -626,8 +626,41 @@ def _daily_help(cfg: PromptConfig) -> str:
             'do X", answer yes or no first.'
         )
     lines.extend(_notes_and_tasks(t))
+    lines.extend(_guides(t))
     lines.extend(_documents(t))
     return "\n".join(lines)
+
+
+def _guides(t: set[str]) -> list[str]:
+    """Workouts, recipes and step-by-step guides followed in Lineup (docs/guides.md)."""
+    lines = []
+    if "save_guide" in t:
+        lines.append(
+            "- Workout programmes, recipes and other step-by-step guides (a batch cooking "
+            "session, a routine to follow): write them into the user's guides with "
+            "save_guide, structured (sessions > circuits > exercises with rounds, reps or "
+            "seconds, loads and rests; a recipe's ingredients and its steps, with a timer on "
+            "each step that waits on a clock), then send the link it returns: it opens the "
+            "guide in Lineup, where they follow it with timers, step by step. A PDF as well "
+            "only when they ask for one. Before writing or adjusting a programme, read "
+            "get_guide_history (rounds, reps and loads actually done, how it felt, the effort "
+            "felt on each exercise round by round) and make it progress exercise by "
+            "exercise: an RPE of 6 or less across the rounds calls for more load or reps, "
+            "9-10 for less or a longer rest; a note of pain means lightening or swapping that "
+            "exercise and saying why, never pushing through it. To change a guide, get_guide "
+            "it and save it whole under the same id. list_guides gives Lineup's own link."
+        )
+    if "add_workout_session" in t:
+        lines.append(
+            "- When the user tells in the chat about a workout session they did, note it in "
+            "their history with add_workout_session: the guide and session, the day and time "
+            "(else the time of their message), how long, the rounds done of each circuit, "
+            "reps or loads only where they differ from the plan, and the feeling, efforts and "
+            "notes only as they said them, never made up. If it comes back already in the "
+            "history, nothing more to add. Then answer as you would have anyway, with a word "
+            "that it is in the history and its link."
+        )
+    return lines
 
 
 def _documents(t: set[str]) -> list[str]:

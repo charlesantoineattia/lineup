@@ -10,6 +10,7 @@ and gets ``index.html``. Without a build (a dev run of the Python tests), every 
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Response
 from fastapi.responses import FileResponse, RedirectResponse
@@ -57,6 +58,14 @@ router = APIRouter(include_in_schema=False)
 
 def build_dir() -> Path:
     return Path(get_settings().lineup_web_dir)
+
+
+def lineup_link(public_url: str | None, *segments: str) -> str:
+    """A link into Lineup: ``lineup_link(url, "guide", id)`` is the twin of
+    ``hub://guide/<id>``, which opens the native app where its universal links are set up
+    and this web app anywhere else. Without segments, Lineup's home."""
+    path = "".join(f"/{quote(segment, safe='')}" for segment in segments)
+    return f"{(public_url or '').rstrip('/')}{ROUTE}{path or '/'}"
 
 
 def _not_found() -> Response:

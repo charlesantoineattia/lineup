@@ -569,6 +569,13 @@ class Settings(BaseSettings):
     # relay: the relay's https address (docs/hub.md says where to get one).
     hub_push_relay_url: str | None = None
 
+    # --- Guides: workouts, recipes, step-by-step guides (docs/guides.md) ---------------
+    # Written by the assistant, followed in the Lineup app (HUB_ENABLED) with timers, and
+    # the workout sessions logged there. Off: no guide tool and no guide route.
+    guides_enabled: bool = False
+    # Where they are kept (guides, logs, their images). Empty: DATA_DIR/guides.
+    guides_dir: str = ""
+
     # --- Health: Withings scale (weigh-ins, read-only; docs/health.md) -----------------
     withings_client_id: str | None = None
     withings_client_secret: SecretStr | None = None
@@ -848,6 +855,11 @@ class Settings(BaseSettings):
     def hub_path(self) -> str:
         """Where the hub keeps its files: HUB_DIR, else DATA_DIR/hub."""
         return self.hub_dir or str(Path(self.data_dir) / "hub")
+
+    @property
+    def guides_path(self) -> str:
+        """Where the guides are kept: GUIDES_DIR, else DATA_DIR/guides."""
+        return self.guides_dir or str(Path(self.data_dir) / "guides")
 
     @field_validator("brief_sections")
     @classmethod
