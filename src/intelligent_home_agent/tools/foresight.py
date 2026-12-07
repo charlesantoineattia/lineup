@@ -23,9 +23,11 @@ def build_foresight_tools(
     tz = ZoneInfo(timezone)
     s = strings(language)
 
-    async def read_my_portrait(_args: dict[str, Any], _: ToolContext) -> dict[str, Any]:
+    async def read_my_portrait(_args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         pending = profile.pending()
-        if pending and not pending.get("asked"):
+        # Only the user's own turn shows them the whole text: a task's run or a briefing
+        # may quote a line of it, which is no ground to adopt the rest.
+        if pending and not pending.get("asked") and not ctx.scheduled:
             profile.mark_asked(datetime.now(tz).strftime("%Y-%m-%d %H:%M"))
         return {
             "portrait": profile.text() or None,
@@ -52,6 +54,11 @@ def build_foresight_tools(
             profile.forget()
         dropped = profile.drop_pending()
         return {"result": "dropped" if dropped or args.get("also_the_adopted_one") else "none"}
+
+    async def describe_drop(args: dict[str, Any]) -> str:
+        if args.get("also_the_adopted_one"):
+            return s.portrait_forget_summary
+        return s.portrait_drop_summary
 
     tools = [
         Tool(
@@ -91,7 +98,10 @@ def build_foresight_tools(
                 "properties": {"also_the_adopted_one": {"type": "boolean"}},
             },
             handler=drop_portrait,
+            needs_clean_turn=True,
             needs_user_request=True,
+            proposable=True,
+            describe=describe_drop,
         ),
     ]
     if foresight is not None:

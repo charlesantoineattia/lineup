@@ -343,6 +343,9 @@ class Strings:
     dream_keep_title: str
     # Adopting the portrait the night wrote (foresight.py), as the choice reads it.
     portrait_adopt_summary: str  # {moved}
+    # Dropping the waiting portrait, or that and the adopted one, as the choice reads it.
+    portrait_drop_summary: str
+    portrait_forget_summary: str
     # A permission prompt of Claude Code in the coder (coder_approvals.py).
     coder_permission_title: str
     coder_permission_where: str
@@ -987,6 +990,8 @@ LANGUAGES: dict[str, Strings] = {
         dream_title="Last night's dream",
         dream_keep_title="Worth remembering, if you like:",
         portrait_adopt_summary="Adopt the portrait of you written last night{moved}",
+        portrait_drop_summary="Refuse the portrait of you written last night",
+        portrait_forget_summary="Forget the portrait of you that waits and the one you adopted",
         coder_permission_title="Claude Code asks",
         coder_permission_where=", {folder}",
         coder_permission_question="🔐 Claude (code{where}) asks: {tool}",
@@ -1805,6 +1810,8 @@ LANGUAGES: dict[str, Strings] = {
         dream_title="Rêve de la nuit",
         dream_keep_title="À retenir, si tu veux :",
         portrait_adopt_summary="Adopter le portrait de toi écrit cette nuit{moved}",
+        portrait_drop_summary="Refuser le portrait de toi écrit cette nuit",
+        portrait_forget_summary="Oublier le portrait de toi qui attend et celui que tu as adopté",
         coder_permission_title="Claude Code demande",
         coder_permission_where=", {folder}",
         coder_permission_question="🔐 Claude (code{where}) demande : {tool}",
