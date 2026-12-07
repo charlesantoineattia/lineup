@@ -149,8 +149,8 @@ final class ShellLinkTests: XCTestCase {
     }
 
     func testUniversalLinksRouteLikeTheirDeepLinksAndNeverPair() {
+        XCTAssertEqual(DeepLink.linkHost, "lineup-agent.tech", "LINEUP_LINK_HOST reaches Info.plist")
         let host = "hub.example.com"
-        XCTAssertEqual(DeepLink.linkHost, host, "LINEUP_LINK_HOST reaches Info.plist")
         XCTAssertEqual(DeepLink("https://hub.example.com/lineup/pr/widgets-412-117f2240", linkHost: host),
                        .route(.dev(.pullRequest(id: "widgets-412-117f2240"))))
         XCTAssertEqual(DeepLink("https://hub.example.com/lineup/session/s1?m=42", linkHost: host),

@@ -14,20 +14,42 @@ How the native app, **Lineup** (iPhone, iPhone Duo and Mac), is built. The desig
 | Extension bundle ids | `$(LINEUP_BUNDLE_ID).widgets`, `$(LINEUP_BUNDLE_ID).notifications` |
 | App group | `$(LINEUP_APP_GROUP)`, default `group.org.example.lineup` |
 | Keychain service | `$(LINEUP_KEYCHAIN_SERVICE)`, default the bundle id; access group `$(AppIdentifierPrefix)$(LINEUP_BUNDLE_ID)` |
+| Widget and control kinds, Spotlight index | `$(LINEUP_ID_PREFIX).<name>` (`lineup.attention`, `lineup.control.timer`), index `$(LINEUP_ID_PREFIX)`; default prefix `lineup` |
 | Background task id | `$(LINEUP_BUNDLE_ID).refresh` |
 | URL schemes | `hub://` and `lineup://` (the same links) |
-| Universal links host | `$(LINEUP_LINK_HOST)`, empty by default (off) |
+| Universal links host | `$(LINEUP_LINK_HOST)`, default `lineup-agent.tech`; the entitlement only with `LINEUP_UNIVERSAL_LINKS = YES` (off by default) |
 | Deployment targets | iOS 27.0, macOS 27.0 |
 | Toolchain | Xcode 27.2 or later, iOS 27.2 SDK |
 
 **Identifiers come from the build configuration.** `Config/Base.xcconfig` holds the generic
 defaults above; a computer that builds its own signed copy copies
 `Config/Signing.example.xcconfig` to `Config/Signing.xcconfig` (gitignored, read last) and sets
-its team, bundle id and App Group there. The app reads the App Group and the Keychain service
-from its Info.plist (`LineupAppGroup`, `LineupKeychainService`, `HubStore.LineupIdentity`), so
-the app and its extensions always agree; tests and previews use the defaults. Strings that
-are not tied to signing (widget kinds, control kinds, quick action types, log subsystems) use a
-plain `lineup.` prefix.
+its team, bundle id and App Group there. The app reads the App Group, the Keychain service and
+the id prefix from its Info.plist (`LineupAppGroup`, `LineupKeychainService`, `LineupIDPrefix`,
+`HubStore.LineupIdentity`), so the app and its extensions always agree; tests and previews use
+the defaults. Strings the system does not keep (quick action types, log subsystems,
+in-process notification names) use a plain `lineup.` prefix.
+
+**Installing over an existing build.** A build installed over another one (same bundle id,
+from TestFlight, Xcode or the App Store) keeps the device's data only when each identifier
+below has the value the installed build used. Set them in `Config/Signing.xcconfig` (or the
+Xcode Cloud environment, §9.6), never in the repository:
+
+| Setting | What it keeps | How to read it from the installed build |
+|---|---|---|
+| `LINEUP_BUNDLE_ID` | the app itself (a new id is a second app), its standard defaults (device settings, Pro lock, demo mode, recent searches) | `PRODUCT_BUNDLE_IDENTIFIER` of the build it came from; on a Mac, `defaults read <Lineup.app>/Contents/Info.plist CFBundleIdentifier` |
+| `LINEUP_APP_GROUP` | `Cache/` and `State/` (snapshots, images, outbox, local state, preferences) and the App Group defaults the widgets read | `codesign -d --entitlements - <Lineup.app>`, `com.apple.security.application-groups` |
+| `LINEUP_KEYCHAIN_SERVICE` | the pairing (host, token, device id): without it the device must pair again | that build's `LINEUP_KEYCHAIN_SERVICE`, else its bundle id (an earlier build may have hard-coded it as its bundle id) |
+| `LINEUP_ID_PREFIX` | the widgets and controls placed on the Home Screen, the Lock Screen and in Control Center, and the Spotlight index an unpairing clears | the part before `.attention` of its widget kinds; an earlier build that hard-coded them used its bundle id |
+| `LINEUP_LINK_HOST`, `LINEUP_UNIVERSAL_LINKS` | the links that open the app instead of Safari | its `com.apple.developer.associated-domains` entitlement |
+
+The rest is fixed in code and the same in every build: the Keychain account (`pairing`), the
+App Group's file names, the defaults keys (`lineup.*`), the App Intent and entity type names
+(saved Shortcuts keep working), the notification category and action identifiers, the
+Live Activity attribute types and the `hub://` scheme. `State/preferences.json` written by an
+earlier build that named the work-titles key after its work host (`hide_<name>_titles`) is
+read as `hide_work_titles` (`Preferences.legacyHideTitles`). `apple/PARITY.md` lists every
+store and surface.
 
 "Hub" stays where it is a code name and not something a person reads: the package
 `HubKit` and its targets (`HubCore`, `HubAPI`, `HubStore`, `HubDesign`, `HubIntents`),
@@ -559,7 +581,7 @@ State/
 ## 7. Keychain and security
 
 - `KeychainStore` holds the device token and the server host: service
-  `org.example.lineup`, accessible after first unlock, this device only, never
+  `$(LINEUP_KEYCHAIN_SERVICE)` (default the bundle id), account `pairing`, accessible after first unlock, this device only, never
   synchronised, in the shared access group so the extensions can call the API. The app
   shell decides paired or unpaired from the throwing `pairing()`: an error (a background
   launch before the first unlock, a missing entitlement) is not "unpaired". `token()`,
@@ -634,9 +656,11 @@ State/
   `AppModel.open(_:)` like any link from outside (held during onboarding). Inside the app
   (`InAppLinks`) a universal link to a screen opens in place; any other `https` link goes
   to the browser.
-- **Optional.** Universal links are off unless the build sets `LINEUP_LINK_HOST` and
-  `LINEUP_UNIVERSAL_LINKS = YES`: with no host, `DeepLink` refuses every `https` link and the
-  app works through `lineup://` / `hub://` alone.
+- **Optional.** The entitlement is off unless the build sets `LINEUP_UNIVERSAL_LINKS = YES`.
+  `LINEUP_LINK_HOST` defaults to `lineup-agent.tech`, the published app's host, which must
+  serve an `apple-app-site-association` naming the store build's team and bundle id; a
+  self-built copy sets its own host or an empty one. With no host, `DeepLink` refuses every
+  `https` link; either way the app works through `lineup://` / `hub://` alone.
 - **The entitlement.** `com.apple.developer.associated-domains` = `applinks:$(LINEUP_LINK_HOST)`,
   in `LineupLinks.entitlements` and `LineupMacLinks.entitlements`, used only when universal
   links are on; the unsigned Mac build (`LineupMacLocal.entitlements`) has none, as an ad hoc
@@ -649,7 +673,7 @@ State/
 - **Silent push** (`content-available`): `LineupApp` refreshes the resources named in
   `hub.changed`, removes the notifications in `hub.cleared`, then reloads the widget
   timelines.
-- **iOS**: `BGAppRefreshTask` (`org.example.lineup.refresh`) refreshes the overview
+- **iOS**: `BGAppRefreshTask` (`$(LINEUP_BUNDLE_ID).refresh`) refreshes the overview
   and reschedules itself. **macOS**: a 5-minute timer while the app or the menu bar
   extra runs, plus `NSBackgroundActivityScheduler`.
 - **Foreground**: refresh on activation when the snapshot is older than 60 seconds, and
@@ -946,7 +970,8 @@ A signed build for your own devices or TestFlight: set `Config/Signing.xcconfig`
 archive `Lineup-iOS` in Xcode, or use Xcode Cloud. `ci_scripts/ci_post_clone.sh` makes what
 the repository does not hold for Xcode Cloud: it installs XcodeGen, writes
 `Config/Signing.xcconfig` from the workflow's environment variables (`LINEUP_TEAM_ID`
-required; `LINEUP_BUNDLE_ID`, `LINEUP_APP_GROUP` and `LINEUP_LINK_HOST` optional), generates
+required; `LINEUP_BUNDLE_ID`, `LINEUP_APP_GROUP`, `LINEUP_KEYCHAIN_SERVICE`, `LINEUP_ID_PREFIX`,
+`LINEUP_LINK_HOST` and `LINEUP_UNIVERSAL_LINKS` optional, §0), generates
 the project and copies HubKit's `Package.resolved` into it, since Xcode Cloud resolves no
 package by itself. No key lives in the repository. The testers' "What to test" comes from
 `apple/TestFlight/WhatToTest.fr-FR.txt` (Xcode Cloud reads `TestFlight/` next to the

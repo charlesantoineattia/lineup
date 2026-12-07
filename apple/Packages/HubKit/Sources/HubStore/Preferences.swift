@@ -127,7 +127,7 @@ public struct Preferences: Codable, Sendable, Hashable {
         keepScreenOn = read(.keepScreenOn, d.keepScreenOn)
         liveActivities = read(.liveActivities, d.liveActivities)
         notificationCategories = Self.readCategories(c)
-        hideWorkTitles = read(.hideWorkTitles, d.hideWorkTitles)
+        hideWorkTitles = (try? c.decodeIfPresent(Bool.self, forKey: .hideWorkTitles)) ?? Self.legacyHideTitles(decoder) ?? d.hideWorkTitles
         badge = read(.badge, d.badge)
         lockPro = read(.lockPro, d.lockPro)
         showAutomations = read(.showAutomations, d.showAutomations)
@@ -166,6 +166,24 @@ public struct Preferences: Codable, Sendable, Hashable {
             if let category = PushCategory(rawValue: key) { categories[category] = value }
         }
         return categories
+    }
+
+    /// An earlier build named the "hide work titles" key after its work host
+    /// (`hide_<name>_titles`): its choice is kept when this build first reads the file.
+    private static func legacyHideTitles(_ decoder: any Decoder) -> Bool? {
+        guard let c = try? decoder.container(keyedBy: AnyKey.self) else { return nil }
+        let key = c.allKeys.first { key in
+            let name = key.stringValue
+            return name.hasPrefix("hide_") && name.hasSuffix("_titles") && name.count > "hide__titles".count
+        }
+        return key.flatMap { try? c.decode(Bool.self, forKey: $0) }
+    }
+
+    private struct AnyKey: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
     }
 }
 

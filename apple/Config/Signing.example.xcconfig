@@ -8,7 +8,14 @@ LINEUP_SIGNED = YES
 LINEUP_BUNDLE_ID = com.example.lineup
 LINEUP_APP_GROUP = group.com.example.lineup
 // LINEUP_KEYCHAIN_SERVICE defaults to the bundle id.
+// LINEUP_ID_PREFIX defaults to "lineup": the prefix of the widget and control kinds and of
+// the Spotlight index.
 
-// Optional: universal links from your hub (it must serve apple-app-site-association).
+// Installing over a build you already have on your devices, keeping its pairing, cache,
+// widgets and controls: use that build's values for LINEUP_BUNDLE_ID, LINEUP_APP_GROUP,
+// LINEUP_KEYCHAIN_SERVICE and LINEUP_ID_PREFIX (ARCHITECTURE §0 says how to read them).
+
+// Optional: universal links (the host must serve an apple-app-site-association naming your
+// team and bundle id).
 // LINEUP_LINK_HOST = hub.example.com
 // LINEUP_UNIVERSAL_LINKS = YES
