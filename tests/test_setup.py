@@ -220,6 +220,8 @@ def test_the_lineup_app_with_pushes_through_the_relay(tmp_path):
     answers += ["", "y"]
     # Location sharing, with place names and the User-Agent the map server sees.
     answers += ["y", "y", "my-home/1.0 (sam@example.com)"]
+    # Leaving the home zone starts the departure check.
+    answers += ["y"]
     # The hub signs the handoffs that run by themselves.
     answers += ["y"]
     # The coding sessions and the dev activity, off by default, turned on.
@@ -230,6 +232,7 @@ def test_the_lineup_app_with_pushes_through_the_relay(tmp_path):
     assert env["GUIDES_ENABLED"] == "true" and env["MEALS_ENABLED"] == "true"
     assert env["LOCATION_ENABLED"] == "true" and env["LOCATION_PLACE_NAMES"] == "true"
     assert env["NOMINATIM_USER_AGENT"] == "my-home/1.0 (sam@example.com)"
+    assert env["DEPARTURE_ON_LEAVING_HOME"] == "true"
     assert env["HUB_SIGNING"] == "true" and env["HUB_SESSIONS"] == "true"
     assert env["HUB_DEV"] == "true"
     assert "add PUBLIC_URL" not in output
@@ -357,7 +360,7 @@ def test_home_devices_ask_what_the_wizard_can_take_and_say_the_rest(tmp_path):
 
 def test_the_router_takes_its_password_and_the_phones_to_look_for():
     env = {}
-    read, _ = scripted(["router", "Sams-Phone, Jo Phone"])
+    read, _ = scripted(["router", "Sams-Phone, Jo Phone", ""])
     secret, _ = scripted(["box-secret"])
     setup.ask_devices(setup.Prompter(read, secret, lambda _line: None), env)
     assert env == {
@@ -366,6 +369,12 @@ def test_the_router_takes_its_password_and_the_phones_to_look_for():
         "ROUTER_PRESENCE_DEVICES": "Sams-Phone, Jo Phone",
     }
     assert "ROUTER_PASSWORD" in setup.SECRET_KEYS
+    # The phone off the Wi-Fi can start the departure check too.
+    env = {}
+    read, _ = scripted(["router", "Sams-Phone", "y"])
+    secret, _ = scripted(["box-secret"])
+    setup.ask_devices(setup.Prompter(read, secret, lambda _line: None), env)
+    assert env["DEPARTURE_WIFI_MINUTES"] == "20"
 
 
 def test_rtsp_cameras_are_kept_secret_and_bring_the_video_extra():

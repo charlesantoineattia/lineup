@@ -819,6 +819,10 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
             agent = p.ask("A User-Agent that identifies you to it, e.g. my-home/1.0 (you@...)")
             if agent:
                 env["NOMINATIM_USER_AGENT"] = agent
+        p.say("  Leaving the home zone can start the departure check: what is still unlocked")
+        p.say("  or on, said in your chat, each fix waiting for your yes (docs/home-devices.md).")
+        if p.yes("Check the home when the phone leaves the home zone?", False):
+            env["DEPARTURE_ON_LEAVING_HOME"] = "true"
     p.say("  Handoffs that run by themselves: a note written in the app runs on one of your")
     p.say("  computers with no one there, through claude-code-kit's handoff runner, once that")
     p.say("  computer trusts the hub's key (docs/hub.md#handoffs-that-run-by-themselves).")
@@ -954,6 +958,10 @@ def ask_devices(p: Prompter, env: dict[str, str]) -> None:
         phones = p.ask("  Your phones as the Livebox names them, comma-separated (optional)")
         if phones:
             env["ROUTER_PRESENCE_DEVICES"] = phones
+            p.say("  The first one off the Wi-Fi 20 minutes in the daytime can start the")
+            p.say("  departure check, when nothing else told the agent you left.")
+            if p.yes("Check the home when that phone leaves the Wi-Fi?", False):
+                env["DEPARTURE_WIFI_MINUTES"] = "20"
     # The three unofficial libraries are optional parts of the image.
     for name in ("petkit", "android-tv", "apple"):
         if name in picked:
@@ -1357,6 +1365,7 @@ GROUPS = [
             "ROUTER_PROVIDER",
             "ROUTER_PASSWORD",
             "ROUTER_PRESENCE_DEVICES",
+            "DEPARTURE_WIFI_MINUTES",
             "CAMERAS_RTSP",
         ],
     ),
@@ -1435,7 +1444,12 @@ GROUPS = [
     ("Food journal (docs/meals.md)", ["MEALS_ENABLED"]),
     (
         "Where you are (docs/location.md)",
-        ["LOCATION_ENABLED", "LOCATION_PLACE_NAMES", "NOMINATIM_USER_AGENT"],
+        [
+            "LOCATION_ENABLED",
+            "LOCATION_PLACE_NAMES",
+            "NOMINATIM_USER_AGENT",
+            "DEPARTURE_ON_LEAVING_HOME",
+        ],
     ),
     ("Coding sessions (docs/sessions.md)", ["HUB_SESSIONS"]),
     (

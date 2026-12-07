@@ -742,6 +742,46 @@ def zone_task_item(cached: CachedFile, zones: list[dict[str, Any]]) -> dict[str,
     }
 
 
+DEPARTURE_TASK_ID = "departure"
+
+
+def departure_item(
+    zones: list[dict[str, Any]], enabled: bool, language: str = "en"
+) -> dict[str, Any] | None:
+    """The departure check (departure.py) as a task of home that cannot be changed, only
+    turned off: it is code, not a file. None without a home zone."""
+    home = next((z for z in zones if z["home"]), None)
+    if home is None:
+        return None
+    s = strings(language)
+    return {
+        "id": DEPARTURE_TASK_ID,
+        "rev": None,
+        "zone": home["id"],
+        "zone_name": home["name"],
+        "zones": [home["id"]],
+        "zone_names": [home["name"]],
+        "kind": "exit",
+        "title": s.departure_task_title,
+        "request": s.departure_task_request,
+        "until": None,
+        "enabled": enabled,
+        "builtin": True,
+    }
+
+
+def _departure(request: Request) -> Any:
+    """The departure check when it learns of a departure by itself (Lineup's zone, the
+    Wi-Fi), the only case where the app shows it; else None."""
+    departure = getattr(request.app.state, "departure", None)
+    return departure if departure is not None and departure.automatic else None
+
+
+def _language(request: Request) -> str:
+    settings = getattr(request.app.state, "settings", None)
+    return getattr(settings, "language", "en")
+
+
 def _own_folder(cache: HubCache) -> str:
     if cache.own_tasks is None:
         raise not_found("The hub has no tasks folder (TASKS_STORE=github).")
@@ -806,6 +846,10 @@ async def list_zone_tasks(request: Request, _me: AppDevice) -> Response:
         if f.note[0].get("title") and zone_trigger(f.note[0]) is not None
     ]
     tasks.sort(key=lambda t: (t["zone_name"].casefold(), t["kind"], t["title"].casefold()))
+    departure = _departure(request)
+    language = _language(request)
+    if departure is not None and (item := departure_item(zones, departure.enabled, language)):
+        tasks.insert(0, item)
     return respond(request, {"tasks": tasks})
 
 
@@ -876,12 +920,19 @@ def _with_enabled(note: str, enabled: bool) -> str:
 
 @router.put("/location/tasks/{task_id}/enabled")
 async def set_zone_task_enabled(task_id: str, request: Request, me: AppDevice) -> Response:
-    """The app's switch: the task stays as it is, it runs or not."""
+    """The app's switch: the task stays as it is, it runs or not. The departure check too."""
     body = await read_json(request)
     enabled = body.get("enabled")
     if not isinstance(enabled, bool):
         raise invalid("enabled", "enabled must be true or false.")
     zones = _location(request).zones()
+    if task_id == DEPARTURE_TASK_ID:
+        departure = _departure(request)
+        language = _language(request)
+        if departure is None or (item := departure_item(zones, enabled, language)) is None:
+            raise not_found("The departure check does not watch leaving home on this server.")
+        departure.set_enabled(enabled)
+        return respond(request, {"task": item})
     cache = cache_of(request)
     path = _zone_task_path(cache, task_id)
 
@@ -899,6 +950,8 @@ async def set_zone_task_enabled(task_id: str, request: Request, me: AppDevice) -
 
 @router.delete("/location/tasks/{task_id}")
 async def delete_zone_task(task_id: str, request: Request, me: AppDevice) -> Response:
+    if task_id == DEPARTURE_TASK_ID:
+        raise not_found("The departure check is turned off, never deleted.")
     zones = _location(request).zones()
     cache = cache_of(request)
     folder = _own_folder(cache)

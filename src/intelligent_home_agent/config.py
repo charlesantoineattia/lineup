@@ -371,6 +371,20 @@ class Settings(BaseSettings):
     # Leaving home (POST /v1/departure, departure.py): what is still unlocked, on or
     # playing among the devices set up, each fix waiting for the user's go.
     departure_check: bool = True
+    # Two more ways to learn that the user left, both off by default; either one makes a
+    # departure checked once, whichever sees it first, and shows the check in Lineup's places
+    # with a switch. DEPARTURE_ON_LEAVING_HOME: Lineup's phone leaving the home zone
+    # (LOCATION_ENABLED). DEPARTURE_WIFI_MINUTES: the phone off the home Wi-Fi this long,
+    # read on the router (ROUTER_PROVIDER), only between DEPARTURE_WIFI_FROM_HOUR and
+    # DEPARTURE_WIFI_TO_HOUR (a sleeping phone drops the Wi-Fi too), looked at every
+    # DEPARTURE_WIFI_POLL_SECONDS; 0 is off. DEPARTURE_WIFI_DEVICE: that phone as the router
+    # names it (empty: the first of ROUTER_PRESENCE_DEVICES).
+    departure_on_leaving_home: bool = False
+    departure_wifi_minutes: int = Field(0, ge=0, le=240)
+    departure_wifi_device: str = ""
+    departure_wifi_from_hour: int = Field(8, ge=0, le=23)
+    departure_wifi_to_hour: int = Field(22, ge=1, le=24)
+    departure_wifi_poll_seconds: int = Field(120, ge=30, le=3600)
     # Leaving the car (POST /v1/car-left): how long the car is given to report it is
     # parked and locked before it is checked.
     car_left_wait_seconds: int = Field(180, ge=0, le=900)

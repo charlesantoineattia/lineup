@@ -336,6 +336,39 @@ FEATURES: tuple[Feature, ...] = (
         off={"router_provider": ""},
     ),
     Feature(
+        "leaving_home",
+        "DEPARTURE_ON_LEAVING_HOME",
+        {
+            "en": "Check the home when you leave your home zone",
+            "fr": "Vérifier la maison quand tu quittes la zone de la maison",
+        },
+        _wizard(
+            "Needs LOCATION_ENABLED and DEPARTURE_CHECK",
+            "Il faut LOCATION_ENABLED et DEPARTURE_CHECK",
+        ),
+        requires=lambda s: s.location_enabled and s.departure_check,
+        runs=lambda s: s.departure_on_leaving_home and s.location_enabled and s.departure_check,
+    ),
+    Feature(
+        "leaving_home_wifi",
+        "DEPARTURE_WIFI_MINUTES",
+        {
+            "en": "Check the home when your phone leaves the Wi-Fi",
+            "fr": "Vérifier la maison quand ton téléphone quitte le Wi-Fi",
+        },
+        _wizard(
+            "Needs DEPARTURE_WIFI_MINUTES and the router (ROUTER_PROVIDER)",
+            "Il faut DEPARTURE_WIFI_MINUTES et la box (ROUTER_PROVIDER)",
+        ),
+        runs=lambda s: (
+            s.departure_wifi_minutes > 0
+            and s.router_enabled
+            and s.departure_check
+            and bool(s.departure_wifi_device.strip() or any(s.router_presence_devices))
+        ),
+        off={"departure_wifi_minutes": 0},
+    ),
+    Feature(
         "voice_replies",
         "ELEVENLABS_API_KEY",
         {"en": "Spoken replies", "fr": "Réponses vocales"},

@@ -90,7 +90,9 @@ Everything is off until you configure it, and the assistant only knows about wha
   through Aqara's unofficial cloud API), a PetKit
   feeder and litter box, a connected car (an Audi so far, through the myAudi app's
   unofficial API), who is on the home network from the router (an Orange Livebox so far,
-  read-only); what is still on or unlocked when you leave home, and what is left
+  read-only); what is still on or unlocked when you leave home (told by your phone's
+  automation, or, if you turn it on, by Lineup leaving the home zone or your phone
+  leaving the Wi-Fi), and what is left
   unlocked or open on the car when your phone lets go of it
   ([docs/home-devices.md](docs/home-devices.md)).
 - A sentinel that watches by itself and alerts you, never acting: a new device on the
@@ -440,6 +442,8 @@ was **not run against the real service** yet, collected from the feature pages:
   simulated cameras. Aqara's US and CN servers were never tried.
 - **The router**: the Livebox reader ran on one Livebox in a private deployment; from this
   repository only against simulated answers, and no other router exists yet.
+- **Leaving home noticed by itself** (the home zone, the Wi-Fi): ran in a private
+  deployment; from this repository only against a simulated app, router and devices.
 - **Withings activity, sleep and other measures**: not run from this repository; the tests
   follow Withings' documented answers.
 - **Workouts and the Withings login link**: ported from a private deployment where they

@@ -1060,7 +1060,7 @@ def test_the_pet_supplies_watch_needs_petkit_and_a_push_channel(monkeypatch, tmp
     assert main.build_pet_alerts(main.Settings(_env_file=None), devices) is None
 
 
-def departure_of(lights_on: bool):
+def departure_of(lights_on: bool, **options):
     from intelligent_home_agent.departure import Departure
     from intelligent_home_agent.tools.base import Tool, ToolRegistry
 
@@ -1078,8 +1078,74 @@ def departure_of(lights_on: bool):
                 Tool("list_hue_lights", "", schema, lights),
                 Tool("set_hue_lights", "", schema, switch, needs_clean_turn=True),
             ]
-        )
+        ),
+        **options,
     )
+
+
+LEFT_HOME = {"zone": "home", "name": "Home", "home": True, "kind": "exit", "at": "x"}
+
+
+def test_a_departure_lineup_already_checked_is_not_checked_again(client, tmp_path):
+    check = departure_of(True, on_leaving_home=True, state_file=tmp_path / "departure.json")
+    client.app.state.departure = check
+    assert check.zone_crossed(LEFT_HOME)
+    body = client.post("/v1/departure", json={}, headers=AUTH).json()
+    assert body == {"reply": "", "conversation_id": "default", "pushed": False}
+    assert client.app.state.store.peek("default") is None or not (
+        client.app.state.store.peek("default").proposals
+    )
+
+
+def test_a_departure_switched_off_in_lineup_is_not_checked(client, tmp_path):
+    check = departure_of(True, on_leaving_home=True, state_file=tmp_path / "departure.json")
+    check.set_enabled(False)
+    client.app.state.departure = check
+    assert client.post("/v1/departure", json={}, headers=AUTH).json()["reply"] == ""
+
+
+def test_a_departure_nobody_called_about_is_pushed_with_its_fixes(make_client, respx_mock):
+    client = make_client(NTFY_URL="https://ntfy.test/topic", ASSISTANT_NAME="Nova")
+    push = respx_mock.post("https://ntfy.test/topic").respond(200)
+    check = departure_of(True, on_leaving_home=True)
+    client.portal.call(main.tell_departure, client.app, check, "lineup")
+    assert push.calls[0].request.url.params["title"] == "Nova · Leaving home"
+    assert "1. Turn off the lights" in push.calls[0].request.content.decode()
+    conv = client.app.state.store.peek("default")
+    assert [(p.tool, p.shown) for p in conv.proposals] == [("set_hue_lights", True)]
+
+
+def test_a_departure_with_no_way_to_the_user_is_not_checked(client):
+    check = departure_of(True, on_leaving_home=True)
+    client.portal.call(main.tell_departure, client.app, check, "wifi")
+    assert client.app.state.store.peek("default") is None
+
+
+def test_leaving_the_home_zone_starts_the_check_in_the_background(make_client, respx_mock):
+    from intelligent_home_agent.hub_location import LocationStore
+
+    client = make_client(NTFY_URL="https://ntfy.test/topic")
+    push = respx_mock.post("https://ntfy.test/topic").respond(200)
+    check = departure_of(True, on_leaving_home=True)
+    store = LocationStore(main.Path("unused.json"))
+    location = type("Location", (), {"store": store})()
+
+    async def cross() -> None:
+        assert main.watch_departures(client.app, check, location, 120) == []
+        await store.notify({**LEFT_HOME, "kind": "enter"})
+        await store.notify(LEFT_HOME)
+        await main.asyncio.gather(*main.DEPARTURE_CHECKS)
+
+    client.portal.call(cross)
+    assert len(push.calls) == 1
+
+
+def test_the_wifi_phone_defaults_to_the_first_presence_device(monkeypatch):
+    base_env(monkeypatch)
+    monkeypatch.setenv("ROUTER_PRESENCE_DEVICES", " , Sams-Phone, Jo")
+    assert main.departure_wifi_device(main.Settings(_env_file=None)) == "Sams-Phone"
+    monkeypatch.setenv("DEPARTURE_WIFI_DEVICE", "Jo")
+    assert main.departure_wifi_device(main.Settings(_env_file=None)) == "Jo"
 
 
 def test_departure_is_off_without_devices(client):

@@ -86,7 +86,9 @@ local store the app shows no task, the assistant's tools still work.
 
 ## What is not there
 
-- The departure check ([home-devices.md](home-devices.md)) does not start on leaving the
-  home zone: it runs on `POST /v1/departure` only.
+- The departure check ([home-devices.md](home-devices.md#leaving-home)) starts on leaving
+  the home zone only with `DEPARTURE_ON_LEAVING_HOME=true`; otherwise it runs on `POST
+  /v1/departure` (or the Wi-Fi fallback) only. When it does, the app lists it among the
+  tasks of home, with a switch.
 - The sentinel does not read the position.
 - The phone's own location services (Find My, Google's) are not used: Lineup is the source.
