@@ -1,0 +1,16 @@
+[
+  {"why": "a value given before its name", "text": "{\"value\": \"Zx9qLm27VbTr84KdPw\", \"name\": \"DB_PASSWORD\"}", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "a secret inside a tuple", "text": "auth=('jane', 'Zx9qLm27VbTr84KdPw')", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "a DSN in a call's arguments (Go's; `dsn := \"…\"` is masked)", "text": "sql.Open(\"mysql\", \"jane:Zx9qLm27VbTr84KdPw@tcp(h:3306)/db\")", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "doppler with a quoted name: the name is masked, the value kept", "text": "doppler secrets set \"API_TOKEN\" Zx9qLm27VbTr84KdPw", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "doppler with the value on a continuation line", "text": "doppler secrets set API_TOKEN \\\n  Zx9qLm27VbTr84KdPw", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "a reference that holds a literal: a command", "text": "TOKEN=$(curl -d 'p=Zx9qLm27VbTr84KdPw' https://x)", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "a reference that holds a literal: a template default", "text": "{{ x | default(\"Zx9qLm27VbTr84KdPw\") }}", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "HTTPie's auth flag", "text": "http -a jane:Zx9qLm27VbTr84KdPw https://x", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "a literal more than 1 000 characters into its statement, after a fallback", "text": "password = x or ⟦y *600⟧\"Zx9qLm27VbTr84KdPw\"", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "a password written as prose", "text": "the password is Zx9qLm27VbTr84KdPw", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "a password written as French prose", "text": "le mot de passe est Zx9qLm27VbTr84KdPw", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "a label of several words holding a value a person wrote", "text": "Token GitHub: hunter", "leaks": ["hunter"]},
+  {"why": "a label with more than three words after its hint", "text": "Clé API de prod Brevo v3 : Zx9qLm27VbTr84KdPw", "leaks": ["Zx9qLm27VbTr84KdPw"]},
+  {"why": "a here-string to a command that reads its password on stdin", "text": "docker login -u jane --password-stdin <<< Zx9qLm27VbTr84KdPw", "leaks": ["Zx9qLm27VbTr84KdPw"]}
+]

@@ -1,0 +1,5216 @@
+#!/usr/bin/env python3
+"""Sends this computer's Claude Code transcripts to the Hub (docs/hub-api.md §8).
+
+Hook entry points (they never block a session: a time budget, a watchdog one second past
+it, errors go to a log, exit 0):
+
+    upload --hook       Stop hook: sends what the transcripts gained since the last run.
+    open --hook         SessionStart / SessionEnd hook: the sessions open now.
+
+By hand:
+
+    pair --url URL --code CODE   stores this computer's uploader token.
+    backfill --days N            sends the history of the last N days.
+    status [--check] [--json]    what was sent, what waits, the last error.
+    preview TRANSCRIPT           prints what would be sent for one transcript.
+
+Only messages and tool names leave the computer: no tool output, no thinking, no image.
+Every text is redacted here first ([secret]); the server redacts again.
+
+Standard library only, Python 3.9 or later, on macOS, Linux and Windows (Git Bash).
+"""
+
+from __future__ import annotations
+
+import argparse
+import binascii
+import bisect
+import contextlib
+import copy
+import gzip
+import hashlib
+import json
+import math
+import os
+import re
+import socket
+import sys
+import threading
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+VERSION = "1.0"
+BUDGET_SECONDS = 5.0
+MAX_TEXT = 20_000
+# How much of one user line is read for framing and command tags; the rest is dropped.
+SCAN_LIMIT = 1 << 20
+MAX_LABEL = 120
+MAX_LAST_PROMPT = 140
+MAX_BATCH_MESSAGES = 2000
+# Uncompressed JSON per request; the server takes 32 MiB inflated, 8 MiB compressed.
+MAX_BATCH_BYTES = 6 * 1024 * 1024
+FIRST_RUN_WINDOW = 24 * 3600
+LOG_LIMIT = 256 * 1024
+LOCK_STALE_SECONDS = 120
+MAX_GAP_RETRIES = 3
+HEAD_BYTES = 4096
+USER_AGENT = f"session-upload/{VERSION}"
+URL_OVERRIDE = "SESSION_UPLOAD_HUB_URL"
+# A hook command is ended this long after its budget, whatever it is doing.
+HARD_DEADLINE_GRACE = 1.0
+MIN_SOCKET_TIMEOUT = 0.25
+CHECK_EVERY_LINES = 200
+STATE_EVERY_SECONDS = 2.0
+MAX_FAILURES = 3
+FAILURE_BACKOFF = 24 * 3600
+# An ingest that answers this fast lets a batch shrunk by a timeout grow again.
+FAST_POST_SECONDS = 1.0
+# After two runs in a row that could not reach the Hub, the next runs wait 1 to 5 minutes.
+UNREACHABLE_PAUSE = 60.0
+MAX_UNREACHABLE_PAUSE = 300.0
+# The Hub ingests only transcripts named by a lower-case UUID (hub_sessions._INGEST_SESSION_ID).
+SESSION_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+
+# --- Redaction -------------------------------------------------------------------------
+
+# The rules are src/intelligent_home_agent/redaction.py's, the server's own:
+# scripts/vendor_redaction.py copies them here and tests/test_redaction.py checks both
+# copies are the same.
+
+# --- shared redaction: begin (byte for byte in clients/session_upload/session_upload.py) ---
+
+MASK = "[secret]"
+# How many more times a text a mask was written into is read again.
+_PASSES = 3
+# What the rules write while they run: a Unicode noncharacter, dropped from the input first,
+# so a mask already in the text (from the uploader, or an earlier pass) is told apart from
+# one written now, and `holds_secret` knows whether any rule fired.
+_HOLD = "\ufdd0"
+_MASKS = frozenset({MASK, "[redacted]", _HOLD})
+# Called with the error when a text could not be redacted and was masked whole.
+_FAILURE_HOOKS: list = []
+
+# What the rules read (`_seen`): control and format characters dropped but blanks and ESC
+# (an ANSI colour stays readable), compatibility forms folded (a no-break space, a
+# full-width colon), and Greek or Cyrillic look-alikes inside a Latin word read as Latin.
+_HIDDEN_ASCII = re.compile(r"[\x00-\x08\x0e-\x1a\x7f]")
+_IGNORED = frozenset("\u034f\u115f\u1160\u17b4\u17b5\u180b\u180c\u180d\u180e\u180f\u3164\uffa0")
+# A colour or cursor sequence (`ESC[01;31m`, `ESC[K`): read as nothing, so it never parts a
+# name from its sign or splits a token (`grep --color`).
+_CSI = re.compile(r"\x1b\[[0-9;?]{0,32}[ -/]{0,4}[@-~]")
+# Spellings that write a character another way: Markdown's `\_`, a percent escape, an HTML
+# entity, JSON's `\u0022`. The rules also read the text with them written out.
+_ENCODED = re.compile(
+    r"\\[_*\-]|%(?:3[DdFfAa]|2[02267CcDdEe]|5[Ff]|7[BbDd]|0[AaDd])"
+    r"|&(?:#[0-9]{1,5}|#[xX][0-9A-Fa-f]{1,4}|quot|apos|amp|lt|gt|equals|lowbar|colon|hyphen);"
+    r"|\\u00[0-7][0-9A-Fa-f]|\\x0[AaDd]"
+)
+_ENTITIES = {
+    "quot": '"',
+    "apos": "'",
+    "amp": "&",
+    "lt": "<",
+    "gt": ">",
+    "equals": "=",
+    "lowbar": "_",
+    "colon": ":",
+    "hyphen": "-",
+}
+_LOOK_ALIKES = str.maketrans(
+    "аеорсухіјѕԁԛԝАВЕКМНОРСТХІЈЅαοριυνΑΒΕΖΗΙΚΜΝΟΡΤΥΧ",
+    "aeopcyxijsdqwABEKMHOPCTXIJSaopiuvABEZHIKMNOPTYX",
+)
+_LETTER_RUN = re.compile(r"[A-Za-z\u0370-\u03ff\u0400-\u052f]+")
+# A run of blanks is read as at most this long (a wide column of aligned output), so the
+# rules' bounded runs reach what comes after any run, and no run is long enough to cost.
+_BLANK_RUN = 32
+_LONG_BLANKS = re.compile(rf"([^\S\r\n]{{{_BLANK_RUN}}})[^\S\r\n]+")
+
+# A private key block, whole: up to its END line; without one, the header and the lines
+# right after it that read as a key's (base64, PEM's own fields), written out or escaped
+# (`\n` in JSON), quoted (`> `), numbered, or folded on one line, so a text that only names
+# the header keeps the rest. A run of dashes is tried only where it starts: from each dash
+# inside it, it is quadratic.
+_DASHES = r"(?:(?<![-–—])-{3,}|(?<![-–—])[-–—]*[–—][-–—]*)"
+_PEM_KEY = r"(?i:PRIVATE(?:[ \t]{1,4}|[ \t]*\r?\n[ \t]*)KEY(?: BLOCK)?)[-–—]*"
+_PEM_BEGIN = rf"{_DASHES}[ \t]?(?i:BEGIN)[A-Za-z0-9 ]{{0,40}}?{_PEM_KEY}"
+_PEM_END_LINE = rf"{_DASHES}[ \t]?(?i:END)[A-Za-z0-9 ]{{0,40}}?{_PEM_KEY}"
+_KEY_BREAK = r"(?:\r?\n|(?:\\{1,3}r)?\\{1,3}n|<br[ \t]*/?>|%0[dD]?%0[aA])"
+_KEY_PREFIX = r"(?:>[ \t>]*|[0-9]{1,6}[ \t]*[:|\t][ \t]*|//[ \t]*|#[ \t]*)?"
+_PEM_HEAD = re.compile(_PEM_BEGIN)
+_PEM_END = re.compile(_PEM_END_LINE)
+_KEY_LINES = re.compile(
+    rf"(?:[ \t]+[A-Za-z0-9+/=]{{16,}})*(?:(?:{_KEY_BREAK}[ \t]*{_KEY_PREFIX}"
+    rf"(?:[A-Za-z0-9+/]+={{0,2}}|(?:Proc-Type|DEK-Info|Comment):[^\n\\]*)?"
+    rf"|[ \t]+(?=[A-Za-z0-9+/]{{40}})[A-Za-z0-9+/]+={{0,2}})"
+    rf"[ \t\r]*(?={_KEY_BREAK}|\Z|[\"'`<]|[ \t]+[A-Za-z0-9+/]{{40}}))*"
+)
+_BASE64_LINE = re.compile(r"[ \t]*[A-Za-z0-9+/=]+[ \t\r]*")
+_BASE64_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=\\")
+# PuTTY's private lines, up to the MAC line.
+_PPK = re.compile(r"Private-Lines:[ \t]*[0-9]+[\s\S]*?(?:Private-MAC:[^\n]*|\Z)")
+# A PEM block written in base64 (`LS0tLS1CRUdJTi` is `-----BEGIN`): a kubeconfig's
+# `client-key-data`, a key file piped to `base64 -d`. Only a private one is masked.
+_B64_PEM = re.compile(r"LS0tLS1CRUdJTi[A-Za-z0-9+/]*={0,2}")
+# Where a token may start: not inside a longer run of letters and digits, but right after
+# an escape (`\n` in JSON), a percent escape (`%20`, `%3D`), an ANSI colour (`ESC[1m`) or
+# an underscore. Shapes with a prefix no word holds start anywhere.
+_GLUE = r"(?:(?<![A-Za-z0-9])|(?<=\\[nrt])|(?<=%[0-9A-Fa-f]{2})|(?<=[0-9]m))"
+# A line break inside a wrapped token: written out, escaped, after a shell's backslash, and
+# the quote marks of a quoted reply.
+_BREAK = r"(?:(?:\\{1,2}r)?\\{1,2}n|\\?\r?\n)[ \t>]*"
+_JWT_RUN = rf"[A-Za-z0-9_\-]+(?:{_BREAK}[A-Za-z0-9_\-]+)*"
+# The header is bounded: tried from each `eyJ` of a long run without a dot, an open run is
+# quadratic. A longer header (an `x5c` chain, public) leaves its payload and signature to
+# `_JWT_BODY`, which starts on the payload's `eyJ` right after a header's dot.
+_JWT_HEAD = (
+    rf"eyJ[A-Za-z0-9_\-]{{8,200}}(?:{_BREAK}[A-Za-z0-9_\-]{{1,200}}){{0,16}}"
+    rf"(?:{_BREAK})?\.(?:{_BREAK})?"
+)
+# The signature, and a JWE's further parts (`header.key.iv.ciphertext.tag`).
+_JWT_TAIL = rf"(?:(?:{_BREAK})?\.[A-Za-z0-9_\-]*(?:{_BREAK}[A-Za-z0-9_\-]{{16,}})*){{1,3}}"
+_JWT_BODY = rf"(?<=[A-Za-z0-9_\-]{{8}}\.)eyJ[A-Za-z0-9_\-]{{8}}{_JWT_RUN}{_JWT_TAIL}"
+# A JWE with no encrypted key (`dir`, Auth0's opaque access tokens): `header..iv.ct.tag`.
+_JWE_DIRECT = rf"eyJ[A-Za-z0-9_\-]{{8,200}}\.\.[A-Za-z0-9_\-]{{8,}}{_JWT_TAIL}"
+# An OpenSSH private key's body (`openssh-key-v1`) without its header, its first characters
+# maybe wrapped.
+_OPENSSH_BODY = (
+    "b3Bl" + "".join(f"(?:{_BREAK})?{ch}" for ch in "bnNzaC1rZXktdjE") + "[A-Za-z0-9+/=]{20,}"
+)
+# The first run of an unmistakable prefix may be cut by a wrap.
+_EARLY_BREAK = rf"(?:[A-Za-z0-9_\-]{{0,19}}{_BREAK})"
+_PAIRING_CODE = "[23456789ABCDEFGHJKMNPQRSTWXYZ]{5}-?[23456789ABCDEFGHJKMNPQRSTWXYZ]{5}"
+_TOKENS = re.compile(
+    "|".join(
+        (
+            r"sk-ant-[A-Za-z0-9_\-]{8,}",
+            r"sk-(?:proj|svcacct|admin)-[A-Za-z0-9_\-]{20,}",
+            # A digit or a capital in the body: a kebab name (`sk-learn-…`) is no key.
+            _GLUE + r"sk-(?=[A-Za-z0-9_\-]*[0-9A-Z])[A-Za-z0-9_\-]{20,}",
+            _GLUE + r"gh[pousr]_[A-Za-z0-9]{8,}",
+            r"gh[pousr]_[A-Za-z0-9]{30,}",
+            r"github_pat_[A-Za-z0-9_]{8,}",
+            r"gl(?:pat|rt|dt|ptt|ft|cbt|imt|soat|oas|agent)-[A-Za-z0-9_\-]{20,}",
+            r"xox[a-z]-[A-Za-z0-9\-%]{8,}",
+            r"xapp-[0-9]{1,10}-[A-Za-z0-9\-]{10,}",
+            r"AGE-SECRET-KEY-1[0-9A-Z]{50,}",
+            r"pdl_(?:live|sdbx)_apikey_[A-Za-z0-9_]{20,}",
+            r"GOCSPX-[A-Za-z0-9_\-]{20,}",
+            _GLUE + r"AKIA[A-Za-z0-9_\-]{8,}",
+            r"AKIA[0-9A-Z]{16}",
+            r"(?<![A-Z])ASIA[0-9A-Z]{16}(?![0-9A-Z])",
+            r"AIza[0-9A-Za-z_\-]{30,}",
+            r"1//0[A-Za-z0-9_\-]{30,}",
+            r"ya29\.[A-Za-z0-9_\-]{20,}",
+            r"(?:sk|rk|pk)_(?:live|test)_[0-9A-Za-z]{16,}",
+            r"whsec_[A-Za-z0-9+/=]{20,}",
+            r"dp\.(?:pt|st|sa|ct|scim|audit)\.(?:[A-Za-z0-9_\-]+\.)?[A-Za-z0-9]{20,}",
+            _GLUE + r"hub_(?=[A-Za-z0-9_\-]*[0-9A-Z])[A-Za-z0-9_\-]{40,}",
+            # The Hub's own device token: `hub_` and 43 characters of base64url.
+            r"hub_(?=[A-Za-z0-9_\-]{0,42}[0-9A-Z])[A-Za-z0-9_\-]{43}(?![A-Za-z0-9_\-])",
+            r"npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])",
+            r"hf_[A-Za-z0-9]{30,}",
+            r"pypi-[A-Za-z0-9_\-]{40,}",
+            r"do[opr]_v1_[a-f0-9]{64}(?![A-Za-z0-9])",
+            r"tskey-[A-Za-z0-9\-]{16,}",
+            # A JWT's payload is JSON too: `eyJ….eyJ…` is one wherever it starts.
+            _JWT_HEAD + rf"eyJ{_JWT_RUN}{_JWT_TAIL}",
+            _GLUE + _JWT_HEAD + rf"(?=[A-Za-z0-9_\-]{{8}}){_JWT_RUN}{_JWT_TAIL}",
+            _JWT_BODY,
+            _GLUE + _JWE_DIRECT,
+            rf"(?:sk-ant-|sk-(?:proj|svcacct|admin)-|gh[pousr]_|github_pat_|xox[a-z]-|glpat-)"
+            rf"{_EARLY_BREAK}(?=[A-Za-z0-9_\-]{{0,40}}[0-9])[A-Za-z0-9_\-]{{8,}}",
+            _OPENSSH_BODY,
+            r"dckr_pat_[A-Za-z0-9_\-]{20,}",
+            r"glsa_[A-Za-z0-9_]{20,}",
+            _GLUE + r"glc_(?=[A-Za-z0-9+/=_\-]{0,80}[0-9])[A-Za-z0-9+/=_\-]{30,}",
+            _GLUE + r"nfp_[A-Za-z0-9]{30,}",
+            r"pscale_(?:tkn|pw|oauth)_[A-Za-z0-9_.\-]{20,}",
+            r"NRAK-[A-Z0-9]{20,}",
+            _GLUE + r"pul-[a-f0-9]{40}(?![A-Za-z0-9])",
+            r"HRKU-[A-Za-z0-9_\-]{20,}",
+            r"CFPAT-[A-Za-z0-9_\-]{30,}",
+            r"sq0(?:atp|csp)-[A-Za-z0-9_\-]{20,}",
+            _GLUE + r"ATBB[A-Za-z0-9_\-=.]{28,}",
+            _GLUE + r"sl\.(?=[A-Za-z0-9_\-=]{0,80}[0-9])[A-Za-z0-9_\-=]{60,}",
+            _GLUE + r"re_(?=[A-Za-z0-9_]{0,60}[0-9])(?=[A-Za-z0-9_]{0,60}[A-Z])[A-Za-z0-9_]{30,}",
+            r"dt0c01\.[A-Za-z0-9]{20,}\.[A-Za-z0-9]{20,}",
+            _GLUE + r"[sp]k\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}",
+            # Grafana's legacy API key and a Cloudflare tunnel token: base64 JSON.
+            r"eyJ[rh]Ijoi[A-Za-z0-9+/=_\-]{20,}",
+            r"hooks\.slack\.com/(?:services|workflows|triggers)/[A-Za-z0-9_/\-]{10,}",
+            r"discord(?:app)?\.com/api/webhooks/[0-9]{5,}/[A-Za-z0-9_\-]{20,}",
+            r"(?<![A-Za-z0-9\-])[A-Za-z0-9\-]+\.webhook\.office\.com/webhookb2/[^\s\"'<>]{20,}",
+            r"outlook\.office(?:365)?\.com/webhook/[^\s\"'<>]{20,}",
+            r"(?<![0-9])[0-9]{6,12}:AA[A-Za-z0-9_\-]{30,}",
+            r"x(?:keysib|smtpsib)-[A-Za-z0-9\-]{20,}",
+            _GLUE + r"SG\.[A-Za-z0-9_\-]{16,}\.[A-Za-z0-9_\-]{16,}",
+            r"SG\.[A-Za-z0-9_\-]{22}\.[A-Za-z0-9_\-]{43}(?![A-Za-z0-9_\-])",
+            r"[A-Za-z0-9]{76}AZDO[A-Za-z0-9]{4}(?![A-Za-z0-9])",
+            r"lin_(?:api|oauth)_[A-Za-z0-9]{32,}",
+            _GLUE + r"ntn_[A-Za-z0-9]{40,}",
+            _GLUE + r"secret_[A-Za-z0-9]{43}(?![A-Za-z0-9])",
+            r"figd_[A-Za-z0-9_\-]{20,}",
+            r"AT[AC]TT3x[A-Za-z0-9_\-=]{20,}",
+            r"sntry[su]_[A-Za-z0-9+/=_\-]{20,}",
+            _GLUE + r"gsk_[A-Za-z0-9]{20,}",
+            _GLUE + r"r8_[A-Za-z0-9]{20,}",
+            _GLUE + r"pplx-[A-Za-z0-9]{20,}",
+            _GLUE + r"xai-[A-Za-z0-9]{20,}",
+            _GLUE + r"sk_[0-9a-f]{48}(?![0-9a-f])",
+            r"shp(?:at|ss|ca|pa)_[a-fA-F0-9]{32}",
+            _GLUE + r"sbp_[a-f0-9]{40}",
+            r"sb_secret_[A-Za-z0-9_\-]{20,}",
+            _GLUE + r"fm[12]_[A-Za-z0-9+/=_\-]{20,}",
+            r"PMAK-[a-f0-9]{24}-[a-f0-9]{34}",
+            _GLUE + r"dapi[a-f0-9]{32}(?:-[0-9])?(?![A-Za-z0-9])",
+            _GLUE + r"hv[sbr]\.[A-Za-z0-9_\-]{20,}",
+            _GLUE + r"tk_[a-z0-9]{29}(?![A-Za-z0-9])",
+            _GLUE + r"key-[0-9a-f]{32}(?![0-9a-f])",
+            _GLUE + r"SK[0-9a-f]{32}(?![0-9a-f])",
+            r"v1\.0-[a-f0-9]{24}-[a-f0-9]{146}",
+            r"/api/webhook/[A-Za-z0-9_\-]{8,}",
+            # The Hub's pairing link and code (hub_store._SECRETS).
+            r"hub://pair\?[^\s\"'<>]*?code=[A-Za-z0-9\-]{10,11}[^\s\"'<>]*",
+            rf"(?<=Code : ){_PAIRING_CODE}(?![A-Za-z0-9])",
+        )
+    )
+)
+# Literal parts every `_TOKENS` match holds, so plain prose skips the pattern.
+_TOKEN_HINTS = tuple(
+    (
+        "sk- ghp_ gho_ ghu_ ghs_ ghr_ github_pat_ glpat- glrt- gldt- glptt- glft- glcbt- "
+        "glimt- glsoat- gloas- glagent- xox xapp- AGE-SECRET pdl_ GOCSPX- AKIA ASIA AIza 1//0 "
+        "ya29. k_live_ k_test_ whsec_ dp. hub_ npm_ hf_ pypi- _v1_ tskey- eyJ hooks.slack "
+        "/api/webhooks/ .webhook.office office.com/webhook office365.com/webhook :AA "
+        "xkeysib- xsmtpsib- SG. AZDO b3BlbnNzaC1rZXktdjE lin_api_ lin_oauth_ ntn_ secret_ "
+        "figd_ TT3x sntrys_ sntryu_ gsk_ r8_ pplx- xai- sk_ shpat_ shpss_ shpca_ shppa_ sbp_ "
+        "fm1_ fm2_ PMAK- dapi hvs. hvb. hvr. tk_ key- SK v1.0- /api/webhook/ hub://pair "
+        "b3Bl dckr_pat_ glsa_ glc_ nfp_ pscale_ NRAK- pul- HRKU- CFPAT- sq0 ATBB sl. re_ "
+        "dt0c01. k.eyJ"
+    ).split()
+) + ("Code : ",)
+# The Hub's pairing code after its label, whatever its spacing (`Code: …`, `le code est …`).
+_PAIRING_LABEL = re.compile(
+    r"(\b(?i:code)(?:[ \t]{0,4}:[ \t]{0,4}|[ \t]{1,4}(?:(?i:est|is)[ \t]{1,4}(?::[ \t]{0,4})?)?))"
+    rf"(?=[A-Z2-9\-]{{0,10}}[0-9])({_PAIRING_CODE})(?![A-Za-z0-9])"
+)
+# Shapes with no literal part: a Discord bot token, an Azure storage key (64 bytes).
+_LOOSE_TOKENS = re.compile(
+    _GLUE + r"[MNO][A-Za-z0-9_\-]{23,27}\.[A-Za-z0-9_\-]{6}\.[A-Za-z0-9_\-]{27,40}"
+    r"(?![A-Za-z0-9_\-])|(?<![A-Za-z0-9+/\-:])[A-Za-z0-9+/]{86}==(?![A-Za-z0-9+/=])"
+)
+# The rest of a token wrapped onto the next lines (a run with a digit), once its head is
+# masked, behind what a quote, a table or a numbered listing puts before each line; the last
+# line may be short when it stands alone.
+_WRAP_BREAK = (
+    rf"-?(?:[ \t]{{0,4}}[|\u2502])?{_BREAK}"
+    rf"(?:[|\u2502][ \t]{{0,4}}|[0-9]{{1,6}}(?:[ \t]{{1,8}}|\u2192))?"
+)
+_WRAPPED = re.compile(
+    rf"\ufdd0(?:{_WRAP_BREAK}(?=[A-Za-z0-9_\-+/=]*[0-9])[A-Za-z0-9_\-+/=]{{16,}}"
+    r"(?=[\s\"'`,;)\]}|]|\\|\Z))*"
+    rf"(?:{_WRAP_BREAK}(?=[A-Za-z0-9_\-+/=]{{0,15}}[0-9])(?=[A-Za-z0-9_\-+/=]{{0,15}}[A-Za-z])"
+    r"[A-Za-z0-9_\-+/=]{4,15}(?=[ \t]{0,4}[|\u2502]?[ \t]{0,4}(?:\r?\n|\Z)))?"
+)
+# An AWS secret access key right after its key id (masked first), or further on its line
+# or the next one, mixing capitals and small letters.
+_AWS_PAIR = re.compile(
+    r"\ufdd0([\s,:;=\"'|]{1,8})(?=[A-Za-z0-9/+]{0,39}[/+0-9])[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+=])"
+)
+_AWS_LATER = re.compile(
+    r"(?<![A-Za-z0-9/+=])(?=[A-Za-z0-9/+]{0,39}[A-Z])(?=[A-Za-z0-9/+]{0,39}[a-z])"
+    r"(?=[A-Za-z0-9/+]{0,39}[/+0-9])[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+=])"
+)
+# Azure DevOps' older personal access tokens: 52 characters of lower-case base32, also
+# glued to a few characters of their alphabet (`\n`, `ESC[1m`, `id`).
+_ADO_PAT = re.compile(r"(?<![a-z2-7])[a-z2-7]{52,56}(?![a-z2-7])")
+# Every pattern that starts on a run of name characters starts only where the run starts (a
+# lookbehind, not `\b`): `\b` before an open repetition rescans the run from each boundary
+# inside it, which is quadratic on a base64 blob or a dotted line. A URL's scheme may be
+# written with escaped slashes (`https:\/\/`); its password runs to the `@` before the host
+# (a `/` or an `@` inside it included) and is never quoted.
+_SCHEME = (
+    r"(?:(?<![A-Za-z0-9+.\-])[a-zA-Z][a-zA-Z0-9+.\-]{0,30}:(?:\\{0,2}/){2}"
+    r"|(?<![A-Za-z0-9+.\-:/\\])//)"
+)
+# Bounded, as tried from each scheme of a long run with no `@` an open run is quadratic. A
+# password may hold a quote or `<`, never a blank or a double quote.
+_URL_PASSWORD = r"((?:[^\s@\"]|@(?=[^\s@/\"]{0,1024}@)){0,1024})"  # noqa: S105
+# The user part may be an e-mail address or a Windows domain user (`CORP\jane`).
+_URL_USER_PART = r"(?:[^/\\\s:@\"]|\\{1,2}(?![/\\])|@(?=[^/\\\s:@\"]{1,256}:))*"
+_URL_CREDENTIALS = re.compile(rf"({_SCHEME}{_URL_USER_PART}:){_URL_PASSWORD}(@)")
+# A port and a path, not a password (`https://host:8080/a@b`).
+_URL_PORT = re.compile(r"[0-9]{1,5}\\{0,2}/")
+# A token used as the whole user part (`https://<PAT>@dev.azure.com/…`).
+_URL_USER = re.compile(rf"({_SCHEME})([^/\\\s:@]+)(@)")
+# What a token used as the user is given as its password: nothing, or a fixed word.
+_DUMMY_PASSWORDS = {"", "x", "x-oauth-basic", "x-token-auth", "oauth2", "pat", "token"}
+# The same URL percent-encoded (`redirect=https%3A%2F%2Fjane%3A…%40host`), bounded like
+# `_URL_PASSWORD`; a password never runs into the next encoded URL.
+_URL_ENCODED = re.compile(
+    r"((?i:%3A%2F%2F)(?:(?!%3[Aa]|%40|%2[Ff])[^\s/&@#?]){0,256}(?i:%3A))"
+    r"((?:(?!%40|(?i:%3A%2F%2F))[^\s&#?\"']){1,512})((?i:%40))"
+)
+# `user:password@host` with no scheme (`http_proxy=jane:…@proxy:8080`).
+_BARE_CREDENTIALS = re.compile(
+    r"(?<![A-Za-z0-9_.%+\-/@:\\])([A-Za-z0-9_.~+\-]{1,64})(:)([^\s:@/\"'`<>]{1,256})(@)"
+    r"(?=(?:[A-Za-z0-9\-]+\.)+[A-Za-z]{2,}|localhost\b|[A-Za-z0-9\-]+:[0-9]{2,5}(?![0-9A-Za-z])"
+    r"|[0-9]{1,3}(?:\.[0-9]{1,3}){3})"
+)
+# What stands before `:x@host` when it is a label and an address, not a user.
+_NOT_USERS = set(
+    (
+        "mailto email e-mail mail courriel from to cc bcc reply-to contact author by user "
+        "login username account sip sips xmpp tel im owner maintainer assignee reviewer "
+        "committer"
+    ).split()
+)
+# Oracle's `user/password@//host` and `sqlplus user/password@db`.
+_ORACLE = re.compile(
+    r"((?<![A-Za-z0-9_.\-/])[A-Za-z][A-Za-z0-9_$#]{0,30}/(?=[^\s/@\"']+@//)"
+    r"|jdbc:oracle:[A-Za-z0-9]{1,10}:[A-Za-z][A-Za-z0-9_$#]{0,30}/)([^\s/@\"']+)(?=@)"
+    r"|(\b(?:sqlplus|sqlldr|expdp|impdp|rman|dgmgrl)(?:[ \t]+-[A-Za-z]+)*[ \t]+[\"']?"
+    r"[A-Za-z][A-Za-z0-9_$#]{0,30}/)([^\s/@\"']+)"
+)
+_QUERY_LEAD = r"(?:[?&;#]|\\u0026|%26)"
+_QUERY_LEAD_AT = re.compile(_QUERY_LEAD, re.I)
+_URL_QUERY = re.compile(
+    rf"(?i)({_QUERY_LEAD}(?:sig|signature|x-amz-signature|x-amz-security-token|"
+    r"x-amz-credential|x-goog-signature|x-goog-credential|[a-z_\-]*token|[a-z_\-]*secret|"
+    r"password|passwd|pwd|api_?key|key|code|jwt|session|session_?id|sid|phpsessid|jsessionid|"
+    r"sessid|t)=)([^&;\s\"'#<>\\]+)"
+)
+_LOOSE_QUERY_NAMES = ("key", "code", "session", "sid", "t", "session_id", "sessionid")
+# A topic on ntfy.sh is the secret that lets anyone read or send on it.
+_NTFY = re.compile(r"(\bntfy\.sh/)([A-Za-z0-9_\-]{1,64})(?![A-Za-z0-9_\-])")
+_NTFY_PAGES = {"docs", "app", "subscribe", "account", "login", "signup", "pricing", "v1"}
+_HEADER = re.compile(
+    r"(?im)\b(x-api-key|api-key|x-auth-token|x-access-token|"
+    r"private-token|x-goog-api-key|x-vault-token|x-amz-security-token|"
+    r"ocp-apim-subscription-key|x-hub-signature(?:-256)?)"
+    r"([\"'`]?\]?[^\S\r\n]{0,32}[:=][^\S\r\n]{0,32}[\"'`]?)"
+    r"(?:(bearer|basic|token|digest)[ \t]{1,32})?([^\s\"',;`]+)"
+)
+# An Authorization header's credentials run to the closing quote, or to the end of the line:
+# whatever its scheme, and its value may hold spaces (`Basic $(echo -n user:pass | base64)`).
+_AUTH_HEADER = re.compile(
+    r"(?im)\b((?:proxy-)?authorization)"
+    r"([\"'`]?\]?[^\S\r\n]*[:=][^\S\r\n]*(?:[rRbBuUfF]{1,2}(?=[\"'`]))?[\"'`]?)"
+    r"(?:(bearer|basic|token|digest|apikey|api-key|bot|oauth|ssws|negotiate|ntlm|sso-key|"
+    r"aws4-hmac-sha256|hmac|hawk|key)(?=[ \t])([ \t]+))?"
+    r"([^\r\n]*)"
+)
+_AUTH_SCHEMES = {"bearer", "basic", "token", "digest", "apikey", "bot", "oauth", "negotiate"}
+_QUOTE_CHARS = "\"'`"
+# A header a server or a proxy sets (`proxy_set_header X-Api-Key …;`, Apache's
+# `RequestHeader set`).
+_HEADER_DIRECTIVE = re.compile(
+    r"(?i)(\b(?:proxy_set_header|add_header|grpc_set_header|more_set_(?:input_)?headers|"
+    r"fastcgi_param|uwsgi_param|scgi_param|requestheader[ \t]+(?:set|append|add|merge)|"
+    r"header[ \t]+(?:set|append|add))[ \t]+[\"']?([A-Za-z0-9_\-]+)[\"']?:?[ \t]+)"
+    r"(\"[^\"\n]*\"|'[^'\n]*'|[^\s;]+)"
+)
+# `<password>…</password>` (Maven, .NET, plists written as XML), also as CDATA.
+_XML_ELEMENT = re.compile(r"<([A-Za-z_][A-Za-z0-9_.:\-]*)(?:[ \t][^<>\n]{0,200})?>([^<\n]+)</\1>")
+_XML_CDATA = re.compile(
+    r"<([A-Za-z_][A-Za-z0-9_.:\-]*)(?:[ \t][^<>\n]{0,200})?>[ \t]*<!\[CDATA\[([^\]\n]{0,2000})"
+    r"\]\]>[ \t]*</\1>"
+)
+# A label in markup, then its value: `<b>Password:</b> …`, `<td>Password</td><td>…</td>`,
+# a plist's `<key>password</key><string>…</string>`.
+# Every blank run is bounded and follows a literal, so a label then a long run of blanks
+# stays linear; the value runs to the next tag or the end of its line, and `_markup_label`
+# cuts it at a CDATA end and before trailing blanks.
+_MARKUP_LABEL = re.compile(
+    r"(?im)(<(b|strong|em|i|u|code|span|td|th|dt|key|label|p|li)\b[^<>\n]{0,100}>[ \t]{0,16}"
+    r"([A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9 _.'’()\-]{0,60}?)(?:[ \t]{0,16}:)?[ \t]{0,16}</\2>"
+    r"(?:[ \t]{0,16}:)?\s{0,40}"
+    r"(?:<(?:td|dd|string|data|value|code|span|b|strong|p|li|th)\b[^<>\n]{0,100}>[ \t]{0,16})?"
+    r"(?:<!\[CDATA\[)?)([^<\s][^<\n]*)"
+)
+# `<add key="ApiKey" value="…"/>`, `{"name": "DB_PASSWORD", "value": "…"}`, also escaped,
+# and a YAML comment line between the name and the value.
+_ANY_QUOTE = r"(?:\\{0,8}[\"'])?"
+# Another field between the name and the value (`"slotSetting": false,`).
+_OTHER_FIELD = (
+    rf"{_ANY_QUOTE}[A-Za-z_][A-Za-z0-9_]{{0,40}}{_ANY_QUOTE}[ \t]*:[ \t]*"
+    r"(?:\\{0,8}\"[^\"\n\\]{0,80}\\{0,8}\"|[A-Za-z0-9_.\-]{1,40})[ \t]*,\s{0,8}"
+)
+_NAME_VALUE = re.compile(
+    rf"(?i)\b(?:key|name){_ANY_QUOTE}[ \t]*[=:][ \t]*{_ANY_QUOTE}([A-Za-z0-9_.\-]+)"
+    rf"{_ANY_QUOTE}[ \t]*,?(?:[ \t]*\r?\n[ \t]*#[^\n]*)*\s{{0,40}}?(?:{_OTHER_FIELD}){{0,3}}"
+    rf"(?:-[ \t]+)?{_ANY_QUOTE}"
+    rf"val(?:ue)?{_ANY_QUOTE}[ \t]*[=:][ \t]*"
+    r"(\\{1,8}\"(?:(?!\\{1,8}\")[^\n])*(?:\\{1,8}\"|(?=\n)|\Z)"
+    r"|\"[^\"\n]*\"|'[^'\n]*'|[^\s\"',}]+)"
+)
+# `.netrc`: `machine host login jane password …`, on one line or one field a line.
+_NETRC = re.compile(
+    r"(?im)((?:\bmachine[ \t]+\S+|^[ \t]*default)(?:[ \t]+(?:login|account)[ \t]+\S+)*"
+    r"[ \t]+password[ \t]+)(\S+)"
+)
+_NETRC_LINE = re.compile(r"(?im)^([ \t]*password[ \t]+)(\S+)[ \t]*$")
+_HEADER_HINTS = (
+    "api-key",
+    "auth-token",
+    "access-token",
+    "private-token",
+    "vault-token",
+    "security-token",
+    "subscription-key",
+    "hub-signature",
+)
+# Every pair of a Cookie or Set-Cookie header, up to the end of its value; also a cookie
+# assigned (`document.cookie = "…"`) or given to `--cookie`.
+_COOKIE = re.compile(
+    r"(?im)\b((?:set-)?cookie)([\"']?[ \t]*[:=][ \t]*[\"']?|[ \t]+(?=[^\s=;\"']+=))"
+    r"([^\r\n\"']+)"
+)
+# A Netscape cookie jar's line: domain, flag, path, secure, expiry, name, value.
+_COOKIE_JAR = re.compile(
+    r"(?m)^((?:#HttpOnly_)?[^\s#][^\t\n]*\t(?:TRUE|FALSE)\t[^\t\n]*\t(?:TRUE|FALSE)\t[0-9]+\t"
+    r"[^\t\n]*\t)([^\t\n]+)$"
+)
+_BEARER = re.compile(r"(?i)\b(bearer|basic)([ \t]+)([A-Za-z0-9._~+/=\-]{8,})")
+# A quoted value runs to its closing quote, or to the end of its line when it has none (a
+# triple-quoted one to the end of the text); backslashes escape, and a language's string
+# prefix (`f"…"`, `b'…'`, the shell's `$'…'`) belongs to it. JSON written inside a string
+# escapes its quotes (`\"`), once or more.
+# A string prefix: Python's and Rust's letters, C's `L"…"`, C#'s `@"…"` and `$@"…"`,
+# Objective-C's `@"…"`, Swift's raw `#"…"#`, the shell's `$'…'`.
+_STRING_PREFIX = r"(?:[rRbBuUfFLc]{1,2}(?=[\"'`])|(?:u8|\$@?|@\$?|#{1,3})(?=[\"']))"
+_QUOTED = (
+    rf"{_STRING_PREFIX}?"
+    r"(?:\"\"\"[\s\S]*?(?:\"\"\"|\Z)|'''[\s\S]*?(?:'''|\Z)"
+    r"|\"(?:[^\"\\\n]|\\.?)*(?:\"|(?=\n)|\Z)"
+    r"|'(?:[^'\\\n]|\\.?)*(?:'|(?=\n)|\Z)"
+    r"|`(?:[^`\\\n]|\\.?)*(?:`|(?=\n)|\Z)"
+    r"|\\{1,8}\"(?:(?!\\{1,8}\")[^\n])*(?:\\{1,8}\"|(?=\n)|\Z))"
+)
+_OPENING = re.compile(rf"{_STRING_PREFIX}?(\\{{1,8}}\"|\"\"\"|'''|\"|'|`)")
+# More of a quoted value glued on after its closing quote (`'it'\''s…'`, `"abc"def`).
+_GLUED_ON = re.compile(rf"(?:{_QUOTED}|\\.|[^\s,;:.+=?&|<>)\]}}\"'`\\])*")
+# A word glued to a quote and more (`ab'cd`) is one value: the quote does not end it.
+_QUOTED_OR_WORD = rf"({_QUOTED}|[^\s\"']+(?:[\"'`](?=[^\s\"'`])\S*)?)"
+# `--password …`, `-storepass …`, PowerShell's `-Password …`: any flag `_flag` finds named
+# like a secret, its value after `=`, blanks, a backslash and a line break, or as the next
+# item of an array (`"--password", "…"`) or of a YAML list.
+_FLAG = re.compile(
+    r"((?<![A-Za-z0-9_\-])--?([A-Za-z][A-Za-z0-9_\-]{0,60})"
+    r"(=|[ \t]{0,32}\\\r?\n[ \t]{0,32}|[ \t]{1,32}|[\"'`][ \t]{0,32},[ \t]{0,32}(?=[\"'`])"
+    r"|[\"']?[ \t]{0,32}\r?\n[ \t]{0,32}-[ \t]{1,32}))" + _QUOTED_OR_WORD
+)
+_FLAG_NOT_VALUES = ("no-", "ask-", "prompt", "show-", "with-")
+_FLAG_NOT_VALUE_ENDS = ("-stdin", "-prompt", "-env", "-cmd", "-command")
+_FLAG_SECRETS = re.compile(r"(?i)\A(?:pw|pwd|(?:src|dest)?(?:store|key)pass)\Z")
+_SHORT_FLAG_NAME = re.compile(r"[a-z]+(?:-[a-z]+)*|[A-Z][a-z]+(?:[A-Z][a-z]*)*")
+# What reads as the next option, not a value that starts with a dash (`-Hunter2…`).
+_FLAG_LIKE = re.compile(r"--?[a-z][a-z0-9\-]*|-[A-Za-z]{1,2}|-[A-Z][a-z]+(?:[A-Z][a-z]+)*")
+_FILE_LIKE = re.compile(
+    r"(?i)[/~.$%\\]|[A-Za-z]:[\\/]|.*\.(?:pem|key|crt|cer|der|p12|pfx|json|txt|asc|gpg|pub|jks)\Z"
+)
+_OPENSSL_PASS = re.compile(r"((?<![A-Za-z0-9_\-])-pass(?:in|out)?[ \t]+pass:)(\S+)")
+# `-u user:password` on any command (`-sSu`, `-ujane:pw`, an empty user, `--proxy-user`);
+# `_user_flag` keeps the known other meanings. A quote opened before the user closes after
+# the password (`-u "jane:pw"`); otherwise the user may be quoted on its own and the password
+# is a quoted run or a word with what is glued to it (`jane:'pw'`, `jane:ab"cd"`, `a\ b`).
+_USER_FLAG = re.compile(
+    r"((?<![A-Za-z0-9_\-])(?:-[A-Za-z]{0,6}[uU]|--user|--proxy-user)([ \t]*\\\r?\n[ \t]*|[ \t]+|=|)"
+    r"(?:([\"'])([^\s:\"']*)|(\"[^\s:\"]*\"|'[^\s:']*'|[^\s:\"']*)):)(?!//)"
+    rf"((?(3)[^\"'\n]+|(?:{_QUOTED}|(?:\\.|[^\s\"';|&\\])+(?:[\"'`](?=[^\s\"'`])\S*)?)))"
+)
+# `sort -u`, `id -u`, `date -u`, `rsync -u`: another option.
+_USER_FLAG_ELSEWHERE = {"sort", "id", "date", "uniq", "ps", "crontab", "rsync", "scp", "cp"}
+# A container's `-u` is `uid:gid`, never a password, while it is the container tool's own.
+_CONTAINER_COMMANDS = {"docker", "podman", "nerdctl", "buildah"}
+_CONTAINER_STEPS = {"compose", "container", "run", "exec", "create", "start", "build", "buildx"}
+_CONTAINER_VALUED = set(
+    (
+        "-e --env -p --publish -v --volume -w --workdir --name --network --net -l --label "
+        "--entrypoint --platform --env-file -h --hostname --mount --add-host -m --memory "
+        "--cpus -f --file --project-name --profile --context -H --host --restart --pull "
+        "--ulimit --device --log-driver --log-opt --cap-add --cap-drop --security-opt -u --user"
+    ).split()
+)
+_COMMAND_BREAK = re.compile(r"[\n;|&(`]")
+_SEGMENT_PREFIXES = {"sudo", "env", "exec", "command", "time", "nohup"}
+# A list mark or a prompt before the command (`- sort -u a:b`, `$ id -u jane:staff`).
+_SEGMENT_MARK = re.compile(r"[-*+>$#%]|[0-9]{1,3}[.)]")
+# One command of a shell line, continued over a backslash and a line break: a password
+# option is looked for in the whole of it, however long, after the command's name.
+_COMMAND_SEGMENT = re.compile(r"(?:[^\n|;&\\]|\\\r?\n|\\.)+")
+# `-u <token>:` with an empty or fixed password: the token is the user.
+_USER_TOKEN = re.compile(
+    r"((?<![A-Za-z0-9_\-])(?:-[A-Za-z]{0,6}u|--user)(?:[ \t]+|=)[\"']?)([^\s:\"']{8,})"
+    r"(?=:(?:x|x-oauth-basic|x-token-auth)?[\"']?(?:\s|\Z))"
+)
+# Each command with its password option, and the literals a line holds when it can match.
+_COMMAND_PASSWORDS = (
+    (
+        re.compile(
+            r"\b(?i:(?:docker|podman|nerdctl|buildah|helm|oras|skopeo|az)[ \t]+login|sshpass"
+            r"|mongosh|mongo|mongodump|mongorestore|mongoexport|mongoimport)\b"
+        ),
+        re.compile(r"([ \t]-p)([ \t]*=?[ \t]*)" + _QUOTED_OR_WORD),
+        ("login", "sshpass", "mongo"),
+    ),
+    (
+        re.compile(r"\b(?i:mysql|mysqldump|mysqladmin|mysqlimport|mysqlsh|mariadb|mariadb-dump)\b"),
+        re.compile(r"([ \t]-p)()" + _QUOTED_OR_WORD),
+        ("mysql", "mariadb"),
+    ),
+    (
+        re.compile(r"\bredis-cli\b"),
+        re.compile(r"([ \t]-a)([ \t]+)" + _QUOTED_OR_WORD),
+        ("redis-cli",),
+    ),
+    (
+        re.compile(r"\bgh[ \t]+secret[ \t]+set\b"),
+        re.compile(r"([ \t](?:-b|--body))([ \t]+|=)" + _QUOTED_OR_WORD),
+        ("secret",),
+    ),
+    (
+        re.compile(r"\bsecurity[ \t]+add-(?:generic|internet)-password\b"),
+        re.compile(r"([ \t]-w)([ \t]*)" + _QUOTED_OR_WORD),
+        ("-password",),
+    ),
+    (
+        re.compile(r"\bsecurity[ \t]+(?:unlock|create)-keychain\b"),
+        re.compile(r"([ \t]-p)([ \t]+)" + _QUOTED_OR_WORD),
+        ("keychain",),
+    ),
+    (
+        re.compile(r"\bsecurity[ \t]+set-key-partition-list\b"),
+        re.compile(r"([ \t]-k)([ \t]+)" + _QUOTED_OR_WORD),
+        ("partition-list",),
+    ),
+    (
+        re.compile(r"\bsecurity[ \t]+import\b"),
+        re.compile(r"([ \t]-P)([ \t]+)" + _QUOTED_OR_WORD),
+        ("import",),
+    ),
+    (
+        re.compile(r"\b(?:altool|psexec|paexec|useradd|usermod)(?:64)?(?:\.exe)?\b"),
+        re.compile(r"([ \t]-p)([ \t]+)" + _QUOTED_OR_WORD),
+        ("altool", "psexec", "paexec", "useradd", "usermod"),
+    ),
+    (
+        re.compile(r"\brclone[ \t]+config[ \t]+(?:create|update)\b"),
+        re.compile(r"([ \t]pass(?:word)?)([ \t]+)" + _QUOTED_OR_WORD),
+        ("rclone",),
+    ),
+    (
+        re.compile(r"\brclone[ \t]+obscure\b"),
+        re.compile(r"(\A)([ \t]+)" + _QUOTED_OR_WORD),
+        ("rclone",),
+    ),
+    (
+        re.compile(r"\bnmcli\b"),
+        re.compile(
+            r"([ \t](?:password|wifi-sec\.psk|802-11-wireless-security\.psk))([ \t]+)"
+            + _QUOTED_OR_WORD
+        ),
+        ("nmcli",),
+    ),
+    (
+        # `wpa_passphrase SSID PASSPHRASE`, `networksetup -setairportnetwork en0 SSID PASS`.
+        re.compile(r"\b(?:wpa_passphrase|networksetup[ \t]+-setairportnetwork[ \t]+\S+)"),
+        re.compile(r"(\A[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'|\S+))([ \t]+)" + _QUOTED_OR_WORD),
+        ("wpa_passphrase", "setairportnetwork"),
+    ),
+    (
+        # `net use Z: \\host\share PASSWORD /user:jane`, or after `/user:…`.
+        re.compile(r"\bnet[ \t]+use\b"),
+        re.compile(
+            r"(\A[ \t]+(?:(?:[A-Za-z]:|\*)[ \t]+)?\\\\\S+|[ \t]/user:\S+)([ \t]+)(?=[^/\s])"
+            + _QUOTED_OR_WORD
+        ),
+        ("net use",),
+    ),
+    (
+        re.compile(r"\brabbitmqctl[ \t]+(?:add_user|change_password)\b"),
+        re.compile(r"(\A[ \t]+\S+)([ \t]+)" + _QUOTED_OR_WORD),
+        ("rabbitmqctl",),
+    ),
+    (
+        # `mc alias set NAME URL ACCESS_KEY SECRET_KEY`.
+        re.compile(r"\bmc[ \t]+(?:alias[ \t]+set|config[ \t]+host[ \t]+add)\b"),
+        re.compile(r"(\A[ \t]+\S+[ \t]+\S+[ \t]+\S+)([ \t]+)" + _QUOTED_OR_WORD),
+        ("mc ",),
+    ),
+    (
+        # A parameter or a vault's secret set from the command line.
+        re.compile(
+            r"\b(?:aws[ \t]+ssm[ \t]+put-parameter\b(?=[^\n]*(?i:securestring))"
+            r"|az[ \t]+keyvault[ \t]+secret[ \t]+set\b|gcloud[ \t]+secrets\b)"
+        ),
+        re.compile(r"([ \t]--value)([ \t]+|=)" + _QUOTED_OR_WORD),
+        ("--value",),
+    ),
+    (
+        re.compile(r"\bgit[ \t]+config\b"),
+        re.compile(
+            r"([ \t][A-Za-z0-9_.\-]+\.(?i:password|passwd|token|secret|accesstoken))([ \t]+)"
+            + _QUOTED_OR_WORD
+        ),
+        ("config",),
+    ),
+    (
+        re.compile(r"\bngrok\b"),
+        re.compile(r"([ \t](?:add-)?authtoken)([ \t]+)" + _QUOTED_OR_WORD),
+        ("ngrok",),
+    ),
+    (
+        re.compile(r"\b(?:mosquitto_(?:pub|sub|rr)|sqlcmd|bcp|zip|unzip|zipcloak)\b"),
+        re.compile(r"([ \t]-P)([ \t]*)" + _QUOTED_OR_WORD),
+        ("mosquitto", "sqlcmd", "bcp", "zip"),
+    ),
+    (re.compile(r"\b7z[arz]?\b"), re.compile(r"([ \t]-p)()" + _QUOTED_OR_WORD), ("7z",)),
+    (
+        re.compile(r"\bopenssl\b"),
+        re.compile(r"([ \t]-k)([ \t]+)" + _QUOTED_OR_WORD),
+        ("openssl",),
+    ),
+    (
+        re.compile(r"\bldap[a-z]+\b"),
+        re.compile(r"([ \t]-w)([ \t]+)" + _QUOTED_OR_WORD),
+        ("ldap",),
+    ),
+    (
+        re.compile(r"\bssh-keygen\b"),
+        re.compile(r"([ \t]-[NP])([ \t]+)" + _QUOTED_OR_WORD),
+        ("ssh-keygen",),
+    ),
+    (
+        re.compile(r"\b(?:smbclient|rpcclient|smbmap|smbcacls|winexe)\b"),
+        re.compile(
+            r"([ \t](?:-U|--user(?:name)?)(?:[ \t]+|=)[\"']?[^\s%\"']*%)()" + _QUOTED_OR_WORD
+        ),
+        ("smb", "rpcclient", "winexe"),
+    ),
+    (
+        re.compile(r"\blftp\b"),
+        re.compile(r"([ \t]-u[ \t]+[\"']?[^\s,\"']*,)()" + _QUOTED_OR_WORD),
+        ("lftp",),
+    ),
+    (
+        re.compile(r"\b(?:[xw]?freerdp3?|sdl-freerdp)\b"),
+        re.compile(r"([ \t][/+]p:)()" + _QUOTED_OR_WORD),
+        ("freerdp",),
+    ),
+)
+# `sshpass -e` and `-f` read the password elsewhere: a later `-p` is ssh's port.
+_SSHPASS_ELSEWHERE = re.compile(r"[ \t]-[ef](?![A-Za-z0-9])")
+# `htpasswd -b file user password`, `-nb user password`.
+_HTPASSWD = re.compile(r"\bhtpasswd\b[^\n|;&]*")
+_WORD_OR_GAP = re.compile(r"[ \t]+|[^ \t]+")
+_CHPASSWD = re.compile(
+    r"(\b(?:echo|printf)(?:[ \t]{1,8}-[a-z]{1,4})?[ \t]{1,8}[\"']?[^\s:\"']+:)([^\s\"']+)"
+    r"(?=[\"']?[ \t]{0,8}\|[ \t]{0,8}(?:sudo[ \t]{1,8})?chpasswd)"
+)
+# A secret piped to a command that reads it on its standard input: `docker login
+# --password-stdin`, `gh auth login --with-token`, `sudo -S`, `passwd --stdin`.
+_STDIN_SECRET = re.compile(
+    r"(\b(?:echo|printf)(?:[ \t]{1,8}(?:-[a-zA-Z]{1,4}|[\"']?%s(?:\\n)?[\"']?))?[ \t]{1,8})"
+    r"(\"[^\"\n]*\"|'[^'\n]*'|[^\s\"'|;&]+)"
+    r"(?=[ \t]{0,32}\|[^\n|;&]*?(?:--[a-z\-]{0,20}pass[a-z\-]{0,20}-stdin\b|--with-token\b"
+    r"|\bpasswd[ \t]{1,8}--stdin\b|--key-file(?:=|[ \t]{1,8})-(?!\S)|\bkinit\b"
+    r"|\bdoppler[ \t]{1,8}secrets[ \t]{1,8}set\b|\bsecret[ \t]{1,8}(?:set|put|create)\b"
+    r"|\benv[ \t]{1,8}add\b|\bpass[ \t]{1,8}(?:insert|edit)\b|--passphrase-fd\b|\bcryptsetup\b"
+    r"|\bsudo(?:[ \t]{1,8}-[A-Za-z]{1,8}(?:[ \t]{1,8}[^\s|;&\-][^\s|;&]*)?)*[ \t]{1,8}"
+    r"(?:-[A-Za-z]{0,8}S(?![A-Za-z])|--stdin\b)))"
+)
+# `user:password` or a token printed to base64 (`echo -n jane:… | base64`).
+_STDIN_BASE64 = re.compile(
+    r"(\b(?:echo|printf)(?:[ \t]{1,8}(?:-[a-zA-Z]{1,4}|[\"']?%s(?:\\n)?[\"']?))?[ \t]{1,8})"
+    r"(\"[^\"\n]*\"|'[^'\n]*'|[^\s\"'|;&]+)"
+    r"(?=[ \t]{0,32}\|[ \t]{0,8}(?:openssl[ \t]{1,8})?base64\b)"
+)
+_STDIN_HINTS = (
+    "stdin sudo with-token key-file kinit secrets secret env add pass passphrase-fd cryptsetup"
+).split()
+# `user:password` given to a base64 encoder (`btoa("jane:…")`, `b64encode(b'jane:…')`).
+_ENCODED_PAIR = re.compile(
+    r"(\b(?:btoa|b64encode|base64_encode|encode64|strict_encode64|encodeToString|Base64\.encode)"
+    r"\([ \t]*(?:[bBuU]?([\"'`]))[^\"'`\s:]{0,64}:)([^\"'`\n]+)(?=\2)"
+)
+# What an expect script sends after a password prompt.
+_EXPECT_SEND = re.compile(
+    r"(?i)(\bexpect\b[^\n]*(?:assword|assphrase|\bpin\b)[^\n]*\n[ \t]*send[ \t]+(?:--[ \t]+)?\")"
+    r"((?:[^\"\\\n]|\\.)*?)((?:\\r|\\n)?\")"
+)
+_SECURE_STRING = re.compile(
+    r"(?i)(\bConvertTo-SecureString(?:[ \t]+-(?!String\b)[A-Za-z]+)*(?:[ \t]+-String)?[ \t]+)"
+    + _QUOTED_OR_WORD
+)
+_DOPPLER_SET = re.compile(r"(?i)(\bdoppler[ \t]+secrets[ \t]+set[ \t]+)([^\n|;&`]*)")
+_DOPPLER_PLAIN_FLAGS = {"-p", "--project", "-c", "--config", "--type", "--visibility"}
+# A host's secrets set by name, whatever the names: every `NAME=value` is a secret.
+_SECRETS_SET = re.compile(
+    r"(?i)(\b(?:fly(?:ctl)?[ \t]+secrets[ \t]+(?:set|import)|heroku[ \t]+config:(?:set|add)"
+    r"|dokku[ \t]+config:set|railway[ \t]+variables(?:[ \t]+set)?|netlify[ \t]+env:set"
+    r"|vercel[ \t]+env[ \t]+add)[ \t]+)([^\n|;&`]*)"
+)
+_FROM_LITERAL = re.compile(r"(--from-literal(?:=|[ \t]+)[\"']?[A-Za-z0-9_.\-]+=)" + _QUOTED_OR_WORD)
+# The uploader's own pairing command (`session_upload.py pair <url> <code>`).
+_PAIR_COMMAND = re.compile(
+    rf"(?i)(\bsession_upload(?:\.py)?[ \t]+pair\b[^\n|;&]*?[ \t](?:--code(?:=|[ \t]+))?)"
+    rf"({_PAIRING_CODE})(?![A-Za-z0-9])"
+)
+_ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# Apache `SetEnv NAME value`, csh `setenv NAME value`, Windows `setx NAME value`, Dockerfile
+# `ENV NAME value`, C's `#define NAME value`, fish's `set -gx NAME value`, and
+# `aws configure set NAME value`.
+_SETENV = re.compile(
+    r"((?:\bSetEnv|\bsetenv|\b(?i:setx)(?:[ \t]+/[A-Za-z])?|^[ \t]*ENV|^[ \t]*#[ \t]*define"
+    r"|\bset(?:[ \t]+-[A-Za-z]+)+"
+    r"|\baws[ \t]+configure[ \t]+set(?:[ \t]+--profile[ \t]+\S+)?)"
+    r"[ \t]+([A-Za-z_][A-Za-z0-9_.]*)[ \t]+)" + _QUOTED_OR_WORD,
+    re.M,
+)
+# SQL's `PASSWORD '…'` and `IDENTIFIED BY '…'`, and the same spelling elsewhere (Gradle's
+# `password '…'`, EDN's `:password "…"`, Ruby's `set :password, "…"`).
+# Each blank run is bounded and follows a literal of its own: two runs side by side around
+# optional parts are quadratic on a long run of blanks.
+_SQL_PASSWORD = re.compile(
+    r"(?i)(\b(?:password|identified[ \t]{1,32}by|requirepass|masterauth)[ \t]{0,32}"
+    r"(?:,[ \t]{0,32})?(?:=[ \t]{0,32})?(?:password[ \t]{0,32})?(?:\([ \t]{0,32})?)"
+    r"('(?:[^'\\\n]|\\.|'')*'|\"(?:[^\"\\\n]|\\.)*\"|\$\$[^$\n]*\$\$)"
+)
+_ORACLE_BY = re.compile(r"(?i)(\bidentified[ \t]{1,32}by[ \t]{1,32})([A-Za-z0-9_$#!@%^&*+\-]+)")
+# A setting and its value apart by blanks, alone on its line: redis' `requirepass …`, a
+# Java property `spring.datasource.password …`, a bare `password …` when the value is
+# quoted or looks generated.
+# The value runs to the end of its line; `_spaced_setting` leaves the trailing blanks.
+_SPACED_SETTING = re.compile(
+    r"(?im)^([ \t]*(requirepass|masterauth|(?:[A-Za-z0-9_\-]+\.)+[A-Za-z0-9_\-]+|password|passwd"
+    r"|secret)[ \t]{1,32})([^\s=:][^\n]*)"
+)
+_CISCO = re.compile(
+    r"(?i)(\b(?:username[ \t]+\S+(?:[ \t]+privilege[ \t]+[0-9]+)?|enable)[ \t]+(?:password|secret)"
+    r"[ \t]+(?:[0-9][ \t]+)?)(\S+)"
+)
+_REDIS_AUTH = re.compile(r"(?m)((?:^|[>;])[ \t]*AUTH[ \t]+(?:[^\s;]+[ \t]+)?)([^\s;]+)")
+# `.pgpass`: `host:port:database:user:password`.
+_PGPASS = re.compile(r"(?m)^([^\s:#]+:(?:[0-9]{1,5}|\*):[^\s:]+:[^\s:]+:)(\S+)[ \t]*$")
+_NAME_CHARS = r"A-Za-z0-9_.\-À-ÖØ-öø-ÿ"
+# Any space but a line break (a no-break space too), bounded: a hint word then a long run of
+# blanks is tried once per pattern, and an open run is quadratic as soon as another can take
+# the same blanks.
+_SPACE = r"[^\S\r\n]{0,32}"
+# A mark that opens a value then a blank (French guillemets, a dash, an arrow): the value is
+# the word after it, so a mark alone is never taken for a placeholder that ends the value.
+_LEAD = r"(?:(?:[«‹„“>|→\-–—]|\.\.\.|->)[^\S\r\n]{1,32})"
+_NAME_HINTS = ("token", "secret", "pass", "pwd", "pw", "pat", "key", "credential", "cred")
+_NAME_HINTS += ("dsn", "auth", "mdp", "psk", "seed", "sessid", "sessionid", "signature", "pin")
+_NAME_HINTS += ("clé", "jeton", "pswd", "tkn", "phrase", "mnemonic", "totp", "2fa", "code")
+_HINT_IN_NAME = re.compile("|".join(_NAME_HINTS), re.I)
+# A bare value: one run, bounded so a value that stays is cheap to search again; a value
+# that reaches the bound is masked to the end of its run.
+_VALUE_MAX = 512
+_BARE_CHAR = r"[^\s,;}\]\"')`]"
+_BARE_TAIL = re.compile(rf"{_BARE_CHAR}*")
+# What ends a bare value, then more of it glued on (`Zx9,hunter2`, `${X}Zx9`).
+_GLUED = re.compile(r"[,;)\]}'\"`]+(?=[^\s,;)\]}'\"`])")
+_UNGLUED_RUN = re.compile(r"[^\s,;)\]}'\"`]*")
+# The next pair of a connection string (`;Encrypt=true`): not part of the value.
+_NEXT_PAIR = re.compile(r"[A-Za-z_][A-Za-z0-9_ .\-]{0,40}=")
+# A reference to a value kept elsewhere, never a value: `$NAME`, `${NAME}`, `%NAME%`,
+# `{{ template }}`, `<placeholder>`, `$(command)` that prints no literal, and the real
+# accessors of each language.
+_REFERENCE = (
+    r"\$[A-Za-z_][A-Za-z0-9_]*|\$\{[A-Za-z_][A-Za-z0-9_]*\}|%[A-Za-z_][A-Za-z0-9_]*%"
+    r"|\$?\{\{[^{}\n]*\}\}|<[A-Za-z][A-Za-z _.\-]{0,80}>"
+    r"|\$\((?![^()\n]*(?:(?<![A-Za-z0-9_\-])(?:echo|printf)\b|<<<))[^()\n]*\)"
+    r"|(?:process\.env|import\.meta\.env)\.[A-Za-z_][A-Za-z0-9_]*"
+    r"|(?:process\.env|os\.environ|ENV)\[[\"'][A-Za-z_][A-Za-z0-9_]*[\"']\]"
+    r"|(?:os\.environ\.get|os\.getenv|getenv|env|ENV\.fetch|Deno\.env\.get|System\.getenv)"
+    r"\([\"'][A-Za-z_][A-Za-z0-9_]*[\"']\)"
+)
+_REFERENCE_VALUE = re.compile(_REFERENCE)
+# The name in `$name` or `%name%` when it reads as a variable's: no digit inside a word
+# (`$tr0ngPassw0rd`, `%Welcome2024%` are literals).
+_VARIABLE = re.compile(
+    r"[A-Z_][A-Z0-9_]*|[a-z_][a-z_]*(?:[A-Z][a-z_]*)*[0-9]{0,2}|[A-Z][a-z]+(?:[A-Z][a-z]*)*"
+)
+_ANGLE_NAME = re.compile(r"[a-z][a-z _.\-]*|[A-Z][A-Z0-9_]*")
+_PLACEHOLDER_WORD = re.compile(
+    r"(?i)your|key|token|password|secret|value|here|name|user|insert|enter|redacted|hidden|"
+    r"api|\bpat\b|pass|code|\bid\b|host|url|email|placeholder"
+)
+# A complete call on one line, `name(args)`, maybe chained (`get().strip()`); its arguments
+# may hold calls of their own (`str(uuid.uuid4())`).
+_ARGS = r"\((?:[^()\n]|\([^()\n]*\))*\)"
+_CALL = rf"[A-Za-z_][A-Za-z0-9_.]*{_ARGS}(?:\.[A-Za-z_][A-Za-z0-9_]*(?:{_ARGS})?)*"
+_CALL_VALUE = re.compile(_CALL)
+# After a reference or a call, a fallback or more of the value: a literal follows.
+_FALLBACK = re.compile(r"[ \t]*(?:\|\||\?\?|\?:|or\b|\+(?!\+))")
+# Further in the statement: a fallback, more of the value, or the other branch of a
+# conditional (`x if prod else "…"`, `prod ? x : "…"`), each with a literal after it.
+_FALLBACK_LATER = re.compile(
+    r"\|\||\?\?|\?:|\?(?=[ \t])|\+(?!\+)|(?<![A-Za-z0-9_.])(?:or|else)(?![A-Za-z0-9_])"
+)
+# Literal parts a `_FALLBACK_LATER` match holds (`or` after a space or a parenthesis:
+# `password` holds `or` too).
+_FALLBACK_HINTS = ("|", "?", "+", " or", "\tor", ")or", "else")
+_QUOTED_RUN_PATTERN = r"\"(?:[^\"\\\n]|\\.)*\"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\\n]|\\.)*`?"
+_QUOTED_RUN = re.compile(_QUOTED_RUN_PATTERN)
+# A statement up to its `;` or its line's end, read up to a bound so a long line stays
+# cheap; quoted runs are skipped whole and a trailing backslash goes on to the next line.
+_STATEMENT = re.compile(rf"(?:[^;\n\\\"'`]|\\[\s\S]|{_QUOTED_RUN_PATTERN})*")
+_STATEMENT_MAX = 1_000
+# A bracketed value (`("…")`, `["…"]`, `{"value": "…"}`): scanned up to its matching close.
+_BRACKETS = {"(": ")", "[": "]", "{": "}"}
+_BRACKET_TOKEN = re.compile(
+    r"\"(?:[^\"\\\n]|\\.)*\"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?|[()\[\]{}]"
+)
+_BRACKET_MAX = 2_000
+_OPEN_PAST_BOUND = -1
+# A call or an access glued to a bracket's close (Go's `[]byte("…")`, `("…").strip()`).
+_BRACKET_GLUED = re.compile(r"[A-Za-z0-9_]{0,40}[.(]")
+_OPAQUE_WORD = re.compile(r"[A-Za-z0-9+/=_\-!@#$%^&*.]{10,}")
+# The targets of a tuple assignment (`user, password = "jane", "…"`).
+_TUPLE_TARGETS = re.compile(
+    r"[ \t]*(?:(?:let|var|const|local|my|our)[ \t]+)?[(\[]?"
+    r"(?:[A-Za-z_$@][A-Za-z0-9_.$@]*[ \t]*,[ \t]*)+"
+)
+# Another literal right after a quoted one: adjacent strings, PHP's `.`, Lua's `..`.
+_ADJACENT = re.compile(r"[ \t]*(?:\.\.?|~)?[ \t]*(?:\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*')")
+# The words of a value in a connection string, up to the next pair (`Password=a b c;X=1`).
+_CONNECTION_TAIL = re.compile(r"[ \t][^;\n\"'=]{0,200}(?=;[ \t]*[A-Za-z_][A-Za-z0-9_ .\-]{0,40}=)")
+# What ends a quoted value when nothing more is glued to it.
+_VALUE_STOPS = frozenset(" \t\r\n,;:.+=?&|<>)]}")
+# A working directory (`PWD=/Users/x`): what `PWD` holds unless it is a database password.
+_PATH_START = re.compile(r"[/~.$%\\]|[A-Za-z]:[\\/]")
+_TYPE = (
+    r"(?:[&*]+[ \t]{0,8})?(?:'[A-Za-z_]+[ \t]{1,8})?(?:(?:mut|const)[ \t]{1,8})?"
+    r"[A-Za-z_][A-Za-z0-9_.:]*(?:<[^<>\n]{0,80}>)?(?:\[[^\]\n]{0,80}\])?[?!]?"
+    r"(?:[ \t]{0,8}\|[ \t]{0,8}[A-Za-z_][A-Za-z0-9_.]*(?:\[[^\]\n]{0,80}\])?[?!]?){0,8}"
+)
+# `name = value`, `name: value`, `"name": "value"`, `name => value`, `name: type = value`
+# (Rust's `&str`, Kotlin's `String?`, TypeScript's `name?: string = …`), Go's
+# `var name string = …`, C's `name[] = …`, compound signs (`||=`, `??=`, `?=`, `+=`),
+# `**Password:** value`, `<b>Password:</b> value`, `env["PASSWORD"] = value`; the name is any
+# run of name characters holding a hint, `_secret_name` decides on it. A bare value starts
+# on anything but a space or a quote (`PASSWORD=;Zx9…`); on `:` only right after `=`
+# (`token::Kind` is a path).
+_ASSIGN = re.compile(
+    rf"(?<![{_NAME_CHARS}])([{_NAME_CHARS}]+)"
+    rf"(\\{{0,8}}[\"']\]?|\[[A-Za-z0-9_]{{0,10}}\]|\]|</[A-Za-z]{{1,10}}>|)"
+    rf"((?:[?!](?={_SPACE}:))?(?:[*`]{{1,3}})?{_SPACE}"
+    rf"(:{_SPACE}{_TYPE}[ \t]{{1,32}}=(?![=>])"
+    rf"|(?<=[^\S\r\n])(?:string|\[\]byte|\*string|any){_SPACE}=(?![=>])"
+    rf"|:=|===|!==|==|!=|=>|<-|\|\|=|\?\?=|&&=|\?=|\+=|=|:)"
+    # A quoted value on the next line (`const password =` then `  "…";`, as Prettier writes).
+    rf"(?:(?<==){_SPACE}\r?\n(?={_SPACE}{_STRING_PREFIX}?[\"'`]))?"
+    rf"{_SPACE}(?:\\\r?\n{_SPACE})?(?:</[A-Za-z]{{1,10}}>{_SPACE})?(?:\*{{1,3}}{_SPACE})?"
+    rf"(?:!!?[A-Za-z]+[ \t]{{1,32}})?{_LEAD}?)"
+    rf"(\ufdd0(?![^\s,;}}\]\"')`&])|\[(?:secret|redacted)\](?![^\s,;}}\]\"')`&])|{_QUOTED}"
+    rf"|(?:{_REFERENCE}|{_CALL}|\$\([^()\n]*\))(?!{_BARE_CHAR})"
+    rf"|(?![=:])[^\s\"'`]{_BARE_CHAR}{{0,{_VALUE_MAX - 1}}}"
+    rf"|(?<==):{_BARE_CHAR}{{0,{_VALUE_MAX - 1}}})"
+)
+# What may stand before a name that starts its line: `export`, a list mark, emphasis.
+_LINE_HEAD = re.compile(
+    r"[ \t]*(?:(?:export|set|setx|readonly|declare|local|typeset)[ \t]+(?:-[A-Za-z]+[ \t]+)*"
+    r"|(?:[-*+>]|[0-9]{1,3}[.)])[ \t]+)?[*`]{0,3}"
+)
+# The blank right before the `#`: every caller drops the blanks before it anyway, and a run
+# searched from each of its blanks is quadratic.
+_TRAILING_COMMENT = re.compile(r"[ \t]#")
+_STRONG_WORD = re.compile(
+    r"secret|passw(?:or)?d|passphrase|passcode|passkey|credential|apikey|motdepasse|"
+    r"token(?!s|iz|[_\-.]?(?:count|type|limit|usage|budget|len|url|uri|endpoint|path|file))"
+)
+_KEY_OWNERS = set(
+    (
+        "api access secret private signing encryption master license auth session app client "
+        "account crypt jwt hmac ssh gpg pgp deploy webhook wallet admin root service storage"
+    ).split()
+)
+# Words that make a name a password's wherever they stand (`PASS_DB`, `WIFI_MDP`).
+_PASS_WORDS = set(
+    "pass pwd passwd pswd psk privkey mdp requirepass masterauth passcode passkey jeton".split()
+)
+_PIN_OWNERS = set("sim wifi card door alarm user admin puk phone bank atm lock app".split())
+# Who a glued password word belongs to (`DBPASS`, `rootpw`, `smtppass`).
+_PASS_OWNERS = (
+    "db sql mysql pg postgres redis ssh root smtp imap mail ftp sftp user admin my vnc wifi "
+    "ldap app api svc service"
+).split()
+_GLUED_PASS = re.compile(rf"(?:{'|'.join(_PASS_OWNERS)})(?:pass(?:wd)?|pwd|pw)")
+# A phrase that is a secret: after these words (`UNLOCK_PHRASE`, `seed phrase`).
+_PHRASE_OWNERS = set("unlock secret pass seed recovery mnemonic backup".split())
+_SEED_OWNERS = set("totp otp mfa 2fa wallet mnemonic hd".split())
+# What a name's last words may add without changing what it holds (`API_KEY_PROD`,
+# `DB_PASS_2`, `ENCRYPTION_KEY_V2`).
+_QUALIFIERS = set(
+    (
+        "prod production prd dev development live test testing staging stage stg old new b64 "
+        "base64 local primary secondary backup current prev previous next alt default main tmp temp"
+    ).split()
+)
+_VERSION_WORD = re.compile(r"v[0-9]{1,3}")
+# What a key's name may add for its format (`client-key-data`, `PRIVATE_KEY_PEM`).
+_KEY_FORMATS = set("data b64 base64 pem material bytes der raw hex".split())
+_NOT_SECRET_NAMES = {"pwd", "oldpwd"}
+# A setting about a secret, not one: `TOKEN_TTL`, `PASSWORD_MIN_LENGTH`, `SECRET_NAME`. Its
+# value is masked only when it looks generated.
+_NOT_SECRET_ENDS = set(
+    (
+        "ttl length len days name names path file dir type count size min max timeout expiry "
+        "ref from url uri endpoint enabled required rate mode policy format hint label prompt "
+        "field input rules rule header through thru fail fails version algorithm alg provider "
+        "kind scope scopes expires expiration created updated rotation prefix suffix regex "
+        "pattern hash"
+    ).split()
+)
+# Names that may hold a credential, masked only when the value looks generated.
+_WEAK_ENDS = set(
+    "pat auth pw cred creds tokens signature sessionid phpsessid jsessionid sessid tkn".split()
+)
+_SEGMENT = re.compile(r"[A-ZÀ-ÖØ-Þ]?[a-z0-9ß-öø-ÿ]+|[A-ZÀ-ÖØ-Þ]+(?![a-zß-öø-ÿ])")
+_END_OF_LINE = re.compile(r"[ \t]*(?:\r?\n|\Z)")
+_SENSITIVE_END = re.compile(
+    r"(?:token|secret|passw(?:or)?d|passphrase|credentials?|apikey|"
+    r"(?:api|access|secret|private|signing|encryption|master|auth|client)[_\-]?key)\Z",
+    re.I,
+)
+# A French label: up to three words between it and its sign (`mot de passe wifi :`).
+_FRENCH_PASSWORD = re.compile(
+    r"(?i)(\b(?:mot de passe|mdp|code secret|code pin|digicode|code (?:de |du |d'|de la |de l')?"
+    r"(?:porte|portail|alarme|immeuble|entrée|accès|garage|coffre|cadenas|wifi|wi-fi|box"
+    r"|interphone))(?:[ \t]{1,16}[^\s:=]{1,40}){0,3}?[ \t]{0,32}[:=][ \t]{0,32}"
+    rf"(?:</[A-Za-z]{{1,10}}>[ \t]{{0,32}})?{_LEAD}?)(?!</?[A-Za-z])" + _QUOTED_OR_WORD
+)
+_FRENCH_HINTS = ("mot de passe", "mdp", "code", "digicode")
+# A login and its password given together (`login/password: jane / …`, `identifiants : …`).
+_PAIR_LABEL = re.compile(
+    r"(?i)(\b(?:(?:login|user(?:name)?|identifiant|id|e-?mail|compte|account)[ \t]*/[ \t]*"
+    r"(?:password|passwd|pass|pwd|mdp|mot de passe)|identifiants?|credentials|creds)"
+    r"[ \t]*:[ \t]*)([^\s/]+[ \t]*/[ \t]*\S+)"
+)
+# A label of a few words whose first one holds a hint, then its sign: `Clé API : …`,
+# `Token GitHub: …`, `password (prod): …`, `password for root: …`, `**Clé d'API** : …`. The
+# hint is not the last word, so the value is masked only when it looks generated, as under a
+# weak name (`token refresh: done` stays).
+_LABEL_WORD = r"[A-Za-zÀ-ÖØ-öø-ÿ0-9_\-]{1,40}"
+# A qualifier in brackets or in emphasis: `(prod)`, `[prod]`, `*prod*`.
+_LABEL_PAREN = r"[ \t]{0,4}(?:\([^()\n]{1,30}\)|\[[^\[\]\n]{1,30}\]|\*{1,2}[^*\n]{1,30}?\*{1,2})"
+_LABEL_NEXT = (
+    r"(?:[ \t]{1,4}(?:(?:for|of|de|du|des|pour)[ \t]{1,4}|[dl]['’])?|[ \t]{0,4}[,/][ \t]{0,4})"
+)
+_LABEL = re.compile(
+    rf"(?<![A-Za-zÀ-ÖØ-öø-ÿ0-9_'’\-])({_LABEL_WORD})"
+    rf"((?:[*_`]{{1,3}})?(?:(?:{_LABEL_NEXT}{_LABEL_WORD}){{1,3}}(?:{_LABEL_PAREN})?|{_LABEL_PAREN}))"
+    rf"([*_`]{{0,3}}[ \t]{{0,32}}(?:=(?![=>])|:(?![:/]))[ \t]{{0,32}}(?:[*_]{{1,3}}[ \t]{{0,4}})?"
+    rf"{_LEAD}?)" + _QUOTED_OR_WORD
+)
+# A label alone on its line, its value alone on a line below (`Password (prod):`, then it),
+# maybe after blank lines or a code fence; a heading or a bold label needs no colon, and the
+# colon may open the value's line (`Password` then `: …`). A generated-looking value may go
+# on over a few more lines, wrapped.
+_NEXT_LINE = re.compile(
+    r"(?m)^([ \t]{0,32}(?:[-*+>][ \t]{1,4})?(?:#{1,6}[ \t]{1,4})?[*_`]{0,3}"
+    r"([A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9 _.'’()\[\]\-]{0,60}?)[*_`]{0,3}[ \t]{0,4}:?[*_`]{0,3}"
+    r"[ \t]{0,32}(?:\r?\n[ \t]{0,32}){1,3}(?:```[A-Za-z0-9_+\-]{0,20}[ \t]{0,32}\r?\n[ \t]{0,32})?"
+    r"(?:[-*+>][ \t]{1,4}|:[ \t]{0,4})?)(`?)([^\s`]+)\3(?=[ \t]{0,32}\r?$)"
+    r"((?:\r?\n(?=[A-Za-z0-9+/=_\-]{0,200}[0-9])[A-Za-z0-9+/=_\-]{1,200}(?=[ \t]{0,32}\r?$)){0,8})"
+)
+# Words after a label's name that name what it is about, not whose it is (`Password
+# manager`, `Token limit`): a label that goes on with one is no secret's in the write check.
+_NOT_OWNERS = set(
+    (
+        "manager managers reset santa scanning scanner scan alerts alert limit limits budget "
+        "quota usage policy rotation strength generator vault store storage field form page "
+        "screen flow"
+    ).split()
+)
+_LABEL_LINKS = {"for", "of", "de", "du", "des", "pour", "d", "l"}
+# A value made of plain words and numbers (`DataDome-bloque-le-serveur-2026`): written by a
+# person, whatever its mix of capitals and digits.
+_WORD_PART = re.compile(r"(?:[A-Z]?[a-z]{2,}|[A-Z]{2,}|[0-9]{1,4})(?:[A-Z][a-z]{2,})*")
+_WORD_SPLIT = re.compile(r"[-_/.]")
+_LABEL_SPLIT = re.compile(r"[\s,/'’]+")
+_LABEL_MARKS = str.maketrans("()[]*`", "      ")
+# An app password (Apple's `abcd-efgh-ijkl-mnop`, Google's `abcd efgh ijkl mnop`).
+_APP_PASSWORD = re.compile(
+    r"(?i)((?:app(?:lication)?[- ]?(?:specific[- ])?passwords?"
+    r"|mots? de passe (?:d'|pour l'|pour une )?app\w*)[^\n]{0,60}?)"
+    r"(?<![a-z])([a-z]{4}[- ]?[a-z]{4}[- ]?[a-z]{4}[- ]?[a-z]{4})(?![a-z])"
+)
+# A table cell holding a secret's name, then the cell with its value.
+# The name cell and the border after it; `_cells` reads the value cell up to its own border.
+_CELL = re.compile(
+    r"([|│┃][ \t]{0,32}(`?)([A-Za-zÀ-ÖØ-öø-ÿ_][A-Za-zÀ-ÖØ-öø-ÿ0-9_.'’()\- ]{0,60}?)\2[ \t]{0,32})"
+    r"([|│┃])"
+)
+_CELL_END = re.compile(r"[|│┃\n]")
+_HEADER_WORDS = set(
+    (
+        "value values description default type notes note comment comments example required "
+        "valeur usage where purpose scope meaning secret password token key"
+    ).split()
+)
+# A name that is a whole identifier (`DB_PASSWORD`, `db_password`, `` `name` ``) at the head
+# of its line, then its value as the next column, the next CSV field, or after an arrow.
+_COLUMN = re.compile(
+    r"(?m)^([ \t]*(?:[-*+>][ \t]+)?(`?)([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[a-z][a-z0-9]*(?:_[a-z0-9]+)+"
+    r"|(?<=`)[A-Za-z_][A-Za-z0-9_.\-]{0,60}(?=`))\2"
+    r"([ \t]{2,}|\t[ \t]*|,[ \t]*|[ \t]*(?:->|→|—|–)[ \t]*))(`?)([^\s,`]+)\5"
+    r"(?=[ \t]{2,}|\t|[ \t]*,|[ \t]*$)"
+)
+_ARROW = re.compile(
+    r"(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_\-]{1,60})"
+    r"((?:[ \t]{0,4}\([^()\n]{1,30}\))?"
+    r"(?:[ \t]{0,32}(?:->|→|—|–)[ \t]{0,32}|[ \t]{1,4}-[ \t]{1,4}))"
+    r"(`?)([^\s`,;]+)\3"
+)
+# `the password (…) is set`: a value no person wrote, in brackets after a strong name.
+_PAREN_VALUE = re.compile(
+    r"(?i)(\b(?:password|passwd|passphrase|token|secret|mot de passe|mdp)[ \t]{0,4}\([ \t]{0,4})"
+    r"([^()\s]{6,80})(?=[ \t]{0,4}\))"
+)
+# A Wi-Fi network and its key (`Wi-Fi : Livebox-1234 / …`), and the QR code's text
+# (`WIFI:T:WPA;S:…;P:…;;`).
+_WIFI = re.compile(
+    r"(?i)(\bwi-?fi\b[^\n:=]{0,30}[:=][ \t]{0,8}[^\s/]{1,64}[ \t]{0,4}/[ \t]{0,4})(\S+)"
+)
+_WIFI_QR = re.compile(r"(WIFI:(?:[^;\n]{0,64};){0,6}?P:)((?:\\.|[^;\\\n]){1,200})")
+# A seed phrase or a mnemonic: every word after its label.
+_SEED_WORDS = re.compile(
+    r"(?i)(\b(?:(?:seed|recovery|secret|backup|unlock)[ \t_\-]?phrase|mnemonic|phrase secr[eè]te"
+    r"|phrase de r[ée]cup[ée]ration)[\"']?[ \t]{0,8}[:=][ \t]{0,8}[\"']?)"
+    r"([a-zà-ÿ]{3,12}(?:[ \t]{1,4}[a-zà-ÿ]{3,12}){1,23})"
+)
+# A one-time password's secret in groups (`totp secret: JBSW Y3DP …`).
+_OTP_GROUPS = re.compile(
+    r"(?i)(\b(?:totp|2fa|otp|mfa|authenticator)\b[^\n:=]{0,30}[:=][ \t]{0,8})"
+    r"([A-Z2-7]{4,}(?:[ \t]{1,2}[A-Z2-7]{4,}){0,15}=*)"
+)
+# An Apple app-specific password (`abcd-efgh-ijkl-mnop`) wherever it stands, when its line
+# names a password or an app, or one group has no vowel (no word of a slug).
+_APP_SHAPE = re.compile(
+    r"(?<![A-Za-z0-9_/.\-])[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}(?![A-Za-z0-9_/.\-])"
+)
+_APP_SHAPE_HINT = re.compile(r"(?i)app|icloud|apple|pass|pw|mdp|mot de passe")
+# A YAML key or a TOML table named like a secret, with nothing after it on its line: what
+# the lines below it hold is masked (`password:` then `  value: …`, `password: |`).
+_BLOCK_HEAD = re.compile(
+    r"(?m)^([ \t]*)(?:-[ \t]+)?([\"']?)([A-Za-z0-9_.\-]+)\2[ \t]*:[ \t]*(?:[|>][+\-]?[0-9]?[ \t]*)?"
+    r"(?:#[^\n]*)?$|^([ \t]*)\[\[?([A-Za-z0-9_.\-\"' ]+)\]\]?[ \t]*(?:#[^\n]*)?$"
+)
+_BLOCK_LINE = re.compile(
+    r"([ \t]*(?:-[ \t]+)?(?:[\"']?[A-Za-z0-9_.\-]+[\"']?[ \t]*[:=][ \t]*)?)(\S[^\n]*?)([ \t\r]*)"
+)
+_BLOCK_LINES_MAX = 40
+# Terraform's `variable "db_password" { default = "…" }`.
+_TF_BLOCK = re.compile(
+    r"\b(?:variable|output|locals|resource|data)[ \t]+\"([A-Za-z0-9_\-]+)\"(?:[ \t]+\"[^\"\n]*\")?"
+    r"[ \t]*(?=\{)"
+)
+_TF_VALUE = re.compile(
+    r"(\b(?:default|value)[ \t]*=[ \t]*)(\"(?:[^\"\\\n]|\\.)*\"|'[^'\n]*'|[^\s}]+)"
+)
+# The private members of a JSON Web Key.
+_JWK_MEMBER = re.compile(
+    r"(\\{0,8}\"(?:d|p|q|dp|dq|qi|k|oth)\\{0,8}\"[ \t]*:[ \t]*\\{0,8}\")([A-Za-z0-9_\-]{16,})"
+)
+_JWK_PRIVATE = ("d", "p", "q", "dp", "dq", "qi", "k", "oth")
+# `localStorage.setItem("jwt", "…")`.
+_STORAGE_SET = re.compile(
+    r"((?:localStorage|sessionStorage)\.setItem\([ \t]*([\"'`])([^\"'`\n]{1,80})\2[ \t]*,[ \t]*)"
+    + _QUOTED
+)
+_STORAGE_NAMES = {"jwt", "sid", "session", "auth", "bearer"}
+# A name and its value as two arguments of a call or items of a list: WordPress's
+# `define('DB_PASSWORD', '…')`, `os.Setenv("API_TOKEN", "…")`, `[["password", "…"]]`.
+_PAIR_ARGS = re.compile(
+    rf"([(\[][ \t]{{0,8}}([\"'])([A-Za-z_][A-Za-z0-9_.\-]{{0,60}})\2[ \t]{{0,8}},[ \t]{{0,8}})"
+    rf"({_QUOTED})"
+)
+# A setter named after a secret: `conn.setPassword("…")`, `builder.withApiKey('…')`.
+_SETTER = re.compile(rf"(\b(?:set|with|put)([A-Z][A-Za-z0-9]{{1,40}})\([ \t]{{0,8}})({_QUOTED})")
+# Swift's value then its name: `keychain.set("…", forKey: "password")`.
+_FOR_KEY = re.compile(
+    rf"(\([ \t]{{0,8}})({_QUOTED})([ \t]{{0,8}},[ \t]{{0,8}}(?:forKey|forHTTPHeaderField|key"
+    rf"|forName)[ \t]{{0,8}}:[ \t]{{0,8}}([\"'])([A-Za-z_][A-Za-z0-9_.\-]{{0,60}})\4)"
+)
+# A here-document (`<<EOF`, `<<~EOS`, PHP's `<<<EOT`): its lines are a value when a strong
+# name is assigned it.
+_HEREDOC = re.compile(r"<<(?:[-~]|<)?[ \t]{0,4}([\"']?)([A-Za-z_][A-Za-z0-9_]{0,40})\1")
+_HEREDOC_NAME = re.compile(rf"([{_NAME_CHARS}]+)[\"'\]]{{0,2}}[ \t]{{0,8}}(?::=|=>|=|:)")
+_HEREDOC_LINES_MAX = 200
+# A table's or a CSV's header row naming a secret's column, and the rule below a header.
+_TABLE_RULE = re.compile(r"[ \t|│┃+:\-─━┼]*[-─━][ \t|│┃+:\-─━┼]*")
+_CELL_SPLIT = re.compile(r"([|│┃])")
+_FIELD_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_.\-]{0,40}|(?i:mot de passe)")
+_NO_VALUES = {"yes", "no", "oui", "non", "y", "n", "✓", "✗", "✔", "✘", "x", "-", "—"}
+_HTML_CELL = re.compile(
+    r"(?i)<tr\b[^<>]{0,200}>|</table>|(<t([hd])\b[^<>\n]{0,200}>[ \t]{0,32})([^<\n]{1,200}?)"
+    r"([ \t]{0,32}</t\2>)"
+)
+# A Kubernetes Secret's `data:` and `stringData:`: every value below them is one.
+_K8S_SECRET = re.compile(r"(?m)^kind:[ \t]*[\"']?Secret[\"']?[ \t]*$")
+# A run of base64 that decodes to `user:password` (`echo -n jane:… | base64`, a client id and
+# secret given together).
+_B64_PAIR = re.compile(r"(?<![A-Za-z0-9+/_\-])[A-Za-z0-9+/]{12,400}={0,2}(?![A-Za-z0-9+/=_\-])")
+_B64_USER = re.compile(rb"[A-Za-z0-9_.@+\-]{1,128}")
+# A private key's DER in base64 without its header (`MIIEow…`): a SEQUENCE that opens on a
+# version number, as PKCS#1, PKCS#8, SEC 1 and PKCS#12 keys do (a certificate or a public key
+# opens on another SEQUENCE).
+_DER_HEAD = re.compile(r"(?<![A-Za-z0-9+/])M[A-Za-z0-9+/]{15,}")
+# One line of a key's body, as code, a quote or a listing writes it.
+_KEY_UNIT_BREAK = re.compile(
+    r"\r?\n|(?:\\{1,3}r)?\\{1,3}n|<br[ \t]*/?>|%0[dD]?%0[aA]|&#1[03];|&#[xX]0?[aAdD];"
+    r"|\\x0[aAdD]|\\u000[aAdD]"
+)
+_KEY_UNIT_LEAD = re.compile(
+    r"[ \t\"'`+,;>|*/#\-\[\]()$\\]*(?:[0-9]{1,6}(?:→|[ \t]*[:|\t]))?[ \t\"'`+,;>|*/#\-\[\]()$\\]*"
+)
+_KEY_UNIT_DECOR = " \t\r\"'`+,;>|*#-[]()$\\"
+_KEY_CONTENT = re.compile(r"[A-Za-z0-9+/]{16,}={0,2}|(?:Proc-Type|DEK-Info|Comment):.{0,200}")
+_KEY_UNITS_MAX = 400
+_CURL_COOKIE = re.compile(r"((?<![A-Za-z0-9_\-])-b(?:[ \t]+|=))" + _QUOTED_OR_WORD)
+_COOKIE_COMMANDS = {"curl", "wget", "http", "https", "xh", "curlie"}
+_DOTTED = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# What code reads as a variable: snake or camel case and no digit, or UPPER_SNAKE; a dotted
+# part may hold digits but never starts on a capital word (`Winter.Is.Coming`).
+_CODE_WORD = re.compile(r"[a-z_][A-Za-z_]*|[A-Z][A-Z_]*")
+_CODE_PART = re.compile(r"[a-z_][A-Za-z0-9_]*|[A-Z][A-Z0-9_]*")
+_OPAQUE = re.compile(r"[A-Za-z0-9+/=_\-]+")
+# Type names after `password:` are a declaration (`password: string`), not a value.
+_TYPE_WORDS = {"string", "str", "bytes", "bool", "boolean", "int", "number", "any", "secretstr"}
+_PLACEHOLDERS = {
+    "",
+    "true",
+    "false",
+    "null",
+    "none",
+    "nil",
+    "undefined",
+    "xxx",
+    "***",
+    "...",
+    "…",
+    "redacted",
+    "required",
+    "optional",
+    "include",
+    "omit",
+    "same-origin",
+    "inherit",
+}
+# A value with no letter or digit that is a placeholder: marks, brackets, punctuation.
+_PLACEHOLDER_SIGNS = frozenset("*.•…·-_~?#()[]{}<>/\\|,;:\"'`= ")
+# What follows a label in prose, never its value (`the password: it expired`).
+_PROSE = set(
+    (
+        "it it's its is was are be been the a an this that these those there here they we you "
+        "he she i me my your our their not no yes see use used set none required expired "
+        "missing wrong incorrect invalid empty needed changed reset ok same below above as in "
+        "on at for to of and or if when with from by stored hidden masked unknown typed sent "
+        "shown kept so then also only just never always must should will can may le la les "
+        "un une est sont ce cette dans pour sur par avec sans voir pas plus non oui il elle "
+        "nous vous ils de du des et ou si"
+    ).split()
+)
+
+
+def redact(text: str, mask: str = MASK) -> str:
+    """``text`` with every secret it seems to hold replaced by ``mask``. Any error masks
+    the whole text: nothing leaves unchecked. A text a mask was written into is read once
+    more: a mask can change what a rule sees around it (a run cut shorter, a command line
+    joined to the one before), and what comes back is a text the rules leave as it is. A
+    text with nothing to mask comes back as it was; one with a mask, as it was written but
+    for the masks (``_as_written``)."""
+    if not text:
+        return text
+    try:
+        plain = text.replace(_HOLD, "")
+        redacted = _redacted(_seen(plain))
+        if _HOLD not in redacted:
+            return plain
+        for _ in range(_PASSES):
+            if _HOLD not in redacted:
+                break
+            redacted = _redacted(redacted.replace(_HOLD, mask))
+        return _as_written(plain, redacted.replace(_HOLD, mask), mask)
+    except Exception as error:
+        _failed(error)
+        return mask
+
+
+def holds_secret(text: str) -> bool:
+    """Whether ``redact`` would mask anything in ``text``; a mask already there is not a
+    secret, and ``redact`` reads its result again, so redacted text holds none (short of a
+    text that still changes after the last pass)."""
+    if not text:
+        return False
+    try:
+        return _HOLD in _redacted(_seen(text.replace(_HOLD, "")))
+    except Exception as error:
+        _failed(error)
+        return True
+
+
+def bounded(text: str, bound: int) -> str:
+    """``text`` cut at ``bound`` before it is redacted, so a huge paste costs no more than a
+    long one. What was cut may be what made a secret recognisable (the `@host` after a URL's
+    password, the end of a fixed-length token), so the run the cut fell in goes too."""
+    if len(text) <= bound:
+        return text
+    head = text[:bound]
+    blank = max(head.rfind(" "), head.rfind("\n"), head.rfind("\t"), head.rfind("\r"))
+    return head[: blank + 1] if blank >= 0 else MASK
+
+
+def redact_data(value: object, mask: str = MASK, plain_keys: tuple = ()) -> object:
+    """A JSON-like value with every string in it redacted, and what a key named like a
+    secret holds masked, so the result is always valid JSON again. The objects under
+    ``plain_keys`` are keyed by data (logins, check names), not by setting names: their
+    keys are redacted as text only. Like ``redact``, it fails closed: a value that could not
+    be redacted (an error, or nested too deep) is masked whole, its key kept."""
+    try:
+        return _redacted_data(value, mask, plain_keys)
+    except Exception as error:
+        _failed(error)
+        return mask
+
+
+def _redacted_data(value: object, mask: str, plain_keys: tuple) -> object:
+    if isinstance(value, str):
+        return redact(value, mask)
+    if isinstance(value, list):
+        return [_redacted_item(item, mask, plain_keys) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_redacted_item(item, mask, plain_keys) for item in value)
+    if isinstance(value, dict):
+        return _redacted_object(value, mask, plain_keys, False)
+    return value
+
+
+def _redacted_item(item: object, mask: str, plain_keys: tuple) -> object:
+    try:
+        return _redacted_data(item, mask, plain_keys)
+    except Exception as error:
+        _failed(error)
+        return mask
+
+
+def _redacted_object(value: dict, mask: str, plain_keys: tuple, plain: bool) -> dict:
+    kept: dict = {}
+    jwk = not plain and "kty" in value
+    for key, item in value.items():
+        try:
+            item = _redacted_entry(str(key), item, mask, plain_keys, plain, jwk)
+        except Exception as error:
+            _failed(error)
+            item = mask
+        written = base = redact(str(key), mask)
+        count = 2
+        while written in kept:
+            written = f"{base} ({count})"
+            count += 1
+        kept[written] = item
+    return kept
+
+
+def _redacted_entry(
+    key: str, item: object, mask: str, plain_keys: tuple, plain: bool, jwk: bool
+) -> object:
+    name = _seen(key)
+    if plain:
+        return _redacted_data(item, mask, plain_keys)
+    if jwk and name in _JWK_PRIVATE and isinstance(item, str) and not _placeholder(item):
+        return mask
+    if _secret_name(name) == "strong" and isinstance(item, (dict, list, tuple)):
+        return _masked_below(item, mask)
+    if _secret_key_value(name, item):
+        return mask
+    if isinstance(item, dict) and name in plain_keys:
+        return _redacted_object(item, mask, plain_keys, True)
+    return _redacted_data(item, mask, plain_keys)
+
+
+def _masked_below(value: object, mask: str) -> object:
+    """Every value below a key named like a secret, masked; the keys redacted as text."""
+    if isinstance(value, dict):
+        return {redact(str(key), mask): _masked_below(item, mask) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_masked_below(item, mask) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_masked_below(item, mask) for item in value)
+    if value is None or isinstance(value, bool) or _placeholder(str(value)):
+        return value
+    return mask
+
+
+def _secret_key_value(name: str, value: object) -> bool:
+    if value is None or isinstance(value, (bool, dict, list, tuple)):
+        return False
+    text = value if isinstance(value, str) else _seen(str(value))
+    strength = _secret_name(name)
+    if strength is None or _placeholder(text) or text in _MASKS:
+        return False
+    if not isinstance(value, str) and len(text) < 6 and strength not in ("strong", "pin"):
+        # A count (`"max_tokens": 4096`), never a strong name's PIN.
+        return False
+    return _value_masked(strength, text)
+
+
+def _failed(error: Exception) -> None:
+    for hook in _FAILURE_HOOKS:
+        hook(error)
+
+
+def _seen(text: str) -> str:
+    """``text`` as a person reads it: control and format characters dropped (but blanks and
+    ESC), compatibility forms folded (NFKC), look-alike letters inside a Latin word read as
+    Latin (`pаssword` with a Cyrillic `а`)."""
+    if "\x1b" in text:
+        # A colour sequence reads as nothing.
+        text = _CSI.sub("", text)
+    if text.isascii():
+        return _LONG_BLANKS.sub(r"\1", _HIDDEN_ASCII.sub("", text))
+    kept = unicodedata.normalize("NFKC", "".join(ch for ch in text if _shown(ch)))
+    if any("\u0370" <= ch <= "\u052f" for ch in kept):
+        kept = _LETTER_RUN.sub(_latin_run, kept)
+    return _LONG_BLANKS.sub(r"\1", kept)
+
+
+def _shown(ch: str) -> bool:
+    if ch in _IGNORED or "︀" <= ch <= "️" or "\U000e0100" <= ch <= "\U000e01ef":
+        # Variation selectors change how a character is drawn, never what it reads.
+        return False
+    if ch.isspace() or ch == "\x1b":
+        return True
+    return unicodedata.category(ch) not in ("Cc", "Cf", "Cs")
+
+
+def _latin_run(match: re.Match[str]) -> str:
+    run = match.group()
+    if run.isascii() or not any(ch.isascii() for ch in run):
+        return run
+    return run.translate(_LOOK_ALIKES)
+
+
+def _as_written(original: str, redacted: str, mask: str) -> str:
+    """``redacted`` (``original`` as the rules read it, some parts replaced by ``mask``)
+    with every part no mask covers put back as ``original`` writes it (`m²`, not `m2`).
+    Kept only when it reads exactly as ``redacted``, so it holds nothing more; else
+    ``redacted``."""
+    if not mask or (
+        original.isascii()
+        and "\x1b" not in original
+        and not _HIDDEN_ASCII.search(original)
+        and not _LONG_BLANKS.search(original)
+    ):
+        return redacted
+    folded, starts = _seen_map(original)
+    if folded != _seen(original):
+        return redacted
+    pieces = redacted.split(mask)
+    parts = []
+    pos = 0
+    for index, piece in enumerate(pieces):
+        if index == 0:
+            at = 0 if folded.startswith(piece) else -1
+        elif index == len(pieces) - 1:
+            at = len(folded) - len(piece)
+            if at < pos or not folded.endswith(piece):
+                at = -1
+        else:
+            at = folded.find(piece, pos)
+        if at < 0:
+            return redacted
+        if index:
+            parts.append(mask)
+        # What the text opens on and the rules read as nothing (a colour) stays.
+        parts.append(original[starts[at] if index else 0 : starts[at + len(piece)]])
+        pos = at + len(piece)
+    written = "".join(parts)
+    return written if _seen(written) == redacted else redacted
+
+
+def _seen_map(text: str) -> tuple[str, list[int]]:
+    """``text`` folded one character and its combining marks at a time, as ``_seen`` reads
+    it when folding is local, and where each folded character's source starts in ``text``
+    (one more entry: the end). A blank past the bound of its run folds to nothing."""
+    folded = []
+    starts = []
+    index = 0
+    blanks = 0
+    while index < len(text):
+        if text[index] == "\x1b":
+            sequence = _CSI.match(text, index)
+            if sequence:
+                index = sequence.end()
+                continue
+        end = index + 1
+        while end < len(text) and unicodedata.combining(text[end]):
+            end += 1
+        shown = "".join(ch for ch in text[index:end] if _shown(ch))
+        kept = unicodedata.normalize("NFKC", shown) if not shown.isascii() else shown
+        if kept.isspace() and "\r" not in kept and "\n" not in kept:
+            kept = kept[: max(0, _BLANK_RUN - blanks)]
+            blanks += len(kept) if kept else 1
+        elif kept:
+            blanks = 0
+        folded.append(kept)
+        starts.extend([index] * len(kept))
+        index = end
+    starts.append(len(text))
+    seen = "".join(folded)
+    if any("Ͱ" <= ch <= "ԯ" for ch in seen):
+        seen = _LETTER_RUN.sub(_latin_run, seen)
+    return seen, starts
+
+
+def _redacted(text: str) -> str:
+    return _rules(_decoded_masks(text, _rules))
+
+
+def _decoded_masks(text: str, rules) -> str:
+    """``text`` with the masks ``rules`` put in it once its encoded spellings are written
+    out (`ghp\\_…`, `password%3D…`, `&quot;password&quot;`), each over the part of ``text``
+    that spells what it covers. When they cannot be placed back exactly, the whole text is
+    masked."""
+    if not _ENCODED.search(text):
+        return text
+    decoded, starts = _decoded(text)
+    masked = rules(decoded)
+    if _HOLD not in masked:
+        return text
+    pieces = masked.split(_HOLD)
+    parts = []
+    pos = 0
+    for index, piece in enumerate(pieces):
+        if index == 0:
+            at = 0 if decoded.startswith(piece) else -1
+        elif index == len(pieces) - 1:
+            at = len(decoded) - len(piece)
+            if at < pos or not decoded.endswith(piece):
+                at = -1
+        else:
+            at = decoded.find(piece, pos)
+        if at < 0:
+            return _HOLD
+        if index:
+            parts.append(_HOLD)
+        parts.append(text[starts[at] : starts[at + len(piece)]])
+        pos = at + len(piece)
+    placed = "".join(parts)
+    return placed if _decoded(placed)[0] == masked else _HOLD
+
+
+def _decoded(text: str) -> tuple[str, list[int]]:
+    """``text`` with its encoded spellings written out, and where each character of it
+    starts in ``text`` (one more entry: the end)."""
+    parts = []
+    starts: list[int] = []
+    pos = 0
+    for found in _ENCODED.finditer(text):
+        parts.append(text[pos : found.start()])
+        starts.extend(range(pos, found.start()))
+        char = _decoded_char(found.group())
+        parts.append(char)
+        if char == found.group():
+            starts.extend(range(found.start(), found.end()))
+        else:
+            starts.extend([found.start()] * len(char))
+        pos = found.end()
+    parts.append(text[pos:])
+    starts.extend(range(pos, len(text) + 1))
+    return "".join(parts), starts
+
+
+def _decoded_char(spelling: str) -> str:
+    if spelling[0] == "\\":
+        if spelling[1] in "ux":
+            code = int(spelling[2:], 16)
+        else:
+            return spelling[1]
+    elif spelling[0] == "%":
+        code = int(spelling[1:], 16)
+    elif spelling[1] == "#":
+        number = spelling[2:-1]
+        code = int(number[1:], 16) if number[:1] in ("x", "X") else int(number)
+    else:
+        return _ENTITIES[spelling[1:-1]]
+    if code in (10, 13) or 0x20 <= code <= 0x7E:
+        return chr(code)
+    return spelling
+
+
+def _rules(text: str) -> str:
+    # Each pattern runs only when the text holds a literal every match of it needs, so
+    # plain prose costs a few substring scans. Masking only removes text and adds the
+    # hold mark, so the hints taken before stay a superset.
+    lower = text.lower()
+    if "private" in lower:
+        text = _held(text, _private_keys(text))
+        if "end" in lower:
+            text = _orphan_key_ends(text)
+    if "private-lines:" in lower:
+        text = _PPK.sub(_HOLD, text)
+    if "LS0tLS1CRUdJTi" in text:
+        text = _B64_PEM.sub(_b64_pem, text)
+    if "MI" in text or "MH" in text:
+        text = _der_keys(text)
+    text = _token_shapes(text)
+    text = _ADO_PAT.sub(_ado_pat, text)
+    text = _url_secrets(text, lower, _url_credentials, _bare_credentials)
+    if "ntfy.sh/" in lower:
+        text = _NTFY.sub(_ntfy, text)
+    if "cookie" in lower:
+        text = _COOKIE.sub(_cookie, text)
+    if "-b" in text:
+        text = _CURL_COOKIE.sub(_curl_cookie, text)
+    if "\ttrue\t" in lower or "\tfalse\t" in lower:
+        text = _COOKIE_JAR.sub(_kept_or_masked, text)
+    if "setitem" in lower:
+        text = _STORAGE_SET.sub(_storage_set, text)
+    if "authorization" in lower:
+        text = _AUTH_HEADER.sub(_auth_header, text)
+    if any(hint in lower for hint in _HEADER_HINTS):
+        text = _HEADER.sub(_header, text)
+    if "header" in lower or "_param" in lower:
+        text = _HEADER_DIRECTIVE.sub(_header_directive, text)
+    hinted = any(hint in lower for hint in _NAME_HINTS)
+    if hinted and "</" in text:
+        text = _XML_ELEMENT.sub(_xml_element, text)
+        text = _MARKUP_LABEL.sub(_markup_label, text)
+    if hinted and "cdata" in lower:
+        text = _XML_CDATA.sub(_xml_element, text)
+    if hinted and "val" in lower:
+        text = _NAME_VALUE.sub(_name_value, text)
+    if "password" in lower and ("machine" in lower or "default" in lower):
+        text = _NETRC.sub(_kept_or_masked, text)
+        if "machine" in lower:
+            text = _NETRC_LINE.sub(_kept_or_masked, text)
+    if "bearer" in lower or "basic" in lower:
+        text = _BEARER.sub(_bearer, text)
+    if "pass:" in text:
+        text = _OPENSSL_PASS.sub(_kept_or_masked, text)
+    if hinted and "-" in text:
+        text = _flags(text)
+    if "-" in text and ":" in text:
+        text = _USER_FLAG.sub(_user_flag, text)
+        text = _USER_TOKEN.sub(_user_token, text)
+    text = _command_passwords(text, lower)
+    text = _commands(text, lower)
+    if (
+        "setenv" in lower
+        or "setx" in lower
+        or "ENV" in text
+        or "configure" in lower
+        or ("define" in lower or "set -" in lower)
+    ):
+        text = _SETENV.sub(_setenv, text)
+    if hinted and "<<" in text:
+        text = _heredocs(text)
+    text = _settings(text, lower, hinted)
+    text = _misc_labels(text, lower)
+    if hinted:
+        text = _calls(text)
+        text = _layouts(text)
+        text = _assignments(text)
+        text = _labels(text)
+    if "kty" in text:
+        text = _JWK_MEMBER.sub(_kept_prefix, text)
+    if any(hint in lower for hint in _FRENCH_HINTS):
+        text = _FRENCH_PASSWORD.sub(_kept_or_masked, text)
+    if "app" in lower:
+        text = _APP_PASSWORD.sub(_kept_or_masked, text)
+    return text
+
+
+def _token_shapes(text: str) -> str:
+    """Every token shape masked, with what is wrapped onto the next lines and an AWS secret
+    key near its key id; the Hub's pairing code after its label; a base64 `user:password`."""
+    aws = "AKIA" in text or "ASIA" in text
+    if any(hint in text for hint in _TOKEN_HINTS):
+        text = _TOKENS.sub(_HOLD, text)
+    if "." in text or "==" in text:
+        text = _LOOSE_TOKENS.sub(_HOLD, text)
+    if "code" in text.lower():
+        text = _PAIRING_LABEL.sub(_kept_prefix, text)
+    text = _B64_PAIR.sub(_b64_pair, text)
+    if _HOLD in text:
+        text = _WRAPPED.sub(_HOLD, text)
+        text = _AWS_PAIR.sub(_aws_pair, text)
+        if aws:
+            text = _aws_later(text)
+    return text
+
+
+def _aws_later(text: str) -> str:
+    """An AWS secret key further on its key id's line or on the next one (a text table's
+    columns, `AKIA… / …`)."""
+    parts = []
+    pos = 0
+    hold = text.find(_HOLD)
+    while hold >= 0:
+        first = text.find("\n", hold)
+        second = -1 if first < 0 else text.find("\n", first + 1)
+        end = min(len(text) if second < 0 else second, hold + 400)
+        found = _AWS_LATER.search(text, max(hold + 1, pos), min(len(text), end + 64))
+        if found and found.start() < end:
+            parts.append(text[pos : found.start()])
+            parts.append(_HOLD)
+            pos = found.end()
+        hold = text.find(_HOLD, max(hold + 1, pos))
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _url_secrets(text: str, lower: str, credentials, bare, query=None) -> str:
+    """A URL's password and user token, written out, with escaped slashes or
+    percent-encoded, a scheme-less `user:password@host`, an Oracle connect string and a URL's
+    secret query parameters; ``credentials``, ``bare`` and ``query`` decide on each one."""
+    if "//" in text or "\\/" in text:
+        text = _URL_CREDENTIALS.sub(credentials, text)
+        text = _URL_USER.sub(_url_user, text)
+    if "%3a%2f%2f" in lower and "%40" in text:
+        text = _URL_ENCODED.sub(credentials, text)
+    if "@" in text and ":" in text:
+        text = _BARE_CREDENTIALS.sub(bare, text)
+    if "/" in text and (
+        "@//" in text or "sql" in lower or "rman" in lower or "dp " in lower or "oracle" in lower
+    ):
+        text = _ORACLE.sub(_oracle, text)
+    if "=" in text and (any(lead in text for lead in "?&;#") or "\\u0026" in text or "%26" in text):
+        text = _URL_QUERY.sub(query or _url_query, text)
+    return text
+
+
+def _commands(text: str, lower: str) -> str:
+    """The password a command takes as an argument of its own."""
+    if "securestring" in lower:
+        text = _SECURE_STRING.sub(_kept_or_masked, text)
+    if "htpasswd" in lower:
+        text = _HTPASSWD.sub(_htpasswd, text)
+    if "chpasswd" in lower:
+        text = _CHPASSWD.sub(_kept_or_masked, text)
+    if ("echo" in lower or "printf" in lower) and any(hint in lower for hint in _STDIN_HINTS):
+        text = _STDIN_SECRET.sub(_kept_or_masked, text)
+    if ("echo" in lower or "printf" in lower) and "base64" in lower:
+        text = _STDIN_BASE64.sub(_base64_input, text)
+    if "btoa" in lower or "encode" in lower:
+        text = _ENCODED_PAIR.sub(_encoded_pair, text)
+    if "expect" in lower and "send" in lower:
+        text = _EXPECT_SEND.sub(_expect_send, text)
+    if "doppler" in lower:
+        text = _DOPPLER_SET.sub(_doppler, text)
+    if "secrets" in lower or "config:" in lower or "variables" in lower or "env" in lower:
+        text = _SECRETS_SET.sub(_secrets_set, text)
+    if "from-literal" in lower:
+        text = _FROM_LITERAL.sub(_kept_or_masked, text)
+    if "session_upload" in lower:
+        text = _PAIR_COMMAND.sub(_kept_or_masked, text)
+    return text
+
+
+def _settings(text: str, lower: str, hinted: bool) -> str:
+    """Settings written with no sign: SQL's `PASSWORD '…'`, redis' `requirepass …` and
+    `AUTH …`, a router's `username … password …`, a `.pgpass` line."""
+    if (
+        "password" in lower
+        or "identified" in lower
+        or "requirepass" in lower
+        or ("masterauth" in lower)
+    ):
+        text = _SQL_PASSWORD.sub(_sql_password, text)
+        if "identified" in lower:
+            text = _ORACLE_BY.sub(_kept_or_masked, text)
+    if hinted or "requirepass" in lower or "masterauth" in lower:
+        text = _SPACED_SETTING.sub(_spaced_setting, text)
+    if ("username" in lower or "enable" in lower) and ("password" in lower or "secret" in lower):
+        text = _CISCO.sub(_kept_or_masked, text)
+    if "AUTH" in text:
+        text = _REDIS_AUTH.sub(_kept_or_masked, text)
+    if text.count(":") >= 4:
+        text = _PGPASS.sub(_kept_or_masked, text)
+    return text
+
+
+def _layouts(text: str) -> str:
+    """Secrets laid out rather than assigned: a table, columns, an arrow, a YAML or TOML
+    block below a secret's name, a Terraform variable, a login and password given
+    together."""
+    if "/" in text:
+        text = _PAIR_LABEL.sub(_kept_or_masked, text)
+    if "|" in text or "│" in text or "┃" in text:
+        text = _cells(text)
+    text = _COLUMN.sub(_column, text)
+    if "->" in text or "→" in text or "—" in text or "–" in text or " - " in text:
+        text = _ARROW.sub(_arrow, text)
+    if "\n" in text:
+        text = _blocks(text)
+        text = _NEXT_LINE.sub(_next_line, text)
+        if "|" in text or "," in text or "\t" in text or "│" in text:
+            text = _header_columns(text)
+    if "<th" in text.lower():
+        text = _html_columns(text)
+    if "{" in text and ("variable" in text or "output" in text or "locals" in text):
+        text = _terraform(text)
+    return text
+
+
+def _private_keys(text: str) -> list[tuple[int, int]]:
+    """Each private key block, from its header to the first END line after it, else to the
+    end of the key lines right after the header. The END line found is kept for the headers
+    before it, so the search stays linear however many headers the text holds."""
+    spans = []
+    pos = 0
+    end_line = None
+    no_more_ends = False
+    while True:
+        head = _PEM_HEAD.search(text, pos)
+        if head is None:
+            return spans
+        if not no_more_ends and (end_line is None or end_line.start() < head.end()):
+            end_line = _PEM_END.search(text, head.end())
+            no_more_ends = end_line is None
+        if end_line is not None and end_line.start() >= head.end():
+            end = end_line.end()
+        else:
+            end = _KEY_LINES.match(text, head.end()).end()
+            end = max(end, _key_body_end(text, end))
+        spans.append((head.start(), end))
+        pos = end
+
+
+def _held(text: str, spans: list[tuple[int, int]]) -> str:
+    """``text`` with each of these spans, in order and apart, replaced by the hold mark."""
+    parts = []
+    pos = 0
+    for start, end in spans:
+        parts.append(text[pos:start])
+        parts.append(_HOLD)
+        pos = end
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _orphan_key_ends(text: str) -> str:
+    """A key's END line left with no BEGIN (a paste that starts inside the key): the END
+    line goes with the base64 right before it, on its line and on the lines above."""
+    parts = []
+    pos = 0
+    for found in _PEM_END.finditer(text):
+        start = found.start()
+        while start > pos and text[start - 1] in _BASE64_CHARS:
+            start -= 1
+        while start > pos and text[start - 1] in _KEY_UNIT_DECOR:
+            start -= 1
+        while start > pos and text[start - 1] == "\n":
+            above = text.rfind("\n", pos, start - 1) + 1
+            line = text[max(above, pos) : start - 1]
+            core = line[_KEY_UNIT_LEAD.match(line).end() :].rstrip(_KEY_UNIT_DECOR)
+            if not core or not _BASE64_LINE.fullmatch(core):
+                break
+            start = max(above, pos)
+        parts.append(text[pos:start])
+        parts.append(_HOLD)
+        pos = found.end()
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _b64_pem(match: re.Match[str]) -> str:
+    """A base64 PEM block, masked when it decodes to a private key (or cannot be read)."""
+    head = match.group()[:120]
+    head = head[: len(head) - len(head) % 4]
+    try:
+        decoded = binascii.a2b_base64(head)
+    except (binascii.Error, ValueError):
+        return _HOLD
+    return _HOLD if b"PRIVATE KEY" in decoded else match.group()
+
+
+def _quoting(value: str) -> tuple[str, str, bool]:
+    """A quoted value's opening (string prefix and quote), its quote, and whether it was
+    closed; ``("", "", False)`` for a bare value."""
+    found = _OPENING.match(value)
+    if not found:
+        return "", "", False
+    opening, quote = found.group(0), found.group(1)
+    inner = value[len(opening) :]
+    return opening, quote, len(inner) >= len(quote) and inner.endswith(quote)
+
+
+def _is_quoted(value: str) -> bool:
+    return _OPENING.match(value) is not None
+
+
+def _unquoted(value: str) -> str:
+    opening, quote, closed = _quoting(value)
+    inner = value[len(opening) :]
+    return inner[: len(inner) - len(quote)] if closed else inner
+
+
+def _masked(value: str) -> str:
+    """The value's quotes around the mask: the opening one, and the closing one when the
+    value had it."""
+    opening, quote, closed = _quoting(value)
+    return opening + _HOLD + (quote if closed else "")
+
+
+def _placeholder(bare: str) -> bool:
+    """A value that is not one: empty, a mask, a word such as ``none``, a row of stars or
+    x, marks only, or a reference to a value kept elsewhere."""
+    bare = bare.strip()
+    if bare in _MASKS or bare.lower() in _PLACEHOLDERS:
+        return True
+    if not any(ch.isalnum() for ch in bare):
+        return len(bare) <= 2 or set(bare) <= _PLACEHOLDER_SIGNS
+    if set(bare) <= set("*xX.•"):
+        return True
+    return _reference(bare)
+
+
+def _reference(bare: str) -> bool:
+    """A reference that reads as one: `$name` and `%name%` name a plausible variable, and
+    `<…>` reads as a placeholder (`<your key>`, `<API_TOKEN>`, not `<Correct Horse>`)."""
+    if _REFERENCE_VALUE.fullmatch(bare) is None:
+        return False
+    if bare.startswith("$") and bare[1:2] not in ("{", "("):
+        return _VARIABLE.fullmatch(bare[1:]) is not None
+    if bare.startswith("%") and bare.endswith("%"):
+        return _VARIABLE.fullmatch(bare[1:-1]) is not None
+    if bare.startswith("<"):
+        inner = bare[1:-1]
+        return (
+            _ANGLE_NAME.fullmatch(inner) is not None or _PLACEHOLDER_WORD.search(inner) is not None
+        )
+    return True
+
+
+def _literal_reference(value: str, quote: str, sign: str) -> bool:
+    """A `$name` or `%name%` written where nothing expands it: in single quotes, or as a
+    JSON string (`"password": "$…"`)."""
+    bare = _unquoted(value)
+    if "{{" in bare or bare[:1] not in ("$", "%") or not _REFERENCE_VALUE.fullmatch(bare):
+        return False
+    if value.startswith("'"):
+        return True
+    return '"' in quote and sign == ":" and value.startswith('"') and not bare.startswith("${")
+
+
+def _tokenish(bare: str) -> bool:
+    """A value shaped like a generated key: one word, long, or mixing letters and digits."""
+    if any(ch.isspace() for ch in bare):
+        return False
+    mixed = any(ch.isdigit() for ch in bare) and any(ch.isalpha() for ch in bare)
+    return len(bare) >= 20 or (len(bare) >= 8 and mixed)
+
+
+def _generated(bare: str) -> bool:
+    """A value that looks generated rather than written: digits among letters, or a long
+    opaque run."""
+    has_digit = any(ch.isdigit() for ch in bare)
+    return (len(bare) >= 8 and has_digit) or (len(bare) >= 16 and bool(_OPAQUE.fullmatch(bare)))
+
+
+def _random_looking(bare: str) -> bool:
+    """A value no person wrote as a setting: capitals, small letters and digits mixed, or a
+    long opaque run with digits; never a path or a URL."""
+    if len(bare) < 10 or any(ch.isspace() for ch in bare) or "://" in bare:
+        return False
+    if _PATH_START.match(bare):
+        return False
+    upper = any(ch.isupper() for ch in bare)
+    lower = any(ch.islower() for ch in bare)
+    digit = any(ch.isdigit() for ch in bare)
+    if upper and lower and digit:
+        return True
+    return len(bare) >= 20 and digit and (upper or lower) and _OPAQUE.fullmatch(bare) is not None
+
+
+def _value_masked(strength: str, bare: str) -> bool:
+    """Whether a value under a name of this strength is masked."""
+    if strength == "strong":
+        return True
+    if strength == "weak":
+        return _tokenish(bare)
+    if strength == "pin":
+        return (bare.isdigit() and 4 <= len(bare) <= 8) or _tokenish(bare)
+    return _random_looking(bare)
+
+
+def _secret_name(name: str) -> str | None:
+    """How much a name says secret: "strong", "weak" for one that only may (``*_KEY``,
+    ``*_PAT``, ``AUTH``, whose values are masked only when they look generated), "setting"
+    for a setting about a secret (``TOKEN_TTL``, masked only when its value looks random),
+    else None. Qualifiers at the end (``_PROD``, ``_2``, ``_V2``) change nothing."""
+    lower = name.lower()
+    if lower in _NOT_SECRET_NAMES:
+        return None
+    words = _words(name)
+    while len(words) > 1 and (
+        words[-1] in _QUALIFIERS or words[-1].isdigit() or _VERSION_WORD.fullmatch(words[-1])
+    ):
+        words.pop()
+    if not words:
+        return None
+    if len(words) > 1 and words[-1] in _NOT_SECRET_ENDS:
+        return "setting" if _secret_words(lower, words[:-1]) else None
+    return _secret_words(lower, words)
+
+
+def _secret_words(lower: str, words: list[str]) -> str | None:
+    if _STRONG_WORD.search(lower):
+        return "strong"
+    if "dsn" in words or any(word in _PASS_WORDS for word in words):
+        return "strong"
+    if "mot" in words and "passe" in words:
+        return "strong"
+    if any(_GLUED_PASS.fullmatch(word) for word in words):
+        return "strong"
+    if words[-1] in ("phrase", "phrases") and any(word in _PHRASE_OWNERS for word in words):
+        return "strong"
+    if words[-1] == "mnemonic":
+        return "strong"
+    if words[-1] in ("totp", "2fa", "otp") or words[-2:] == ["2", "fa"]:
+        # `TOTP: <base32>`, not `2FA: enabled`.
+        return "weak"
+    if "clé" in words or "cle" in words:
+        return "strong" if any(word in _KEY_OWNERS for word in words) else "weak"
+    while len(words) > 1 and words[-1] in _KEY_FORMATS and words[-2] in ("key", "keys"):
+        words = words[:-1]
+    last = words[-1]
+    if last.endswith("key") and last[:-3] in _KEY_OWNERS:
+        return "strong"
+    if last in ("key", "keys"):
+        if len(words) > 1 and words[-2] in _KEY_OWNERS:
+            return "strong"
+        return "weak"
+    if last.endswith("key") and len(last) > 4:
+        # `AWSKEY`, `mykey`: may be one.
+        return "weak"
+    if last == "pin" and (len(words) == 1 or words[-2] in _PIN_OWNERS):
+        return "strong"
+    if words[-2:] == ["pin", "code"]:
+        return "strong"
+    if last in ("pin", "spin") or (last == "code" and len(words) > 1 and words[-2] in _PIN_OWNERS):
+        # `TRADE_REPUBLIC_PIN`, the car's `S-PIN`, `alarm code`: a PIN of a few digits.
+        return "pin"
+    if last == "seed":
+        return "strong" if any(word in _SEED_OWNERS for word in words) else "weak"
+    if last in _WEAK_ENDS:
+        return "weak"
+    return None
+
+
+def _words(text: str) -> list[str]:
+    return [word.lower() for word in _SEGMENT.findall(text)]
+
+
+def _code_value(name: str, bare: str) -> bool:
+    """A bare value that reads as code: a dotted reference (``self.token``) or a variable
+    named after the setting, word for word (``token=token``, ``password=password_input``,
+    not ``token=mytokenvalue``), written as code writes names (not ``AdminPassword``,
+    ``Password_123``, ``Winter.Is.Coming``). Never one with a generated-looking part
+    (``token_8f3a9c2e``)."""
+    words = _words(bare)
+    if _IDENTIFIER.fullmatch(bare):
+        if not _CODE_WORD.fullmatch(bare):
+            return False
+        keyword = _SENSITIVE_END.search(name)
+        wanted = _words(keyword.group()) if keyword else _words(name)[-1:]
+        size = len(wanted)
+        if len("".join(wanted)) < 3 or not any(
+            words[i : i + size] == wanted for i in range(len(words) - size + 1)
+        ):
+            return False
+    elif not _DOTTED.fullmatch(bare) or not all(
+        _CODE_PART.fullmatch(part) for part in bare.split(".")
+    ):
+        return False
+    return not any(any(ch.isdigit() for ch in word) and len(word) >= 4 for word in words)
+
+
+def _starts_line(text: str, start: int) -> bool:
+    """Whether the name at ``start`` starts its line, maybe after `export` or a list mark."""
+    floor = max(0, start - 120)
+    line = text.rfind("\n", floor, start) + 1
+    if not line and floor:
+        return False
+    return _LINE_HEAD.fullmatch(text, line, start) is not None
+
+
+def _tuple_target(text: str, start: int) -> bool:
+    """Whether the name at ``start`` is one of a tuple assignment's targets."""
+    floor = max(0, start - 200)
+    line = text.rfind("\n", floor, start) + 1
+    if not line and floor:
+        return False
+    return _TUPLE_TARGETS.fullmatch(text, line, start) is not None
+
+
+def _run_end(text: str, pos: int) -> int:
+    """Where a bare value that ends at ``pos`` really ends: what is glued on after one of
+    the characters that end a bare value belongs to it, unless it starts the next pair of a
+    connection string."""
+    while True:
+        glued = _GLUED.match(text, pos)
+        if not glued or _NEXT_PAIR.match(text, glued.end()):
+            return pos
+        pos = _UNGLUED_RUN.match(text, glued.end()).end()
+
+
+def _line_end(text: str, pos: int) -> int:
+    """The end of the line from ``pos``, less a trailing comment and spaces."""
+    end = text.find("\n", pos)
+    end = len(text) if end < 0 else end
+    comment = _TRAILING_COMMENT.search(text, pos, end)
+    if comment:
+        end = comment.start()
+    while end > pos and text[end - 1] in " \t\r":
+        end -= 1
+    return end
+
+
+def _statement_end(text: str, pos: int) -> int:
+    """Where the statement from ``pos`` ends; past the bound, at the end of its line."""
+    bound = pos + _STATEMENT_MAX
+    end = _STATEMENT.match(text, pos, min(len(text), bound)).end()
+    if end < bound:
+        return end
+    line = text.find("\n", end)
+    return len(text) if line < 0 else line
+
+
+def _bracket_end(text: str, pos: int) -> int | None:
+    """Where the bracket opened at ``pos`` closes, quoted runs skipped; None when another
+    bracket closes it or the text ends first, ``_OPEN_PAST_BOUND`` when it is still open at
+    the bound."""
+    closing = []
+    bound = pos + _BRACKET_MAX
+    for found in _BRACKET_TOKEN.finditer(text, pos, min(len(text), bound)):
+        token = found.group()
+        if token in _BRACKETS:
+            closing.append(_BRACKETS[token])
+        elif token in (")", "]", "}"):
+            if not closing or closing.pop() != token:
+                return None
+            if not closing:
+                return found.end()
+    return _OPEN_PAST_BOUND if bound < len(text) else None
+
+
+def _holds_literal(region: str) -> bool:
+    """Whether a bracketed value or a statement holds a literal: a quoted value that is no
+    placeholder (a JSON key, followed by its colon, is none), or a generated-looking word."""
+    for found in _QUOTED_RUN.finditer(region):
+        after = region[found.end() : found.end() + 3].lstrip(" \t")
+        if after.startswith(":") or _placeholder(_unquoted(found.group())):
+            continue
+        return True
+    return any(_random_looking(word) for word in _OPAQUE_WORD.findall(region))
+
+
+def _later_literal(text: str, pos: int) -> int | None:
+    """The end of the statement from ``pos`` when a fallback, more of the value or a
+    conditional's other branch comes in it (outside a string) with a literal after it that
+    is no placeholder (`or ""` is none), else None."""
+    ahead = text[pos : pos + _STATEMENT_MAX]
+    if not any(hint in ahead for hint in _FALLBACK_HINTS):
+        return None
+    scanned = _STATEMENT.match(text, pos, min(len(text), pos + _STATEMENT_MAX)).end()
+    rest = text[pos:scanned]
+    runs = [(found.start(), found.end(), found.group()) for found in _QUOTED_RUN.finditer(rest)]
+    comment = _outside(runs, _TRAILING_COMMENT.finditer(rest))
+    if comment is not None:
+        runs = [run for run in runs if run[0] < comment.start()]
+        rest = rest[: comment.start()]
+    found = _outside(runs, _FALLBACK_LATER.finditer(rest))
+    if found is None:
+        return None
+    after = found.end()
+    if not any(start >= after and not _placeholder(_unquoted(run)) for start, _, run in runs):
+        return None
+    return _statement_end(text, pos)
+
+
+def _empty_fallback(text: str, pos: int) -> bool:
+    """Whether the fallback from ``pos`` is a placeholder (`or ""`, `|| null`), alone in
+    the statement but for a trailing comment."""
+    end = _statement_end(text, pos)
+    comment = _TRAILING_COMMENT.search(text, pos, end)
+    tail = text[pos : comment.start() if comment else end].strip()
+    return _placeholder(_unquoted(tail))
+
+
+def _outside(runs: list[tuple[int, int, str]], matches) -> re.Match[str] | None:
+    """The first of ``matches`` (in order) that starts outside every quoted run."""
+    index = 0
+    for found in matches:
+        while index < len(runs) and runs[index][1] <= found.start():
+            index += 1
+        if index < len(runs) and runs[index][0] <= found.start():
+            continue
+        return found
+    return None
+
+
+def _assignment(match: re.Match[str]) -> tuple[str, int] | None:
+    """The assignment with its value masked and where the masked part ends, or None when
+    the value stays."""
+    name, quote, _, sign, value = match.groups()
+    if value in _MASKS or not _HINT_IN_NAME.search(name) or _a_mask(match):
+        return None
+    strength = _secret_name(name)
+    if strength is None:
+        # `Pwd=` of a connection string, not the working directory.
+        if name.lower() != "pwd" or sign != "=" or _PATH_START.match(_unquoted(value)):
+            return None
+        strength = "strong"
+    text = match.string
+    start = match.start(5)
+    head = text[match.start() : start]
+    end = match.end()
+    quoted = _is_quoted(value)
+    if strength == "strong" and sign in ("=", ":=") and _tuple_target(text, match.start()):
+        # `user, password = "jane", "…"`: every literal of the statement.
+        stop = _statement_end(text, start)
+        if _holds_literal(text[start : min(stop, start + _STATEMENT_MAX)]):
+            return head + _HOLD, stop
+    if not quoted and strength == "strong" and value in ("new", "await", "yield"):
+        # `new SecureString("…")`, `new NetworkCredential("", "…").SecurePassword`.
+        stop = _statement_end(text, start)
+        if _holds_literal(text[start : min(stop, start + _STATEMENT_MAX)]):
+            return head + _HOLD, stop
+    if not quoted and strength == "strong" and value[:1] in _BRACKETS:
+        # `("…")`, `["…"]`, `{"value": "…"}`, Go's `[]byte("…")`: the whole value.
+        closed = _bracket_end(text, start)
+        unbounded = closed == _OPEN_PAST_BOUND
+        if unbounded or closed is None:
+            stop = _statement_end(text, start)
+        elif _BRACKET_GLUED.match(text, closed):
+            stop = _statement_end(text, closed)
+        else:
+            stop = closed
+        if unbounded or stop - start > _BRACKET_MAX:
+            # Still open at the bound, or a statement that runs past it: nothing says what
+            # the rest holds, so it goes, read once (a long line stays linear).
+            return head + _HOLD, stop
+        if _holds_literal(text[start:stop]):
+            return head + _HOLD, stop
+    if not quoted:
+        harmless = _REFERENCE_VALUE.fullmatch(value) or _CALL_VALUE.fullmatch(value)
+        fallback = (harmless or value.startswith("$(")) and _FALLBACK.match(text, end)
+        if fallback and not _empty_fallback(text, fallback.end()):
+            return head + _HOLD, _statement_end(text, end)
+        if len(value) >= _VALUE_MAX:
+            end = _BARE_TAIL.match(text, end).end()
+        if any(ch.isalnum() for ch in value):
+            end = _run_end(text, end)
+            value = text[start:end]
+    glued = quoted and end < len(text) and text[end] not in _VALUE_STOPS
+    if glued:
+        end = _GLUED_ON.match(text, end).end()
+        value = text[start:end]
+    result = _assignment_value(match, strength, value, end, glued)
+    if result is not None and quoted:
+        result = _quoted_rest(text, value, result)
+    if result is not None and not quoted and sign == "=":
+        tail = _CONNECTION_TAIL.match(text, result[1])
+        if tail:
+            result = (result[0], tail.end())
+    if strength != "strong" or sign == "=>":
+        return result
+    # A literal further in the statement (`args.password or "…"`, `x if prod else "…"`).
+    later = _later_literal(text, result[1] if result else end)
+    return (head + _HOLD, later) if later is not None else result
+
+
+def _a_mask(match: re.Match[str]) -> bool:
+    """Whether the name is a mask's word (`[secret]:` is no assignment)."""
+    start = match.start()
+    return (
+        match.group(2) == "]"
+        and start > 0
+        and match.string[start - 1] == "["
+        and f"[{match.group(1)}]" in _MASKS
+    )
+
+
+def _quoted_rest(text: str, value: str, result: tuple[str, int]) -> tuple[str, int]:
+    """A masked quoted value with what belongs to it after it: the rest of a quote that
+    holds a line break, and the literals written right after it (`"a" "b"`, `'a' . 'b'`)."""
+    masked, end = result
+    _, quote, closed = _quoting(value)
+    if not closed and quote in ('"', "'", "`") and text[end : end + 1] == "\n":
+        close = text.find(quote, end, end + 300)
+        if close >= 0 and "\n\n" not in text[end:close]:
+            masked, end = masked + quote, close + 1
+    if masked.endswith(('"', "'")):
+        while True:
+            more = _ADJACENT.match(text, end)
+            if not more or more.end() == end:
+                break
+            end = more.end()
+    return masked, end
+
+
+def _assignment_value(
+    match: re.Match[str], strength: str, value: str, end: int, glued: bool
+) -> tuple[str, int] | None:
+    name, quote, _, sign, _ = match.groups()
+    text = match.string
+    head = text[match.start() : match.start(5)]
+    quoted = _is_quoted(value)
+    bare = _unquoted(value)
+    if _placeholder(bare) and not _literal_reference(value, quote, sign):
+        return None
+    if glued:
+        # Closed again, so the mask does not open a quote that runs on.
+        opening, closing, _ = _quoting(value)
+        masked = head + opening + _HOLD + closing
+    else:
+        masked = head + _masked(value)
+    line_head = _starts_line(text, match.start())
+    if sign == "=>":
+        # Also JavaScript's arrow (`pass => pass.length`).
+        return (masked, end) if strength == "strong" and (quoted or _tokenish(bare)) else None
+    if not quoted:
+        if _CALL_VALUE.fullmatch(value):
+            if strength != "strong":
+                return None
+            return (masked, _line_end(text, end) if line_head and sign == "=" else end)
+        upper_line_head = line_head and name.isupper()
+        # A condition's colon is not part of the value (`if password == confirm_password:`).
+        code = bare[:-1] if sign in ("==", "!=", "===", "!==") and bare.endswith(":") else bare
+        if not upper_line_head and _code_value(name, code):
+            return None
+        if (
+            bare.isdigit()
+            and len(bare) < 6
+            and (strength not in ("strong", "pin") or name.lower() == "pass")
+        ):
+            # A count (`tests pass: 4025`), never a strong name's PIN.
+            return None
+        if len(value) >= _VALUE_MAX:
+            return masked, end
+    if strength != "strong":
+        return (masked, end) if _value_masked(strength, bare) else None
+    if quoted:
+        return masked, end
+    if sign == ":" and not quote and bare.lower() in _TYPE_WORDS:
+        return None
+    if line_head and sign in ("=", ":"):
+        # A strong name that starts its line: the value is the rest of it (`PASSWORD=my
+        # pass phrase`, `password: correct horse battery staple`).
+        return masked, _line_end(text, end)
+    if sign != ":" or quote:
+        return masked, end
+    # Unquoted `name: value` is also prose and code ("the token: it expired",
+    # `{token: result}`): a value that does not look generated counts alone on its line, or
+    # as a word followed by a blank that reads as no prose (`user: jane password: … host:`).
+    alone = _END_OF_LINE.match(text, end) is not None
+    if _generated(bare) or (alone and len(bare) >= 3):
+        return masked, end
+    after = text[end : end + 1]
+    if len(bare) >= 3 and after in ("", " ", "\t", "\r", "\n", "(") and bare.lower() not in _PROSE:
+        return masked, end
+    return None
+
+
+def _assignments(text: str) -> str:
+    """Masks the values of secret assignments. What follows a name whose value stays is
+    searched again, since it can hold an assignment of its own (`env: DB_PASSWORD=…`,
+    PowerShell's `$env:API_TOKEN = …`)."""
+    parts = []
+    pos = 0
+    while True:
+        found = _ASSIGN.search(text, pos)
+        if not found:
+            break
+        result = _assignment(found)
+        if result is None:
+            parts.append(text[pos : found.end(1)])
+            pos = found.end(1)
+            continue
+        masked, end = result
+        parts.append(text[pos : found.start()])
+        parts.append(masked)
+        pos = end
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _labels(text: str, generated: bool = False) -> str:
+    """Masks the values of labels of a few words (`Clé API : …`); with ``generated``, only
+    a value no person wrote under a strong label (the write check). A label whose value stays
+    is searched again from its second word."""
+    parts = []
+    pos = 0
+    while True:
+        found = _LABEL.search(text, pos)
+        if not found:
+            break
+        masked = _label_value(found, generated)
+        if masked is None:
+            parts.append(text[pos : found.end(1)])
+            pos = found.end(1)
+            continue
+        parts.append(text[pos : found.start(4)])
+        parts.append(masked)
+        pos = found.end(4)
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _label_value(match: re.Match[str], generated: bool) -> str | None:
+    head, rest, _, value = match.groups()
+    if not rest.strip(" \t*_`") or value in _MASKS:
+        return None
+    strength = _label_strength(head + rest, generated)
+    bare = _unquoted(value)
+    if strength is None or _placeholder(bare):
+        return None
+    if generated:
+        wanted = strength == "strong" and _key_like(bare)
+    else:
+        wanted = _value_masked(strength if strength in ("setting", "pin") else "weak", bare)
+    return _masked(value) if wanted else None
+
+
+def _label_strength(label: str, strict: bool = False) -> str | None:
+    """How much a label of a few words says secret: read whole as a name, else as its words
+    up to its hint word: its first word, or its second after an owner (`API key for prod`
+    reads `API key`). ``strict`` (the write check): strong only when the words after the name
+    qualify it or name its owner (`Token GitHub`, `password (prod)`, `API key for Brevo`),
+    not what it is about (`Password manager`, `Token limit (Fable)`)."""
+    label_words = _LABEL_SPLIT.split(_label_name(label).strip())
+    if len(label_words) == 2 and _secret_name(" ".join(label_words)) == "pin":
+        # `alarm code`, `door code`.
+        return "pin"
+    first = label_words[0].lower()
+    if not _HINT_IN_NAME.search(first) and (
+        first not in _KEY_OWNERS or len(label_words) < 2 or not _HINT_IN_NAME.search(label_words[1])
+    ):
+        return None
+    raw = _SEGMENT.findall(_label_name(label))
+    words = [word.lower() for word in raw]
+    hint = next((i for i, word in enumerate(words) if _HINT_IN_NAME.search(word)), None)
+    if hint is None:
+        return None
+    end = hint + 1
+    # French names the owner after the noun: `clé API`, `clé d'API`.
+    while end < len(words) and words[hint] in ("clé", "cle", "jeton"):
+        if words[end] in _LABEL_LINKS and end + 1 < len(words) and words[end + 1] in _KEY_OWNERS:
+            end += 2
+        elif words[end] in _KEY_OWNERS:
+            end += 1
+        else:
+            break
+    name = _secret_name(" ".join(words[:end]))
+    if not strict:
+        return _secret_name(" ".join(words)) or name
+    if name != "strong":
+        return name
+    for index in range(end, len(words)):
+        word, written = words[index], raw[index]
+        if word in _NOT_OWNERS or word in _NOT_SECRET_ENDS:
+            return None
+        plain = word in _LABEL_LINKS or word in _QUALIFIERS or word in _KEY_OWNERS
+        if not (plain or word.isdigit() or _VERSION_WORD.fullmatch(word) or written[0].isupper()):
+            return None
+    return name
+
+
+def _key_like(bare: str) -> bool:
+    """A value no person wrote: random-looking, and not plain words joined by dashes."""
+    if not _random_looking(bare):
+        return False
+    parts = _WORD_SPLIT.split(bare)
+    return len(parts) < 3 or not all(_WORD_PART.fullmatch(part) for part in parts)
+
+
+def _next_line(match: re.Match[str], generated: bool = False) -> str:
+    prefix, name, tick, value, more = match.groups()
+    if value in _MASKS or not _HINT_IN_NAME.search(name):
+        return match.group(0)
+    head = prefix[: match.start(2) - match.start(1)]
+    tail = prefix[match.end(2) - match.start(1) :]
+    colon = ":" in tail
+    if not colon and "#" not in head and not tail.startswith(("**", "__")):
+        return match.group(0)
+    strength, loose = _line_label_strength(name, generated)
+    if strength is None or _placeholder(value) or value.lower().rstrip(".") in _PROSE:
+        return match.group(0)
+    if generated:
+        wanted = strength == "strong" and _key_like(value)
+    elif loose or not colon:
+        # Words before the hint, or a heading: only a value no person wrote.
+        wanted = _value_masked("weak" if strength == "strong" else strength, value)
+    elif strength == "strong":
+        wanted = not (value.isdigit() and len(value) < 4)
+    else:
+        wanted = _value_masked(strength, value)
+    if not wanted:
+        return match.group(0)
+    if more and _tokenish(value):
+        more = "".join("\n" + _HOLD for _ in range(more.count("\n")))
+    return prefix + tick + _HOLD + tick + more
+
+
+def _line_label_strength(name: str, generated: bool) -> tuple[str | None, bool]:
+    """A label's strength, and whether words come before its hint (`The admin password`)."""
+    strength = _label_strength(name, generated)
+    if strength is not None:
+        return strength, False
+    words = name.split()
+    for index in range(1, min(4, len(words))):
+        strength = _label_strength(" ".join(words[index:]), generated)
+        if strength is not None:
+            return strength, True
+    return None, False
+
+
+def _ado_pat(match: re.Match[str]) -> str:
+    value = match.group(0)
+    has_digit = any(ch in "234567" for ch in value)
+    if has_digit and any(ch in "ghijklmnopqrstuvwxyz" for ch in value):
+        return _HOLD
+    return value
+
+
+def _aws_pair(match: re.Match[str]) -> str:
+    return _HOLD + match.group(1) + _HOLD
+
+
+def _url_user_of(prefix: str) -> str:
+    """The user part of a URL's credentials prefix (`https://jane:` gives `jane`)."""
+    user = re.sub(r"(?i)(?::|%3A)\Z", "", prefix)
+    return re.split(r"(?i)/|%2F", user)[-1]
+
+
+def _url_credentials(match: re.Match[str]) -> str:
+    prefix, password, at = match.groups()
+    if _URL_PORT.match(password):
+        return match.group(0)
+    if _placeholder(password) or password.lower() in _DUMMY_PASSWORDS:
+        return _url_token_user(match)
+    return f"{prefix}{_HOLD}{at}"
+
+
+def _url_token_user(match: re.Match[str]) -> str:
+    """A token given as a URL's user, its password empty or a fixed word
+    (`https://<token>:x-oauth-basic@github.com`): the user is masked."""
+    prefix, password, at = match.groups()
+    user = _url_user_of(prefix)
+    if not _tokenish(user) or _placeholder(user):
+        return match.group(0)
+    colon = 3 if prefix[-3:].lower() == "%3a" else 1
+    start = len(prefix) - len(user) - colon
+    return f"{prefix[:start]}{_HOLD}{prefix[len(prefix) - colon :]}{password}{at}"
+
+
+def _url_user(match: re.Match[str]) -> str:
+    scheme, user, at = match.groups()
+    if not _tokenish(user) or _placeholder(user):
+        return match.group(0)
+    return f"{scheme}{_HOLD}{at}"
+
+
+def _bare_credentials(match: re.Match[str]) -> str:
+    user, colon, password, at = match.groups()
+    if user.isdigit() or _placeholder(password):
+        return match.group(0)
+    if user.lower() in _NOT_USERS and not (
+        _random_looking(password) and len(password) >= 12 and "." not in password
+    ):
+        # A label then an address (`email:jane@host.io`), unless no person wrote it.
+        return match.group(0)
+    if match.string[match.end() : match.end() + 7].lower() in ("sha256:", "sha512:"):
+        return match.group(0)
+    return user + colon + _HOLD + at
+
+
+def _oracle(match: re.Match[str]) -> str:
+    if match.group(1) is not None:
+        prefix, password = match.group(1), match.group(2)
+    else:
+        prefix, password = match.group(3), match.group(4)
+    if _placeholder(password):
+        return match.group(0)
+    return prefix + _HOLD
+
+
+def _url_query(match: re.Match[str]) -> str:
+    prefix, value = match.groups()
+    lead = _QUERY_LEAD_AT.match(prefix)
+    name = prefix[lead.end() if lead else 1 : -1].lower()
+    loose = name in _LOOSE_QUERY_NAMES
+    if _placeholder(value) or (loose and not _tokenish(value)):
+        return match.group(0)
+    return prefix + _HOLD
+
+
+def _ntfy(match: re.Match[str]) -> str:
+    if match.group(2).lower() in _NTFY_PAGES:
+        return match.group(0)
+    return match.group(1) + _HOLD
+
+
+def _cookie(match: re.Match[str]) -> str:
+    name, separator, value = match.groups()
+    if "=" not in value or _placeholder(value):
+        return match.group(0)
+    return f"{name}{separator}{_HOLD}"
+
+
+def _curl_cookie(match: re.Match[str]) -> str:
+    prefix, value = match.groups()
+    bare = _unquoted(value)
+    if "=" not in bare or _placeholder(bare):
+        return match.group(0)
+    words = _segment_words(match.string, match.start())
+    if not words or words[0] not in _COOKIE_COMMANDS:
+        return match.group(0)
+    return prefix + _masked(value)
+
+
+def _storage_set(match: re.Match[str]) -> str:
+    prefix, _, name, value = match.group(1), match.group(2), match.group(3), match.group(4)
+    bare = _unquoted(value)
+    if _placeholder(bare):
+        return match.group(0)
+    if not (name.lower() in _STORAGE_NAMES or _named_value_masked(name, value) or _tokenish(bare)):
+        return match.group(0)
+    return prefix + _masked(value)
+
+
+def _auth_header(match: re.Match[str]) -> str:
+    """Everything after the scheme, to the quote that closes the header or the end of the
+    line."""
+    name, separator, scheme, space, rest = match.groups()
+    text = match.string
+    before = text[match.start() - 1] if match.start() else ""
+    if separator[-1:] in _QUOTE_CHARS:
+        closing = separator[-1]
+    else:
+        closing = before if before and before in _QUOTE_CHARS else ""
+    cut = rest.find(closing) if closing else -1
+    value, tail = (rest, "") if cut < 0 else (rest[:cut], rest[cut:])
+    kept = value.rstrip(" \t\\")
+    tail = value[len(kept) :] + tail
+    if (_placeholder(kept) or kept.lower() in _AUTH_SCHEMES) and closing:
+        # `"Basic " + "…"`: the credentials come after the closing quote.
+        later = _later_literal(tail, tail.find(closing) + 1)
+        if later is not None:
+            return f"{name}{separator}{scheme + space if scheme else ''}{_HOLD}{tail[later:]}"
+    if _placeholder(kept) or kept.lower() in _AUTH_SCHEMES:
+        return match.group(0)
+    return f"{name}{separator}{scheme + space if scheme else ''}{_HOLD}{tail}"
+
+
+def _header(match: re.Match[str]) -> str:
+    name, separator, scheme, value = match.groups()
+    if _placeholder(value):
+        return match.group(0)
+    return f"{name}{separator}{scheme + ' ' if scheme else ''}{_HOLD}"
+
+
+def _header_directive(match: re.Match[str]) -> str:
+    prefix, name, value = match.groups()
+    secret = name.lower() in ("authorization", "proxy-authorization", "cookie")
+    if not secret and not _named_value_masked(name, value):
+        return match.group(0)
+    if _placeholder(_unquoted(value)):
+        return match.group(0)
+    return prefix + _masked(value)
+
+
+def _named_value_masked(name: str, value: str) -> bool:
+    strength = _secret_name(name)
+    bare = _unquoted(value)
+    if strength is None or _placeholder(bare):
+        return False
+    return _value_masked(strength, bare)
+
+
+def _xml_element(match: re.Match[str]) -> str:
+    name, content = match.groups()
+    if not _named_value_masked(name.rpartition(":")[2], content):
+        return match.group(0)
+    start, end = match.span(2)
+    return match.string[match.start() : start] + _HOLD + match.string[end : match.end()]
+
+
+def _markup_label(match: re.Match[str]) -> str:
+    prefix, _, name, value = match.groups()
+    cut = value.find("]]>", 1)
+    kept = (value[:cut] if cut >= 0 else value).rstrip(" \t")
+    if not _named_value_masked(_label_name(name), kept.strip()):
+        return match.group(0)
+    return prefix + _HOLD + value[len(kept) :]
+
+
+def _label_name(name: str) -> str:
+    """A label as a name: `Secret key (prod)` reads `Secret key prod`."""
+    return " ".join(name.translate(_LABEL_MARKS).split())
+
+
+def _name_value(match: re.Match[str]) -> str:
+    name, value = match.groups()
+    if not _named_value_masked(name, value):
+        return match.group(0)
+    start = match.start(2) - match.start()
+    return match.group(0)[:start] + _masked(value)
+
+
+def _bearer(match: re.Match[str]) -> str:
+    scheme, space, value = match.groups()
+    opaque = any(ch.isdigit() for ch in value) or len(value) >= 24
+    if not opaque or _placeholder(value):
+        return match.group(0)
+    return f"{scheme}{space}{_HOLD}"
+
+
+def _kept_or_masked(match: re.Match[str]) -> str:
+    """A value after an explicit flag or a password label: anything but a placeholder."""
+    prefix, value = match.groups()
+    if _placeholder(_unquoted(value)):
+        return match.group(0)
+    return prefix + _masked(value)
+
+
+def _sql_password(match: re.Match[str]) -> str:
+    """`PASSWORD '…'`, but not the quote that closes a quoted name (`'password': b'…'`):
+    that one is the assignment's."""
+    prefix, value = match.groups()
+    start = match.start()
+    before = match.string[start - 1] if start else ""
+    if before in ("'", '"') and value.startswith(before) and prefix.isalpha():
+        return match.group(0)
+    return _kept_or_masked(match)
+
+
+def _base64_input(match: re.Match[str]) -> str:
+    """What base64 encodes: masked when it is `user:password` or a token."""
+    bare = _unquoted(match.group(2))
+    if ":" not in bare and not _tokenish(bare):
+        return match.group(0)
+    return _kept_or_masked(match)
+
+
+def _encoded_pair(match: re.Match[str]) -> str:
+    prefix, _, value = match.groups()
+    return match.group(0) if _placeholder(value) else prefix + _HOLD
+
+
+def _kept_prefix(match: re.Match[str]) -> str:
+    return match.group(1) + _HOLD
+
+
+def _flag(match: re.Match[str]) -> str:
+    """A flag named like a secret (`--db-password`, `-storepass`, `-Password`): its value,
+    given with `=`, a space or as the next item; a flag that only turns something on
+    (`--password-stdin`) keeps the next word, and so does the next option."""
+    prefix, name, separator, value = match.groups()
+    lower = name.lower()
+    if lower.startswith(_FLAG_NOT_VALUES) or lower.endswith(_FLAG_NOT_VALUE_ENDS):
+        return match.group(0)
+    if not prefix.startswith("--") and not _SHORT_FLAG_NAME.fullmatch(name):
+        # A one-letter option glued to its value (`mysql -pS3cretPass`) is no name.
+        return match.group(0)
+    strength = "strong" if _FLAG_SECRETS.match(name) else _secret_name(name)
+    bare = _unquoted(value)
+    if strength is None or _placeholder(bare):
+        return match.group(0)
+    if separator != "=" and _FLAG_LIKE.fullmatch(bare):
+        return match.group(0)
+    if strength != "strong" and (not _value_masked(strength, bare) or _FILE_LIKE.match(bare)):
+        return match.group(0)
+    return prefix + _masked(value)
+
+
+def _flags(text: str, generated: bool = False) -> str:
+    """Every secret flag's value; with ``generated``, only a value no person wrote under a
+    strong name (the write check). A flag whose value stays gives it back to the scan: it
+    may be the next option (`--wait --password …`)."""
+    parts = []
+    pos = 0
+    while True:
+        found = _FLAG.search(text, pos)
+        if not found:
+            break
+        masked = _flag(found)
+        if generated and masked != found.group(0):
+            name, value = found.group(2), _unquoted(found.group(4))
+            strong = _FLAG_SECRETS.match(name) or _secret_name(name) == "strong"
+            if not strong or not _random_looking(value):
+                masked = found.group(0)
+        if masked == found.group(0):
+            parts.append(text[pos : found.start(4)])
+            pos = found.start(4)
+            continue
+        parts.append(text[pos : found.start()])
+        parts.append(masked)
+        pos = found.end()
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _user_token(match: re.Match[str]) -> str:
+    """`curl -u <token>:` (an empty or fixed password): the token."""
+    prefix, user = match.groups()
+    if not _tokenish(user) or _placeholder(user):
+        return match.group(0)
+    words = _segment_words(match.string, match.start())
+    if words[:1] and words[0] in _USER_FLAG_ELSEWHERE:
+        return match.group(0)
+    return prefix + _HOLD
+
+
+def _segment_words(text: str, end: int) -> list[str]:
+    """The words of the shell segment that runs up to ``end`` (``sudo`` and leading
+    ``NAME=value`` skipped), its command lower-cased and without its folder."""
+    start = max(0, end - 500)
+    breaks = list(_COMMAND_BREAK.finditer(text, start, end))
+    if breaks:
+        start = breaks[-1].end()
+    words = text[start:end].split()
+    while words and (
+        words[0] in _SEGMENT_PREFIXES or "=" in words[0] or _SEGMENT_MARK.fullmatch(words[0])
+    ):
+        words.pop(0)
+    if not words:
+        return []
+    return [words[0].rsplit("/", 1)[-1].lower(), *words[1:]]
+
+
+def _container_flag(words: list[str]) -> bool:
+    """Whether a flag after these words of a container command (its own, without the
+    command) is the container tool's: no image, container or service name came yet."""
+    skip = False
+    for word in words:
+        if skip:
+            skip = False
+        elif word.startswith("-"):
+            skip = word in _CONTAINER_VALUED
+        elif word not in _CONTAINER_STEPS:
+            return False
+    return True
+
+
+def _user_flag(match: re.Match[str]) -> str:
+    prefix, separator, _, opened_user, user, value = match.groups()
+    user = _unquoted(opened_user or user or "")
+    bare = _unquoted(value)
+    if _placeholder(bare) or (user.isdigit() and bare.isdigit()):
+        return match.group(0)
+    words = _segment_words(match.string, match.start())
+    names = [word.rsplit("/", 1)[-1].lower() for word in words]
+    # The command is the segment's first word, or the last word before the flag that is no
+    # option: a line of prose or a log stamp may come before it (`- 10:02 · Mac: id -u a:b`).
+    nearest = next((name for name in reversed(names) if not name.startswith("-")), "")
+    if (names[:1] and names[0] in _USER_FLAG_ELSEWHERE) or nearest in _USER_FLAG_ELSEWHERE:
+        return match.group(0)
+    for index, name in enumerate(names):
+        if name in _CONTAINER_COMMANDS and _container_flag(words[index + 1 :]):
+            return match.group(0)
+    if not separator and "curl" not in names:
+        return match.group(0)
+    return prefix + (_masked(value) if match.group(3) is None else _HOLD)
+
+
+def _command_passwords(text: str, lower: str) -> str:
+    """Each command's password option, looked for in the whole command after its name."""
+    entries = [entry for entry in _COMMAND_PASSWORDS if any(hint in lower for hint in entry[2])]
+    if not entries:
+        return text
+    return _COMMAND_SEGMENT.sub(lambda found: _command_segment(found.group(), entries), text)
+
+
+def _command_segment(part: str, entries: list) -> str:
+    for command, option, _ in entries:
+        head = command.search(part)
+        if head is None:
+            continue
+        rest = part[head.end() :]
+        ports = head.group().lower() == "sshpass" and _SSHPASS_ELSEWHERE.search(rest)
+        part = part[: head.end()] + option.sub(_p_flag_or_port if ports else _p_flag, rest)
+    return part
+
+
+def _p_flag(match: re.Match[str]) -> str:
+    prefix, *middle, value = match.groups()
+    if _placeholder(_unquoted(value)) or value.startswith("-"):
+        return match.group(0)
+    return prefix + "".join(middle) + _masked(value)
+
+
+def _p_flag_or_port(match: re.Match[str]) -> str:
+    """`-p` after `sshpass -e` or `-f`: ssh's port when it is a number."""
+    if match.groups()[-1].isdigit():
+        return match.group(0)
+    return _p_flag(match)
+
+
+def _htpasswd(match: re.Match[str]) -> str:
+    """`htpasswd -b [file] user password`: the password is the last argument it reads."""
+    words = _WORD_OR_GAP.findall(match.group())
+    flags = "".join(word[1:] for word in words[1:] if word.startswith("-"))
+    if "b" not in flags:
+        return match.group()
+    places = [
+        index
+        for index, word in enumerate(words)
+        if index and not word.isspace() and not word.startswith("-")
+    ]
+    wanted = 2 if "n" in flags else 3
+    if len(places) < wanted or _placeholder(_unquoted(words[places[wanted - 1]])):
+        return match.group()
+    words[places[wanted - 1]] = _masked(words[places[wanted - 1]])
+    return "".join(words)
+
+
+def _expect_send(match: re.Match[str]) -> str:
+    prefix, value, closing = match.groups()
+    if _placeholder(value):
+        return match.group(0)
+    return prefix + _HOLD + closing
+
+
+def _setenv(match: re.Match[str]) -> str:
+    prefix, name, value = match.groups()
+    strength = _secret_name(name)
+    bare = _unquoted(value)
+    if strength is None or _placeholder(bare) or not _value_masked(strength, bare):
+        return match.group(0)
+    return prefix + _masked(value)
+
+
+def _doppler(match: re.Match[str]) -> str:
+    """``doppler secrets set NAME=value`` and ``set NAME value``: names and flags stay,
+    the first bare word is the name and the ones after it are values."""
+    tail, rest = match.group(2), ""
+    before = match.string[match.start() - 1] if match.start() else ""
+    if before and before in _QUOTE_CHARS and before in tail:
+        cut = tail.index(before)
+        tail, rest = tail[:cut], tail[cut:]
+    words = []
+    keep_next = False
+    named = False
+    for word in tail.split(" "):
+        name, sign, value = word.partition("=")
+        bare = _unquoted(word)
+        if keep_next or _placeholder(bare):
+            words.append(word)
+        elif word.startswith("-"):
+            plain = name in _DOPPLER_PLAIN_FLAGS
+            masked = sign and not _placeholder(_unquoted(value))
+            words.append(f"{name}={_HOLD}" if masked and not plain else word)
+            keep_next = plain and not sign
+            continue
+        elif sign and _ENV_NAME.fullmatch(name):
+            words.append(word if _placeholder(_unquoted(value)) else f"{name}={_HOLD}")
+        elif not named and _ENV_NAME.fullmatch(word):
+            words.append(word)
+            named = True
+        else:
+            words.append(_HOLD)
+        keep_next = False
+    return match.group(1) + " ".join(words) + rest
+
+
+def _secrets_set(match: re.Match[str]) -> str:
+    """``fly secrets set A=… B=…``: every value, whatever its name; flags stay."""
+    words = []
+    for word in match.group(2).split(" "):
+        name, sign, value = word.partition("=")
+        plain = name.lstrip("-")
+        if sign and _ENV_NAME.fullmatch(plain) and not _placeholder(_unquoted(value)):
+            words.append(f"{name}={_HOLD}")
+        else:
+            words.append(word)
+    return match.group(1) + " ".join(words)
+
+
+def _spaced_setting(match: re.Match[str]) -> str:
+    prefix, name, line = match.groups()
+    value = line.rstrip(" \t")
+    masked = prefix + _masked(value) + line[len(value) :]
+    bare = _unquoted(value)
+    lower = name.lower()
+    if _placeholder(bare):
+        return match.group(0)
+    if lower in ("requirepass", "masterauth"):
+        return masked
+    if "." in name:
+        if _secret_name(name.rpartition(".")[2]) != "strong":
+            return match.group(0)
+        return masked
+    if _is_quoted(value) or (" " not in bare and _generated(bare)):
+        return masked
+    return match.group(0)
+
+
+def _cells(text: str, generated: bool = False) -> str:
+    """A table's cell named like a secret: the next cell, when it holds one run, or its
+    first word when that looks generated (`Zx9… (prod)`); a cell with a stray backtick,
+    whole. With ``generated``, only a value no person wrote under a strong name (the write
+    check)."""
+    parts = []
+    pos = 0
+    while True:
+        found = _CELL.search(text, pos)
+        if not found:
+            break
+        span = _cell_value(text, found.end(4))
+        value = text[span[0] : span[1]].strip() if span else ""
+        name = _label_name(found.group(3))
+        if value and " " in value and not span[2]:
+            first = value.split()[0]
+            if _tokenish(first) and not _placeholder(first):
+                span = (span[0], span[0] + len(first), False)
+                value = first
+        if generated:
+            masked = (
+                value
+                and " " not in value
+                and _label_strength(name, True) == "strong"
+                and _key_like(value)
+            )
+        else:
+            masked = (
+                value
+                and (span[2] or " " not in value)
+                and value.lower() not in _HEADER_WORDS
+                and _named_value_masked(name, value)
+            )
+        if not masked:
+            parts.append(text[pos : found.start(4)])
+            pos = found.start(4)
+            continue
+        parts.append(text[pos : span[0]])
+        parts.append(_HOLD)
+        pos = span[1]
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _cell_value(text: str, start: int) -> tuple[int, int, bool] | None:
+    """Where the value of the cell from ``start`` is (inside its backticks, if any), and
+    whether it was in backticks or is read whole; a cell that holds a stray backtick is read
+    whole, as one value (it fails closed)."""
+    border = _CELL_END.search(text, start)
+    end = border.start() if border else len(text)
+    if border and border.group() == "\n" and text[end - 1 : end] == "\r":
+        end -= 1
+    cell = text[start:end]
+    inner = cell.strip(" \t")
+    first = start + len(cell) - len(cell.lstrip(" \t"))
+    if "`" not in inner:
+        return first, first + len(inner), False
+    ticks = len(inner) - len(inner.lstrip("`"))
+    closing = len(inner) - len(inner.rstrip("`"))
+    if ticks == closing and ticks < len(inner) and "`" not in inner[ticks:-ticks]:
+        return first + ticks, first + len(inner) - ticks, True
+    return first, first + len(inner), True
+
+
+def _column(match: re.Match[str]) -> str:
+    prefix, _, name, separator, tick, value = match.groups()
+    if "," in separator and re.fullmatch(r"[a-z_][a-z0-9_]*", value):
+        # A CSV header (`db_password,db_user`).
+        return match.group(0)
+    if value.lower() in _HEADER_WORDS or not _named_value_masked(name, value):
+        return match.group(0)
+    return prefix + tick + _HOLD + tick
+
+
+def _arrow(match: re.Match[str]) -> str:
+    name, separator, tick, value = match.groups()
+    bare = value.rstrip(".")
+    if _secret_name(name) != "strong" or bare.lower() in _PROSE or _placeholder(bare):
+        return match.group(0)
+    if separator.strip() == "-" and not _tokenish(bare):
+        # `token - based`: prose, unless no person wrote it.
+        return match.group(0)
+    return name + separator + tick + _HOLD + tick
+
+
+def _otp_groups(match: re.Match[str]) -> str:
+    prefix, value = match.groups()
+    bare = value.replace(" ", "").replace("\t", "")
+    if len(bare) < 16 and not any(ch in "234567" for ch in bare):
+        return match.group(0)
+    return prefix + _HOLD
+
+
+def _app_shape(match: re.Match[str]) -> str:
+    text = match.string
+    floor = max(0, match.start() - 200)
+    line = text[text.rfind("\n", floor, match.start()) + 1 or floor : match.start()]
+    groups = match.group().split("-")
+    if _APP_SHAPE_HINT.search(line) or any(not set(part) & set("aeiouy") for part in groups):
+        return _HOLD
+    return match.group()
+
+
+def _misc_labels(text: str, lower: str) -> str:
+    """Values a rule of their own reads: a seed phrase, an OTP secret in groups, a value in
+    brackets after a strong name, a Wi-Fi key, an app-specific password."""
+    if "phrase" in lower or "mnemonic" in lower:
+        text = _SEED_WORDS.sub(_kept_or_masked, text)
+    if "otp" in lower or "2fa" in lower or "mfa" in lower or "authenticator" in lower:
+        text = _OTP_GROUPS.sub(_otp_groups, text)
+    if "(" in text:
+        text = _PAREN_VALUE.sub(_paren_value, text)
+    if "wi" in lower and "fi" in lower:
+        text = _WIFI.sub(_kept_or_masked, text)
+        if "WIFI:" in text:
+            text = _WIFI_QR.sub(_kept_or_masked, text)
+    if "-" in text:
+        text = _APP_SHAPE.sub(_app_shape, text)
+    return text
+
+
+def _paren_value(match: re.Match[str]) -> str:
+    prefix, value = match.groups()
+    if _placeholder(value) or not _tokenish(value):
+        return match.group(0)
+    return prefix + _HOLD
+
+
+def _blocks(text: str) -> str:
+    """What the lines below a YAML key or a TOML table named like a secret hold, and below a
+    Kubernetes Secret's `data:` and `stringData:`."""
+    parts = []
+    pos = 0
+    k8s = "Secret" in text and _K8S_SECRET.search(text) is not None
+    for head in _BLOCK_HEAD.finditer(text):
+        if head.start() < pos:
+            continue
+        toml = head.group(5) is not None
+        if toml and head.group(0).strip() in _MASKS:
+            # A mask on its own line (`[secret]`), not a TOML table.
+            continue
+        name = head.group(5) if toml else head.group(3)
+        name = name.replace('"', "").replace("'", "").strip().rpartition(".")[2]
+        secret_data = k8s and not toml and name in ("data", "stringData")
+        if _secret_name(name) != "strong" and not secret_data:
+            continue
+        indent = len((head.group(4) if toml else head.group(1)).expandtabs(4))
+        line_start = head.end() + 1
+        lines = []
+        while line_start <= len(text) and len(lines) < _BLOCK_LINES_MAX:
+            line_end = text.find("\n", line_start)
+            line_end = len(text) if line_end < 0 else line_end
+            line = text[line_start:line_end]
+            if not line.strip():
+                if toml:
+                    break
+            elif toml and line.lstrip().startswith("["):
+                break
+            elif not toml and len(line) - len(line.lstrip(" \t")) <= indent:
+                break
+            else:
+                lines.append((line_start, line_end))
+            if line_end >= len(text):
+                break
+            line_start = line_end + 1
+        for start, end in lines:
+            found = _BLOCK_LINE.fullmatch(text, start, end)
+            if not found or found.group(2).startswith("#"):
+                continue
+            value = found.group(2)
+            if _placeholder(_unquoted(value)):
+                continue
+            parts.append(text[pos : found.start(2)])
+            parts.append(_masked(value) if _quoting(value)[2] else _HOLD)
+            pos = found.end(2)
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _terraform(text: str) -> str:
+    """The default or value of a Terraform block named like a secret."""
+    parts = []
+    pos = 0
+    for found in _TF_BLOCK.finditer(text):
+        if found.start() < pos or _secret_name(found.group(1)) != "strong":
+            continue
+        brace = found.end()
+        close = _bracket_end(text, brace)
+        if close is None or close == _OPEN_PAST_BOUND:
+            close = min(len(text), brace + _BRACKET_MAX)
+        parts.append(text[pos:brace])
+        parts.append(_TF_VALUE.sub(_kept_or_masked, text[brace:close]))
+        pos = close
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _calls(text: str, generated: bool = False) -> str:
+    """A secret given to a call with its name: as the argument before it, as the setter's
+    name, or as Swift's `forKey:` after it."""
+    if ("(" in text or "[" in text) and "," in text:
+        text = _PAIR_ARGS.sub(lambda found: _pair_arg(found, generated), text)
+    if "(" in text and ("set" in text or "with" in text or "put" in text):
+        text = _SETTER.sub(lambda found: _setter(found, generated), text)
+    if "for" in text or "key:" in text.lower():
+        text = _FOR_KEY.sub(lambda found: _for_key(found, generated), text)
+    return text
+
+
+def _call_value_masked(name: str, value: str, generated: bool) -> bool:
+    if value in _MASKS or _placeholder(_unquoted(value)):
+        return False
+    if generated:
+        return _secret_name(name) == "strong" and _random_looking(_unquoted(value))
+    return _named_value_masked(name, value)
+
+
+def _pair_arg(match: re.Match[str], generated: bool) -> str:
+    prefix, _, name, value = match.groups()
+    if not _call_value_masked(name, value, generated):
+        return match.group(0)
+    return prefix + _masked(value)
+
+
+def _setter(match: re.Match[str], generated: bool) -> str:
+    prefix, name, value = match.groups()
+    if not _call_value_masked(name, value, generated):
+        return match.group(0)
+    return prefix + _masked(value)
+
+
+def _for_key(match: re.Match[str], generated: bool) -> str:
+    opening, value, rest, _, name = match.groups()
+    if not _call_value_masked(name, value, generated):
+        return match.group(0)
+    return opening + _masked(value) + rest
+
+
+def _heredocs(text: str) -> str:
+    """The lines of a here-document assigned to a strong name, up to its closing word."""
+    parts = []
+    pos = 0
+    for found in _HEREDOC.finditer(text):
+        if found.start() < pos:
+            continue
+        floor = max(0, found.start() - 200)
+        line_start = text.rfind("\n", floor, found.start()) + 1 or floor
+        names = _HEREDOC_NAME.findall(text, line_start, found.start())
+        if not any(_secret_name(name) == "strong" for name in names):
+            continue
+        body = text.find("\n", found.end())
+        if body < 0:
+            continue
+        word = found.group(2)
+        start = end = body + 1
+        for _ in range(_HEREDOC_LINES_MAX):
+            line_end = text.find("\n", end)
+            line_end = len(text) if line_end < 0 else line_end
+            if text[end:line_end].strip(" \t\r;),") == word:
+                break
+            end = line_end + 1
+            if end > len(text):
+                break
+        end = min(end, len(text))
+        if end <= start or all(_placeholder(line) for line in text[start:end].split("\n")):
+            continue
+        parts.append(text[pos:start])
+        parts.append(_HOLD + ("\n" if text[end - 1 : end] == "\n" else ""))
+        pos = end
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _header_columns(text: str, generated: bool = False) -> str:
+    """A table's or a CSV's column whose header names a secret: its cells in the rows below,
+    up to a blank line or a row of another shape."""
+    lines = text.split("\n")
+    columns: tuple | None = None
+    for index, line in enumerate(lines):
+        if columns is not None:
+            if not line.strip():
+                columns = None
+                continue
+            if _TABLE_RULE.fullmatch(line):
+                continue
+            masked = _row_masked(line, columns, generated)
+            if masked is not None:
+                lines[index] = masked
+                continue
+            columns = None
+        columns = _secret_columns(line)
+    return "\n".join(lines)
+
+
+def _row_cells(line: str, separator: str) -> list[str]:
+    if separator == "|":
+        return _CELL_SPLIT.split(line)
+    cells = []
+    for cell in line.split(separator):
+        cells.extend((cell, separator))
+    return cells[:-1]
+
+
+def _secret_columns(line: str) -> tuple | None:
+    """The separator, the number of cells and which of them name a secret, for a header row."""
+    for separator in ("|", "\t", ","):
+        if separator not in line and not (separator == "|" and ("│" in line or "┃" in line)):
+            continue
+        cells = _row_cells(line, separator)[::2]
+        names = [cell.strip(" \t\r`*_") for cell in cells]
+        if sum(1 for name in names if name) < 2 or any(len(name) > 40 for name in names):
+            continue
+        if separator != "|" and not all(not name or _FIELD_NAME.fullmatch(name) for name in names):
+            # A sentence with commas is no CSV header.
+            continue
+        secret = {
+            place
+            for place, name in enumerate(names)
+            if name and _HINT_IN_NAME.search(name) and _secret_name(_label_name(name)) == "strong"
+        }
+        if secret:
+            return separator, len(cells), secret
+    return None
+
+
+def _row_masked(line: str, columns: tuple, generated: bool) -> str | None:
+    """The row with its secret cells masked, or None when it is no row of this table."""
+    separator, count, secret = columns
+    cells = _row_cells(line, separator)
+    if len(cells[::2]) != count:
+        return None
+    for place in secret:
+        cell = cells[place * 2]
+        value = cell.strip(" \t\r")
+        bare = _unquoted(value.strip("`"))
+        if not value or value in _MASKS or _placeholder(bare) or bare.lower() in _NO_VALUES:
+            continue
+        if generated and not _key_like(bare):
+            continue
+        lead = cell[: len(cell) - len(cell.lstrip(" \t"))]
+        trail = cell[len(cell.rstrip(" \t\r")) :]
+        cells[place * 2] = lead + _HOLD + trail
+    return "".join(cells)
+
+
+def _html_columns(text: str, generated: bool = False) -> str:
+    """An HTML table's column whose `<th>` names a secret: its `<td>` cells below."""
+    parts = []
+    pos = 0
+    secret: set = set()
+    column = 0
+    for found in _HTML_CELL.finditer(text):
+        if found.group(2) is None:
+            if found.group().lower().startswith("</table"):
+                secret = set()
+            column = 0
+            continue
+        value = found.group(3).strip()
+        if found.group(2).lower() == "h":
+            if _secret_name(_label_name(value)) == "strong":
+                secret.add(column)
+            else:
+                secret.discard(column)
+        elif (
+            column in secret
+            and value not in _MASKS
+            and not _placeholder(value)
+            and (not generated or _key_like(value))
+        ):
+            parts.append(text[pos : found.start(3)])
+            parts.append(_HOLD)
+            pos = found.end(3)
+        column += 1
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _b64_pair(match: re.Match[str]) -> str:
+    """A base64 run that decodes to printable `user:password`."""
+    run = match.group()
+    if len(run) % 4:
+        return run
+    try:
+        decoded = binascii.a2b_base64(run)
+    except (binascii.Error, ValueError):
+        return run
+    if len(decoded) < 6 or not all(0x21 <= byte <= 0x7E for byte in decoded):
+        return run
+    user, colon, password = decoded.partition(b":")
+    if not colon or not _B64_USER.fullmatch(user) or len(password) < 3 or password[:2] == b"//":
+        # No login, or a URL (`https://…`).
+        return run
+    return _HOLD
+
+
+def _der_keys(text: str) -> str:
+    """A private key's base64 DER with no header, with the lines of it that follow."""
+    parts = []
+    pos = 0
+    for found in _DER_HEAD.finditer(text):
+        if found.start() < pos or not _der_private(found.group()[:16]):
+            continue
+        parts.append(text[pos : found.start()])
+        parts.append(_HOLD)
+        pos = max(found.end(), _key_body_end(text, found.end()))
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _der_private(head: str) -> bool:
+    try:
+        raw = binascii.a2b_base64(head)
+    except (binascii.Error, ValueError):
+        return False
+    if len(raw) < 8 or raw[0] != 0x30:
+        return False
+    size = raw[1]
+    start = 2 + (size & 0x7F if size & 0x80 else 0)
+    version = raw[start : start + 3]
+    return version in (b"\x02\x01\x00", b"\x02\x01\x03") or raw[start : start + 4] == (
+        b"\x02\x01\x01\x04"
+    )
+
+
+def _key_body_end(text: str, pos: int) -> int:
+    """The end of a key's body lines from ``pos``, however each line is written: in quotes
+    joined by `+`, as a list's items, behind `- `, `| `, `/// ` or a line number, its break
+    escaped. A line that holds nothing but such marks goes on; a blank one or prose ends it."""
+    end = pos
+    cursor = pos
+    for count in range(_KEY_UNITS_MAX):
+        if cursor >= len(text):
+            break
+        bound = min(len(text), cursor + 4_096)
+        brk = _KEY_UNIT_BREAK.search(text, cursor, bound)
+        unit_end = brk.start() if brk else bound
+        unit = text[cursor:unit_end]
+        lead = _KEY_UNIT_LEAD.match(unit).end()
+        core = unit[lead:].rstrip(_KEY_UNIT_DECOR)
+        if core:
+            if not _KEY_CONTENT.fullmatch(core):
+                break
+            end = cursor + lead + len(core)
+        elif count and not unit.strip():
+            break
+        if not brk:
+            if unit_end == len(text):
+                break
+            cursor = unit_end
+        else:
+            cursor = brk.end()
+    return end
+
+
+# --- shared redaction: end ---
+
+
+_SURROGATE = re.compile(r"[\ud800-\udfff]")
+
+
+def safe_text(text: str) -> str:
+    """The text with its lone surrogates (half an emoji cut by a writer) replaced, so it
+    can be encoded."""
+    return _SURROGATE.sub("�", text)
+
+
+def clean(text: Any, limit: int = MAX_TEXT) -> str:
+    """Redacted, then cut: redacting first never leaves half a secret at the cut. The text
+    is first bounded well past the cut, so a huge paste costs no more than a long one, and
+    the run that bound fell in is dropped (``bounded``)."""
+    return cut(redact(safe_text(bounded(str(text or ""), limit + 16_384))), limit)
+
+
+def cut(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def clean_line(text: Any, limit: int) -> str:
+    """``clean`` on one line: redacted first, its whitespace folded after, as the server's
+    ``clean_line`` does (a rule that reads lines needs its line breaks)."""
+    return cut(" ".join(clean(text).split()), limit)
+
+
+# --- Paths and settings ----------------------------------------------------------------
+
+
+@dataclass
+class Paths:
+    claude: Path
+    home: Path
+    sync: Path
+
+    @classmethod
+    def default(cls, env: dict[str, str] | None = None, hook: bool = False) -> Paths:
+        """A hook ignores SESSION_UPLOAD_HOME: whoever sets the hook's environment must not
+        point it at another token and Hub."""
+        env = dict(os.environ if env is None else env)
+        claude = Path(env.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+        moved = None if hook else env.get("SESSION_UPLOAD_HOME")
+        home = Path(moved or claude / "session-upload")
+        sync = Path(env.get("CLAUDE_SYNC_DIR") or Path.home() / ".claude-sync")
+        return cls(claude=claude, home=home, sync=sync)
+
+    @property
+    def projects(self) -> Path:
+        return self.claude / "projects"
+
+    @property
+    def registry(self) -> Path:
+        return self.claude / "sessions"
+
+    @property
+    def state(self) -> Path:
+        return self.home / "state.json"
+
+    @property
+    def token(self) -> Path:
+        return self.home / "token"
+
+    @property
+    def config(self) -> Path:
+        return self.home / "config.json"
+
+    @property
+    def log(self) -> Path:
+        return self.home / "upload.log"
+
+    @property
+    def lock(self) -> Path:
+        return self.home / "lock"
+
+    @property
+    def running(self) -> Path:
+        """The transcript a hook run is working on, removed when it is done with it."""
+        return self.home / "running.json"
+
+
+def platform_name() -> str:
+    if sys.platform == "darwin":
+        return "macos"
+    if sys.platform.startswith(("win", "cygwin", "msys")):
+        return "windows"
+    return "linux"
+
+
+def machine_name(paths: Paths, config: dict[str, Any]) -> str:
+    """The computer's sync name (~/.claude-sync/.machine), as the Hub knows it."""
+    if config.get("machine"):
+        return str(config["machine"])
+    with contextlib.suppress(OSError):
+        name = (paths.sync / ".machine").read_text(encoding="utf-8").strip()
+        if name:
+            return name
+    return {"macos": "mac"}.get(platform_name(), platform_name())
+
+
+def check_url(url: str) -> str:
+    """The Hub's base URL; https, or http on this computer only (tests, a local server)."""
+    url = url.strip()
+    try:
+        parts = urllib.parse.urlsplit(url)
+        parts.port  # noqa: B018 (raises on a port that is not a number)
+    except ValueError:
+        raise ValueError("l'adresse du Hub est mal formée") from None
+    local = parts.hostname in ("localhost", "127.0.0.1", "::1")
+    if parts.scheme != "https" and not (parts.scheme == "http" and local):
+        raise ValueError("l'adresse du Hub doit commencer par https://")
+    if not parts.hostname:
+        raise ValueError("l'adresse du Hub n'a pas de nom d'hôte")
+    if "@" in parts.netloc or "?" in url or "#" in url:
+        raise ValueError("l'adresse du Hub ne prend ni identifiant, ni « ? », ni « # »")
+    return url.rstrip("/")
+
+
+def origin_of(url: str) -> str:
+    parts = urllib.parse.urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc.lower()}"
+
+
+def read_json(path: Path, default: Any) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return default
+
+
+def private_dir(directory: Path) -> None:
+    """The uploader's folder, readable by this account only (mode 700 where the system has
+    modes): it holds the token, and the state names every session's folder and title."""
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name != "nt":
+        with contextlib.suppress(OSError):
+            os.chmod(directory, 0o700)
+
+
+def _owner_only(path: Path) -> None:
+    if os.name != "nt":
+        with contextlib.suppress(OSError):
+            os.chmod(path, 0o600)
+
+
+def write_json(path: Path, data: Any) -> None:
+    """Written whole or not at all, mode 600, ASCII only (a lone surrogate stays escaped)."""
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temporary = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    fd = os.open(str(temporary), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(data, ensure_ascii=True, indent=1))
+    _owner_only(temporary)
+    os.replace(temporary, path)
+
+
+def write_private(path: Path, text: str) -> None:
+    """A file only the user can read (mode 600 where the system has modes)."""
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with contextlib.suppress(FileNotFoundError):
+        path.unlink()
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    _owner_only(path)
+
+
+def _token_lines(paths: Paths) -> list[str]:
+    try:
+        return paths.token.read_text(encoding="utf-8").split()
+    except OSError:
+        return []
+
+
+def load_token(paths: Paths) -> str:
+    lines = _token_lines(paths)
+    return lines[0] if lines else ""
+
+
+def paired_origin(paths: Paths) -> str | None:
+    """The Hub the token was paired with, written next to it: the token goes nowhere else."""
+    lines = _token_lines(paths)
+    return lines[1] if len(lines) > 1 else None
+
+
+def iso(ts: float) -> str:
+    return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def log(paths: Paths, message: str, now: float | None = None) -> None:
+    """One line in the local log, never raising: the log is the hook's only voice."""
+    try:
+        private_dir(paths.home)
+        if paths.log.exists() and paths.log.stat().st_size > LOG_LIMIT:
+            os.replace(paths.log, paths.log.with_name(paths.log.name + ".1"))
+        fd = os.open(str(paths.log), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8", errors="replace") as fh:
+            fh.write(f"{iso(now or time.time())} {message}\n")
+        _owner_only(paths.log)
+    except OSError:
+        pass
+
+
+class Lock:
+    """The run's lock file, holding its pid. Truthy when this run holds it."""
+
+    def __init__(self, path: Path, held: bool):
+        self.path, self.held = path, held
+
+    def __bool__(self) -> bool:
+        return self.held
+
+    def mine(self) -> bool:
+        try:
+            return self.path.read_text(encoding="utf-8").strip() == str(os.getpid())
+        except OSError:
+            return False
+
+    def touch(self) -> None:
+        """Keeps the lock fresh while a long run (a backfill) works."""
+        if self.held:
+            with contextlib.suppress(OSError):
+                os.utime(self.path, None)
+
+
+def _lock_state(path: Path) -> str:
+    """What the lock file found is: "gone", "stale" (untouched for two minutes, or its run
+    has ended) or "busy"."""
+    try:
+        age = time.time() - path.stat().st_mtime
+        owner = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return "gone"
+    if age >= LOCK_STALE_SECONDS:
+        return "stale"
+    # A hook ended at its hard deadline leaves its lock behind; its pid is then gone.
+    if owner and not alive(owner):
+        return "stale"
+    return "busy"
+
+
+def _set_aside(path: Path) -> bool:
+    """Moves a stale lock out of the way in one step. Two runs can both find it stale: the
+    later one then moves the lock the first has just made, sees it is live and puts it back
+    (False: another run works)."""
+    aside = path.with_name(f"{path.name}.{os.getpid()}.{os.urandom(4).hex()}")
+    try:
+        os.rename(path, aside)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    live = _lock_state(aside) == "busy"
+    if live:
+        with contextlib.suppress(OSError):
+            os.link(aside, path)
+    with contextlib.suppress(OSError):
+        aside.unlink()
+    return not live
+
+
+@contextlib.contextmanager
+def locked(paths: Paths) -> Iterator[Lock]:
+    """A held lock when this run may work; a lock that is not held when another run is."""
+    private_dir(paths.home)
+    held = False
+    for _ in range(3):
+        try:
+            fd = os.open(str(paths.lock), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            found = _lock_state(paths.lock)
+            if found == "busy" or (found == "stale" and not _set_aside(paths.lock)):
+                break
+            continue
+        with os.fdopen(fd, "w") as fh:
+            fh.write(str(os.getpid()))
+        held = Lock(paths.lock, True).mine()
+        break
+    lock = Lock(paths.lock, held)
+    try:
+        yield lock
+    finally:
+        # Another run may have taken a stale lock over meanwhile: leave that one alone.
+        if held and lock.mine():
+            with contextlib.suppress(OSError):
+                paths.lock.unlink()
+
+
+# --- Transcripts -----------------------------------------------------------------------
+
+
+@dataclass
+class Source:
+    path: Path
+    key: str
+    session_id: str
+    stream: str
+    agent: dict[str, Any] | None = None
+
+
+def discover(projects: Path) -> list[Source]:
+    """Every transcript: <dir>/<session>.jsonl and the sub-agents' files below it, for the
+    sessions named by a UUID (anything else the Hub would refuse)."""
+    found = []
+    for path in projects.glob("*/*.jsonl"):
+        if not SESSION_ID.fullmatch(path.stem):
+            continue
+        key = path.relative_to(projects).as_posix()
+        found.append(Source(path, key, path.stem, "main"))
+    for path in projects.glob("*/*/subagents/**/agent-*.jsonl"):
+        relative = path.relative_to(projects)
+        if not SESSION_ID.fullmatch(relative.parts[1]):
+            continue
+        agent_id = path.stem[len("agent-") :]
+        meta = read_json(path.with_name(f"{path.stem}.meta.json"), {})
+        agent = None
+        if isinstance(meta, dict) and meta:
+            agent = {
+                "type": meta.get("agentType"),
+                "description": clean(meta.get("description"), MAX_LABEL) or None,
+                "tool_use_id": meta.get("toolUseId"),
+            }
+        found.append(
+            Source(path, relative.as_posix(), relative.parts[1], f"agent-{agent_id}", agent)
+        )
+    return found
+
+
+def repo_of(cwd: str, dev_root: str | None = None) -> tuple[str | None, str | None]:
+    """(repo, worktree) from a working directory, Windows paths included."""
+    parts = [p for p in re.split(r"[\\/]+", cwd or "") if p]
+    worktree = None
+    for i in range(len(parts) - 2):
+        if parts[i] == ".claude" and parts[i + 1] == "worktrees":
+            worktree = parts[i + 2]
+            parts = parts[:i]
+            break
+    roots = {"dev"}
+    if dev_root:
+        roots.add(Path(dev_root.replace("\\", "/").rstrip("/")).name)
+    under = next((i for i, p in enumerate(parts[:-1]) if p in roots), None)
+    if under is not None:
+        return parts[under + 1], worktree
+    return (parts[-1] if parts else None), worktree
+
+
+# Claude Code's own wrappers in user lines: what they hold was not typed by the user.
+FRAMING_TAGS = (
+    "local-command-caveat",
+    "local-command-stdout",
+    "local-command-stderr",
+    "bash-stdout",
+    "bash-stderr",
+    "system-reminder",
+    "task-notification",
+    "user-prompt-submit-hook",
+    "ide_opened_file",
+    "ide_selection",
+    "ide_diagnostics",
+)
+# What a `!` command or a local command printed: never sent, even left open after typed text.
+OUTPUT_TAGS = ("bash-stdout", "bash-stderr", "local-command-stdout", "local-command-stderr")
+# The tags a slash command or a `!` input is made of: `_command` reads them.
+COMMAND_TAGS = ("command-name", "command-message", "command-args", "bash-input")
+# Any element named with a hyphen or an underscore, as Claude Code names its wrappers: one
+# it may add later is dropped too when it opens as they do (`_wrapper_like`). `[^<>]` keeps
+# each try short of the next tag, so the search stays linear.
+_TAG_NAME = r"([A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)+)"
+_FRAMING_OPEN = re.compile(rf"<{_TAG_NAME}(?=[\s>/])[^<>]{{0,500}}>")
+_FRAMING_CLOSE = re.compile(rf"</{_TAG_NAME}>")
+_LINE_INDENT = re.compile(r"[^\S\n]*")
+_COMMAND_START = re.compile(r"^\s*<(command-name|command-message|bash-input)>")
+INTERRUPTED = "[Request interrupted"
+
+
+def new_context() -> dict[str, Any]:
+    return {"message_id": None, "block": -1, "prompted": False}
+
+
+def _origin(entry: dict[str, Any], meta: dict[str, Any], sidechain: bool) -> str:
+    origin = entry.get("origin")
+    kind = origin.get("kind") if isinstance(origin, dict) else None
+    if sidechain:
+        return "system"
+    if kind == "human":
+        return "human"
+    if kind:
+        return "system"
+    if str(meta.get("entrypoint") or "").startswith("sdk"):
+        return "sdk"
+    return "human"
+
+
+_URL_USERINFO = re.compile(r"^([A-Za-z][A-Za-z0-9+.\-]{0,30}://)[^/]*@")
+
+
+def bare_url(url: str) -> str:
+    """Scheme, host and path only: a query or a user part can carry a signature or a key."""
+    url = url.split("#", 1)[0].split("?", 1)[0]
+    return _URL_USERINFO.sub(r"\1", url)
+
+
+def _label(tool_input: Any) -> str | None:
+    """API §8.1's label (description, file path, first command line), plus the one field
+    that names what the other tools act on (a notebook, a path, a pattern, a URL, a skill)."""
+    if not isinstance(tool_input, dict):
+        return None
+    for key in ("description", "file_path", "notebook_path", "path", "pattern", "url", "skill"):
+        value = tool_input.get(key)
+        if isinstance(value, str) and value.strip():
+            value = bare_url(value.strip()) if key == "url" else value.strip()
+            return clean(value, MAX_LABEL)
+    command = tool_input.get("command")
+    if isinstance(command, str) and command.strip():
+        return clean(command.strip().splitlines()[0], MAX_LABEL)
+    return None
+
+
+def _fold_meta(entry: dict[str, Any], meta: dict[str, Any]) -> None:
+    for key, name in (("cwd", "cwd"), ("gitBranch", "branch"), ("entrypoint", "entrypoint")):
+        value = entry.get(key)
+        if isinstance(value, str) and value:
+            meta[name] = value
+    if isinstance(entry.get("version"), str):
+        meta["version"] = entry["version"]
+    kind = entry.get("type")
+    if kind == "custom-title" and entry.get("customTitle"):
+        meta["title"] = clean(entry["customTitle"], MAX_LABEL)
+        meta["title_source"] = "custom"
+    elif kind == "ai-title" and entry.get("aiTitle") and meta.get("title_source") != "custom":
+        meta["title"] = clean(entry["aiTitle"], MAX_LABEL)
+        meta["title_source"] = "ai"
+    elif kind == "last-prompt" and entry.get("lastPrompt"):
+        meta["last_prompt"] = clean_line(entry["lastPrompt"], MAX_LAST_PROMPT)
+    elif kind == "pr-link" and entry.get("prNumber"):
+        pr = {
+            "repo": entry.get("prRepository"),
+            "number": entry.get("prNumber"),
+            "url": entry.get("prUrl"),
+        }
+        prs = meta.get("prs")
+        if not isinstance(prs, list):
+            prs = meta["prs"] = []
+        known = [(p.get("repo"), p.get("number")) for p in prs if isinstance(p, dict)]
+        if (pr["repo"], pr["number"]) not in known:
+            prs.append(pr)
+
+
+def convert(
+    entry: Any, line: int, ctx: dict[str, Any], meta: dict[str, Any], sidechain: bool = False
+) -> dict[str, Any] | None:
+    """One JSONL line as at most one message (API §8.1); folds session facts into meta."""
+    if not isinstance(entry, dict):
+        return None
+    _fold_meta(entry, meta)
+    kind = entry.get("type")
+    base = {"line": line, "uuid": entry.get("uuid"), "ts": entry.get("timestamp")}
+    if kind == "user":
+        message = _user(entry, ctx, meta, sidechain)
+    elif kind == "assistant":
+        message = _assistant(entry, ctx)
+    elif kind == "system":
+        message = _marker(entry)
+    else:
+        message = None
+    return {**base, **message} if message else None
+
+
+def _wrapper_like(text: str, found: re.Match, line: int) -> bool:
+    """An unknown element opened as Claude Code opens its wrappers: no attribute, at the
+    start of its line (which starts at ``line``)."""
+    if found.group(0) != f"<{found.group(1)}>":
+        return False
+    return _LINE_INDENT.match(text, line).end() == found.start()
+
+
+def strip_framing(text: str, cut: bool = False) -> str:
+    """The text without Claude Code's framing elements: the known ones, and any other
+    element named with a hyphen or an underscore that opens as they do (no attribute, at
+    the start of a line), but the command tags. Left open, a command's output takes the
+    rest of the text with it; another known tag does when nothing typed comes before it,
+    and any such tag does when the text was cut (its closing tag may be past the cut). An
+    unknown tag left open is typed text (`<app-root> does not render`)."""
+    parts: list[str] = []
+    typed = False
+    pos = 0
+    # Every closing tag's place, read once: looking each one up stays linear however many
+    # different tags the text opens.
+    closes: dict[str, list[int]] = {}
+    for found in _FRAMING_CLOSE.finditer(text):
+        closes.setdefault(found.group(1), []).append(found.start())
+    line = 0
+    while True:
+        found = _FRAMING_OPEN.search(text, pos)
+        if not found:
+            parts.append(text[pos:])
+            break
+        before = text[pos : found.start()]
+        parts.append(before)
+        typed = typed or bool(before.strip())
+        line = max(line, text.rfind("\n", pos, found.start()) + 1)
+        name = found.group(1)
+        if name in COMMAND_TAGS:
+            parts.append(found.group(0))
+            pos = found.end()
+            continue
+        known = name in FRAMING_TAGS
+        if not known and not _wrapper_like(text, found, line):
+            # Markup the user typed (`<app-nav [items]="x">`, `<router-outlet>` mid-line).
+            parts.append(found.group(0))
+            typed = True
+            pos = found.end()
+            continue
+        places = closes.get(name, [])
+        after = bisect.bisect_left(places, found.end())
+        if after < len(places):
+            # A command's output may print its own closing tag (`!grep -r bash-stdout`): it
+            # ends at the last one, so nothing it printed is taken for typed text.
+            last = places[-1] if name in OUTPUT_TAGS else places[after]
+            pos = last + len(name) + 3
+            continue
+        if cut or name in OUTPUT_TAGS or (known and not typed):
+            break
+        parts.append(found.group(0))
+        pos = found.end()
+    stripped = "".join(parts)
+    return stripped if stripped == text else stripped.strip()
+
+
+def _inside(text: str, tag: str, cut: bool) -> str | None:
+    """What the first <tag>…</tag> holds, stripped; None when the tag is missing or never
+    closed, unless the text was cut: the tag then holds the rest."""
+    start = text.find(f"<{tag}>")
+    if start < 0:
+        return None
+    start += len(tag) + 2
+    end = text.find(f"</{tag}>", start)
+    if end < 0:
+        return text[start:].strip() if cut else None
+    return text[start:end].strip()
+
+
+def _command(text: str, lead: str, who: str, cut: bool) -> dict[str, Any] | None:
+    """A slash command or a `!` shell input; {} for Claude Code's tags with nothing in
+    them; None when the tags do not make one (a typed prompt about them)."""
+    if lead in ("command-name", "command-message"):
+        name = _inside(text, "command-name", cut=False)
+        if not name:
+            return None if name is None else {}
+        args = _inside(text, "command-args", cut)
+        command = name if name.startswith("/") else f"/{name}"
+        if args:
+            command = f"{command} {args}"
+        return {"role": "user", "kind": "command", "text": clean(command), "origin": who}
+    shell = _inside(text, "bash-input", cut)
+    if not shell:
+        return None if shell is None else {}
+    return {"role": "user", "kind": "shell", "text": clean(shell), "origin": who}
+
+
+def _typed(texts: list[str]) -> tuple[str, bool]:
+    """The user line's text blocks without framing, joined, at most SCAN_LIMIT long; and
+    whether anything was cut."""
+    kept = []
+    cut = False
+    for block in texts:
+        over = len(block) > SCAN_LIMIT
+        cut = cut or over
+        kept.append(strip_framing(block[:SCAN_LIMIT], cut=over))
+    text = "\n".join(t for t in kept if t.strip())
+    if len(text) > SCAN_LIMIT:
+        return text[:SCAN_LIMIT], True
+    return text, cut
+
+
+def _user(
+    entry: dict[str, Any], ctx: dict[str, Any], meta: dict[str, Any], sidechain: bool
+) -> dict[str, Any] | None:
+    # A compaction summary is written by the model; the compact_boundary marker stands for it.
+    if (
+        entry.get("isMeta")
+        or entry.get("isCompactSummary")
+        or entry.get("isVisibleInTranscriptOnly")
+    ):
+        return None
+    body = entry.get("message")
+    content = body.get("content") if isinstance(body, dict) else None
+    images = 0
+    if isinstance(content, list):
+        blocks = [b for b in content if isinstance(b, dict)]
+        result = next((b for b in blocks if b.get("type") == "tool_result"), None)
+        if result is not None:
+            return {
+                "role": "tool",
+                "kind": "result",
+                "tool_use_id": result.get("tool_use_id"),
+                "ok": not result.get("is_error"),
+            }
+        images = sum(1 for b in blocks if b.get("type") == "image")
+        texts = [str(b.get("text") or "") for b in blocks if b.get("type") == "text"]
+    elif isinstance(content, str):
+        texts = [content]
+    else:
+        return None
+    origin = entry.get("origin")
+    if isinstance(origin, dict) and origin.get("kind") == "task-notification":
+        return None
+    text, cut = _typed(texts)
+    if text.lstrip().startswith(INTERRUPTED):
+        return None
+    who = _origin(entry, meta, sidechain)
+    lead = _COMMAND_START.match(text)
+    if lead:
+        command = _command(text, lead.group(1), who, cut)
+        if command is not None:
+            return command or None
+    if not text.strip() and not images:
+        return None
+    if not ctx.get("prompted"):
+        ctx["prompted"] = True
+        meta["scripted_hint"] = who != "human"
+    message: dict[str, Any] = {"role": "user", "kind": "prompt", "text": clean(text)}
+    message["origin"] = who
+    if images:
+        message["images"] = images
+    return message
+
+
+def _assistant(entry: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any] | None:
+    body = entry.get("message")
+    if not isinstance(body, dict) or not isinstance(body.get("content"), list):
+        return None
+    for block in body["content"]:
+        if not isinstance(block, dict):
+            continue
+        message = _block(block)
+        if message is None:
+            continue
+        message_id = body.get("id")
+        if message_id and message_id == ctx.get("message_id"):
+            block_number = ctx.get("block")
+            ctx["block"] = (block_number if _integer(block_number) else -1) + 1
+        else:
+            ctx["message_id"], ctx["block"] = message_id, 0
+        return {"role": "assistant", **message, "message_id": message_id, "block": ctx["block"]}
+    return None
+
+
+def _block(block: dict[str, Any]) -> dict[str, Any] | None:
+    if block.get("type") == "text":
+        text = str(block.get("text") or "")
+        return {"kind": "text", "text": clean(text)} if text.strip() else None
+    if block.get("type") != "tool_use":
+        return None
+    name = str(block.get("name") or "")
+    tool_input = block.get("input")
+    tool = {"id": block.get("id"), "name": name, "label": _label(tool_input)}
+    if name == "AskUserQuestion" and isinstance(tool_input, dict):
+        questions = tool_input.get("questions")
+        asked = [
+            str(q.get("question") or "")
+            for q in (questions if isinstance(questions, list) else [])
+            if isinstance(q, dict) and q.get("question")
+        ]
+        return {"kind": "question", "tool": tool, "text": clean("\n".join(asked)) or None}
+    if name == "ExitPlanMode" and isinstance(tool_input, dict):
+        return {"kind": "plan", "tool": tool, "text": clean(tool_input.get("plan")) or None}
+    return {"kind": "tool", "tool": tool}
+
+
+def _marker(entry: dict[str, Any]) -> dict[str, Any] | None:
+    subtype = entry.get("subtype")
+    if subtype == "compact_boundary":
+        return {"role": "marker", "kind": "compact"}
+    duration = entry.get("durationMs")
+    if subtype == "turn_duration" and _finite(duration) and 0 <= duration < 1e12:
+        return {"role": "marker", "kind": "turn", "duration_ms": int(duration)}
+    if subtype == "away_summary" and entry.get("content"):
+        return {"role": "marker", "kind": "away", "text": clean(entry["content"])}
+    return None
+
+
+def _finite(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+_SURROGATE_ESCAPE = re.compile(r"\\u[dD][89a-fA-F]")
+
+
+def _scrub(value: Any) -> Any:
+    if isinstance(value, str):
+        return safe_text(value)
+    if isinstance(value, list):
+        return [_scrub(item) for item in value]
+    if isinstance(value, dict):
+        return {safe_text(key): _scrub(item) for key, item in value.items()}
+    return value
+
+
+def parse(raw: bytes) -> Any:
+    """One JSONL line, None when it is not JSON. Lone surrogates (`\\ud83d`, written when
+    a string is cut inside an emoji) are replaced, so every string it holds can be sent."""
+    text = raw.decode("utf-8", errors="replace")
+    try:
+        value = json.loads(text)
+        return _scrub(value) if _SURROGATE_ESCAPE.search(text) else value
+    except (ValueError, RecursionError):
+        return None
+
+
+def _meta_line(value: Any, limit: int = 500) -> str | None:
+    """A one-line session fact as sent: redacted like every text, None when empty."""
+    return clean_line(value, limit) or None if isinstance(value, str) and value else None
+
+
+def _sent_prs(prs: Any) -> list[dict[str, Any]]:
+    """The session's PR links, their repository redacted and a URL a rule would touch
+    dropped (the server drops it too)."""
+    sent = []
+    for pr in prs if isinstance(prs, list) else []:
+        if not isinstance(pr, dict):
+            continue
+        url = pr.get("url")
+        url = url if isinstance(url, str) and not holds_secret(url) else None
+        sent.append(
+            {"repo": _meta_line(pr.get("repo"), 200), "number": pr.get("number"), "url": url}
+        )
+    return sent
+
+
+def session_payload(source: Source, meta: dict[str, Any]) -> dict[str, Any]:
+    cwd = str(meta.get("cwd") or "")
+    repo, worktree = repo_of(cwd, os.environ.get("CLAUDE_DEV_ROOT"))
+    branch = meta.get("branch")
+    return {
+        "id": source.session_id,
+        "stream": source.stream,
+        "parent_id": None if source.stream == "main" else source.session_id,
+        "agent": source.agent,
+        "cwd": _meta_line(cwd, 1000),
+        "repo": _meta_line(repo, 200),
+        "worktree": _meta_line(worktree, 200),
+        "branch": None if branch in (None, "", "HEAD") else _meta_line(branch, 250),
+        "entrypoint": _meta_line(meta.get("entrypoint"), 40),
+        "version": _meta_line(meta.get("version"), 40),
+        "title": meta.get("title"),
+        "title_source": meta.get("title_source"),
+        "last_prompt": meta.get("last_prompt"),
+        "prs": _sent_prs(meta.get("prs")),
+        "scripted_hint": bool(meta.get("scripted_hint")),
+    }
+
+
+# --- Hub client ------------------------------------------------------------------------
+
+
+class HubError(Exception):
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        detail: str,
+        body: dict[str, Any] | None = None,
+        retry_after: float | None = None,
+    ):
+        super().__init__(f"{status} {code}: {detail}")
+        self.status, self.code, self.detail, self.body = status, code, detail, body or {}
+        self.retry_after = retry_after
+
+
+class Unreachable(Exception):
+    def __init__(self, message: str, timed_out: bool = False):
+        super().__init__(message)
+        self.timed_out = timed_out
+
+
+def _timed_out(error: BaseException) -> bool:
+    reason = getattr(error, "reason", None)
+    return any(isinstance(e, (socket.timeout, TimeoutError)) for e in (error, reason))
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """No route of the Hub redirects: a redirect would carry the token to another origin."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
+def _retry_after(value: str | None) -> float | None:
+    try:
+        seconds = float(value or "")
+    except ValueError:
+        return None
+    return min(max(seconds, 0.0), 3600.0)
+
+
+class Client:
+    def __init__(self, url: str, token: str = "", timeout: Callable[[], float] | None = None):
+        self.url = check_url(url)
+        self.token = token
+        self.timeout = timeout or (lambda: 30.0)
+        # HTTP answers of any status: the Hub was reached.
+        self.answers = 0
+        self.accepted = 0
+
+    def call(self, method: str, path: str, body: Any = None) -> dict[str, Any]:
+        headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
+        data = None
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        if body is not None:
+            raw_body = json.dumps(body, ensure_ascii=False).encode("utf-8", "replace")
+            data = gzip.compress(raw_body, 6)
+            headers["Content-Type"] = "application/json"
+            headers["Content-Encoding"] = "gzip"
+        request = urllib.request.Request(  # noqa: S310 (check_url allows https and local http)
+            self.url + path, data=data, headers=headers, method=method
+        )
+        try:
+            with _OPENER.open(request, timeout=self.timeout()) as response:
+                raw = response.read()
+        except urllib.error.HTTPError as error:
+            self.answers += 1
+            payload = _json_or_empty(error.read())
+            code = "redirect" if 300 <= error.code < 400 else "http_error"
+            raise HubError(
+                error.code,
+                str(payload.get("code") or code),
+                str(payload.get("detail") or error.reason),
+                payload,
+                _retry_after(error.headers.get("Retry-After") if error.headers else None),
+            ) from None
+        except (urllib.error.URLError, OSError, socket.timeout) as error:
+            message = str(getattr(error, "reason", error))
+            raise Unreachable(message, _timed_out(error)) from None
+        self.answers += 1
+        self.accepted += 1
+        return _json_or_empty(raw)
+
+
+def _json_or_empty(raw: bytes) -> dict[str, Any]:
+    try:
+        value = json.loads(raw.decode("utf-8", "replace") or "{}")
+    except (ValueError, RecursionError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+# --- Upload ----------------------------------------------------------------------------
+
+
+class Stop(Exception):
+    """Ends the run: the token was refused, the Hub cannot be reached or is failing."""
+
+    def __init__(self, message: str, retry_after: float | None = None, unreachable: bool = False):
+        super().__init__(message)
+        self.retry_after = retry_after
+        self.unreachable = unreachable
+
+
+def _head(path: Path) -> str:
+    with path.open("rb") as fh:
+        first = fh.readline(HEAD_BYTES)
+    return hashlib.sha256(first).hexdigest()
+
+
+def _fresh(source: Source) -> dict[str, Any]:
+    return {
+        "session_id": source.session_id,
+        "stream": source.stream,
+        "line": 0,
+        "byte": 0,
+        "head": None,
+        "sent": False,
+        "ctx": new_context(),
+        "meta": {},
+    }
+
+
+def _rebuild(source: Source, upto: int, run: Run) -> dict[str, Any] | None:
+    """The stream's state as if exactly `upto` lines had been read and sent; None when the
+    run's time is up first."""
+    record = _fresh(source)
+    with source.path.open("rb") as fh:
+        while record["line"] < upto:
+            if record["line"] % CHECK_EVERY_LINES == 0 and run.expired():
+                return None
+            raw = fh.readline()
+            if not raw.endswith(b"\n"):
+                break
+            record["line"] += 1
+            record["byte"] += len(raw)
+            convert(parse(raw), record["line"], record["ctx"], record["meta"], _side(source))
+    record["head"] = _head(source.path) if record["line"] else None
+    return record
+
+
+def _side(source: Source) -> bool:
+    return source.stream != "main"
+
+
+@dataclass
+class Run:
+    client: Client
+    machine: str
+    deadline: float | None
+    sent_messages: int = 0
+    sent_streams: int = 0
+    heartbeat: Callable[[], None] | None = None
+
+    def expired(self) -> bool:
+        return self.deadline is not None and time.monotonic() >= self.deadline
+
+
+def pending(source: Source, record: dict[str, Any] | None) -> bool:
+    try:
+        size = source.path.stat().st_size
+    except OSError:
+        return False
+    return record is None or size != record.get("byte")
+
+
+def sync_stream(
+    source: Source,
+    record: dict[str, Any] | None,
+    run: Run,
+    keep: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    """Sends what the transcript gained since `record`; returns the new record. `keep` gets
+    the record after each stored batch, so a run cut short keeps what the Hub took."""
+    record = copy.deepcopy(record) if record else _fresh(source)
+    size = source.path.stat().st_size
+    if record["line"] and (size < record["byte"] or _head(source.path) != record.get("head")):
+        reset = bool(record.get("sent") or record.get("reset"))
+        record = _fresh(source)
+        # Kept in the record until a post carrying it succeeds, so a run cut short before
+        # that still tells the Hub to drop the old lines next time.
+        if reset:
+            record["reset"] = True
+    gaps = 0
+    stored = False
+    # 413 shrinks the batch for this run only; a timeout shrinks it in the record too, and
+    # quick answers let it grow back.
+    size = _batch_size(record)
+    too_large = False
+    while not run.expired():
+        batch = _read_batch(source, record, run, size)
+        if batch is None:
+            break
+        messages, line, byte, ctx, meta = batch
+        reset = bool(record.get("reset"))
+        if not messages and not record.get("sent") and not reset:
+            record.update(line=line, byte=byte, ctx=ctx, meta=meta)
+            continue
+        payload = {
+            "machine": run.machine,
+            "session": session_payload(source, meta),
+            "from_line": record["line"] if record.get("sent") else 0,
+            "to_line": line,
+            "messages": messages,
+        }
+        if reset:
+            payload["reset"] = True
+            payload["from_line"] = 0
+        posted = time.monotonic()
+        try:
+            answer = run.client.call("POST", "/sessions/ingest", payload)
+        except HubError as error:
+            if error.code == "gap" and gaps < MAX_GAP_RETRIES:
+                gaps += 1
+                expected = error.body.get("expected_from_line")
+                expected = expected if _integer(expected) and expected > 0 else 0
+                rebuilt = _rebuild(source, min(expected, record["line"]), run)
+                if rebuilt is None:
+                    break
+                for kept in ("batch", "stalled"):
+                    if kept in record:
+                        rebuilt[kept] = record[kept]
+                record = rebuilt
+                record["sent"] = True
+                continue
+            if error.status == 413 and size > 1:
+                size = max(1, size // 2)
+                too_large = True
+                continue
+            if error.status in (401, 403):
+                raise Stop(f"token refused ({error.status} {error.code})") from None
+            if 300 <= error.status < 400:
+                raise Stop(f"hub redirected ({error.status}), not followed") from None
+            if error.status == 429 or error.status >= 500:
+                failing = f"hub failing ({error.status} {error.code})"
+                raise Stop(failing, error.retry_after) from None
+            raise
+        except Unreachable as error:
+            if error.timed_out:
+                # A request the Hub could not take in time: smaller next time, and this
+                # transcript goes after the others so it holds nobody back.
+                size = max(1, size // 2)
+                record["batch"] = size
+                record["stalled"] = True
+                if keep:
+                    keep(copy.deepcopy(record))
+            raise Stop(f"hub unreachable: {error}", unreachable=True) from None
+        next_line = answer.get("next_line")
+        if not _integer(next_line) or next_line < line:
+            raise Stop(f"not an ingest answer (next_line {next_line!r}, sent to {line})")
+        stored = True
+        count = answer.get("stored")
+        run.sent_messages += count if _integer(count) else len(messages)
+        for done in ("reset", "failures", "failed_at", "stalled"):
+            record.pop(done, None)
+        if "batch" in record and time.monotonic() - posted < FAST_POST_SECONDS:
+            grown = _batch_size(record) * 2
+            if grown >= MAX_BATCH_MESSAGES:
+                record.pop("batch")
+            else:
+                record["batch"] = grown
+            if not too_large:
+                size = min(grown, MAX_BATCH_MESSAGES)
+        record.update(line=line, byte=byte, ctx=ctx, meta=meta, sent=True)
+        record["sent_at"] = iso(time.time())
+        record["head"] = record.get("head") or _head(source.path)
+        if keep:
+            keep(copy.deepcopy(record))
+        if run.heartbeat:
+            run.heartbeat()
+    if record["line"] and not record.get("head"):
+        record["head"] = _head(source.path)
+    if stored:
+        run.sent_streams += 1
+    return record
+
+
+def _integer(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _batch_size(record: dict[str, Any]) -> int:
+    size = record.get("batch")
+    return size if _integer(size) and 1 <= size < MAX_BATCH_MESSAGES else MAX_BATCH_MESSAGES
+
+
+def _read_batch(
+    source: Source, record: dict[str, Any], run: Run, limit: int
+) -> tuple[list[dict[str, Any]], int, int, dict[str, Any], dict[str, Any]] | None:
+    """The complete lines after the record's offset, as messages, up to `limit` messages,
+    one request's worth or until the run's time is up. A last line still being written (no
+    newline yet) waits for the next run."""
+    ctx, meta = copy.deepcopy(record["ctx"]), copy.deepcopy(record["meta"])
+    line, byte, size = record["line"], record["byte"], 0
+    messages: list[dict[str, Any]] = []
+    with source.path.open("rb") as fh:
+        fh.seek(byte)
+        while len(messages) < limit and size < MAX_BATCH_BYTES:
+            if line > record["line"] and (line - record["line"]) % CHECK_EVERY_LINES == 0:
+                if run.expired():
+                    break
+            raw = fh.readline()
+            if not raw.endswith(b"\n"):
+                break
+            line += 1
+            byte += len(raw)
+            message = convert(parse(raw), line, ctx, meta, _side(source))
+            if message:
+                messages.append(message)
+                size += len(json.dumps(message, ensure_ascii=False))
+    if line == record["line"]:
+        return None
+    return messages, line, byte, ctx, meta
+
+
+def backing_off(record: dict[str, Any] | None, now: float) -> bool:
+    """A stream the Hub kept refusing waits a day before it is tried again."""
+    if not record or _count_of(record.get("failures")) < MAX_FAILURES:
+        return False
+    failed_at = record.get("failed_at")
+    return now - (failed_at if _finite(failed_at) else 0) < FAILURE_BACKOFF
+
+
+def _count_of(value: Any) -> int:
+    return value if _integer(value) and value > 0 else 0
+
+
+def _candidates(
+    sources: list[Source],
+    streams: dict[str, Any],
+    since: float,
+    first: str | None,
+    now: float | None = None,
+) -> list[Source]:
+    now = time.time() if now is None else now
+    chosen = []
+    for source in sources:
+        try:
+            mtime = source.path.stat().st_mtime
+        except OSError:
+            continue
+        record = streams.get(source.key)
+        if record is None and mtime < since:
+            continue
+        if backing_off(record, now):
+            continue
+        if pending(source, record):
+            chosen.append((source, bool(record and record.get("stalled")), mtime))
+    # A transcript that failed or timed out last time goes after the others.
+    chosen.sort(key=lambda item: (item[1], item[0].session_id != first, -item[2]))
+    return [source for source, _, _ in chosen]
+
+
+@dataclass
+class Settings:
+    url: str
+    token: str
+    machine: str
+    # The configured origin, when the token file (paired before origins were kept) lacks it.
+    unrecorded: str | None = None
+
+
+def settings(paths: Paths) -> Settings | None:
+    """The Hub and token, or None before pairing. ValueError for a URL that is refused, or
+    that is not the origin the token was paired with (the token goes nowhere else), or an
+    override when no paired origin is known at all."""
+    config = read_json(paths.config, {})
+    config = config if isinstance(config, dict) else {}
+    paired = config.get("url") if isinstance(config.get("url"), str) else ""
+    url = os.environ.get(URL_OVERRIDE) or paired
+    token = load_token(paths)
+    if not url or not token:
+        return None
+    url = check_url(url)
+    recorded = paired_origin(paths)
+    bound = recorded or (origin_of(check_url(paired)) if paired else None)
+    if not bound:
+        raise ValueError(
+            f"aucune adresse appairée n'est connue pour ce jeton, {URL_OVERRIDE} est refusée : "
+            "appaire à nouveau avec « pair »"
+        )
+    if origin_of(url) != bound:
+        raise ValueError(f"le jeton a été appairé avec {bound}, pas avec {origin_of(url)}")
+    return Settings(url, token, machine_name(paths, config), None if recorded else bound)
+
+
+def remember_origin(paths: Paths, found: Settings, client: Client) -> None:
+    """Writes the configured origin next to a token paired before origins were kept, once
+    the Hub took the token there."""
+    if not found.unrecorded or not client.accepted:
+        return
+    if load_token(paths) != found.token or paired_origin(paths):
+        return
+    # Beside the token, then swapped in: a crash halfway never loses the token.
+    temporary = paths.token.with_name(f"{paths.token.name}.{os.getpid()}.tmp")
+    try:
+        write_private(temporary, f"{found.token}\n{found.unrecorded}\n")
+        os.replace(temporary, paths.token)
+    except OSError as error:
+        with contextlib.suppress(OSError):
+            temporary.unlink()
+        log(paths, f"could not record the Hub origin next to the token: {error}")
+
+
+def _valid_record(record: Any) -> bool:
+    if not isinstance(record, dict):
+        return False
+    if not all(_integer(record.get(k)) and record[k] >= 0 for k in ("line", "byte")):
+        return False
+    return isinstance(record.get("ctx"), dict) and isinstance(record.get("meta"), dict)
+
+
+def load_state(paths: Paths) -> dict[str, Any]:
+    """The state, with whatever does not have the expected shape dropped: a record dropped
+    is rebuilt from its transcript (the Hub upserts what it already has)."""
+    state = read_json(paths.state, {})
+    state = state if isinstance(state, dict) else {}
+    streams = state.get("streams")
+    streams = streams if isinstance(streams, dict) else {}
+    state["streams"] = {k: r for k, r in streams.items() if _valid_record(r)}
+    for key in ("since", "retry_at"):
+        # A time, up to 2100: past that `iso` cannot print it.
+        if key in state and not (_finite(state[key]) and 0 <= state[key] < 4_102_444_800):
+            del state[key]
+    for key in ("last_run", "last_sent", "last_error"):
+        if key in state and not isinstance(state[key], dict):
+            del state[key]
+    for key in ("last_ok", "retry_reason"):
+        if key in state and not isinstance(state[key], str):
+            del state[key]
+    return state
+
+
+def _save_state(paths: Paths, state: dict[str, Any]) -> None:
+    try:
+        write_json(paths.state, state)
+    except OSError as error:
+        # On Windows the file can be held open for a moment by another reader.
+        log(paths, f"upload: state not saved: {error}")
+
+
+def _mark_running(paths: Paths, key: str | None) -> None:
+    with contextlib.suppress(OSError):
+        if key is None:
+            paths.running.unlink()
+        else:
+            write_private(paths.running, json.dumps({"key": key}))
+
+
+def _blame_interrupted(paths: Paths, streams: dict[str, Any], sources: list[Source]) -> None:
+    """A hook ended at its hard deadline leaves behind the transcript it was on: that one
+    counts a failure, so it goes last and, after three, waits a day."""
+    marker = read_json(paths.running, None)
+    if marker is None:
+        return
+    _mark_running(paths, None)
+    key = marker.get("key") if isinstance(marker, dict) else None
+    source = next((s for s in sources if s.key == key), None)
+    if source is not None:
+        _note_failure(streams, source)
+        log(paths, f"upload: {key}: the last run was stopped on it, counted as a failure")
+
+
+def _prune(streams: dict[str, Any], sources: list[Source], projects: Path) -> None:
+    """Drops the records of transcripts Claude Code has deleted."""
+    if not projects.is_dir():
+        return
+    known = {source.key for source in sources}
+    for key in [key for key in streams if key not in known]:
+        del streams[key]
+
+
+def _time_left(deadline: float | None) -> Callable[[], float] | None:
+    """The socket timeout for each request: what is left of the run's budget."""
+    if deadline is None:
+        return None
+    return lambda: max(MIN_SOCKET_TIMEOUT, deadline - time.monotonic())
+
+
+def _note_failure(streams: dict[str, Any], source: Source) -> None:
+    record = streams.get(source.key) or _fresh(source)
+    record["failures"] = _count_of(record.get("failures")) + 1
+    record["failed_at"] = time.time()
+    record["stalled"] = True
+    streams[source.key] = record
+
+
+def _describe(failure: Exception) -> str:
+    if isinstance(failure, (HubError, OSError)):
+        return str(failure)
+    return f"unexpected {type(failure).__name__}: {failure}"
+
+
+def _note_unreachable(state: dict[str, Any], unreachable: bool, answered: bool) -> None:
+    """Two runs in a row that could not reach the Hub pause the next ones for 1 minute,
+    then up to 5, so each Stop does not wait its whole budget while the Hub is away."""
+    if answered:
+        state.pop("unreachable", None)
+        return
+    if not unreachable:
+        return
+    count = _count_of(state.get("unreachable")) + 1
+    state["unreachable"] = count
+    if count >= 2:
+        pause = min(MAX_UNREACHABLE_PAUSE, UNREACHABLE_PAUSE * (count - 1))
+        state["retry_at"] = time.time() + pause
+        state["retry_reason"] = "unreachable"
+
+
+def upload(
+    paths: Paths,
+    *,
+    budget: float | None,
+    since: float | None = None,
+    first: str | None = None,
+    progress: Callable[[str], None] | None = None,
+    manual: bool = False,
+) -> dict[str, Any]:
+    """One pass over the changed transcripts. Returns a summary; never raises on the Hub or
+    on a transcript. `manual` (a backfill) does not wait out a pause the uploader took on
+    its own because the Hub was unreachable; it does wait for a Retry-After."""
+    started = time.time()
+    deadline = time.monotonic() + budget if budget is not None else None
+    try:
+        found = settings(paths)
+    except ValueError as error:
+        log(paths, f"upload: bad Hub URL: {error}")
+        return {"ok": False, "reason": "bad_url", "error": str(error)}
+    if found is None:
+        log(paths, "upload: not paired yet (no Hub URL or token)")
+        return {"ok": False, "reason": "not_paired"}
+    with locked(paths) as lock:
+        if not lock:
+            return {"ok": False, "reason": "busy"}
+        state = load_state(paths)
+        streams = state["streams"]
+        retry_at = state.get("retry_at")
+        waived = manual and state.get("retry_reason") == "unreachable"
+        if retry_at is not None and retry_at > started and not waived:
+            return {"ok": False, "reason": "retry_later", "retry_at": iso(retry_at)}
+        state.pop("retry_at", None)
+        state.pop("retry_reason", None)
+        # A transcript never seen is taken only if it changed after the first run; older
+        # history is for backfill.
+        state.setdefault("since", started - FIRST_RUN_WINDOW)
+        window = since if since is not None else state["since"]
+        client = Client(found.url, found.token, _time_left(deadline))
+        run = Run(client, found.machine, deadline, heartbeat=lock.touch)
+        sources = discover(paths.projects)
+        _prune(streams, sources, paths.projects)
+        # Only a run with a budget can be ended by the watchdog.
+        guarded = budget is not None
+        _blame_interrupted(paths, streams, sources)
+        chosen = _candidates(sources, streams, window, first, started)
+        error = None
+        logged = False
+        unreachable = False
+        done = 0
+        saved_at = time.monotonic()
+        for source in chosen:
+            if run.expired():
+                break
+            if guarded:
+                _mark_running(paths, source.key)
+            try:
+                streams[source.key] = sync_stream(
+                    source,
+                    streams.get(source.key),
+                    run,
+                    lambda record, key=source.key: streams.__setitem__(key, record),
+                )
+                done += 1
+            except Stop as stop:
+                error = safe_text(str(stop))
+                logged = False
+                unreachable = stop.unreachable
+                if stop.retry_after:
+                    state["retry_at"] = time.time() + stop.retry_after
+                    state["retry_reason"] = "hub"
+                break
+            except Exception as failure:  # noqa: BLE001 (one bad transcript must not stop the rest)
+                error = safe_text(f"{source.key}: {_describe(failure)}")
+                _note_failure(streams, source)
+                log(paths, f"upload: {error}")
+                logged = True
+            finally:
+                if guarded:
+                    _mark_running(paths, None)
+            lock.touch()
+            if time.monotonic() - saved_at >= STATE_EVERY_SECONDS:
+                _save_state(paths, state)
+                saved_at = time.monotonic()
+            if progress:
+                progress(f"{done}/{len(chosen)}")
+        summary = {
+            "at": iso(started),
+            "streams": run.sent_streams,
+            "messages": run.sent_messages,
+            "left": len(chosen) - done,
+        }
+        state["last_run"] = summary
+        remember_origin(paths, found, client)
+        _note_unreachable(state, unreachable, client.answers > 0)
+        if run.sent_streams:
+            state["last_sent"] = {k: summary[k] for k in ("at", "streams", "messages")}
+        if error:
+            state["last_error"] = {"at": iso(time.time()), "message": error}
+            if not logged:
+                log(paths, f"upload: {error}")
+        else:
+            state["last_ok"] = iso(time.time())
+        _save_state(paths, state)
+    return {"ok": error is None, "error": error, **summary}
+
+
+# --- Open sessions ---------------------------------------------------------------------
+
+
+def alive(pid: Any) -> bool:
+    try:
+        number = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if number <= 0:
+        return False
+    if os.name == "nt":
+        return _alive_on_windows(number)
+    try:
+        os.kill(number, 0)
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _alive_on_windows(number: int) -> bool:
+    """os.kill(pid, 0) would end the process on Windows: ask the kernel instead. Needs a
+    native Windows Python: under MSYS or Cygwin os.name is "posix" and pids differ."""
+    import ctypes
+    from ctypes import wintypes
+
+    if number > 0xFFFFFFFF:
+        return False
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    process_query_limited_information, still_active, access_denied = 0x1000, 259, 5
+    handle = kernel32.OpenProcess(process_query_limited_information, False, number)
+    if not handle:
+        # Another account's process: it exists.
+        return ctypes.get_last_error() == access_denied  # type: ignore[attr-defined]
+    code = wintypes.DWORD()
+    try:
+        ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+    finally:
+        kernel32.CloseHandle(handle)
+    return bool(ok) and code.value == still_active
+
+
+def open_sessions(paths: Paths, hook: dict[str, Any] | None = None) -> list[str]:
+    """The sessions running now, from Claude Code's registry (~/.claude/sessions/<pid>.json)."""
+    found = set()
+    for record in paths.registry.glob("*.json"):
+        data = read_json(record, {})
+        if isinstance(data, dict) and data.get("sessionId") and alive(data.get("pid")):
+            found.add(str(data["sessionId"]))
+    if hook and hook.get("session_id"):
+        if hook.get("hook_event_name") == "SessionEnd":
+            found.discard(str(hook["session_id"]))
+        else:
+            found.add(str(hook["session_id"]))
+    return sorted(value for value in found if SESSION_ID.fullmatch(value))
+
+
+def send_open(
+    paths: Paths,
+    hook: dict[str, Any] | None,
+    budget: float,
+    states: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """`PUT /sessions/open`; `states` (session id to running, waiting, silent or cut) is for
+    a computer that tells where its sessions stand, as the coder does."""
+    try:
+        found = settings(paths)
+    except ValueError as error:
+        log(paths, f"open: bad Hub URL: {error}")
+        return {"ok": False, "reason": "bad_url", "error": str(error)}
+    if found is None:
+        log(paths, "open: not paired yet (no Hub URL or token)")
+        return {"ok": False, "reason": "not_paired"}
+    sessions = open_sessions(paths, hook)
+    client = Client(found.url, found.token, lambda: budget)
+    try:
+        body: dict[str, Any] = {"machine": found.machine, "open": sessions}
+        if states is not None:
+            body["states"] = {k: v for k, v in states.items() if SESSION_ID.fullmatch(k)}
+        client.call("PUT", "/sessions/open", body)
+    except (HubError, Unreachable) as error:
+        log(paths, f"open: {error}")
+        return {"ok": False, "error": str(error)}
+    remember_origin(paths, found, client)
+    return {"ok": True, "open": sessions}
+
+
+# --- Pairing and status ----------------------------------------------------------------
+
+
+def pair(
+    paths: Paths, url: str, code: str, name: str | None, machine: str | None
+) -> dict[str, Any]:
+    base = check_url(url)
+    config = {"machine": machine} if machine else {}
+    machine = machine_name(paths, config)
+    body = {
+        "code": code.strip(),
+        "name": (name or machine)[:60],
+        "platform": platform_name(),
+        "machine": machine,
+        "app_version": f"session-upload {VERSION}",
+    }
+    answer = Client(base).call("POST", "/devices/pair", body)
+    token = str(answer.get("token") or "")
+    if not token:
+        raise HubError(502, "upstream", "the Hub answered without a token")
+    write_private(paths.token, f"{token}\n{origin_of(base)}\n")
+    device = answer.get("device") if isinstance(answer.get("device"), dict) else {}
+    write_json(paths.config, {"url": base, "machine": machine, "device_id": device.get("id")})
+    return {"machine": machine, "device": device}
+
+
+def _ago(stamp: str | None, now: float) -> str:
+    if not stamp:
+        return "jamais"
+    try:
+        then = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return str(stamp)
+    seconds = max(0, int(now - then.timestamp()))
+    if seconds < 60:
+        return "à l'instant"
+    if seconds < 3600:
+        return f"il y a {seconds // 60} min"
+    if seconds < 86400:
+        return f"il y a {seconds // 3600} h"
+    days = seconds // 86400
+    return f"il y a {days} j"
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def status(paths: Paths, check: bool = False) -> dict[str, Any]:
+    config = read_json(paths.config, {})
+    config = config if isinstance(config, dict) else {}
+    state = load_state(paths)
+    sources = discover(paths.projects)
+    streams = state["streams"]
+    _prune(streams, sources, paths.projects)
+    now = time.time()
+    since = state.get("since") or now - FIRST_RUN_WINDOW
+    waiting = len(_candidates(sources, streams, since, None, now))
+    token = load_token(paths)
+    retry_at = state.get("retry_at")
+    pausing = retry_at is not None and retry_at > now
+    report: dict[str, Any] = {
+        "machine": machine_name(paths, config),
+        "url": os.environ.get(URL_OVERRIDE) or config.get("url"),
+        "token": bool(token),
+        "token_private": _private(paths.token) if token else None,
+        "home": str(paths.home),
+        "home_private": _private(paths.home),
+        "since": iso(since),
+        "tracked": len(streams),
+        "sessions": len({str(r.get("session_id")) for r in streams.values() if r.get("sent")}),
+        "waiting": waiting,
+        "refused": sum(1 for r in streams.values() if backing_off(r, now)),
+        "retry_at": iso(retry_at) if pausing else None,
+        "retry_reason": state.get("retry_reason") if pausing else None,
+        "last_run": state.get("last_run"),
+        "last_sent": state.get("last_sent"),
+        "last_ok": state.get("last_ok"),
+        "last_error": state.get("last_error"),
+        "log": str(paths.log),
+    }
+    if check:
+        try:
+            found = settings(paths)
+        except ValueError as error:
+            found = None
+            report["check"] = {"ok": False, "message": f"adresse refusée ({error})"}
+        if found is None:
+            report.setdefault("check", {"ok": False, "message": "pas appairé"})
+        else:
+            client = Client(found.url, found.token, lambda: 10.0)
+            try:
+                me = client.call("GET", "/devices/me")
+                remember_origin(paths, found, client)
+                device = me.get("device") or {}
+                report["check"] = {"ok": True, "device": device.get("name"), "id": device.get("id")}
+            except (HubError, Unreachable) as error:
+                report["check"] = {"ok": False, "message": str(error)}
+    return report
+
+
+def _private(path: Path) -> bool | None:
+    """Whether only this account can read the file or folder; None where modes do not
+    apply (Windows) or it does not exist."""
+    if os.name == "nt":
+        return None
+    try:
+        return (path.stat().st_mode & 0o077) == 0
+    except OSError:
+        return None
+
+
+def render_status(report: dict[str, Any], now: float | None = None) -> str:
+    now = now or time.time()
+    rows: list[tuple[str, str]] = []
+    rows.append(("Hub", report.get("url") or "non configuré · lance « pair »"))
+    if not report["token"]:
+        held = "absent · lance « pair »"
+    elif report.get("token_private") is False:
+        held = "présent · lisible par d'autres comptes (chmod 600)"
+    else:
+        held = "présent"
+    rows.append(("Jeton", held))
+    if report.get("home_private") is False:
+        rows.append(("Dossier", f"{report['home']} · lisible par d'autres comptes (chmod 700)"))
+    sent = report.get("last_sent") or {}
+    if sent:
+        what = (
+            f"{_count(sent.get('streams', 0), 'transcript', 'transcripts')}, "
+            f"{_count(sent.get('messages', 0), 'message', 'messages')}"
+        )
+        rows.append(("Dernier envoi", f"{_ago(sent.get('at'), now)} · {what}"))
+    else:
+        rows.append(("Dernier envoi", "jamais"))
+    last = report.get("last_run") or {}
+    if last:
+        left = last.get("left") or 0
+        rest = f" · {_count(left, 'transcript reste', 'transcripts restent')}" if left else ""
+        rows.append(("Dernier passage", f"{_ago(last.get('at'), now)}{rest}"))
+    error = report.get("last_error")
+    if error and (not report.get("last_ok") or str(error.get("at", "")) > report["last_ok"]):
+        rows.append(("Erreur", f"{_ago(error.get('at'), now)} · {error.get('message')}"))
+    if report.get("retry_at"):
+        why = (
+            "Hub injoignable, prochain essai après"
+            if report.get("retry_reason") == "unreachable"
+            else "le Hub a demandé d'attendre jusqu'à"
+        )
+        rows.append(("En pause", f"{why} {report['retry_at']}"))
+    sessions = _count(report["sessions"], "session envoyée", "sessions envoyées")
+    refused = report.get("refused") or 0
+    rest = (
+        f" · {_count(refused, 'refusé', 'refusés')} par le Hub, réessai demain" if refused else ""
+    )
+    rows.append(("Suivi", f"{sessions} · {report['waiting']} en attente{rest}"))
+    check = report.get("check")
+    if check:
+        verdict = f"joignable · « {check.get('device')} »" if check["ok"] else check["message"]
+        rows.append(("Vérification", verdict))
+    rows.append(("Journal", report["log"]))
+    width = max(len(label) for label, _ in rows)
+    lines = [f"Envoi des sessions · {report['machine']}", ""]
+    lines += [f"  {label.ljust(width)}  {value}" for label, value in rows]
+    return "\n".join(lines)
+
+
+def preview(path: Path, limit: int | None) -> Iterator[dict[str, Any]]:
+    ctx, meta = new_context(), {}
+    sidechain = path.name.startswith("agent-")
+    with path.open("rb") as fh:
+        for line, raw in enumerate(fh, 1):
+            message = convert(parse(raw), line, ctx, meta, sidechain)
+            if message:
+                yield message
+                if limit is not None:
+                    limit -= 1
+                    if limit <= 0:
+                        return
+
+
+# --- Command line ----------------------------------------------------------------------
+
+
+def _hard_exit(paths: Paths, command: str) -> None:
+    log(paths, f"{command}: stopped at the hard deadline")
+    os._exit(0)
+
+
+def _hook_input() -> dict[str, Any]:
+    try:
+        data = json.loads(sys.stdin.read() or "{}")
+    except (ValueError, OSError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="session_upload", description="Send Claude Code transcripts to the Hub."
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    up = commands.add_parser("upload", help="send what changed (Stop hook)")
+    up.add_argument("--hook", action="store_true", help="read the hook's JSON on stdin")
+    up.add_argument("--budget", type=float, default=BUDGET_SECONDS)
+    back = commands.add_parser("backfill", help="send the history of the last N days")
+    back.add_argument("--days", type=float, required=True)
+    back.add_argument("--budget", type=float, default=None)
+    op = commands.add_parser("open", help="send the open sessions (SessionStart/End hook)")
+    op.add_argument("--hook", action="store_true", help="read the hook's JSON on stdin")
+    op.add_argument("--budget", type=float, default=BUDGET_SECONDS)
+    st = commands.add_parser("status", help="what was sent and what waits")
+    st.add_argument("--check", action="store_true", help="also ask the Hub who this token is")
+    st.add_argument("--json", action="store_true")
+    pa = commands.add_parser("pair", help="store this computer's uploader token")
+    pa.add_argument("--url", required=True, help="https://<host>/hub/v1")
+    pa.add_argument("--code", required=True)
+    pa.add_argument("--name")
+    pa.add_argument("--machine")
+    pr = commands.add_parser("preview", help="print what would be sent for one transcript")
+    pr.add_argument("transcript", type=Path)
+    pr.add_argument("--limit", type=int)
+    return parser
+
+
+def main(argv: list[str] | None = None, paths: Paths | None = None) -> int:
+    args = _parser().parse_args(argv)
+    paths = paths or Paths.default(hook=bool(getattr(args, "hook", False)))
+    if args.command in ("upload", "open"):
+        # A hook: whatever happens, the session goes on, and soon. The budget is checked
+        # between steps; the watchdog ends the process if one step overruns it (a Hub
+        # that trickles its answer, a slow name lookup).
+        watchdog = threading.Timer(
+            max(args.budget, 0.0) + HARD_DEADLINE_GRACE, _hard_exit, (paths, args.command)
+        )
+        watchdog.daemon = True
+        watchdog.start()
+        try:
+            hook = _hook_input() if args.hook else {}
+            if args.command == "upload":
+                upload(paths, budget=args.budget, first=hook.get("session_id"))
+            else:
+                send_open(paths, hook, args.budget)
+        except Exception as error:
+            log(paths, f"{args.command}: unexpected {type(error).__name__}: {error}")
+        finally:
+            watchdog.cancel()
+        return 0
+    if args.command == "backfill":
+        print(f"Envoi des {args.days:g} derniers jours…", flush=True)
+        tty = sys.stderr.isatty()
+        try:
+            result = upload(
+                paths,
+                budget=args.budget,
+                since=time.time() - args.days * 86400,
+                progress=(lambda step: print(f"\r  {step}", end="", file=sys.stderr))
+                if tty
+                else None,
+                manual=True,
+            )
+        except Exception as error:  # noqa: BLE001 (a message, not a traceback)
+            log(paths, f"backfill: unexpected {type(error).__name__}: {error}")
+            print(
+                f"Erreur inattendue : {safe_text(str(error))} (voir {paths.log}).", file=sys.stderr
+            )
+            return 1
+        if tty:
+            print(file=sys.stderr)
+        if result.get("reason") == "not_paired":
+            print("Pas encore appairé : lance d'abord « pair ».", file=sys.stderr)
+            return 1
+        if result.get("reason") == "busy":
+            print("Un envoi est déjà en cours, réessaie dans un instant.", file=sys.stderr)
+            return 1
+        if result.get("reason") == "bad_url":
+            print(f"Adresse du Hub refusée : {result['error']}.", file=sys.stderr)
+            return 1
+        if result.get("reason") == "retry_later":
+            print(
+                f"Le Hub a demandé d'attendre : réessaie après {result['retry_at']}.",
+                file=sys.stderr,
+            )
+            return 1
+        if result["streams"]:
+            sent = (
+                f"{_count(result['streams'], 'transcript', 'transcripts')} · "
+                f"{_count(result['messages'], 'message envoyé', 'messages envoyés')}"
+            )
+        else:
+            sent = "Rien de nouveau à envoyer"
+        print(sent + (f" · {result['left']} restent" if result["left"] else "") + ".")
+        if result.get("error"):
+            print(f"Erreur : {result['error']}", file=sys.stderr)
+            return 1
+        return 0
+    if args.command == "status":
+        report = status(paths, args.check)
+        print(
+            json.dumps(report, ensure_ascii=False, indent=2) if args.json else render_status(report)
+        )
+        return 0
+    if args.command == "pair":
+        try:
+            done = pair(paths, args.url, args.code, args.name, args.machine)
+        except ValueError as error:
+            print(f"Adresse refusée : {error}.", file=sys.stderr)
+            return 2
+        except HubError as error:
+            message = {
+                404: "code inconnu, déjà utilisé ou expiré",
+                429: "trop d'essais, attends une minute",
+            }.get(error.status, error.detail)
+            print(f"Appairage refusé : {message}.", file=sys.stderr)
+            return 1
+        except Unreachable as error:
+            print(f"Hub injoignable : {error}.", file=sys.stderr)
+            return 1
+        name = done["device"].get("name") or done["machine"]
+        print(f"Appairé : « {name} ». Jeton enregistré dans {paths.token}.")
+        return 0
+    for message in preview(args.transcript, args.limit):
+        print(json.dumps(message, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
