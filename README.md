@@ -85,7 +85,7 @@ Everything is off until you configure it, and the assistant only knows about wha
 <!-- features:start -->
 204 features in 17 categories, each in a line here:
 
-- **Talk to it** (22): Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice notes understood and answered aloud, push notifications, a morning briefing, your own client.
+- **Talk to it** (22): A chat in the app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice notes understood and answered aloud, push notifications, a morning briefing, your own client.
 - **The Lineup app** (21): iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro and Perso spaces, widgets, Live Activities, Shortcuts, search, notifications, a demo with no server. Its words are in French for now.
 - **Mail & calendar** (9): Any IMAP mailbox read, searched, drafted and filed (never sent), CalDAV calendars, birthdays, follow-ups, parcels, when to leave.
 - **Files & drives** (18): Google Drive, iCloud Drive, OneDrive, Dropbox, your NAS, S3 and many more through rclone, searched by name and content; PDFs written, forms filled, drawings and generated pictures.

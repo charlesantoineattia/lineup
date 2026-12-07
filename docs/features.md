@@ -10,7 +10,7 @@ you see everything before it happens.
 
 <!-- category: talk -->
 
-Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice notes understood and answered aloud, push notifications, a morning briefing, your own client.
+A chat in the app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice notes understood and answered aloud, push notifications, a morning briefing, your own client.
 
 - **Questions in plain words**: ask anything and follow up on the answer; replies are written to be spoken, shown as a notification or read in a chat. _Built in._ [More](setup.md#5-talking-to-it)
 - **English and French**: the assistant answers in your language, and every word its code writes itself is translated. _Built in._ [More](settings.md)
@@ -33,7 +33,7 @@ Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice no
 - **Replies sent to your chat**: a question asked by voice or a briefing can land in your chat instead, to answer later in writing. _Optional: a chat._ [More](chat.md#what-works-the-same-in-both)
 - **Push notifications**: briefings, task reports and alerts on any phone or desktop. _Optional: an ntfy topic._ [More](integrations.md#phone-and-desktop-notifications-ntfy)
 - **Your own programs**: a web address that a script, Home Assistant or a timer can call to ask a question, get the briefing, send a file or fetch the latest reports. _Built in (an HTTP API)._ [More](integrations.md)
-- **A chat in the app**: talk to the assistant in Lineup itself and approve what it proposes there. _Coming soon._ [More](hub.md)
+- **A chat in the app**: write or talk to the assistant right in the Lineup app, on the iPhone, the Mac or the web, no messaging app needed; what it proposes comes as a card you tick, and only your tap approves it. _Optional: the Lineup app connected (on with it by default)._ [More](chat.md#the-lineup-app) <!-- hub: chat -->
 
 ## The Lineup app
 

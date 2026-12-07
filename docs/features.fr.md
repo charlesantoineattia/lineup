@@ -11,7 +11,7 @@ qu'il lit dans un mail ou une page web sans vous le demander, et vous voyez tout
 
 <!-- category: talk -->
 
-Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home et Alexa, des messages vocaux compris et répondus à voix haute, des notifications push, un point du matin, votre propre client.
+Une discussion dans l'app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home et Alexa, des messages vocaux compris et répondus à voix haute, des notifications push, un point du matin, votre propre client.
 
 - **Des questions en langage courant** : demandez n'importe quoi et rebondissez sur la réponse ; les réponses sont écrites pour être dites, affichées en notification ou lues dans une discussion. _Intégré._ [En savoir plus](setup.md#5-talking-to-it)
 - **Anglais et français** : l'assistant répond dans votre langue, et chaque mot que son code écrit lui-même est traduit. _Intégré._ [En savoir plus](settings.md)
@@ -34,7 +34,7 @@ Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home et Alexa, des messa
 - **Des réponses envoyées dans votre discussion** : une question posée à la voix ou un point du matin peut arriver dans votre discussion, pour y répondre plus tard par écrit. _En option : une discussion._ [En savoir plus](chat.md#what-works-the-same-in-both)
 - **Notifications push** : points du matin, comptes rendus de tâches et alertes sur n'importe quel téléphone ou ordinateur. _En option : un sujet ntfy._ [En savoir plus](integrations.md#phone-and-desktop-notifications-ntfy)
 - **Vos propres programmes** : une adresse web qu'un script, Home Assistant ou une minuterie peut appeler pour poser une question, avoir le point du matin, envoyer un fichier ou lire les derniers comptes rendus. _Intégré (une API HTTP)._ [En savoir plus](integrations.md)
-- **Une discussion dans l'app** : parlez à l'assistant dans Lineup même et validez là ce qu'il propose. _Bientôt._ [En savoir plus](hub.md)
+- **Une discussion dans l'app** : écrivez ou parlez à l'assistant directement dans l'app Lineup, sur iPhone, Mac ou le web, sans messagerie ; ce qu'il propose arrive en carte à cocher, et seul votre geste l'approuve. _En option : l'app Lineup connectée (allumée avec elle par défaut)._ [En savoir plus](chat.md#the-lineup-app) <!-- hub: chat -->
 
 ## L'app Lineup
 
