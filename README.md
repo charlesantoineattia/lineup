@@ -95,6 +95,9 @@ Everything is off until you configure it, and the assistant only knows about wha
   devices offline ([docs/home-devices.md](docs/home-devices.md#the-sentinel)).
 - Weigh-ins, daily activity, sleep and other health measures from Withings devices, said
   only when you ask ([docs/health.md](docs/health.md)).
+- The week's sport sessions, merged from Withings and the workout programmes logged in
+  Lineup into one list with totals by day and by sport, and a link to connect Withings
+  again from the phone ([docs/health.md](docs/health.md#workouts)).
 
 **Mail and calendar** ([docs/mail-calendar.md](docs/mail-calendar.md))
 
@@ -403,6 +406,10 @@ was **not run against the real service** yet, collected from the feature pages:
   repository only against simulated answers, and no other router exists yet.
 - **Withings activity, sleep and other measures**: not run from this repository; the tests
   follow Withings' documented answers.
+- **Workouts and the Withings login link**: ported from a private deployment where they
+  run daily; from this repository the workouts' merge and the link's callback ran against
+  simulated Withings answers only, and a second callback URL next to the script's one was
+  not registered at Withings from here.
 - **data.gouv.fr**: not run from this repository against its MCP server.
 - **The hub for the Lineup app**: ported from a private deployment where it runs daily;
   from this repository it ran against a simulated GitHub, Apple push service and relay

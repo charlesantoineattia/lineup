@@ -37,6 +37,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     "pets": ("tools.petkit",),
     "car": ("tools.car",),
     "health": ("tools.withings", "tools.withings_health"),
+    "sport": ("tools.workouts",),
     "location": ("tools.find_my",),
     "places": ("tools.location",),
     "outdoor": (

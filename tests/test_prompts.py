@@ -145,6 +145,8 @@ ALL_TOOLS = {
     "get_daily_activity",
     "get_sleep",
     "get_health_measures",
+    "withings_login",
+    "get_workouts",
     "data_gouv",
     "note_delivery",
     "list_deliveries",
@@ -197,6 +199,16 @@ def test_what_the_user_already_did_is_looked_at_with_the_tools_set_up():
 def test_guides_are_only_mentioned_with_their_tools():
     names = {"save_guide", "list_guides", "get_guide", "add_workout_session"}
     assert "save_guide" not in prompt(tools=ALL_TOOLS - names)
+
+
+def test_workouts_and_the_withings_login_link_are_only_mentioned_with_their_tools():
+    text = " ".join(prompt().split())
+    rule = text[text.index("get_workouts gives") :][:900]
+    assert "Never bring them up unasked, nor in the briefing or the recap" in rule
+    assert "withings_login gives the user a link" in text
+    without = prompt(tools=ALL_TOOLS - {"get_workouts", "withings_login"})
+    assert "get_workouts" not in without and "withings_login gives" not in without
+    assert "scripts/withings_login.py" in without
 
 
 def test_the_food_journal_is_only_mentioned_with_its_tools():

@@ -1,5 +1,6 @@
 """The user's weigh-ins from their Withings scale (weight and body composition), read-only,
-through Withings' public API (scripts/withings_login.py connects it once).
+through Withings' public API (scripts/withings_login.py connects it once; withings_login
+sends a link to connect it again from the phone).
 
 What the scale measured is the user's own data, not public web: after it, the request
 opens no new site of its own choosing, so no address can carry it out
@@ -11,11 +12,13 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import secrets
 import time
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -29,9 +32,10 @@ MEASURE_V2_URL = "https://wbsapi.withings.net/v2/measure"
 SLEEP_URL = "https://wbsapi.withings.net/v2/sleep"
 SLEEP_SPAN_DAYS = 7
 HEART_URL = "https://wbsapi.withings.net/v2/heart"
-# user.metrics: the measures (weigh-ins, vitals) and the ECGs; user.activity: the daily
-# activity and the sleep (tools/withings_health.py).
+# user.metrics: the measures (weigh-ins, vitals) and the ECGs; user.activity: the workouts
+# (tools/workouts.py), the daily activity and the sleep (tools/withings_health.py).
 SCOPES = "user.metrics,user.activity"
+WORKOUT_FIELDS = "calories,distance,hr_average,pause_duration"
 ACTIVITY_FIELDS = (
     "steps,distance,elevation,soft,moderate,intense,active,calories,totalcalories,"
     "hr_average,hr_min,hr_max"
@@ -43,7 +47,10 @@ SLEEP_FIELDS = (
     "sleep_score,hr_average,hr_min,hr_max,rr_average,rr_min,rr_max,snoring,"
     "snoringepisodecount,apnea_hypopnea_index,breathing_disturbances_intensity"
 )
-RELOGIN = "run scripts/withings_login.py again."
+RELOGIN = (
+    "the login must be redone (withings_login gives the user a link when it is on; "
+    "otherwise run scripts/withings_login.py again)."
+)
 # Withings' measure types, by the names the tool gives them.
 MEASURES = {
     1: "weight_kg",
@@ -99,9 +106,19 @@ class WithingsAuth:
         self._access_token: str | None = None
         self._expires_at = 0.0
         self._lock = asyncio.Lock()
+        # The settings' token the saved one descends from: a new login in the settings
+        # (another token there) takes over the saved one.
+        self._from_settings = refresh_token
         if store.exists():
             saved = json.loads(store.read_text())
-            if saved.get("client_id") == client_id:
+            if saved.get("client_id") != client_id:
+                return
+            if "from_settings" not in saved:
+                # Saved before the file said where it came from: the settings' token then.
+                self._refresh_token = saved.get("refresh_token") or refresh_token
+                if self._refresh_token:
+                    self._save()
+            elif not refresh_token or saved["from_settings"] == refresh_token:
                 self._refresh_token = saved.get("refresh_token") or refresh_token
 
     @property
@@ -113,7 +130,7 @@ class WithingsAuth:
             if not force and self._access_token and self._clock() < self._expires_at - 60:
                 return self._access_token
             if not self._refresh_token:
-                raise ToolError("Withings is not connected: run scripts/withings_login.py.")
+                raise ToolError("Withings is not connected: " + RELOGIN)
             try:
                 resp = await self._http.post(
                     TOKEN_URL,
@@ -129,10 +146,7 @@ class WithingsAuth:
                 raise ToolError(f"Withings unavailable: {exc}") from exc
             status, body = _body(resp)
             if status != 0 or "access_token" not in body:
-                raise ToolError(
-                    f"Withings refused the login (status {status}): run "
-                    "scripts/withings_login.py again."
-                )
+                raise ToolError(f"Withings refused the login (status {status}): " + RELOGIN)
             self._access_token = body["access_token"]
             self._expires_at = self._clock() + float(body.get("expires_in", 10800))
             if body.get("refresh_token") and body["refresh_token"] != self._refresh_token:
@@ -140,11 +154,43 @@ class WithingsAuth:
                 self._save()
             return self._access_token
 
+    async def authorize(self, code: str, redirect_uri: str) -> None:
+        """Takes the token of a login the user just accepted; it becomes the live one, kept
+        across restarts as long as the settings keep their token."""
+        try:
+            resp = await self._http.post(
+                TOKEN_URL,
+                data={
+                    "action": "requesttoken",
+                    "grant_type": "authorization_code",
+                    "client_id": self._client_id,
+                    "client_secret": self._client_secret,
+                    "code": code,
+                    "redirect_uri": redirect_uri,
+                },
+            )
+        except httpx.HTTPError as exc:
+            raise ToolError(f"Withings unavailable: {type(exc).__name__}") from exc
+        status, body = _body(resp)
+        if status != 0 or not body.get("refresh_token") or not body.get("access_token"):
+            raise ToolError(f"Withings refused the login (status {status}).")
+        async with self._lock:
+            self._refresh_token = body["refresh_token"]
+            self._access_token = body["access_token"]
+            self._expires_at = self._clock() + float(body.get("expires_in", 10800))
+            self._save()
+
     def _save(self) -> None:
         self._store.parent.mkdir(parents=True, exist_ok=True)
         tmp = self._store.with_suffix(".tmp")
         tmp.write_text(
-            json.dumps({"client_id": self._client_id, "refresh_token": self._refresh_token})
+            json.dumps(
+                {
+                    "client_id": self._client_id,
+                    "refresh_token": self._refresh_token,
+                    "from_settings": self._from_settings,
+                }
+            )
         )
         os.chmod(tmp, 0o600)
         tmp.replace(self._store)
@@ -217,6 +263,17 @@ class Withings:
             "data_fields": ACTIVITY_FIELDS,
         }
         return await self._pages(MEASURE_V2_URL, params, "activities", "the daily activity")
+
+    async def workouts(self, first_day: date, last_day: date) -> list[dict[str, Any]]:
+        """The workouts started on those days (Health Mate's own and those it imports from
+        another app, such as Apple Health), as Withings sends them."""
+        params = {
+            "action": "getworkouts",
+            "startdateymd": first_day.isoformat(),
+            "enddateymd": last_day.isoformat(),
+            "data_fields": WORKOUT_FIELDS,
+        }
+        return await self._pages(MEASURE_V2_URL, params, "series", "the workouts")
 
     async def intraday(self, since: datetime, until: datetime) -> dict[int, dict[str, Any]]:
         """The activity in short slices since then, by the slice's start (Unix time): what
@@ -303,7 +360,7 @@ class Withings:
         if status == 0:
             return body
         if status == _UNAUTHORIZED:
-            raise ToolError("Withings refused the login: run scripts/withings_login.py again.")
+            raise ToolError("Withings refused the login: " + RELOGIN)
         if status in _RATE_LIMITED:
             raise ToolError("Withings asks to wait: too many requests, try again later.")
         raise ToolError(f"Withings error (status {status}).")
@@ -338,7 +395,47 @@ def changes(weigh_ins: list[WeighIn], days: int) -> dict[str, Any] | None:
     }
 
 
-def build_withings_tools(withings: Withings, timezone: str) -> list[Tool]:
+class WithingsLogin:
+    """A Withings login the user accepts from a link, with no computer: Withings sends them
+    back to the agent's own address (CALLBACK_PATH), which takes the token. Each link works
+    once, for a few minutes."""
+
+    CALLBACK_PATH = "/v1/withings/callback"
+    VALID_SECONDS = 600
+
+    def __init__(
+        self, auth: WithingsAuth, client_id: str, public_url: str, clock: Any = time.monotonic
+    ) -> None:
+        self._auth = auth
+        self._client_id = client_id
+        self.redirect_uri = public_url.rstrip("/") + self.CALLBACK_PATH
+        self._clock = clock
+        self._pending: dict[str, float] = {}
+
+    def link(self) -> str:
+        now = self._clock()
+        self._pending = {s: t for s, t in self._pending.items() if t > now}
+        state = secrets.token_urlsafe(24)
+        self._pending[state] = now + self.VALID_SECONDS
+        query = {
+            "response_type": "code",
+            "client_id": self._client_id,
+            "scope": SCOPES,
+            "redirect_uri": self.redirect_uri,
+            "state": state,
+        }
+        return f"{AUTHORIZE_URL}?{urlencode(query)}"
+
+    async def finish(self, state: str, code: str) -> None:
+        expires = self._pending.pop(state, None)
+        if expires is None or expires <= self._clock():
+            raise ToolError("This Withings link is unknown or expired: ask for a new one.")
+        await self._auth.authorize(code, self.redirect_uri)
+
+
+def build_withings_tools(
+    withings: Withings, timezone: str, login: WithingsLogin | None = None
+) -> list[Tool]:
     tz = ZoneInfo(timezone)
 
     def shown(w: WeighIn) -> dict[str, Any]:
@@ -358,7 +455,7 @@ def build_withings_tools(withings: Withings, timezone: str) -> list[Tool]:
             "weigh_ins": [shown(w) for w in listed],
         }
 
-    return [
+    tools = [
         Tool(
             name="get_body_measurements",
             description=(
@@ -374,4 +471,29 @@ def build_withings_tools(withings: Withings, timezone: str) -> list[Tool]:
             },
             handler=get_body_measurements,
         )
+    ]
+    if login is None:
+        return tools
+
+    async def withings_login(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+        if ctx.scheduled and not ctx.approved_plan:
+            raise ToolError("A Withings login needs the user at their phone: not from a task.")
+        return {
+            "link": login.link(),
+            "note": "Valid 10 minutes, once. The user opens it, signs in to Withings and "
+            "accepts; Withings brings them back to the agent, which says when it is done.",
+        }
+
+    return [
+        *tools,
+        Tool(
+            name="withings_login",
+            description=(
+                "A link for the user to connect their Withings account again, on their phone, "
+                "when a Withings tool says the login must be redone or lacks an access "
+                "(workouts, activity, sleep, ECG). Give the link as is, in writing."
+            ),
+            input_schema={"type": "object", "properties": {}},
+            handler=withings_login,
+        ),
     ]

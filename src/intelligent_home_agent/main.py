@@ -272,8 +272,19 @@ from intelligent_home_agent.tools.vulnerabilities import (
     build_vulnerability_tools,
 )
 from intelligent_home_agent.tools.whatsapp_chats import build_whatsapp_chat_tools
-from intelligent_home_agent.tools.withings import Withings, WithingsAuth, build_withings_tools
+from intelligent_home_agent.tools.withings import (
+    Withings,
+    WithingsAuth,
+    WithingsLogin,
+    build_withings_tools,
+)
 from intelligent_home_agent.tools.withings_health import build_withings_health_tools
+from intelligent_home_agent.tools.workouts import (
+    GuideLogWorkouts,
+    WithingsWorkouts,
+    WorkoutSource,
+    build_workout_tools,
+)
 from intelligent_home_agent.transcription import Transcriber, shared_transcriber
 from intelligent_home_agent.transcription import available as voice_available
 from intelligent_home_agent.whatsapp import Waha, WhatsAppChannel
@@ -286,10 +297,10 @@ log = logging.getLogger(__name__)
 
 
 class _NoLoginQuery(logging.Filter):
-    """The access log keeps the iCloud login page's path, never its query string: it holds
-    the one-time link's state."""
+    """The access log keeps the login pages' paths, never their query string: it holds the
+    iCloud one-time link's state, the Withings login's code and state."""
 
-    PATHS = (ICloudLogin.PAGE_PATH,)
+    PATHS = (ICloudLogin.PAGE_PATH, WithingsLogin.CALLBACK_PATH)
 
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args
@@ -509,6 +520,9 @@ def build_registry(
     registry.extend(build_home_device_tools(settings, home_network, http, registry.devices, llm))
     registry.sentinel = build_sentinel(settings, ha, llm, registry.devices)
     registry.extend(build_sentinel_tools(registry.sentinel, settings.language))
+    # The sport sessions' sources, merged by get_workouts in this order.
+    workout_sources: list[WorkoutSource] = []
+    registry.withings_login = None
     if settings.withings_client_id and settings.withings_client_secret:
         token = settings.withings_refresh_token
         auth = WithingsAuth(
@@ -519,8 +533,13 @@ def build_registry(
             Path(settings.data_dir) / "withings.json",
         )
         withings = Withings(http, auth)
-        registry.extend(build_withings_tools(withings, settings.timezone))
+        if settings.withings_login_link and settings.public_url:
+            registry.withings_login = WithingsLogin(
+                auth, settings.withings_client_id, settings.public_url
+            )
+        registry.extend(build_withings_tools(withings, settings.timezone, registry.withings_login))
         registry.extend(build_withings_health_tools(withings, settings.timezone))
+        workout_sources.append(WithingsWorkouts(withings))
     registry.extend(build_weather_tools(meteo, home=home_today, language=settings.language))
     # RideXP for the spots' wind, waves and tides when turned on, Open-Meteo otherwise.
     ridexp = RideXP(http, settings.timezone, settings.language) if settings.ridexp_enabled else None
@@ -807,6 +826,8 @@ def build_registry(
     if settings.guides_enabled:
         registry.guides = GuideStore(Path(settings.guides_path), settings.timezone)
         registry.extend(build_guide_tools(registry.guides, settings.public_url, settings.language))
+        workout_sources.append(GuideLogWorkouts(registry.guides))
+    registry.extend(build_workout_tools(settings.timezone, workout_sources))
     registry.meals = build_meals(settings, llm, registry.guides)
     registry.extend(
         build_meal_tools(registry.meals, settings.public_url, settings.timezone, settings.language)
@@ -2733,6 +2754,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.agent = build_agent(settings, ha, http, home, app.state.hub, location)
     app.state.store = ConversationStore(settings.conversation_ttl_seconds)
     registry = getattr(app.state.agent, "tools", None)
+    # The Withings login from a link (withings_callback), when WITHINGS_LOGIN_LINK is on.
+    app.state.withings_login = getattr(registry, "withings_login", None)
     hub_tasks = start_hub(app, settings, http, registry)
     autonomy = getattr(registry, "autonomy", None)
     if isinstance(autonomy, Autonomy):
@@ -3078,6 +3101,33 @@ async def icloud_login_submit(request: Request) -> Response:
     if outcome == "connected":
         return _icloud_answer(request, s.icloud_connected)
     return _icloud_answer(request, s.icloud_code_sent)
+
+
+@app.get(WithingsLogin.CALLBACK_PATH, include_in_schema=False)
+async def withings_callback(
+    request: Request, state: str = "", code: str = "", error: str = ""
+) -> Response:
+    """Where Withings sends the user back after a login from withings_login's link: the link's
+    state, used once, lets the code in; nothing else does."""
+    login: WithingsLogin | None = getattr(request.app.state, "withings_login", None)
+    if login is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    words = strings(request.app.state.settings.language)
+    if error or not code or not state:
+        text, code_status = words.withings_login_cancelled, status.HTTP_400_BAD_REQUEST
+    else:
+        try:
+            await login.finish(state, code)
+            text, code_status = words.withings_login_done, status.HTTP_200_OK
+        except ToolError as exc:
+            log.warning("Withings login failed: %s", exc)
+            text, code_status = words.withings_login_failed, status.HTTP_400_BAD_REQUEST
+    return Response(
+        text,
+        status_code=code_status,
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
 
 
 @app.get("/health/ha", dependencies=[Depends(require_token)])

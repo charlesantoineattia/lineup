@@ -61,13 +61,31 @@ from intelligent_home_agent.tools.web_pages import (
     trusted_domains,
 )
 from intelligent_home_agent.tools.whatsapp_chats import build_whatsapp_chat_tools
-from intelligent_home_agent.tools.withings import Withings, WithingsAuth, build_withings_tools
+from intelligent_home_agent.tools.withings import (
+    Withings,
+    WithingsAuth,
+    WithingsLogin,
+    build_withings_tools,
+)
 from intelligent_home_agent.tools.withings_health import build_withings_health_tools
+from intelligent_home_agent.tools.workouts import (
+    GuideLogWorkouts,
+    WithingsWorkouts,
+    Workout,
+    WorkoutSource,
+    build_workout_tools,
+)
 
 __all__ = [
     "DataGouv",
     "build_data_gouv_tools",
     "build_withings_health_tools",
+    "GuideLogWorkouts",
+    "WithingsLogin",
+    "WithingsWorkouts",
+    "Workout",
+    "WorkoutSource",
+    "build_workout_tools",
     "data_gouv_client",
     "Deliveries",
     "Netatmo",

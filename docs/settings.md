@@ -160,7 +160,8 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `SENTINEL` | `false` | The home sentinel: alerts for motion while you are away, batteries and devices offline; it never acts ([the sentinel](home-devices.md#the-sentinel)). |
 | `SENTINEL_PRESENCE_ENTITY` | unset | The Home Assistant entity that says whether you are home (`person.sam`, `device_tracker.phone`): needed for motion while away. |
 | `SENTINEL_DESCRIBE_MODEL` | `DRIVE_OCR_MODEL`'s | The model that describes an event's picture in one line; the picture goes to its provider. |
-| `WITHINGS_CLIENT_ID`, `WITHINGS_CLIENT_SECRET`, `WITHINGS_REFRESH_TOKEN` | unset | Weigh-ins from a Withings scale, read-only (`scripts/withings_login.py`). |
+| `WITHINGS_CLIENT_ID`, `WITHINGS_CLIENT_SECRET`, `WITHINGS_REFRESH_TOKEN` | unset | Weigh-ins, activity, sleep and the week's sport sessions from Withings, read-only (`scripts/withings_login.py`). |
+| `WITHINGS_LOGIN_LINK` | `false` | `withings_login`: a link to connect Withings again from the phone. Needs `PUBLIC_URL` and `<PUBLIC_URL>/v1/withings/callback` registered in the Withings app ([health.md](health.md#reconnect-from-the-phone)). |
 
 ### Mail and calendar
 
@@ -269,6 +270,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |
 | `car.json` | The car's renewed login. |
 | `trade-republic.session` | With `TRADE_REPUBLIC_SESSION_KEY`: the Trade Republic session, encrypted with that key. |
+| `withings.json` | Withings' current refresh token (it rotates on each use), and the `.env` one it descends from. |
 | `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret); with `LOCATION_ENABLED`, `location.json` (the last position and zone crossings), `places.json` (the places added in the app), `location-history.sqlite` (the positions of the days kept) and `location-settings.json` (how many days). |
 | `guides/` | The guides (unless `GUIDES_DIR`): `guides.json`, `logs.json` (the sessions logged), `trash.json` (guides deleted in the last 30 days), `images/`. |
 | `meals/` | The food journal (unless `MEALS_DIR`): `meals.json`, `advice.json` (each day's advice), `photos/`. |

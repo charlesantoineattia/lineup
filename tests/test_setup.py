@@ -369,6 +369,19 @@ def test_rtsp_cameras_are_kept_secret_and_bring_the_video_extra():
     assert any("scripts/aqara_login.py" in line for line in printed)
 
 
+def test_the_withings_login_link_is_offered_with_a_public_address(tmp_path):
+    answers = essentials(access=("caddy", "agent.example.com"), features="health")
+    env, output = run_with(tmp_path, answers + ["y"], ["sk-secret"])
+    assert env["WITHINGS_LOGIN_LINK"] == "true"
+    assert env["PUBLIC_URL"] == "https://agent.example.com"
+    assert "https://agent.example.com/v1/withings/callback" in output
+    assert "scripts/withings_login.py" in output
+
+    # Without one, nothing more is asked.
+    env, output = run_with(tmp_path / "local", essentials(features="health"), ["sk-secret"])
+    assert "WITHINGS_LOGIN_LINK" not in env and "callback" not in output
+
+
 def test_apple_reminders_notes_and_find_my():
     printed = []
     read, queue = scripted(["sam@example.com", "", "n"])

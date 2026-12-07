@@ -289,7 +289,7 @@ wasn't verified against the real service.
 | Leaving home | what is still unlocked, on or playing when you leave, fixed on your yes | a device above or Home Assistant, and a phone automation calling `POST /v1/departure` | [home-devices.md](home-devices.md#leaving-home) |
 | Leaving the car | what is left unlocked or open on the car when your phone lets go of it | the car above, and phone automations calling `POST /v1/car-left` | [home-devices.md](home-devices.md#leaving-the-car) |
 | The sentinel | alerts for a new device on the network, motion while you are away (with the picture), low batteries, devices offline; it never acts | `SENTINEL=true`, a router, Netatmo or Nuki, a Home Assistant presence entity for motion, a chat or ntfy | [home-devices.md](home-devices.md#the-sentinel) |
-| Health | "what do I weigh?", steps, sleep, other measures, the trend; read-only | Withings devices and a free developer application | [health.md](health.md) |
+| Health | "what do I weigh?", steps, sleep, the week's workouts, other measures, the trend; read-only | Withings devices and a free developer application | [health.md](health.md) |
 
 ### Mail and calendar
 

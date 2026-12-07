@@ -947,8 +947,20 @@ def ask_devices(p: Prompter, env: dict[str, str]) -> None:
 
 
 def ask_health(p: Prompter, env: dict[str, str]) -> None:
-    p.say("\n# Weigh-ins from a Withings scale, read-only (docs/health.md)")
+    p.say("\n# Weigh-ins, activity, sleep and workouts from Withings, read-only (docs/health.md)")
     say_steps(p, ["withings"])
+    # The address Withings brings the user back to: the agent's public one.
+    public_url = env.get("PUBLIC_URL") or (
+        f"https://{env['AGENT_DOMAIN']}" if "AGENT_DOMAIN" in env else ""
+    )
+    if not public_url:
+        return
+    callback = public_url.rstrip("/") + "/v1/withings/callback"
+    p.say("  When the Withings login must be redone, the agent can send you a link to do it")
+    p.say(f"  from your phone; add {callback} to the Withings app's callback URLs first.")
+    if p.yes("  Turn that link on?", False):
+        env["WITHINGS_LOGIN_LINK"] = "true"
+        env.setdefault("PUBLIC_URL", public_url)
 
 
 def ask_apple(p: Prompter, env: dict[str, str]) -> None:
@@ -1333,6 +1345,7 @@ GROUPS = [
             "CAMERAS_RTSP",
         ],
     ),
+    ("Health (docs/health.md)", ["WITHINGS_LOGIN_LINK"]),
     (
         "Mail and calendar (docs/mail-calendar.md)",
         [
@@ -1524,7 +1537,7 @@ def access_of(env: dict[str, str]) -> str:
 # tasks in the notes repository.
 FEATURES = {
     "devices": "home devices without Home Assistant: Hue, a lock, cameras, a TV, a car...",
-    "health": "weigh-ins from a Withings scale",
+    "health": "weigh-ins, activity, sleep and workouts from Withings",
     "mail": "your mailboxes (IMAP): read; drafts and filing if you allow it",
     "calendar": "your calendar (CalDAV) and contacts' birthdays",
     "drives": "file drives: Google Drive, iCloud Drive, OneDrive, Dropbox, a NAS...",
