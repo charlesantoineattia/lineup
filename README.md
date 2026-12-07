@@ -153,7 +153,8 @@ Everything is off until you configure it, and the assistant only knows about wha
 
 **Apple apps** ([docs/apple.md](docs/apple.md))
 
-- Apple Reminders read and written, Notes read, devices found with Find My.
+- Apple Reminders read and written, Notes read, devices found with Find My; the login
+  redone from the chat when Apple ends it, and Find My's own credential kept alive.
 
 **Remote browser** ([docs/browser.md](docs/browser.md))
 
@@ -248,7 +249,7 @@ Each feature adds its own rules on top, described on its page:
 | [Chat channels](docs/chat.md) | Only you reach the agent: one WhatsApp chat, or the Telegram private chats you listed. A forwarded or quoted message, a file, a group's messages are others' words. With voice replies on, the spoken part of a reply goes to ElevenLabs; a forwarded voice message is never answered aloud. |
 | [Connectors](docs/connectors.md#what-the-agent-may-do) | Reading taints; a write always waits, shown with its exact arguments; with `writes: off` the write tools don't exist. |
 | [Hosting](docs/hosting.md#what-the-agent-may-and-may-not-do) | A fixed list of API paths. A restart needs your own clear request; a deployment always waits, shown whole. No deleting. |
-| [Apple apps](docs/apple.md) | The agent keeps a session, never the password. After a Find My read no new site opens and a search waits, so a position can't leave. |
+| [Apple apps](docs/apple.md) | The agent keeps a session, never the password; a login redone from the chat takes the password on a one-time page of the agent's own, never in the chat, and never from a scheduled task. After a Find My read no new site opens and a search waits, so a position can't leave. |
 | [Remote browser](docs/browser.md#guards) | You type your passwords yourself, in a page only you reach. Clicks only run in a request that read nothing but that same site. Chrome can't reach private addresses. |
 | [Private bridge](docs/private-bridge.md#what-the-agent-may-and-may-not-do) | Listens on your computer's tailnet address only, to a token only. The browser may only request the sites you listed; only browser tools whose arguments can be checked pass (no scripts, no files), and every address is parsed strictly and refused off those sites. A connector: reading taints, every page opened and every click waits for your yes. |
 | [Tasks and notes](docs/tasks.md#what-the-assistant-may-do-with-tasks) | Scheduled only in a clean request or on your go; only your own message changes or deletes one. |
@@ -348,7 +349,8 @@ was **not run against the real service** yet, collected from the feature pages:
 - **Mail and calendar**: written against iCloud and Gmail; Fastmail, Nextcloud and other
   servers were not tried live.
 - **Apple Reminders, Notes, Find My**: not tried against a real iCloud account from this
-  repository.
+  repository, the login from the chat and Find My's keep-alive included (both run in a
+  private deployment of this code).
 - **Measured wind**: the airport-report (METAR) reader is new and has not met the real
   service.
 - **The TV navigator**: used on one Google TV projector with Claude; other models were

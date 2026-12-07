@@ -474,9 +474,10 @@ class Settings(BaseSettings):
     carddav_password: SecretStr | None = None
 
     # --- Apple Reminders, Notes and Find My (iCloud's web services, docs/apple.md) -----
-    # The Apple ID logged in by hand with `python -m intelligent_home_agent.icloud_web`;
-    # only the session that login leaves is kept, in DATA_DIR/icloud-web. Empty: none
-    # of these tools, and reminders are made by the client app on the phone.
+    # The Apple ID logged in by hand with `python -m intelligent_home_agent.icloud_web`,
+    # or from the chat (icloud_login) when PUBLIC_URL is set; only the session that login
+    # leaves is kept, in DATA_DIR/icloud-web. Empty: none of these tools, and reminders
+    # are made by the client app on the phone.
     icloud_apple_id: str | None = None
     # Only these Reminders lists (by name); empty means all of them.
     icloud_reminder_lists: CsvList = []
@@ -484,6 +485,9 @@ class Settings(BaseSettings):
     icloud_reminders_default_list: str | None = None
     icloud_notes: bool = True
     icloud_find_my: bool = True
+    # Find My's credential on the session lapses by itself and is renewed only against the
+    # password: a light request (no locating) every N minutes keeps it in use. 0: none.
+    icloud_find_my_keep_alive_minutes: int = Field(default=5, ge=0)
 
     # --- Email (IMAP; each account is read-only unless it says "write": true) ----------
     mail_accounts: list[MailAccount] = []
