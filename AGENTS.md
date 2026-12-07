@@ -183,6 +183,7 @@ of the tools used stay in memory.
 | `runs_shown_writes` | Only runs what the user was already shown, so it works in a reply quoting the list. |
 | `describe` | `async (args) -> str`: the action in one line for the user, built by the code (use `i18n`). Default: the tool's name and every argument. `describe_whole(label)` shows each argument. |
 | `vet` | `(args, ctx)`, sync or async: raises `ToolError` for what could never run, before it is parked. |
+| `already_done` | `async (args, ctx) -> dict \| None`: what the user already did that the write would repeat (the event in their calendar, the email already sent). Found, the write neither runs nor waits, the request counts as having read private content, and the model gets what was found. Skipped on the user's go and when the call passes `even_if_done` (`EVEN_IF_DONE`); a check that raises `ToolError` leaves the write as it was. |
 | `multiline_args` | Argument names that may hold line breaks (shown as ⏎, needs `describe`). |
 | `keeps` | A write without the flags above (a draft, a parcel note): `Tool.writes` is true, so once the user's position was read in the request (`ctx.position_words`), arguments holding it are refused. |
 | `clean_runs_in_tasks` | In a repeating task's run, refused with a note that later runs start clean. |

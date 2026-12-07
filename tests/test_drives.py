@@ -488,6 +488,54 @@ async def test_kept_files_are_saved_under_a_free_name(ctx):
 
 
 @respx.mock
+async def test_a_file_already_saved_is_left_as_it_is_not_copied_as_a_2(ctx):
+    held = b"x" * 1024
+    routes = drive_with("Desktop/File/", "Desktop/File/Menu.pdf")
+    respx.get(url__startswith=f"{URL}/[docs:]/").mock(
+        return_value=httpx.Response(200, content=held)
+    )
+    ctx.conversation.files["Menu.pdf"] = Attachment("Menu.pdf", "application/pdf", held)
+    async with httpx.AsyncClient() as http:
+        save = tools(a_drive(http))["save_file_to_drive"]
+        saved = await save.handler({"file_name": "Menu.pdf", "to_folder": "Desktop/File"}, ctx)
+
+    assert saved["saved_to"] == "Desktop/File/Menu.pdf" and "nothing written" in saved["note"]
+    assert not routes["uploadfile"].called
+
+
+@respx.mock
+async def test_a_document_already_filed_under_another_name_is_not_proposed(ctx):
+    # A task filing emails' documents found an invoice the user had already filed by
+    # hand, under a name of their own.
+    held = b"x" * 1024
+    routes = drive_with("Bills/", "Bills/Power October.pdf", "Downloads/power.pdf")
+    respx.get(url__startswith=f"{URL}/[docs:]/").mock(
+        return_value=httpx.Response(200, content=held)
+    )
+    ctx.conversation.files["invoice.pdf"] = Attachment("invoice.pdf", "application/pdf", held)
+    ctx.conversation.files["other.pdf"] = Attachment("other.pdf", "application/pdf", b"y" * 1024)
+    ctx.tainted = True
+    async with httpx.AsyncClient() as http:
+        registry = ToolRegistry(build_drive_tools([a_drive(http)]))
+        saved = await registry.run(
+            "save_file_to_drive", {"file_name": "invoice.pdf", "to_folder": "Bills"}, ctx
+        )
+        copied = await registry.run(
+            "copy_drive_file", {"path": "Downloads/power.pdf", "to_folder": "Bills"}, ctx
+        )
+        assert ctx.actions == []
+        other = await registry.run(
+            "save_file_to_drive", {"file_name": "other.pdf", "to_folder": "Bills"}, ctx
+        )
+
+    assert saved["status"] == copied["status"] == "already_there"
+    assert saved["saved_to"] == copied["copied_to"] == "Bills/Power October.pdf"
+    assert other["status"] == "waiting_for_the_user"
+    assert [a["type"] for a in ctx.actions] == ["proposal"]
+    assert not routes["uploadfile"].called and not routes["copyfile"].called
+
+
+@respx.mock
 async def test_accented_paths_match_whatever_their_unicode_form(ctx):
     nfd = lambda path: unicodedata.normalize("NFD", path)  # noqa: E731
     windows = nfd("Documents/Café d'été/Crêpes")
@@ -524,8 +572,17 @@ async def test_accented_paths_match_whatever_their_unicode_form(ctx):
     assert moved["moved_to"] == f"{windows}/quote.pdf"
 
 
+@respx.mock
 async def test_writing_to_a_drive_needs_a_clean_request(ctx):
-    built = build_drive_tools([a_drive(None)])
+    # The drive can't be reached: what the user already did can't be checked, and every
+    # write still waits for their go.
+    respx.post(url__startswith=URL).mock(return_value=httpx.Response(500, text="down"))
+    async with httpx.AsyncClient() as http:
+        await _writes_wait_after_a_read(http, ctx)
+
+
+async def _writes_wait_after_a_read(http: httpx.AsyncClient, ctx: ToolContext) -> None:
+    built = build_drive_tools([a_drive(http)])
     writes = [t for t in built if t.needs_clean_turn]
     registry = ToolRegistry(writes)
     ctx.tainted = True

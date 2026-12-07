@@ -91,6 +91,7 @@ _PRIVATE_SOURCES = {
     "get_recent_emails": "emails",
     "search_emails": "emails",
     "read_email": "emails",
+    "check_email_answered": "emails",
     "list_email_drafts": "email drafts",
     "get_calendar_events": "the calendar",
     "get_github_pull_requests": "GitHub",
@@ -159,6 +160,8 @@ def build_system_prompt(cfg: PromptConfig, *, display: str = "voice", memory: st
     if "call_service" in cfg.tools:
         parts.append(_HOME)
     parts.append(_daily_help(cfg))
+    if done := _already_done(cfg):
+        parts.append(done)
     if activities := _activities(cfg):
         parts.append(activities)
     if brief := _briefing(cfg):
@@ -175,6 +178,34 @@ def build_system_prompt(cfg: PromptConfig, *, display: str = "voice", memory: st
         )
     parts.append("For anything else, answer directly and briefly.")
     return "\n\n".join(parts)
+
+
+_DONE_CHECKS = (
+    ("get_calendar_events", "the calendar for an appointment"),
+    (
+        "check_email_answered",
+        "check_email_answered (sent emails and drafts) for an email to answer or a "
+        "document to send",
+    ),
+    ("get_reminders", "get_reminders for a reminder"),
+    ("list_drive_folder", "the target folder for a file to file"),
+    ("list_deliveries", "list_deliveries for a parcel"),
+)
+
+
+def _already_done(cfg: PromptConfig) -> str:
+    """Look at what the user already did before proposing it, with the tools set up."""
+    checks = [how for tool, how in _DONE_CHECKS if tool in cfg.tools]
+    if not checks:
+        return ""
+    return (
+        "Before you propose an action or tell the user to do something, check they haven't "
+        f"done it already: {', '.join(checks)}. In a task you started by yourself too (a "
+        "follow-up, the briefing, the recap), where your last report may be out of date. "
+        "Done already: leave it out, or say so in one line. Writes that find it done "
+        "themselves (already_in_calendar, already_sent, already_there...) wrote and "
+        "proposed nothing: never call them again for it unless the user insists."
+    )
 
 
 def _daily_help(cfg: PromptConfig) -> str:

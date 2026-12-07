@@ -56,6 +56,21 @@ Every saved draft is noted under the reply by the code, with its recipients and 
 When a draft carries files and the request had read content written by others, the
 note also asks you to check the recipients before sending.
 
+### What you already did
+
+Before a write runs or waits for your go, the agent looks at what you already did, and
+does nothing when it is there:
+
+- a draft to the same person with the same subject (its Re:/Fwd: marks left out), or the
+  same email sent in the last 14 days: the draft is not saved;
+- an event that day in any of your calendars (not only the ones it reads) starting
+  within 30 minutes, or with a title naming the same thing or the same place: the event
+  is not added.
+
+`check_email_answered` tells it whether you already wrote back to someone (what you sent
+them since their email came, and your drafts to them), before it tells you to answer.
+When you still want a second one, say so: the agent then passes `even_if_done`.
+
 ## Mail
 
 ```bash
