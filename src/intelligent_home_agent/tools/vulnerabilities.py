@@ -10,7 +10,8 @@ the packages are sent to OSV.dev, nothing else of the repository.
 A security upgrade (start_security_bump) is a coding job whose request nothing the model
 writes reaches but the repository's name: the code takes the packages, their versions and
 the flaws' ids from OSV's answer for that repository, writes the job's request itself, and
-leaves out the flaws an open pull request or job already names. So a scheduled task the
+leaves out the flaws an open pull request of the user, Dependabot or Renovate, or a job of
+the agent's still at work, already names (still listed to the user). So a scheduled task the
 user allowed to start jobs on that repository (JobGrant, its ``jobs:`` line) starts it
 even after reading others' content; anywhere else it waits for the user's go like any
 job. A flaw seen only on the web or in a page never starts one.
@@ -362,6 +363,13 @@ NO_MERGE = (
     "One of these upgrades changes a major version: open the pull request and leave it "
     "open for review, never merge it, whatever the repository's rules say."
 )
+# Pull requests whose word that a flaw is being fixed counts, beside the user's own.
+TRUSTED_AUTHORS = frozenset({"dependabot[bot]", "renovate[bot]"})
+HANDLED_NOTE = (
+    "already_handled: an open pull request of the user, Dependabot or Renovate, or a job "
+    "of yours, names those flaws: no job for them, but still list each to the user in one "
+    "line (package and ids), as waiting on that pull request or job."
+)
 
 
 def _bump_line(entry: dict[str, Any]) -> str:
@@ -399,8 +407,14 @@ def build_security_bump_tools(
     s = strings(language)
 
     async def handled_elsewhere(repo: str) -> str:
-        """What the open pull requests and the jobs still at work on repo say."""
+        """What the trusted open pull requests and the jobs still at work on repo say.
+        Anyone may open a pull request naming a flaw to keep it from being fixed: only the
+        user's own (the repository is theirs, and the agent's jobs push as them),
+        Dependabot's and Renovate's count, by the author GitHub gives, never by a job's
+        report, which could name a stranger's pull request."""
         pulls = await vulns.repos.open_pulls(repo)
+        trusted = TRUSTED_AUTHORS | {repo.partition("/")[0].casefold()}
+        pulls = [p for p in pulls if p.get("author", "").casefold() in trusted]
         open_urls = {p["url"] for p in pulls}
         texts = [f"{p['title']}\n{p['body']}" for p in pulls]
         texts += [
@@ -455,12 +469,10 @@ def build_security_bump_tools(
         result["note"] = (
             "Say in one line per repository what was started (repository, package, version "
             "-> version, and that a major one stays a pull request): the user gets the job's "
-            "report when it ends. already_handled: an open pull request or job names those "
-            "flaws, say nothing new about them. no_known_fix: report them as before, with "
-            "what to do."
+            "report when it ends. no_known_fix: report them as before, with what to do. "
             if bumps
-            else "No job started: nothing to upgrade that is not already handled."
-        )
+            else "No job started: nothing to upgrade that is not already handled. "
+        ) + HANDLED_NOTE
         return result
 
     async def owned_only(args: dict[str, Any], _: ToolContext) -> None:
@@ -479,7 +491,8 @@ def build_security_bump_tools(
                 "(check_dependencies' upgrade_to): one job for all of them, which opens a "
                 "pull request with CI, merged only where the repository's rules already say "
                 "so, never for a major version change. The code reads the flaws itself; "
-                "those an open pull request or job already names are left out. A task "
+                "those an open pull request of the user, Dependabot or Renovate, or a job "
+                "of yours, already names are left out. A task "
                 "allowed to start jobs on the repository runs it at once; elsewhere it "
                 "waits for the user's go. Repos from list_repositories."
             ),

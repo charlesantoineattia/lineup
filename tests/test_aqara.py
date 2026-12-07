@@ -3,7 +3,11 @@ turns that always stop, and a session that ended."""
 
 import asyncio
 import hashlib
+import importlib.util
 import json
+import os
+import stat
+from pathlib import Path
 
 import httpx
 import pytest
@@ -26,6 +30,29 @@ from intelligent_home_agent.tools.aqara import (
 
 EU = SERVERS["EU"]
 DID = "lumi1.000000000001"
+LOGIN_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "aqara_login.py"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX modes and links")
+def test_the_login_script_writes_its_token_file_owner_only_and_never_through_a_link(tmp_path):
+    spec = importlib.util.spec_from_file_location("aqara_login", LOGIN_SCRIPT)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+
+    out = tmp_path / "aqara-credentials.env"
+    out.write_text("old")
+    out.chmod(0o644)
+    script.write_secret(out, "AQARA_TOKEN=t\n")
+    assert out.read_text() == "AQARA_TOKEN=t\n"
+    assert stat.S_IMODE(out.stat().st_mode) == 0o600
+
+    target = tmp_path / "elsewhere"
+    target.write_text("kept")
+    link = tmp_path / "link.env"
+    link.symlink_to(target)
+    with pytest.raises(OSError):
+        script.write_secret(link, "AQARA_TOKEN=t\n")
+    assert target.read_text() == "kept"
 
 
 def ok(result=None) -> httpx.Response:

@@ -495,3 +495,5 @@ async def test_the_disk_tool_gives_what_the_coder_holds_in_gb():
     assert data["disk"] == {"total_gb": 100.0, "used_gb": 88.0, "free_gb": 12.0}
     assert data["jobs"]["largest"] == [{"job": "5a3b", "gb": 6.0, "artifacts_gb": 4.0}]
     assert data["idle_hours"] == 48 and data["jobs"]["count"] == 1
+    # Its folder names are others' words, as the sessions' titles are.
+    assert tools["coder_disk_usage"].taints

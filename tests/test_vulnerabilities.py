@@ -7,7 +7,7 @@ import httpx
 import pytest
 import respx
 
-from intelligent_home_agent.jobs import JobRunner, JobStore
+from intelligent_home_agent.jobs import DONE, Job, JobRunner, JobStore
 from intelligent_home_agent.prompts import PromptConfig, build_system_prompt
 from intelligent_home_agent.tools import ToolContext, ToolError, ToolRegistry
 from intelligent_home_agent.tools.base import JobGrant
@@ -183,6 +183,10 @@ def flaw(vuln_id: str, name: str, fixed: list[str], severity: str = "HIGH") -> d
     }
 
 
+def pull(url: str, title: str, body: str, author: str) -> dict[str, Any]:
+    return {"html_url": url, "title": title, "body": body, "user": {"login": author}}
+
+
 def serve_shop_repo(pulls: list[dict[str, Any]] | None = None) -> respx.Route:
     """me/shop runs lodash 4.17.20 (two flaws), left-pad 1.3.0 (malicious, no fix) and
     fastapi 0.110.0 (fixed only in 1.0.0)."""
@@ -307,7 +311,7 @@ async def test_without_the_tasks_jobs_right_the_upgrade_waits_for_the_users_go(c
 
 @respx.mock
 async def test_a_minor_upgrade_follows_the_repositorys_merge_rule(ctx, tmp_path):
-    serve_shop_repo(pulls=[{"html_url": "u", "title": "Bump fastapi", "body": "Fixes GHSA-f"}])
+    serve_shop_repo(pulls=[pull("u", "Bump fastapi", "Fixes GHSA-f", "dependabot[bot]")])
     backend = FakeBackend()
     async with httpx.AsyncClient() as http:
         tools, runner = await bump_tools(http, tmp_path, backend)
@@ -323,7 +327,7 @@ async def test_a_minor_upgrade_follows_the_repositorys_merge_rule(ctx, tmp_path)
 
 @respx.mock
 async def test_no_second_job_for_flaws_already_being_upgraded(ctx, tmp_path):
-    serve_shop_repo(pulls=[{"html_url": "u", "title": "Bump", "body": "GHSA-f, GHSA-a-old"}])
+    serve_shop_repo(pulls=[pull("u", "Bump", "GHSA-f, GHSA-a-old", "Me")])
     backend = FakeBackend()
     async with httpx.AsyncClient() as http:
         tools, runner = await bump_tools(http, tmp_path, backend)
@@ -335,6 +339,32 @@ async def test_no_second_job_for_flaws_already_being_upgraded(ctx, tmp_path):
     assert "job" not in again and again["started"] == []
     assert {h["package"] for h in again["already_handled"]} == {"lodash", "fastapi"}
     assert len(backend.started) == 1
+    # Left out of the job, still told to the user.
+    assert "still list each to the user" in again["note"]
+
+
+@respx.mock
+async def test_a_strangers_pull_request_never_hides_a_flaw(ctx, tmp_path):
+    # A job that read hostile text reported a fork's pull request as its own.
+    fork_pr = "https://github.com/me/shop/pull/9"
+    JobStore(tmp_path / "jobs.json").put(
+        Job("ab12", "Security: fastapi", "GHSA-f", "s", "me/shop", status=DONE, pr_url=fork_pr)
+    )
+    serve_shop_repo(
+        pulls=[
+            pull("u", "Docs", "GHSA-a GHSA-b GHSA-f", "someone"),
+            pull(fork_pr, "Bump fastapi", "GHSA-f", "someone"),
+        ]
+    )
+    backend = FakeBackend()
+    async with httpx.AsyncClient() as http:
+        tools, runner = await bump_tools(http, tmp_path, backend)
+        result = await tools.run("start_security_bump", {"repo": "me/shop"}, watch_run(ctx))
+        await runner.aclose()
+
+    # Only who GitHub says opened a pull request counts, never a job's report.
+    assert [s["package"] for s in result["started"]] == ["lodash", "fastapi"]
+    assert result["already_handled"] == []
 
 
 @respx.mock

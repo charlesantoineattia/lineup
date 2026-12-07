@@ -278,6 +278,28 @@ def test_the_page_refuses_a_wrong_password_and_a_huge_body(client, monkeypatch):
     assert huge.status_code == 413
 
 
+class StreamedRequest:
+    """A request whose body comes in chunks, counting those read."""
+
+    def __init__(self, chunks: int, length: str | None = None) -> None:
+        self.headers = {"content-length": length} if length is not None else {}
+        self.chunks, self.read = chunks, 0
+
+    async def stream(self):
+        for _ in range(self.chunks):
+            self.read += 1
+            yield b"x" * 1000
+
+
+async def test_a_body_over_the_cap_is_refused_on_its_length_or_stops_being_read():
+    announced = StreamedRequest(1, length=str(10**9))
+    assert await main.body_within(announced, 4096) is None and announced.read == 0
+    assert await main.body_within(StreamedRequest(1, length="many"), 4096) is None
+    endless = StreamedRequest(10**6)
+    assert await main.body_within(endless, 4096) is None and endless.read == 5
+    assert await main.body_within(StreamedRequest(2), 4096) == b"x" * 2000
+
+
 def test_without_a_public_address_there_is_no_page(monkeypatch):
     for name in ("GITHUB_TOKEN", "ANTHROPIC_API_KEY", "NTFY_URL", "HA_TOKEN", "PUBLIC_URL"):
         monkeypatch.delenv(name, raising=False)

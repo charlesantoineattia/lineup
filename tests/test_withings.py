@@ -280,6 +280,20 @@ async def test_a_login_link_expires_and_never_runs_from_a_task(tmp_path):
     assert not (tmp_path / "withings.json").exists()
 
 
+async def test_a_login_link_waits_after_a_read_and_counts_as_account_data(tmp_path):
+    from intelligent_home_agent.tools.base import ToolRegistry
+
+    async with httpx.AsyncClient() as http:
+        auth, login = login_for(http, tmp_path)
+        registry = ToolRegistry(build_withings_tools(Withings(http, auth), TZ, login))
+        tainted = ToolContext(Conversation("t", turn=1), tainted=True)
+        parked = await registry.run("withings_login", {}, tainted)
+        assert parked["status"] == "waiting_for_the_user"
+        clean = ToolContext(Conversation("c", turn=1))
+        found = await registry.run("withings_login", {}, clean)
+    assert found["link"] and clean.account_read
+
+
 @respx.mock
 async def test_a_refused_code_keeps_the_previous_login(tmp_path):
     respx.post(TOKEN_URL).mock(return_value=httpx.Response(200, json={"status": 503, "body": {}}))
