@@ -10,6 +10,7 @@
     "until": null,
     "every": null,
     "times": null,
+    "on_zone": null,
     "next": null,
     "done": null,
     "digest": false,

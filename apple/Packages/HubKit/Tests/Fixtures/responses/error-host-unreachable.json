@@ -1,4 +1,4 @@
 {
-  "detail": "The server cannot reach the company's Azure DevOps.",
+  "detail": "The server does not reach Azure DevOps: act from a computer that does.",
   "code": "host_unreachable"
 }

@@ -1,7 +1,7 @@
 {
   "handoff": {
     "id": "2026-11-26-ajouter-deux-secrets-en-prd",
-    "rev": "10e607ee298099d71e397f920614b28e4984d791",
+    "rev": "0e27abc7c739afd7ba9e0ed48c1ba94f23ea3658",
     "space": "pro",
     "state": "open",
     "title": "Ajouter deux secrets en prd",
@@ -24,6 +24,6 @@
     "copyable": true,
     "waits_for_you": false,
     "assistant_job": null,
-    "body": "## Goal\n\nAjouter les deux secrets puis redéployer.\n\n## Next steps\n\nRedéployer.\n\n## Run on mac, 2026-11-26 15:20 · needs-you\n\nLa portée push n'autorise pas la production : il faut la note signée de nouveau en ops.\n\n## Replies\n\n- 2026-11-26 15:30 · iphone: Portée changée de push à ops : la note est signée de nouveau avec cette portée, qui remplace la précédente. Vas-y, tu as le droit."
+    "body": "## Goal\n\nAjouter les deux secrets puis redéployer.\n\n## Next steps\n\nRedéployer.\n\n## Run on mac, 2026-11-26 15:20 · needs-you\n\nLa portée push n'autorise pas la production : il faut la note signée de nouveau en ops.\n\n## Replies\n\n- 2026-11-26 15:30 · iphone: Portée changée de push à ops : la note est signée de nouveau avec cette portée, qui remplace la précédente. Vas-y, tu as le droit."
   }
 }

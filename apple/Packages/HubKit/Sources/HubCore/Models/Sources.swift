@@ -162,17 +162,24 @@ public struct HubSettings: Codable, Hashable, Sendable {
     /// The topic lists that give a knowledge fiche its space (§14.3); absent before B15.
     public var kbProTopics: [String]?
     public var kbPersoTopics: [String]?
+    /// The kinds of items that are always Pro (`HUB_PRO_KINDS`, §3); absent on older hubs.
+    public var proKinds: [String]?
 
-    public init(proGroups: [String], timezone: String, kbProTopics: [String]? = nil, kbPersoTopics: [String]? = nil) {
+    public init(
+        proGroups: [String], timezone: String, kbProTopics: [String]? = nil, kbPersoTopics: [String]? = nil,
+        proKinds: [String]? = nil
+    ) {
         self.proGroups = proGroups
         self.timezone = timezone
         self.kbProTopics = kbProTopics
         self.kbPersoTopics = kbPersoTopics
+        self.proKinds = proKinds
     }
 
     enum CodingKeys: String, CodingKey {
         case timezone
         case proGroups = "pro_groups"
+        case proKinds = "pro_kinds"
         case kbProTopics = "kb_pro_topics"
         case kbPersoTopics = "kb_perso_topics"
     }

@@ -9,7 +9,7 @@
     "number": "501",
     "branch": "main",
     "status": "queued",
-    "requested_by": "Sam",
+    "requested_by": "Ana",
     "trigger": "manual",
     "commit": "chore(release): 2.5.0",
     "queued": "2026-11-26T14:27:00Z",

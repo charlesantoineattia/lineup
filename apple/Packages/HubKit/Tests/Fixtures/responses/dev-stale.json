@@ -570,7 +570,7 @@
       ],
       "votes": [
         {
-          "reviewer": "sam",
+          "reviewer": "ana",
           "vote": "approved"
         }
       ],
@@ -627,7 +627,7 @@
       "number": "501",
       "branch": "main",
       "status": "queued",
-      "requested_by": "Sam",
+      "requested_by": "Ana",
       "trigger": "manual",
       "commit": "chore(release): 2.5.0",
       "queued": "2026-11-26T14:27:00Z",
@@ -649,7 +649,7 @@
       "number": "101",
       "branch": "main",
       "status": "running",
-      "requested_by": "Sam",
+      "requested_by": "Ana",
       "trigger": "manual",
       "commit": "Paginate the order history",
       "queued": "2026-11-26T12:55:00Z",
@@ -671,7 +671,7 @@
       "number": "500",
       "branch": "main",
       "status": "queued",
-      "requested_by": "Sam",
+      "requested_by": "Ana",
       "trigger": "push",
       "commit": "fix(importer): read the statement dates in Europe/Paris",
       "queued": "2026-11-26T10:00:00Z",
@@ -714,7 +714,7 @@
       "repo": "widgets",
       "number": 10,
       "title": "Document the CSV columns of the export",
-      "author": "sam",
+      "author": "ana",
       "state": "open",
       "reason": "",
       "labels": [

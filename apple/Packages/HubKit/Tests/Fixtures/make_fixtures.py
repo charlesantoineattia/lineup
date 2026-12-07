@@ -16,6 +16,9 @@ GitHub REST API of ``tests/test_hub_github.py`` for the host actions, the shapes
 pr-watch samples of ``tests/samples/pr_watch``, rewritten with realistic titles). The data
 is invented: no real note, PR or session. The clock is 2026-11-26 14:30 UTC (15:30 in
 Paris, a Thursday). A second, empty world gives the empty answers.
+
+The fixtures of autonomy, followups, kb, location and sentinel are written by hand (kb-graph
+by make_kb_fixtures.py): this script leaves them as they are.
 """
 
 from __future__ import annotations
@@ -43,6 +46,9 @@ from fastapi import FastAPI  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 from pydantic import SecretStr  # noqa: E402
 
+# Loaded first, as the app and the tests do: hub_cache imported first reaches hub_location
+# through the tools package while hub_cache is still half loaded.
+import intelligent_home_agent.tools  # noqa: E402, F401
 from intelligent_home_agent import guides as guides_module  # noqa: E402
 from intelligent_home_agent import (  # noqa: E402
     hub_assistant,
@@ -64,15 +70,17 @@ from intelligent_home_agent.hub_dev import router as dev_router  # noqa: E402
 from intelligent_home_agent.hub_github import GitHubHost, HubGitHub, pull_ref  # noqa: E402
 from intelligent_home_agent.hub_github import router as github_router  # noqa: E402
 from intelligent_home_agent.hub_guides import router as guides_router  # noqa: E402
+from intelligent_home_agent.hub_meals import router as meals_router  # noqa: E402
 from intelligent_home_agent.hub_notes import router as notes_router  # noqa: E402
 from intelligent_home_agent.hub_overview import router as overview_router  # noqa: E402
 from intelligent_home_agent.hub_push import router as push_router  # noqa: E402
 from intelligent_home_agent.hub_sessions import SessionStore  # noqa: E402
 from intelligent_home_agent.hub_sessions import router as sessions_router  # noqa: E402
+from intelligent_home_agent.hub_signing import HandoffKey  # noqa: E402
 from intelligent_home_agent.hub_space import SpaceSettings  # noqa: E402
 from intelligent_home_agent.hub_space import router as space_router  # noqa: E402
 from intelligent_home_agent.meals import MealStore  # noqa: E402
-from intelligent_home_agent.tools.assistant_notes import ConfigRepoWriter  # noqa: E402
+from intelligent_home_agent.tools.assistant_notes import NotesRepo  # noqa: E402
 from tests.test_hub_cache import CRYPT  # noqa: E402
 from tests.test_hub_dev import DATA, Repo, sample_files  # noqa: E402
 from tests.test_hub_github import FakeHost  # noqa: E402
@@ -81,6 +89,8 @@ BASE = "/hub/v1"
 NOW = datetime(2026, 11, 26, 14, 30, tzinfo=UTC)
 PARIS = ZoneInfo("Europe/Paris")
 AGENT_TOKEN = "fixture-agent-token"  # noqa: S105 - the test server's own token
+# The user of these fixtures made their coding work Pro (HUB_PRO_KINDS).
+PRO_KINDS = ["pr", "review", "build", "issue", "session", "handoff"]
 
 
 # --- A frozen, reproducible world --------------------------------------------------------
@@ -177,12 +187,14 @@ NOTES = {
         every="weekday",
         where="dev/shop-api",
         done="2026-11-26",
+        space="pro",
     ),
     "reminders/2026-11-25-point-work.md": note(
         "Ordre du jour : migration des pipelines.",
         title="Point mensuel travail",
         on="2026-12-01 10:00",
         group="Travail",
+        space="pro",
     ),
     "reminders/2026-11-22-assurance-auto.md": note(
         "Comparer avec deux autres devis.",
@@ -192,7 +204,11 @@ NOTES = {
         group="Maison",
     ),
     "reminders/2026-11-26-xcode.md": note(
-        "", title="Installer la mise à jour de Xcode", on="2026-11-28 18:00", machine="mac"
+        "",
+        title="Installer la mise à jour de Xcode",
+        on="2026-11-28 18:00",
+        machine="mac",
+        space="pro",
     ),
     "reminders/2026-11-04-releve-compteurs.md": note(
         "", title="Relever les compteurs", on="2026-11-04", every="month", group="Maison"
@@ -1391,7 +1407,7 @@ async def build(tmp: Path, github: Repo) -> tuple[FastAPI, httpx.AsyncClient, Fa
         return await host.handle(request)
 
     git_http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
-    writer = ConfigRepoWriter(git_http, "ghp_test", "me/config", crypt=CRYPT)
+    writer = NotesRepo(git_http, "ghp_test", "me/config", crypt=CRYPT)
     app = FastAPI()
     install(app)
     for router in (
@@ -1403,6 +1419,7 @@ async def build(tmp: Path, github: Repo) -> tuple[FastAPI, httpx.AsyncClient, Fa
         overview_router,
         sessions_router,
         guides_router,
+        meals_router,
         push_router,
         assistant_router,
     ):
@@ -1411,18 +1428,31 @@ async def build(tmp: Path, github: Repo) -> tuple[FastAPI, httpx.AsyncClient, Fa
         agent_api_token=SecretStr(AGENT_TOKEN),
         public_url="https://hub.example.com",
         timezone="Europe/Paris",
+        language="fr",
+        assistant_name="l’assistant",
         hub_github_actions=True,
         hub_dir=str(tmp / "hub"),
     )
     # A fixed signing key: ed25519 signs deterministically, so the signed notes' revs hold.
     (tmp / "hub").mkdir(parents=True, exist_ok=True)
     (tmp / "hub" / "handoff-key").write_text(base64.b64encode(bytes(range(32))).decode())
+    app.state.handoff_key = HandoffKey(tmp / "hub" / "handoff-key")
     store = open_hub(app, str(tmp / "hub"))
     store.now = clock
     app.state.hub_space = SpaceSettings(
-        tmp / "hub" / "settings.json", ["work"], "Europe/Paris", now=clock
+        tmp / "hub" / "settings.json",
+        "Europe/Paris",
+        pro_groups=["work"],
+        pro_kinds=PRO_KINDS,
+        now=clock,
     )
-    cache = HubCache(writer, tmp / "hub" / "cache.json", "assistant/tasks", clock)
+    cache = HubCache(
+        writer,
+        tmp / "hub" / "cache.json",
+        tasks_path="assistant/tasks",
+        clock=clock,
+        pr_watch=True,
+    )
     await cache.refresh("startup")
     app.state.hub_cache = cache
     open_dev(app, cache, str(tmp / "hub"))
@@ -1431,9 +1461,11 @@ async def build(tmp: Path, github: Repo) -> tuple[FastAPI, httpx.AsyncClient, Fa
     app.state.hub_github = HubGitHub(
         GitHubHost(git_http, "ghp_test"), cache, writer, tmp / "hub" / "github.json", True, clock
     )
+    app.state.hub_refreshers = {"github": app.state.hub_github}
+    app.state.hub_refresh_skips = {"sessions": "uploaded", "ado": "pc_only"}
     app.state.hub_sessions = SessionStore(tmp / "hub" / "sessions.sqlite", now=clock)
     guides = GuideStore(tmp / "guides", timezone="Europe/Paris")
-    meals = MealStore(tmp / "meals")
+    meals = MealStore(tmp / "meals", targets={"protein_g": (100, 125), "kcal": (2300, 2500)})
     app.state.agent = SimpleNamespace(tools=SimpleNamespace(guides=guides, meals=meals))
     app.state.guides, app.state.meals = guides, meals
 
@@ -1441,9 +1473,9 @@ async def build(tmp: Path, github: Repo) -> tuple[FastAPI, httpx.AsyncClient, Fa
         # The assistant answers in WhatsApp and saves what she proposed (save_guide).
         guides.save(validate_guide(ASSISTANT_RECIPE))
 
-    app.state.assistant_requests = AssistantRequests(assistant_answers, guides)
+    app.state.assistant_requests = AssistantRequests(assistant_answers, guides=guides)
     app.state.hub_push = SimpleNamespace(
-        enabled=True, apns=SimpleNamespace(topic="org.example.lineup")
+        enabled=True, transport=SimpleNamespace(topic="org.example.lineup")
     )
     app.state.jobs = FixtureJobs()
     transport = httpx.ASGITransport(app=app)
@@ -1824,9 +1856,13 @@ async def generate(
         },
     )
     await call("handoff-canceled", "POST", f"/handoffs/{salon}/cancel")
-    await call("handoff-restored", "POST", f"/handoffs/{salon}/restore")
+    restored = await call("handoff-restored", "POST", f"/handoffs/{salon}/restore")
     await call(
-        "handoff-launched", "POST", f"/handoffs/{salon}/launch", {"for": "mac", "scope": "edit"}
+        "handoff-launched",
+        "POST",
+        f"/handoffs/{salon}/launch",
+        {"for": "mac", "scope": "edit"},
+        headers={**me, "If-Match": restored["handoff"]["rev"]},
     )
     # A run the hub signed whose computer stopped because push did not allow the work, then
     # the user's go with ops. Deleted after, so the other answers stay as they were.
@@ -2004,28 +2040,35 @@ async def generate(
 
     # The push payloads (API §11.2), made by the server's own code.
     prefs = hub_push.Prefs.of({})
+    french = hub_push.strings("fr")
     world.fixtures["push-alert"] = hub_push.alert_payload(
         hub_push._pr_event(
             "pr.attention",
-            SimpleNamespace(id=failing["id"], repo="widgets", host="github", url=failing["url"]),
+            SimpleNamespace(
+                id=failing["id"], repo="widgets", host="github", url=failing["url"], space="perso"
+            ),
             "widgets #412",
-            hub_push._checks_failed(("build",)),
+            hub_push._checks_failed(("build",), french),
             failing["title"],
         ),
         "n_" + _hex(12),
         prefs,
         3,
+        french,
     )
     world.fixtures["push-alert-work"] = hub_push.alert_payload(
         hub_push._pr_event(
             "pr.attention",
-            SimpleNamespace(id=ado["id"], repo=ado["repo"], host="ado", url=ado["url"]),
+            SimpleNamespace(
+                id=ado["id"], repo=ado["repo"], host="ado", url=ado["url"], space="pro"
+            ),
             "",
             "",
         ),
         work.id,
         hub_push.Prefs.of({"hide_work_titles": False}),
         4,
+        french,
     )
     world.fixtures["push-silent"] = hub_push.silent_payload(
         ["dev", "reminders", "handoffs"], [work.id]

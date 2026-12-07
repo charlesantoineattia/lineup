@@ -9,7 +9,7 @@
     "number": "20261126.1",
     "branch": "main",
     "status": "failed",
-    "requested_by": "Sam",
+    "requested_by": "Ana",
     "trigger": "manual",
     "commit": "Keep the basket across sessions",
     "queued": "2026-11-26T11:00:00Z",

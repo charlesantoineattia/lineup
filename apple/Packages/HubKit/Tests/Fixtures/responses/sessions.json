@@ -18,6 +18,7 @@
       "prompts": 0,
       "prs": [],
       "open": false,
+      "state": null,
       "agents": 0
     },
     {
@@ -44,6 +45,7 @@
         }
       ],
       "open": true,
+      "state": null,
       "agents": 1
     },
     {
@@ -64,6 +66,7 @@
       "prompts": 1,
       "prs": [],
       "open": false,
+      "state": null,
       "agents": 0
     },
     {
@@ -90,6 +93,7 @@
         }
       ],
       "open": false,
+      "state": null,
       "agents": 0
     },
     {
@@ -110,6 +114,7 @@
       "prompts": 1,
       "prs": [],
       "open": false,
+      "state": null,
       "agents": 0
     },
     {
@@ -130,6 +135,7 @@
       "prompts": 1,
       "prs": [],
       "open": false,
+      "state": null,
       "agents": 0
     },
     {
@@ -150,6 +156,7 @@
       "prompts": 2,
       "prs": [],
       "open": false,
+      "state": null,
       "agents": 0
     }
   ],

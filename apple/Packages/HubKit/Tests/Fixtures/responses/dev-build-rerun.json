@@ -9,7 +9,7 @@
     "number": "500",
     "branch": "main",
     "status": "queued",
-    "requested_by": "Sam",
+    "requested_by": "Ana",
     "trigger": "push",
     "commit": "fix(importer): read the statement dates in Europe/Paris",
     "queued": "2026-11-26T10:00:00Z",

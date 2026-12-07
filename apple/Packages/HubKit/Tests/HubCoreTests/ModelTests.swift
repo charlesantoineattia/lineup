@@ -322,7 +322,7 @@ import Testing
     #expect(!plain.editable && plain.on.isEmpty && plain.onMoment == nil && plain.title == plain.id)
     let updated = try Fixtures.decode(ReminderResponse.self, from: "reminder-updated").reminder
     #expect(updated.onMoment == LocalMoment("2026-12-03 18:00") && updated.group == "Maison")
-    #expect(response.groups == ["Travail", "Maison"])
+    #expect(response.groups == ["Maison", "Travail"])
     #expect(response.sources.notes?.refreshedBy == "startup")
     let snoozed = try Fixtures.decode(ReminderResponse.self, from: "reminder-snoozed").reminder
     #expect(snoozed.onMoment == LocalMoment("2026-11-30 09:00"))
@@ -712,7 +712,7 @@ import Testing
     let object = try JSONSerialization.jsonObject(with: Fixtures.data("push-alert"))
     let userInfo = try #require(object as? [String: Any]) as [AnyHashable: Any]
     let hub = try #require(PushPayload(userInfo: userInfo))
-    #expect(hub.kind == .prAttention && hub.space == .pro)
+    #expect(hub.kind == .prAttention && hub.space == .perso)
     let silentObject = try JSONSerialization.jsonObject(with: Fixtures.data("push-silent"))
     let silentInfo = try #require(silentObject as? [String: Any]) as [AnyHashable: Any]
     #expect(SilentRefresh(userInfo: silentInfo)?.cleared.count == 1)
