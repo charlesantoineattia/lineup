@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -169,9 +169,15 @@ describe('Sport', () => {
     const day = await screen.findByRole('region', { name: 'Mardi 24 novembre' });
     await userEvent.click(within(day).getByRole('button', { name: /Programme haut du corps/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Modifier la séance' });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer la séance' }));
+    // The undo window runs on the test's clock: on a slow runner a real one could lapse before the
+    // checks below, send the DELETE and bring the session back with the refetch.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer la séance' }));
     expect(toastText()).toContain('Séance supprimée');
     expect(screen.queryByRole('region', { name: 'Mardi 24 novembre' })).toBeNull();
+    expect(writes(calls)).toEqual([]);
+    await act(() => vi.advanceTimersByTimeAsync(undoWindow.ms));
+    vi.useRealTimers();
     await waitFor(() => expect(writes(calls).map((call) => `${call.method} ${call.path}`)).toEqual([`DELETE /hub/v1/logs/${LOG}`]));
   });
 
