@@ -8,6 +8,7 @@ for, and then taint the request like an email would.
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any
 
 import httpx
@@ -68,6 +69,18 @@ class KnowledgeBase:
 
     async def note(self, name: str) -> dict[str, Any] | None:
         return await self._get(f"/notes/{name}")
+
+    async def topics(self, limit: int = 200) -> list[str]:
+        """The topics the notes use, the most used first (kb's /graph)."""
+        data = await self._get("/graph")
+        nodes = data.get("nodes") if isinstance(data, dict) else None
+        counts: Counter[str] = Counter()
+        for node in nodes if isinstance(nodes, list) else []:
+            topics = node.get("topics") if isinstance(node, dict) else None
+            if isinstance(topics, list):
+                counts.update({t for t in topics if isinstance(t, str)})
+        ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        return [topic for topic, _ in ranked[:limit]]
 
 
 def _hit(hit: dict[str, Any]) -> dict[str, Any]:

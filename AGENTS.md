@@ -128,7 +128,8 @@ src/intelligent_home_agent/
   tools/long_results.py  read_result_part, for results too long for one read
   tools/memory.py        facts kept about the user, in a local file or a repository
                          (TextFile: LocalFile, GitHubFile); procedures.py, turned_down.py
-                         and past_conversations.py sit beside it (docs/memory.md)
+                         and past_conversations.py sit beside it (docs/memory.md);
+                         memory_notes.py copies it to kb notes (docs/memory-notes.md)
   tools/            one module per capability, each with a build_*_tools() factory
 scripts/setup.py         the wizard: interactive .env writer (stdlib only). A short
                          essential path, then one menu of optional features (FEATURES,

@@ -134,6 +134,12 @@ MEMORY_CRYPT_KEY=<that one line>
 - Only symmetric keys (`git-crypt export-key`) are supported, not GPG users. The key
   decrypts every encrypted file of that repository: it is as sensitive as their contents.
 
+### Optional: the memory on the knowledge map
+
+With `MEMORY_NOTES=true`, each fact and each procedure is also copied to its own note of
+the knowledge base, filed by subject, in an encrypted folder of the notes repository:
+[memory-notes.md](memory-notes.md).
+
 ## Alerts you turned down
 
 A briefing can raise the same thing day after day. Say "I know" or "stop with that" and

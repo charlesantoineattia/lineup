@@ -242,6 +242,10 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `FILES_KEEP_DAYS` | `30` | Days the files of a chat are kept on disk; `0`: memory only. |
 | `KB_URL`, `KB_TOKEN` | set by `compose/kb.yml`, unset | The knowledge base container and the secret both share. |
 | `KB_REPO`, `KB_GITHUB_TOKEN`, `KB_PULL_SECONDS`, `KB_CRYPT_KEY` *(Compose)* | required, unset, `300`, unset | The notes repository, a token that reads it, how often it is pulled, its git-crypt key if it has one. |
+| `KB_NOTES` *(Compose)* | kb's defaults | The folders of the clone kb indexes, separated by `:`; add the memory's notes there ([memory-notes.md](memory-notes.md)). |
+| `MEMORY_NOTES` | `false` | The memory and the procedures as notes of the knowledge base, one per fact or how-to, in an encrypted folder of `NOTES_REPO` ([memory-notes.md](memory-notes.md)). |
+| `MEMORY_NOTES_PATH` | `<assistant>/facts` | Their folder in the notes repository; keep its last folder `facts`. |
+| `MEMORY_NOTES_TOPICS_MODEL` | the agent's model | The small model that gives each note its subject topics, once per fact. |
 | `DREAMS_ENABLED` | `false` | The night dreams ([dreams.md](dreams.md)): two model calls a night on the day before. |
 | `DREAMS_AT`, `DREAMS_TELL_BY` | `04:45`, `10:00` | Local time after which the day before is dreamt; by when a dream no briefing told goes as a message of its own. |
 | `DREAMS_MODEL` | the agent's model | The model of the night's calls. |

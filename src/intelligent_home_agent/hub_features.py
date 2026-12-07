@@ -126,6 +126,10 @@ def _sentinel_ready(settings: Settings) -> bool:
     return reach and watched
 
 
+def _memory_notes_ready(settings: Settings) -> bool:
+    return bool(settings.notes_repo and settings.github_token) and settings.memory_store != "off"
+
+
 FEATURES: tuple[Feature, ...] = (
     Feature(
         "push",
@@ -274,6 +278,20 @@ FEATURES: tuple[Feature, ...] = (
         _wizard("Needs the night dreams (DREAMS_ENABLED)", "Il faut les rêves (DREAMS_ENABLED)"),
         requires=lambda s: s.dreams_enabled,
         runs=lambda s: s.foresight_enabled and s.dreams_enabled,
+    ),
+    Feature(
+        "memory_notes",
+        "MEMORY_NOTES",
+        {
+            "en": "The assistant's memory on the knowledge map",
+            "fr": "La mémoire de l'assistant sur la carte des connaissances",
+        },
+        _wizard(
+            "Needs a notes repository (NOTES_REPO), GITHUB_TOKEN and the memory on",
+            "Il faut un dépôt de notes (NOTES_REPO), GITHUB_TOKEN et la mémoire",
+        ),
+        requires=_memory_notes_ready,
+        runs=lambda s: s.memory_notes and _memory_notes_ready(s),
     ),
     Feature(
         "workouts",

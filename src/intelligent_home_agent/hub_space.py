@@ -66,6 +66,9 @@ KINDS = frozenset(
 NOTE_KINDS = frozenset({"reminder", "handoff", "task"})
 # A note of the knowledge base (API §14): its rule reads the knowledge base's node.
 KB_NOTE = "note"
+# The assistant's memory as notes (tools/memory_notes.py): kb names the root after its
+# folder ("facts"), the hub serves it as "assistant".
+ASSISTANT_ROOTS = frozenset({"assistant", "facts"})
 _NAME_WORDS = re.compile(r"[a-z0-9]+")
 
 SETTINGS_FILE = "settings.json"
@@ -125,7 +128,9 @@ def note_space(
 
     1. its front matter's own ``space:``, which the knowledge base passes in ``extra``;
     2. its topics and the words of its name against the two topic lists: more Pro
-       matches, or as many with at least one, is Pro; more Perso matches is Perso;
+       matches, or as many with at least one, is Pro; more Perso matches is Perso. A note
+       of the assistant's memory (``ASSISTANT_ROOTS``) is matched by its topics only: every
+       one is named ``assistant-…``, which says nothing about its subject;
     3. anything else is Perso.
     """
     extra = node.get("extra")
@@ -136,6 +141,8 @@ def note_space(
         {t.strip().lower() for t in raw if isinstance(t, str)} if isinstance(raw, list) else set()
     )
     name = str(node.get("name") or node.get("id") or "").lower()
+    if node.get("root") in ASSISTANT_ROOTS:
+        name = ""
     pro = _topic_matches(pro_topics, topics, name)
     perso = _topic_matches(perso_topics, topics, name)
     return "pro" if pro and pro >= perso else "perso"

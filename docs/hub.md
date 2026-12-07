@@ -172,7 +172,9 @@ and searches it ([hub-api.md](hub-api.md#14-knowledge-base)). The hub only relay
 computes the map, and the hub keeps its last copy in `HUB_DIR/kb-graph.json` so the map
 still opens while kb is down. A computer that asks for one space never gets a note of the
 other. The map needs the kb version `compose/kb.yml` pins; rebuild the `kb` service when
-the pin moves (`docker compose build kb`).
+the pin moves (`docker compose build kb`). With `MEMORY_NOTES`, what the assistant
+remembers about you shows there too, as the `assistant` folder, its facts grouped with
+your notes on the same subjects ([memory-notes.md](memory-notes.md)).
 
 When you hand an item to a coding session from the app (a reminder, a coding session, and,
 where the dev activity is served, a pull request, a review request or a red pipeline run),

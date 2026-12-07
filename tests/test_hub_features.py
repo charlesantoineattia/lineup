@@ -123,6 +123,7 @@ def test_the_assistants_own_features_are_listed_for_their_switch():
     assert own >= {
         "dreams",
         "foresight",
+        "memory_notes",
         "workouts",
         "investments",
         "car",

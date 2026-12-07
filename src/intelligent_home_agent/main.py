@@ -268,6 +268,12 @@ from intelligent_home_agent.tools.mcp_client import (
     TokenSource,
 )
 from intelligent_home_agent.tools.memory import folder_name
+from intelligent_home_agent.tools.memory_notes import (
+    NotesMirror,
+    build_memory_mirrors,
+    model_topic_tagger,
+)
+from intelligent_home_agent.tools.memory_notes import default_folder as default_notes_folder
 from intelligent_home_agent.tools.pdf_forms import build_pdf_form_tools
 from intelligent_home_agent.tools.pdf_pages import build_pdf_page_tools
 from intelligent_home_agent.tools.place_names import PlaceNamer
@@ -762,6 +768,8 @@ def build_registry(
             kept.procedures, settings.timezone, settings.assistant_name, settings.language
         )
     )
+    registry.memory_mirrors = build_memory_notes(registry, settings, http, llm, kept)
+    registry.jobs += [mirror.reconcile for mirror in registry.memory_mirrors]
     registry.extend(build_turned_down_tools(kept.turned_down))
     registry.extend(build_past_conversation_tools(kept.journal))
     # What the night learns of the user (docs/foresight.md), after the dream.
@@ -1236,6 +1244,17 @@ def tasks_path(settings: Settings) -> str:
     return (settings.tasks_path or f"{folder_name(settings.assistant_name)}/tasks").strip("/")
 
 
+def memory_notes_folder(settings: Settings) -> str | None:
+    """The folder of the notes repository the memory's notes go to; None while they are
+    off (MEMORY_NOTES, docs/memory-notes.md)."""
+    if not (settings.memory_notes and settings.notes_repo and settings.github_token):
+        return None
+    if settings.memory_store == "off":
+        return None
+    default = default_notes_folder(folder_name(settings.assistant_name))
+    return settings.memory_notes_path.strip("/") or default
+
+
 def _crypt_repos(settings: Settings) -> dict[str, tuple[SecretStr, list[str]]]:
     """Each repository the agent has a git-crypt key for, with the paths it writes there."""
     repos: dict[str, tuple[SecretStr, list[str]]] = {}
@@ -1253,6 +1272,8 @@ def _crypt_repos(settings: Settings) -> dict[str, tuple[SecretStr, list[str]]]:
             ]
             if settings.tasks_store == "github":
                 paths.append(f"{tasks_path(settings)}/x")
+            if notes_folder := memory_notes_folder(settings):
+                paths.append(f"{notes_folder}/x")
             repos[settings.notes_repo] = (key, paths)
     return repos
 
@@ -1421,6 +1442,37 @@ def shared_notes_repo(
     if getattr(registry, "notes", None) is None:
         registry.notes = notes_repo(settings, http)
     return registry.notes
+
+
+def build_memory_notes(
+    registry: ToolRegistry,
+    settings: Settings,
+    http: httpx.AsyncClient,
+    llm: LLMClient,
+    kept: Kept,
+) -> list[NotesMirror]:
+    """The memory and the procedures as notes of the knowledge base (MEMORY_NOTES), kept in
+    step after each change and once at startup; [] while off."""
+    folder = memory_notes_folder(settings)
+    if folder is None:
+        return []
+    model = settings.memory_notes_topics_model or settings.subscription_model or settings.llm_model
+    api_model = settings.memory_notes_topics_model or settings.llm_model
+    knowledge = getattr(registry, "knowledge", None)
+    tagger = model_topic_tagger(
+        SubscriptionFirst(subscription_engine(settings, model), llm),
+        api_model,
+        knowledge.topics if isinstance(knowledge, KnowledgeBase) else None,
+        also_not=(folder_name(settings.assistant_name),),
+    )
+    return build_memory_mirrors(
+        shared_notes_repo(registry, settings, http),
+        kept.memory,
+        kept.procedures,
+        folder,
+        tagger,
+        also_not=(folder_name(settings.assistant_name),),
+    )
 
 
 def reports_reach(settings: Settings) -> str | None:
@@ -2861,6 +2913,7 @@ def log_setup(settings: Settings, tools: set[str], running: dict[str, bool]) -> 
         f"drives ({len(settings.drives)})": settings.drives_enabled,
         f"connectors ({len(settings.mcp_servers)})": bool(settings.mcp_servers),
         "knowledge base": bool(settings.kb_url and settings.kb_token),
+        "memory as notes": memory_notes_folder(settings) is not None,
         "GitHub": settings.github_token is not None,
         "iCloud apps": built("get_reminders", settings.icloud_apple_id),
         "home devices": devices,

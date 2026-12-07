@@ -805,6 +805,16 @@ class Settings(BaseSettings):
     # MEMORY_STORE=github: the folder where a copy of the two files is kept, in step with
     # each read and write, used while GitHub can't be reached. Empty: DATA_DIR/memory-copy.
     memory_copy_dir: str = ""
+    # The memory and the procedures again, one note per fact or how-to, in the notes
+    # repository (NOTES_REPO) for the knowledge base's map (tools/memory_notes.py,
+    # docs/memory-notes.md). Written only in a folder the repository encrypts.
+    memory_notes: bool = False
+    # Their folder in the notes repository. Empty: "<assistant>/facts" ("nova/facts"). kb
+    # names a root after its last folder: keep it "facts" for the map to show the assistant.
+    memory_notes_path: str = ""
+    # The small model that gives each note its subject topics, cached by fact. Empty:
+    # SUBSCRIPTION_MODEL, else LLM_MODEL.
+    memory_notes_topics_model: str = ""
 
     # --- Knowledge base (the kb container of compose/kb.yml, docs/knowledge.md) --------
     kb_url: str | None = None
