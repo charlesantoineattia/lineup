@@ -179,6 +179,11 @@ Everything is off until you configure it, and the assistant only knows about wha
   the pr-watch skill's files and the server's own GitHub sync, with a push when one needs
   you; approve, merge and re-run on GitHub only if you allow it; off by default
   ([docs/dev-activity.md](docs/dev-activity.md)).
+- Features turned on and off from the app: Settings › Features (Réglages ›
+  Fonctionnalités) switches an optional feature for every device, its data kept; see
+  [Turning features on and off](#turning-features-on-and-off).
+- The native app on the iPhone and the Mac: [build it yourself](#the-native-lineup-app)
+  for now; a published build is planned.
 
 **Connectors and hosting**
 
@@ -344,6 +349,33 @@ Environment variables, usually in `.env`. The wizard writes the common ones,
 | `WAHA_API_KEY`, `WHATSAPP_CHAT_ID` | unset | A WhatsApp chat (`compose/waha.yml`). |
 | `DATA_DIR` | `data` | Where the agent keeps what survives a restart (the `agent_data` volume in Docker). |
 
+### Turning features on and off
+
+`.env` says which optional features are on. Once a device is paired, Lineup can switch
+them too, for every device at once: **Settings › Features** (Réglages › Fonctionnalités)
+in the native app and on the web. A feature turned off disappears from the app (screens,
+widgets, shortcuts) and its data stays on the server; turning it on again brings it all
+back. A plain on/off (`MEALS_ENABLED`, `GUIDES_ENABLED`, `STANDING_APPROVALS`,
+`FOLLOW_UPS`, `SENTINEL`) can be turned on from the app; one that needs a service or a
+secret shows what to set up on the server instead. The app's choices are kept in
+`HUB_DIR/features.json` and win over `.env`; delete the file to go back to `.env`. Some
+changes finish at the server's next start, and the app says so. The routes are
+`GET /hub/v1/features` and `PUT /hub/v1/features/{name}`
+([hub-api.md §2.5](docs/hub-api.md#25-optional-features),
+[hub.md](docs/hub.md#turning-features-off-and-on-from-the-app)).
+
+### The native Lineup app
+
+The iPhone and Mac app is in [apple/](apple/): build it yourself for now, a published
+build is planned. You need a Mac with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(`brew install xcodegen`); the project file is generated, never committed. To install it
+on your own devices, copy `apple/Config/Signing.example.xcconfig` to
+`apple/Config/Signing.xcconfig` (gitignored) and set your team, bundle id and App Group
+there, then `cd apple && xcodegen generate` and open `Lineup.xcodeproj`. Pushes then need
+your own APNs key (`HUB_PUSH=direct`, [hub.md](docs/hub.md#push-notifications)). Names,
+targets and commands: [apple/ARCHITECTURE.md](apple/ARCHITECTURE.md) (§0, §9). Pair it
+with your hub as in [hub.md](docs/hub.md#pairing-the-first-device).
+
 ### Model providers
 
 The agent loop and the tools speak one message format and call the model through a small
@@ -394,8 +426,16 @@ was **not run against the real service** yet, collected from the feature pages:
 - **Voice replies**: ElevenLabs and WhatsApp's voice notes ran in an earlier,
   WhatsApp-only form of this code; Telegram's voice notes and the English text
   preparation were not run for real.
-- **Lineup on the web**: tested against a mocked hub only, not yet against this
+- **Lineup on the web**: this hub serves it at `/lineup/` (built into the Docker image);
+  the app itself was tested against a mocked hub only, not yet end to end against this
   repository's hub API.
+- **Feature switches**: Settings › Features and `HUB_DIR/features.json` ran against the
+  test suite and the apps' mocked hub only, not yet from a paired app against this
+  repository's hub.
+- **Today, the overview**: `GET /hub/v1/overview` built from what this hub serves ran
+  against the test suite only, not yet with the Lineup apps.
+- **Leaving home from Lineup**: the departure check runs on `POST /v1/departure` (a phone
+  automation); the app leaving its home zone does not start it from this repository.
 - **Coding sessions**: the uploader and the hub ran together in a private deployment;
   from this repository only against the test suite's fake hub and transcripts.
 - **Dev activity**: ported from a private deployment where it runs daily against GitHub
