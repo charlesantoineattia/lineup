@@ -66,6 +66,8 @@ _LINK = re.compile(
     r"|(?<![^\W_])(?:[^\W_](?:[\w-]*[^\W_])?\.)+(?:[^\W\d_]{2,}|xn--[\w-]+)(?![^\W_])(?::\d+)?(?:/\S*)?",
     re.IGNORECASE,
 )
+# Letters and symbols Unicode files as visible that print as blank.
+_BLANK_LOOKING = frozenset("ᅟᅠㅤﾠ⠀")
 # Dots a link can be written with to slip past a filter: "evil．example", "evil[.]example".
 _DOTS = re.compile(r"\s*(?:\[\.\]|\(\.\)|\[dot\]|\(dot\))\s*|[。．｡︒]", re.IGNORECASE)
 # One night in FAR_EVERY reaches further back: a few older days of the journal and older
@@ -322,14 +324,23 @@ def framing(assistant: str, user: str, leave_out: tuple[str, ...] = ()) -> dict[
     }
 
 
+def _visible(char: str) -> bool:
+    """Only what the eye sees, plus plain white space: anything invisible (zero-width,
+    joiners, bidi marks, combining marks left after NFKC, filler letters) could split an
+    address the eye still reads whole."""
+    if char in " \n\t":
+        return True
+    if char in _BLANK_LOOKING:
+        return False
+    return unicodedata.category(char)[0] in "LNPS" or unicodedata.category(char) == "Zs"
+
+
 def without_links(text: str) -> str:
     """A calendar invite's title is anyone's text: no link or address it carries comes back
     to the user in the assistant's own voice. Normalised first, cleaned until stable, and a
     line where any address survives is dropped whole."""
     text = unicodedata.normalize("NFKC", text)
-    # Invisible characters (zero-width spaces, joiners, bidi marks) split an address the
-    # eye still reads whole.
-    text = _DOTS.sub(".", "".join(c for c in text if unicodedata.category(c) != "Cf"))
+    text = _DOTS.sub(".", "".join(c for c in text if _visible(c)))
     while True:
         cleaned = " ".join(_LINK.sub("", text).split())
         if cleaned == text:

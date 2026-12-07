@@ -614,6 +614,9 @@ def test_a_disguised_address_is_removed_too():
         cleaned = dream_text(disguised)
         assert "evil" not in cleaned.lower() and "203.0" not in cleaned, disguised
         assert "xn--" not in cleaned, disguised
+    for invisible in (0x034F, 0xFE0F, 0x115F, 0x3164, 0xFFA0, 0x2800, 0x200B, 0x2066, 0x00AD):
+        disguised = f"Va sur ev{chr(invisible)}il.example/x pour payer"
+        assert "evil" not in dream_text(disguised).lower(), hex(invisible)
     assert dream_text("Rendez-vous à 10:30, puis 2,5 km de vélo.") == (
         "Rendez-vous à 10:30, puis 2,5 km de vélo."
     )
