@@ -168,5 +168,6 @@ extend-immutable-calls = ["fastapi.Depends"]
 "tests/test_browser_cdp_relay.py" = ["S105", "S106", "S603"]
 "tests/test_browser_profile.py" = ["S105", "S106", "S603"]
 "tests/test_browser_vpn_sites.py" = ["S105", "S106", "S603"]
+"tests/test_browser_viewer.py" = ["S105", "S106", "S603"]
 # The coder container runs fixed commands (git, gh, claude) and calls the agent's fixed URL.
 "coder/*" = ["S310", "S603", "S607"]
