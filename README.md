@@ -69,7 +69,8 @@ Everything is off until you configure it, and the assistant only knows about wha
   ([docs/integrations.md](docs/integrations.md)).
 - A chat in WhatsApp (through a WAHA gateway you run) or Telegram (a bot of your own):
   write, send files and voice messages, approve what it proposes with a tap
-  ([docs/chat.md](docs/chat.md)).
+  ([docs/chat.md](docs/chat.md)). Optionally, a voice message is answered by a voice
+  note, spoken by ElevenLabs ([voice replies](docs/chat.md#voice-replies)).
 - The Lineup app on the iPhone and the Mac: paired from a link the agent sends, your
   reminders, handoff notes and the assistant's tasks (read, added, edited, closed) in a
   Pro and a Perso space you define, requests to the assistant answered in your chat, a
@@ -244,7 +245,7 @@ Each feature adds its own rules on top, described on its page:
 | [File drives](docs/drives.md#what-the-agent-does) | Reading a file taints like an email. No file is ever replaced; a deletion needs your own message and keeps a copy first. A drive can be read-only. |
 | [Web pages and investigations](docs/web.md) | After web content, the agent follows what pages put forward and plain addresses; a page that hides words for an assistant ends free navigation. A photo goes online for a reverse image search only if you sent it, without its metadata, for 15 minutes at an unguessable address. Never to identify a private person. |
 | [Documents](docs/documents.md#what-it-may-and-may-not-do) | PDFs and drawings are rendered from an allowlist that can load nothing. Code runs in the provider's sandbox, never on your machine. |
-| [Chat channels](docs/chat.md) | Only you reach the agent: one WhatsApp chat, or the Telegram private chats you listed. A forwarded or quoted message, a file, a group's messages are others' words. |
+| [Chat channels](docs/chat.md) | Only you reach the agent: one WhatsApp chat, or the Telegram private chats you listed. A forwarded or quoted message, a file, a group's messages are others' words. With voice replies on, the spoken part of a reply goes to ElevenLabs; a forwarded voice message is never answered aloud. |
 | [Connectors](docs/connectors.md#what-the-agent-may-do) | Reading taints; a write always waits, shown with its exact arguments; with `writes: off` the write tools don't exist. |
 | [Hosting](docs/hosting.md#what-the-agent-may-and-may-not-do) | A fixed list of API paths. A restart needs your own clear request; a deployment always waits, shown whole. No deleting. |
 | [Apple apps](docs/apple.md) | The agent keeps a session, never the password. After a Find My read no new site opens and a search waits, so a position can't leave. |
@@ -331,6 +332,9 @@ The test suite covers the code without the network, against simulated services. 
 was **not run against the real service** yet, collected from the feature pages:
 
 - **Telegram**: written from the Bot API's documentation, tested against a fake only.
+- **Voice replies**: ElevenLabs and WhatsApp's voice notes ran in an earlier,
+  WhatsApp-only form of this code; Telegram's voice notes and the English text
+  preparation were not run for real.
 - **Lineup on the web**: tested against a mocked hub only, not yet against this
   repository's hub API.
 - **WhatsApp**: this version ran only against a fake WAHA; `compose/waha.yml` was not started.

@@ -17,14 +17,23 @@ What a channel promises:
   and says whose it was: "own" for one of the agent's, "other" for anything else. Others'
   words may be in there, so the session makes writes wait for the user's go.
 - Sending fails with ``httpx.HTTPError``; hints (typing, marks) never raise.
+
+With a voice (a ``Speaker``, speech.py), a voice message of the user's is answered by
+one: the agent is asked to put what is to be heard between ``<voice>`` tags and to leave
+outside them what reads better than it sounds (a list, a link, figures to copy), which
+follows in writing. When no voice note can be had, the whole answer goes in writing, as
+for a typed message. A channel that can send a voice note calls ``send_answer``.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Awaitable, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager
 from typing import Any, Protocol
+
+import httpx
 
 from intelligent_home_agent.conversations import Attachment
 from intelligent_home_agent.hub_store import hide_pairing_codes
@@ -39,8 +48,37 @@ WAITING, DONE, FAILED = "waiting", "done", "failed"
 NO_CAPTION = "(file sent without a message)"
 VOICE_NOTE = "[Voice message from the user, transcribed automatically: words may be misheard]"
 MAX_QUOTE_CHARS = 1500
+# For the model, after VOICE_NOTE, when its answer can go back as a voice note.
+SPOKEN_NOTE = (
+    "[Your answer goes back as a voice message. Put what is to be heard between <voice> "
+    "and </voice>: plain spoken sentences, two or three, at most {max_chars} characters, "
+    "no formatting, emoji, link or list, times and figures as they are said. Anything that "
+    "reads better than it sounds (a list, a link, a poll's options, figures or a code to "
+    "copy, a command) goes after </voice>, in writing, and the voice only points to it. "
+    "Nothing to say aloud: no voice tags.]"
+)
+# The file name a voice note is sent under.
+VOICE_FILENAME = "reply.ogg"
+VOICE_MIMETYPE = "audio/ogg; codecs=opus"
+_VOICE = re.compile(r"<voice>(.*?)</voice>", re.DOTALL | re.IGNORECASE)
+_VOICE_TAG = re.compile(r"</?voice>", re.IGNORECASE)
 
 Transcribe = Callable[[bytes], Awaitable[str]]
+# Sends a voice note (Ogg Opus), quoting ``reply_to`` when given; ``said`` is its text,
+# for the channel to remember. Returns the new message's id.
+SendVoice = Callable[[bytes, str | None, str], Awaitable[str | None]]
+Send = Callable[[str, str | None], Awaitable[str | None]]
+
+
+class Speaker(Protocol):
+    """What turns a reply into a voice note (speech.ElevenLabs)."""
+
+    # The longest spoken part it takes; a longer one goes in writing.
+    max_chars: int
+
+    async def speak(self, text: str) -> bytes | None:
+        """Ogg Opus audio saying text, or None when there is none to be had."""
+        ...
 
 
 class ChatHandler(Protocol):
@@ -137,3 +175,64 @@ async def transcribed(transcribe: Transcribe | None, file: Attachment) -> str:
     except Exception:
         log.exception("Could not transcribe %s", file.filename)
         return ""
+
+
+def voice_note(said: str, speaker: Speaker | None, forwarded: bool) -> tuple[str, bool]:
+    """What the agent reads for a voice message, and whether its answer goes back aloud:
+    only for the user's own words (a forwarded one is data), and only with a voice."""
+    note = VOICE_NOTE
+    aloud = speaker is not None and not forwarded
+    if aloud:
+        note += "\n" + SPOKEN_NOTE.format(max_chars=speaker.max_chars)
+    return f"{note}\n{said}", aloud
+
+
+def split_spoken(answer: str) -> tuple[str, str]:
+    """The part of an answer to be heard, and the part to be read, without the tags."""
+    found = _VOICE.search(answer)
+    if not found:
+        return "", _VOICE_TAG.sub("", answer).strip()
+    written = answer[: found.start()] + answer[found.end() :]
+    return found[1].strip(), _VOICE_TAG.sub("", written).strip()
+
+
+def unvoiced(answer: str) -> str:
+    """The whole answer in writing, without the voice tags."""
+    return _VOICE_TAG.sub("", answer).strip()
+
+
+async def spoken(speaker: Speaker | None, text: str) -> bytes | None:
+    """A voice note saying text; None, never an error, when there is none to be had."""
+    if speaker is None or not text:
+        return None
+    try:
+        return await speaker.speak(text)
+    except Exception:
+        log.exception("Could not make the voice note")
+        return None
+
+
+async def send_answer(
+    answer: str,
+    reply_to: str | None,
+    *,
+    aloud: bool,
+    speaker: Speaker | None,
+    send: Send,
+    send_voice: SendVoice,
+) -> None:
+    """The answer to a message: with ``aloud``, its spoken part as a voice note and the
+    rest in writing; in writing alone when no voice note can be had or sent."""
+    said, written = split_spoken(answer)
+    audio = await spoken(speaker, said) if aloud else None
+    if audio is None:
+        await send(unvoiced(answer), reply_to)
+        return
+    try:
+        await send_voice(audio, reply_to, said)
+    except httpx.HTTPError as exc:
+        log.warning("Could not send the voice note, answered in writing: %s", exc)
+        await send(unvoiced(answer), reply_to)
+        return
+    if written:
+        await send(written, None)

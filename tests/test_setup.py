@@ -792,13 +792,14 @@ def test_whatsapp_in_ones_own_chat_brings_the_gateway_and_voice(tmp_path):
     env, output = chat_run(
         tmp_path,
         ["whatsapp", "n", "+1 555 0100", "y"],
-        [],
+        ["sk-voice-key"],
         more=["weather", "short", "", ""],
     )
     assert env["WHATSAPP_CHAT_ID"] == "15550100@c.us" and "AGENT_WAHA_SESSION" not in env
     assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/waha.yml"
     assert "WAHA_URL" not in env  # compose/waha.yml sets it
     assert (env["WHISPER_MODEL"], env["EXTRAS"]) == ("small", "documents,voice")
+    assert env["ELEVENLABS_API_KEY"] == "sk-voice-key" and "sk-voice-key" not in output
     for secret in (env["WAHA_API_KEY"], env["WAHA_DASHBOARD_PASSWORD"]):
         assert len(secret) >= 24 and secret not in output
     # A chat is somewhere the tasks can report: the briefing's time was asked.
@@ -809,7 +810,8 @@ def test_whatsapp_in_ones_own_chat_brings_the_gateway_and_voice(tmp_path):
 
 def test_a_number_of_its_own_and_a_gateway_run_elsewhere(tmp_path):
     answers = ["whatsapp", "y", "none", "15550100", "http://192.168.1.60:3000", "y"]
-    env, output = chat_run(tmp_path, answers, [], docker=False)
+    env, output = chat_run(tmp_path, answers, [""], docker=False)
+    assert "ELEVENLABS_API_KEY" not in env
     assert env["AGENT_WAHA_SESSION"] == "default" and env["WAHA_URL"] == "http://192.168.1.60:3000"
     assert "WAHA_DASHBOARD_PASSWORD" not in env and env["WHISPER_MODEL"] == "small"
     assert "Digits only" in output and "EXTRAS" not in env

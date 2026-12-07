@@ -24,6 +24,7 @@ from intelligent_home_agent.llm import (
     WEB_SEARCH_PROVIDERS,
     needs_key,
 )
+from intelligent_home_agent.speech import DEFAULT_MODEL, DEFAULT_VOICE_ID
 
 CsvList = Annotated[list[str], NoDecode]
 # Same rule as tools.ridexp.ID_PATTERN: the id goes into RideXP API paths and links.
@@ -807,6 +808,18 @@ class Settings(BaseSettings):
     # Languages the user speaks in them; the likeliest is picked for each message. Empty:
     # LANGUAGE alone.
     whisper_languages: CsvList = []
+    # A voice message is answered by a voice note, spoken by ElevenLabs (text-to-speech
+    # REST API, elevenlabs.io): the short spoken part aloud, the rest in writing. Empty:
+    # answered in writing. Needs WHISPER_MODEL, to understand the voice message first.
+    elevenlabs_api_key: SecretStr | None = None
+    # A premade voice by default ("Sarah", English); a voice of your own made with Voice
+    # Design sounds native in your language.
+    elevenlabs_voice_id: str = DEFAULT_VOICE_ID
+    # eleven_flash_v2_5: multilingual, half the credits; eleven_multilingual_v2 sounds
+    # more natural.
+    elevenlabs_model: str = DEFAULT_MODEL
+    # A spoken part longer than this goes in writing, sparing the plan's characters.
+    elevenlabs_max_chars: int = 400
 
     @property
     def whatsapp_own_number(self) -> bool:

@@ -181,6 +181,7 @@ SECRET_KEYS = {
     "WAHA_API_KEY",
     "WAHA_DASHBOARD_PASSWORD",
     "TELEGRAM_BOT_TOKEN",
+    "ELEVENLABS_API_KEY",
     "AGENT_API_TOKEN",
     "AUTH_SESSION_SECRET",
     "AUTH_STORAGE_KEY",
@@ -1069,6 +1070,10 @@ def ask_channels(
     ):
         env["WHISPER_MODEL"] = "small"
         add_extra(env, "voice")
+        p.say("  A voice message can be answered by a voice note, spoken by ElevenLabs (its")
+        p.say("  free plan works: elevenlabs.io > Developers > API Keys). Empty: in writing.")
+        if key := p.secret("ElevenLabs API key"):
+            env["ELEVENLABS_API_KEY"] = key
     if "push" in channels:
         suggested = f"https://ntfy.sh/{secrets.token_urlsafe(18)}"
         env["NTFY_URL"] = p.ask("ntfy topic URL (keep it long and random)", suggested)
@@ -1227,6 +1232,7 @@ GROUPS = [
             "AGENT_WAHA_SESSION",
             "WHATSAPP_CHAT_ID",
             "WHISPER_MODEL",
+            "ELEVENLABS_API_KEY",
             "BRIEF_SECTIONS",
             "WEATHER_DETAIL",
         ],

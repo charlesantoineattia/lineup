@@ -115,6 +115,9 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `WHATSAPP_READABLE_CHATS` | empty | Groups and communities the agent may sum up on request. |
 | `CHAT_VOTE_GRACE_SECONDS` | `5` | How long a one-tap answer in a chat can still be changed. |
 | `WHISPER_MODEL`, `WHISPER_LANGUAGES` | empty, `LANGUAGE` | Voice messages sent in a chat, transcribed on this machine (`voice` extra); the languages you speak in them. |
+| `ELEVENLABS_API_KEY` | unset | Voice messages in a chat answered by a voice note, spoken by ElevenLabs; needs `WHISPER_MODEL` ([chat.md](chat.md#voice-replies)). |
+| `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL` | `EXAVITQu4vr4xnSDxMaL` (Sarah), `eleven_flash_v2_5` | The voice (a premade one, or your own from Voice Design) and the model. |
+| `ELEVENLABS_MAX_CHARS` | `400` | A spoken part longer than this goes in writing instead. |
 | `BRIEF_SECTIONS` | all | What the briefing and the recap cover, any of `calendar,travel,mail,pull_requests,reminders,weather,activities`. A section without its source is skipped. |
 | `WEATHER_DETAIL` | `short` | `off`, `short` (one sentence) or `detailed`. |
 
