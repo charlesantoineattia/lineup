@@ -67,7 +67,10 @@ LOCAL_TIME = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9]")
 # The stores' messages start with the field they are about ("time must be HH:MM.",
 # "circuits[0].name is too long..."); a few are sentences, named here.
 _FIELD_PATH = re.compile(r"[a-z_]+(\[[0-9]+\])?(\.[a-z_]+(\[[0-9]+\])?)*")
-_SENTENCE_FIELDS: dict[str, str] = {}
+_SENTENCE_FIELDS = {
+    "A meal needs a photo or a few words.": "text",
+    "The photo could not be read.": "photo",
+}
 NOTES_LIMIT = 2000
 # The guides' own limits on an exercise's name and a guide's id.
 EXERCISE_NAME_LIMIT = 120

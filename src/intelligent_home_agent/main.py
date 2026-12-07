@@ -86,6 +86,7 @@ from intelligent_home_agent.hub_followups import router as hub_followups_router
 from intelligent_home_agent.hub_guides import router as hub_guides_router
 from intelligent_home_agent.hub_kb import open_kb
 from intelligent_home_agent.hub_kb import router as hub_kb_router
+from intelligent_home_agent.hub_meals import router as hub_meals_router
 from intelligent_home_agent.hub_notes import router as hub_notes_router
 from intelligent_home_agent.hub_push import PushCenter
 from intelligent_home_agent.hub_push import router as hub_push_router
@@ -108,6 +109,7 @@ from intelligent_home_agent.journal import Journal
 from intelligent_home_agent.lineup_web import router as lineup_web_router
 from intelligent_home_agent.llm import ANTHROPIC, LLMClient, LLMError, build_llm_client
 from intelligent_home_agent.loop_watchdog import LoopWatchdog
+from intelligent_home_agent.meals import MealStore, llm_meal_adviser, llm_meal_estimator
 from intelligent_home_agent.notify import NotifyError, Ntfy
 from intelligent_home_agent.pet_alerts import PetAlerts
 from intelligent_home_agent.progress import Tracker
@@ -169,6 +171,7 @@ from intelligent_home_agent.tools import (
     build_knowledge_tools,
     build_live_sources,
     build_live_wind_tools,
+    build_meal_tools,
     build_memory_tools,
     build_note_tools,
     build_osint_tools,
@@ -686,6 +689,10 @@ def build_registry(
     if settings.guides_enabled:
         registry.guides = GuideStore(Path(settings.guides_path), settings.timezone)
         registry.extend(build_guide_tools(registry.guides, settings.public_url, settings.language))
+    registry.meals = build_meals(settings, llm, registry.guides)
+    registry.extend(
+        build_meal_tools(registry.meals, settings.public_url, settings.timezone, settings.language)
+    )
     if hub is not None and settings.public_url:
         # A pairing link for the Lineup app, written by the code under the reply.
         registry.extend(
@@ -701,6 +708,33 @@ def build_registry(
     registry.extend(build_capability_tools(registry, settings.language, settings.assistant_name))
     log.info("tools: %s", ", ".join(d["name"] for d in registry.definitions()))
     return registry
+
+
+def build_meals(settings: Settings, llm: LLMClient, guides: GuideStore | None) -> MealStore | None:
+    """The food journal (docs/meals.md), with its background estimates and the day's
+    advice when MEALS_AUTO_ESTIMATE is on; the hub serves the same store (hub_meals.py)."""
+    if not settings.meals_enabled:
+        return None
+    protein, kcal = settings.meals_protein_target_g, settings.meals_kcal_target
+    store = MealStore(
+        Path(settings.meals_path),
+        targets={"protein_g": (protein[0], protein[1]), "kcal": (kcal[0], kcal[1])},
+        timezone=settings.timezone,
+        language=settings.language,
+        goal=settings.meals_goal,
+    )
+    if settings.meals_auto_estimate:
+        model = settings.meals_estimate_model or settings.llm_model
+        client = SubscriptionFirst(subscription_engine(settings, model), llm)
+        store.estimator = llm_meal_estimator(client, model, settings.language, settings.meals_goal)
+        store.adviser = llm_meal_adviser(client, model)
+        if guides is not None:
+            store.recipes = lambda: [
+                {"id": g["id"], "title": g["title"]}
+                for g in guides.guides().values()
+                if g.get("kind") == "recipe"
+            ]
+    return store
 
 
 def build_document_side_tools(
@@ -1889,17 +1923,28 @@ def start_hub(
     app.state.sentinel = getattr(registry, "sentinel", None)
     app.state.reachable_repos = getattr(registry, "reachable_repos", None)
     app.state.guides = getattr(registry, "guides", None)
+    app.state.meals = getattr(registry, "meals", None)
+    loop, push = asyncio.get_running_loop(), app.state.hub_push
     if app.state.guides is not None:
         # A guide saved from the chat reaches the app's list by a silent push.
-        loop, push = asyncio.get_running_loop(), app.state.hub_push
         app.state.guides.on_changed.append(
             lambda: loop.call_soon_threadsafe(push.refresh_devices, {"guides"}, [])
+        )
+    if app.state.meals is not None:
+        # So does an estimate or a day's advice made in the background.
+        app.state.meals.on_estimated.append(
+            lambda meal: loop.call_soon_threadsafe(push.refresh_devices, {"meals"}, [])
+        )
+        app.state.meals.on_advised.append(
+            lambda day, advice, landed: loop.call_soon_threadsafe(
+                push.refresh_devices, {"meals"}, []
+            )
         )
     # What GET /hub/v1/about lists, so the app offers only the screens served here.
     features = {"settings"} | ({"push"} if app.state.hub_push.enabled else set())
     features |= {
         name
-        for name in ("autonomy", "followups", "sentinel", "guides")
+        for name in ("autonomy", "followups", "sentinel", "guides", "meals")
         if getattr(app.state, name) is not None
     }
     if app.state.hub_cache is not None:
@@ -2520,6 +2565,7 @@ app.include_router(hub_autonomy_router)
 app.include_router(hub_followups_router)
 app.include_router(hub_sentinel_router)
 app.include_router(hub_guides_router)
+app.include_router(hub_meals_router)
 
 
 def require_api_docs(request: Request) -> None:

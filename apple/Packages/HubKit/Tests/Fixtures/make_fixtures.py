@@ -47,7 +47,6 @@ from intelligent_home_agent.hub_github import router as github_router  # noqa: E
 from intelligent_home_agent.hub_overview import router as overview_router  # noqa: E402
 from intelligent_home_agent.hub_sessions import SessionStore  # noqa: E402
 from intelligent_home_agent.hub_sessions import router as sessions_router  # noqa: E402
-from intelligent_home_agent.meals import MealStore  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 from pydantic import SecretStr  # noqa: E402
 from tests.test_hub_dev import DATA, Repo, sample_files  # noqa: E402
@@ -74,6 +73,7 @@ from intelligent_home_agent.hub_notes import router as notes_router  # noqa: E40
 from intelligent_home_agent.hub_push import router as push_router  # noqa: E402
 from intelligent_home_agent.hub_space import SpaceSettings  # noqa: E402
 from intelligent_home_agent.hub_space import router as space_router  # noqa: E402
+from intelligent_home_agent.meals import MealStore  # noqa: E402
 from intelligent_home_agent.tools.assistant_notes import ConfigRepoWriter  # noqa: E402
 from tests.test_hub_cache import CRYPT  # noqa: E402
 

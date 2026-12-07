@@ -794,6 +794,10 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
     p.say("  writes, followed in the app with timers (docs/guides.md).")
     if p.yes("Turn the guides on?", True):
         env["GUIDES_ENABLED"] = "true"
+    p.say("  Food journal: meals noted in the app with a photo or a few words, estimated by")
+    p.say("  the model, with the day's totals and a word on its balance (docs/meals.md).")
+    if p.yes("Turn the food journal on?", False):
+        env["MEALS_ENABLED"] = "true"
 
 
 # Devices driven without Home Assistant: what the wizard can take, and for the others
@@ -1305,6 +1309,7 @@ GROUPS = [
         ],
     ),
     ("Guides (docs/guides.md)", ["GUIDES_ENABLED"]),
+    ("Food journal (docs/meals.md)", ["MEALS_ENABLED"]),
     ("Servers at a hosting provider (docs/hosting.md)", ["HOSTING_PROVIDER", "HOSTING_API_TOKEN"]),
     (
         "Apple Reminders, Notes and Find My (docs/apple.md)",
@@ -1427,7 +1432,7 @@ FEATURES = {
     "knowledge": "a knowledge base: your Markdown notes in a GitHub repository",
     "github": "GitHub: pull requests waiting for you, notes for your coding sessions",
     "briefing": "the briefing and the recap: what they cover, sending them every day",
-    "hub": "the Lineup app on the iPhone and the Mac: pairing, your notes, pushes, guides",
+    "hub": "the Lineup app on the iPhone and the Mac: pairing, your notes, pushes, guides, meals",
     "hosting": "your servers at a hosting provider (Hostinger, Hetzner Cloud)",
     "apple": "Apple Reminders, Notes and Find My, through your iCloud account",
     "browser": "a remote browser, for sites behind your login",
