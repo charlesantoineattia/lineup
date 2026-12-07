@@ -1,0 +1,10 @@
+# The agent from its published image instead of a build on this machine: no build tools,
+# minutes saved, the same image on every server (docs/setup.md, "A prebuilt image").
+# It holds the default optional parts only (EXTRAS=documents, no SYSTEM_PACKAGES): with
+# other ones, leave this file out and build. AGENT_IMAGE picks the release, e.g.
+# ghcr.io/robinalexandre/lineup:1.2.3; each `up` checks the registry for that tag.
+services:
+  agent:
+    image: ${AGENT_IMAGE:-ghcr.io/robinalexandre/lineup:latest}
+    build: !reset null
+    pull_policy: always

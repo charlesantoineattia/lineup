@@ -93,6 +93,7 @@ COMPOSE_FILES = {
 # another's service comes after it (the browser's Caddy after Caddy, the VPN after the
 # browser).
 COMPOSE_ORDER = [
+    "prebuilt",
     "caddy",
     "traefik",
     "tailscale",
@@ -1738,6 +1739,11 @@ def closing(
         p.say("  Start: scripts/dc up -d --build (the first build takes a few minutes)")
         if "compose/ollama.yml" in files:
             p.say(f"  Then: scripts/dc exec ollama ollama pull {env['LLM_MODEL']}")
+        if "compose/prebuilt.yml" in files and (
+            env.get("EXTRAS", "documents") != "documents" or env.get("SYSTEM_PACKAGES")
+        ):
+            p.say("  The prebuilt image has the default parts only: take compose/prebuilt.yml")
+            p.say("  out of COMPOSE_FILE to build with EXTRAS and SYSTEM_PACKAGES here.")
         if address:
             p.say(f"  The agent will answer at {address} (/health once it has started)")
         if "BROWSER_DOMAIN" in env:

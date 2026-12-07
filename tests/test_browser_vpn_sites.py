@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from lineup_agent.config import Settings
+from tests.test_compose import load as compose_file
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "compose" / "browser" / "browser-proxy-sites.sh"
@@ -303,7 +304,7 @@ def test_the_home_proxy_is_refused_every_private_address_by_the_firewall(tmp_pat
     subnets = [
         c["subnet"]
         for f in (ROOT / "compose").glob("*.yml")
-        for n in ((yaml.safe_load(f.read_text()) or {}).get("networks") or {}).values()
+        for n in (compose_file(str(f.relative_to(ROOT))).get("networks") or {}).values()
         for c in ((n or {}).get("ipam") or {}).get("config", [])
     ]
     assert subnets and all(s.startswith("10.89.") for s in subnets)
