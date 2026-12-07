@@ -1,0 +1,137 @@
+# Parity with an earlier private build
+
+Lineup started as a private app, built for one person against their own hub, before this
+repository made it generic. That build is retired only once this app does everything it did,
+and installing this app over it keeps every piece of its data. This file is the checklist:
+every target, screen, setting, system surface and local store of the earlier build, with its
+state here.
+
+| State | Meaning |
+|---|---|
+| **same** | Here, and behaving the same (names made generic where the earlier build had personal ones) |
+| **ported** | Brought over by the pull request named |
+| **hub-driven** | Here, but what is personal (the assistant's name, a feature that only one hub has) comes from the hub: `GET /about` (`assistant_name`, `features`), `GET /features`, the spaces |
+| **gap** | Not here yet, with the plan |
+
+Last compared: 2026-12-07, file by file, after renaming the earlier build's personal names
+(the assistant's name became "the assistant", the employer's Azure DevOps organisation "work").
+
+## 1. Targets
+
+| Target | State |
+|---|---|
+| `Lineup-iOS` (iPhone, iPhone Duo folded and unfolded) | same |
+| `Lineup-macOS` (split view, menu bar extra, commands, palette) | same |
+| `HubWidgets-iOS`, `HubWidgets-macOS` (widgets, controls, Live Activities) | same |
+| `HubNotificationService` (rewrites work pushes, picks a reminder's buttons, relayed pushes) | same |
+| `MacSnapshots`, `WidgetSnapshots-iOS/-macOS`, `Lineup-macOS-Snapshots` (test targets) | same |
+| Share extension, notification content extension, Watch app | none in either build |
+| App Store kit (`apple/AppStore/`: store texts, review notes, privacy answers and pages, screenshots, release steps) | **ported** in #81, generic: "Lineup - Home Agent", English and French |
+| TestFlight notes (`TestFlight/WhatToTest.fr-FR.txt`), Xcode Cloud `ci_post_clone.sh` | same |
+
+## 2. Screens
+
+| Place | State |
+|---|---|
+| Onboarding: welcome, pairing (code, QR, link), confirmation, permissions, first space | same; here also **the hub's address** step and the `lineup://` scheme, so any hub pairs |
+| Demo mode ("Essayer sans hub", banner, "Quitter la démo") | same |
+| Aujourd'hui: sentence, sections, "Réorganiser les sections", Perso hero, Now bar | same; a feature off on the hub leaves it (hub-driven) |
+| Pro: pull requests, reviews, pipelines, issues, "Confier à Claude" sheet, host actions | same |
+| Rappels (Pro and Perso): list, detail, form, done / snooze / stop / restore / delete | same |
+| Handoffs: list, detail, edit, reply, new, launch, re-scope, send to the assistant | same; "send to the assistant" only while the hub serves `jobs` (hub-driven) |
+| Tâches de l'assistant | same |
+| Sessions: list, filters, search, transcript, outline, sub-agents | same; the coder's state chip **ported** in #80 |
+| Sport: home, programme, exercise, history, log form, runner, Bilan | same |
+| Recettes and guides: lists, overview, stepper, timers, "Demander à l'assistant" | same; asking only while the hub serves `requests` (hub-driven) |
+| Journal alimentaire: day, meal sheet with camera, estimates, the assistant's advice | same |
+| Savoir: map, list, note, search | same |
+| Lieux: position, places, tasks per place, "Mes positions" behind Face ID | same |
+| The assistant's tab (iPhone) and sidebar item (Mac): follow-ups, sentinel, approvals | hub-driven: titled with `assistant_name` |
+| Recherche and the Mac palette | same; a feature off on the hub leaves them |
+| Feature off screen ("Coupée sur ton hub", "Rallumer") | here only |
+
+## 3. Settings (Réglages)
+
+| Section | State |
+|---|---|
+| Espaces | same |
+| Fonctionnalités (turn a hub feature off and on for every device) | here only (hub-driven) |
+| Notifications, with "hide work titles" | same; the stored choice is read whatever the earlier build named its key (see §6) |
+| Séances, Journal alimentaire, Sessions | same |
+| Assistant: Relances, Sentinelle, Autorisations | hub-driven: the section takes `assistant_name` |
+| Sécurité (Pro lock, Face ID) | same |
+| Appareils (devices, position sharing, pair another device) | same |
+| Données (sources, storage, retention, outbox) | same |
+| À propos (version, diagnostic, leave the demo) | same |
+
+## 4. System surfaces
+
+| Surface | State |
+|---|---|
+| Widgets: attention, reminders, meals, workout (Home and Lock Screen) | same; kinds are a build setting so placed widgets survive an install over (**ported** in #82) |
+| Controls: meal photo, new reminder, resume workout, timer | same; kinds are a build setting (**ported** in #82) |
+| Live Activities: workout, timers (Dynamic Island) | same (ActivityKit keys them by type, unchanged) |
+| App Intents and App Shortcuts (open / complete / snooze reminders, open a PR, a session, a guide, start a workout, log a meal, start a timer, search sessions, "what's waiting") | same type names, so saved Shortcuts keep working; refused with "turned off on your hub" when the feature is off |
+| Focus filter (`SpaceFocusFilter`) | same |
+| Spotlight | same; the index name is a build setting (**ported** in #82) |
+| Home Screen quick actions (reminder, meal photo, log, handoff) | same (static, read from Info.plist at each install: nothing kept) |
+| Notification categories and actions (`pr.attention` … `workout.step`, `lineup.done` …) | same identifiers |
+| Background refresh (`<bundle id>.refresh`) | same |
+| URL schemes | `hub://` in both; `lineup://` here too |
+| Universal links | the earlier build always carried `applinks:` for its hub; here a build setting, default host `lineup-agent.tech`, off unless `LINEUP_UNIVERSAL_LINKS = YES` |
+
+## 5. Local stores
+
+| Store | Where | State |
+|---|---|---|
+| Pairing (host, token, device id, relay id) | Keychain, service `LINEUP_KEYCHAIN_SERVICE`, account `pairing`, access group `$(AppIdentifierPrefix)$(LINEUP_BUNDLE_ID)` | same layout; kept on install over when the service and bundle id match |
+| Snapshots, images | App Group `Cache/snapshots/<key>.json`, `Cache/images/` | same file names |
+| Outbox, local state, preferences | App Group `State/outbox.json`, `State/outbox/`, `State/local.json`, `State/preferences.json` | same, except one preference key (see §6) |
+| App Group defaults (feature availability, pending link, completed reminders, focus scope, demo scenario) | `UserDefaults(suiteName: LINEUP_APP_GROUP)`, keys `lineup.*` | same keys |
+| App defaults (device settings, Pro lock, demo mode, recent searches, list states) | standard defaults of the bundle id: `lineup.device-settings`, `lineup.app-lock`, `lineup.demo-mode`, `search.recent.*`, `sessions.recentSearches`, `dev.prs.collapsed`, `handoffs.editor.monospaced`, `MenuBarExtraShown`, `MenuBarHotKey` | same keys |
+| Mock and demo defaults | `lineup.mock`, `lineup.demo` suites | throwaway in both builds (wiped when the demo starts and ends) |
+| Location outbox | `lineup.location-outbox`, `lineup.location-sent-at` | same |
+
+## 6. Installing over the earlier build
+
+Everything above survives when this app is built with the earlier build's identity: the
+values go in the gitignored `Config/Signing.xcconfig`, never in the repository
+(ARCHITECTURE §0, "Installing over an existing build").
+
+| Identifier | Build setting | State |
+|---|---|---|
+| Bundle id (and `.widgets`, `.notifications`) | `LINEUP_BUNDLE_ID` | same pattern |
+| App Group | `LINEUP_APP_GROUP` | build setting |
+| Keychain service | `LINEUP_KEYCHAIN_SERVICE` | build setting |
+| Widget kinds, control kinds, Spotlight index | `LINEUP_ID_PREFIX` | build setting (**ported** in #82); the earlier build used its bundle id as the prefix |
+| Background task id | `$(LINEUP_BUNDLE_ID).refresh` | same pattern |
+| Defaults suite of the App Group | `LINEUP_APP_GROUP` | build setting |
+| Intent and entity ids, notification categories, Live Activity attributes | type names and fixed strings | same |
+| URL scheme `hub://` | fixed | same |
+| Universal links host | `LINEUP_LINK_HOST`, `LINEUP_UNIVERSAL_LINKS` | build setting |
+| "Hide work titles" in `State/preferences.json` | read from `hide_work_titles`, else any older `hide_<name>_titles` key | **ported** in #82 |
+
+## 7. Words the earlier build's hub still speaks
+
+The earlier build talked to a hub that predates the generic names. That hub now also answers
+the generic ones (aliases added there, nothing removed), and this app reads what is left:
+
+| Earlier name | Generic name | Where | State |
+|---|---|---|---|
+| `POST /handoffs/{id}/<assistant>` | `POST /handoffs/{id}/assistant` | send a note to a coding job | hub-driven: served by the hub |
+| `/<assistant>/requests` | `/assistant/requests` | "Demander à l'assistant" | hub-driven: served by the hub |
+| `<assistant>_job` on a handoff | `assistant_job` | the job a note was sent to | hub-driven: sent by the hub |
+| `hide_<work>_titles` in a device's settings | `hide_work_titles` | `PATCH /devices/me`, `PUT /devices/me/push` | hub-driven: read and answered by the hub |
+| no `GET /about` name, no `/features` | `assistant_name`, `features`, `GET/PUT /features` | the assistant's name, Fonctionnalités | hub-driven: served by the hub (its features not switchable from the app) |
+| KB root named after the assistant | `assistant` | Savoir's sources | **ported** in #83: a root equal to `/about`'s `assistant_name` (case ignored) reads as the assistant's |
+| meal author, task agent, push thread id named after the assistant | | Journal alimentaire, Tâches, notifications | same: shown or grouped as they come, nothing keyed on the name |
+
+## 8. Remaining gaps
+
+- The work source's own label: the earlier build named the employer; here the work Git host is
+  "Azure DevOps" and the work computer "l'ordinateur de travail". Plan: an optional label the
+  hub serves in `/about` (`work_label`), the generic words staying the default.
+- The earlier repository's CI checks that a pull request touching the app adds a TestFlight
+  note (`testflight-notes`); here the notes file is kept by hand. Plan: the same job in
+  `.github/workflows/apple.yml` once TestFlight builds come from this repository.
+- The interface is French only in both builds; the store texts are English and French.
