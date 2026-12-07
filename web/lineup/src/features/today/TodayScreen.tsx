@@ -42,6 +42,7 @@ import {
   isRef,
   itemLink,
   itemStatus,
+  offeredOverview,
   readyLines,
   reasonPhrase,
   reminderTime,
@@ -100,7 +101,7 @@ export function TodayScreen() {
 }
 
 export function TodayContent({
-  overview,
+  overview: served,
   scope,
   now,
   fetchedAt = 0,
@@ -115,6 +116,7 @@ export function TodayContent({
   /** The Perso hero card, shown outside Pro. */
   hero?: ReactNode;
 }) {
+  const overview = offeredOverview(served);
   const layout = todayLayout(overview, scope, now);
   const sentence = todaySentence(overview, scope, checkedAt(overview, fetchedAt), now);
   const footer = footerSources(overview, scope);
@@ -403,9 +405,11 @@ function TodayRows({ overview, scope, now }: { overview: Overview; scope: Scope;
   const today = overview.today;
   const meals = scope !== 'pro' ? today.meals : null;
   const workout = scope !== 'pro' ? today.last_workout : null;
+  const reminders = inScope(today.reminders_later, scope);
+  const tasks = inScope(today.tasks, scope);
   return (
     <ListSection id="today-today" title={todayCopy.section.today}>
-      {inScope(today.reminders_later, scope).map((reminder) => (
+      {reminders.map((reminder) => (
         <ItemRow
           key={`reminder:${reminder.id}`}
           to={paths.reminder(reminder.id)}
@@ -453,7 +457,7 @@ function TodayRows({ overview, scope, now }: { overview: Overview; scope: Scope;
           context={workout.guide_title ? [{ text: workout.guide_title }] : []}
         />
       ) : null}
-      {inScope(today.tasks, scope).map((task) => (
+      {tasks.map((task) => (
         <ItemRow
           key={`task:${task.id}`}
           to={paths.tasks()}

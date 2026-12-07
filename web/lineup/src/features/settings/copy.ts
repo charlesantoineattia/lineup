@@ -126,6 +126,37 @@ export const settingsCopy = {
     forgotten: 'Appareil oublié',
   },
 
+  features: {
+    title: 'Fonctionnalités',
+    linkFooter: 'Ce que l’app montre, sur tous tes appareils : repas, sport, rappels…',
+    footer:
+      'Coupée, une fonctionnalité disparaît de l’app sur tous tes appareils. Ses données restent sur le hub et reviennent quand tu la rallumes.',
+    off: 'Ce hub ne permet pas encore de choisir ses fonctionnalités.',
+    switchable: 'Sur ce hub',
+    serverSide: 'À mettre en place sur le serveur',
+    perDevice: 'Se règle sur chaque appareil, dans ses notifications.',
+    serverFallback: 'Elle se met en place sur le serveur, avec l’assistant de configuration.',
+    restartOn: 'Allumée : elle apparaîtra au prochain démarrage du serveur.',
+    get restartAssistant() {
+      return `Allumée ici ; ${assistantName()} s’en servira au prochain démarrage du serveur.`;
+    },
+    get restartOff() {
+      return `Masquée ; ${assistantName()} s’en sert jusqu’au prochain démarrage du serveur.`;
+    },
+    turnedOn: (label: string) => `« ${label} » allumée`,
+    turnedOff: (label: string) => `« ${label} » coupée`,
+    notSetUp: 'Il faut d’abord la mettre en place sur le serveur.',
+  },
+
+  featureOff: {
+    title: (label: string) => `« ${label} » est coupée sur ton hub`,
+    titleUnknown: 'Cette fonctionnalité est coupée sur ton hub',
+    switchable: 'Tu peux la rallumer : tout ce qu’elle gardait revient.',
+    turnOn: 'Rallumer',
+    turningOn: 'Allumage…',
+    allFeatures: 'Voir les fonctionnalités',
+  },
+
   approvals: {
     off: 'Le hub ne garde pas d’autorisations.',
     enabled: 'Agir sans demander',

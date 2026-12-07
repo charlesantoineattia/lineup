@@ -11,6 +11,7 @@ import type { Scope, Space } from '../../api/types';
 import { paths } from '../../app/links';
 import type { ItemStatus } from '../../design/components';
 import type { IconName } from '../../design/Icon';
+import { offers } from '../../shared/assistant';
 import { parseInstant, parseMoment, timeOfDay } from '../../shared/format';
 import { ALL_PLACES, offered, type PlaceId } from '../../shell/places';
 import { itemLink, itemStatus } from '../today/todayModel';
@@ -571,13 +572,17 @@ interface Verb {
 
 function verbs(scope: Scope): Verb[] {
   const list: Verb[] = [
-    {
-      id: 'sessions.search',
-      title: searchCopy.verb.sessionsSearch,
-      icon: 'sessions',
-      aliases: ['sessions', 'chercher', 'transcript'],
-      command: { kind: 'open', to: paths.sessions() },
-    },
+    ...(offers('sessions')
+      ? [
+          {
+            id: 'sessions.search',
+            title: searchCopy.verb.sessionsSearch,
+            icon: 'sessions' as const,
+            aliases: ['sessions', 'chercher', 'transcript'],
+            command: { kind: 'open' as const, to: paths.sessions() },
+          },
+        ]
+      : []),
     { id: 'refresh', title: searchCopy.verb.refresh, icon: 'refresh', aliases: ['rafraîchir', 'synchroniser', 'recharger'], command: { kind: 'refresh' } },
   ];
   for (const target of ['all', 'pro', 'perso'] as Scope[]) {
