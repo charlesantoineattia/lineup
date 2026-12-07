@@ -1101,6 +1101,70 @@ def test_departure_is_pushed_to_ntfy(make_client, respx_mock):
     assert client.post("/v1/departure", json={"push": True}, headers=AUTH).json()["reply"]
 
 
+def car_departure(locked: bool):
+    from datetime import UTC, datetime
+
+    from intelligent_home_agent.departure import Departure
+    from intelligent_home_agent.tools.base import Tool, ToolRegistry
+
+    async def state(args, ctx):
+        now = datetime.now(UTC).isoformat()
+        return {"car": "the car", "locked": locked, "captured_at": now}
+
+    async def lock(args, ctx):
+        return {"result": "succeeded"}
+
+    async def no_wait(_):
+        return None
+
+    schema = {"type": "object"}
+    registry = ToolRegistry(
+        [
+            Tool("get_car_state", "", schema, state),
+            Tool("lock_car", "", schema, lock, needs_clean_turn=True),
+        ]
+    )
+    return Departure(registry, car_wait_seconds=0, sleep=no_wait)
+
+
+def test_leaving_the_car_needs_the_token_a_car_and_a_way_to_the_user(client):
+    assert client.post("/v1/car-left").status_code == 401
+    assert client.post("/v1/car-left", headers=AUTH).status_code == 503
+    assert client.post("/v1/car-connected", headers=AUTH).status_code == 503
+    # Lights only: no car to check.
+    client.app.state.departure = departure_of(True)
+    assert client.post("/v1/car-left", headers=AUTH).status_code == 503
+    # A car, but neither a chat nor ntfy to say it minutes later.
+    client.app.state.departure = car_departure(locked=False)
+    assert client.post("/v1/car-left", headers=AUTH).status_code == 503
+    assert client.post("/v1/car-connected?link=carplay", headers=AUTH).status_code == 204
+    assert client.post("/v1/car-connected?link=wifi", headers=AUTH).status_code == 422
+
+
+def test_leaving_the_car_is_pushed_with_the_lock_waiting_for_a_yes(make_client, respx_mock):
+    from intelligent_home_agent import main as app_main
+
+    client = make_client(NTFY_URL="https://ntfy.test/topic", ASSISTANT_NAME="Nova")
+    push = respx_mock.post("https://ntfy.test/topic").respond(200)
+    client.app.state.departure = car_departure(locked=False)
+    answer = client.post(
+        "/v1/car-left?link=bluetooth", json={"conversation_id": "siri"}, headers=AUTH
+    )
+    assert answer.status_code == 202 and answer.json() == {"status": "checking"}
+    # The check runs in the background: the test client's loop runs it to its end.
+    for _ in range(50):
+        if push.called:
+            break
+        client.get("/health")
+    assert not app_main.CAR_CHECKS
+    assert push.calls[0].request.url.params["title"] == "Nova · Leaving the car"
+    text = push.calls[0].request.content.decode()
+    assert text.startswith("🚗 You left the car, but:\n🔓 The car is not locked.")
+    assert "1. Lock the car" in text
+    conv = client.app.state.store.peek("siri")
+    assert [(p.tool, p.shown) for p in conv.proposals] == [("lock_car", True)]
+
+
 def subscription_env(monkeypatch, **env):
     from intelligent_home_agent import engines
 

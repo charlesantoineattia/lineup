@@ -19,6 +19,8 @@ all behind `Authorization: Bearer <AGENT_API_TOKEN>`:
 | `GET /v1/tasks/reports?since=...` | | What the tasks the agent ran by itself reported ([tasks.md](tasks.md)): the last 50, oldest first, each with `at`, `title`, `text`, `sent_by`. |
 | `POST /v1/reset?conversation_id=...` | | Forget a conversation now, with its saved copy and files. |
 | `POST /v1/departure` | `{"conversation_id": "...", "push": false}` | You just left home: what is still unlocked, on or playing ([home-devices.md](home-devices.md#leaving-home)). |
+| `POST /v1/car-left?link=carplay` | as `/v1/departure`, optional | Your phone let go of the car: `202` at once, then what is left unlocked or open, said in the chat or pushed ([home-devices.md](home-devices.md#leaving-the-car)). |
+| `POST /v1/car-connected?link=carplay` | none | Your phone caught the car again: a car check waiting stops (`204`). |
 | `GET /health`, `GET /health/ha` | | Is the agent up (no token needed); does it reach Home Assistant. |
 
 Both `ask` and `briefing` return `reply` and `actions` (things the phone should do, such

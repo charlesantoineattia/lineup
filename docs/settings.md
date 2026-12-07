@@ -148,7 +148,8 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `PETKIT_QUIET_START`, `PETKIT_QUIET_END` | `22`, `8` | Hours between which nothing is read or sent. |
 | `HOME_PROXY_URL` | `HA_PROXY_URL` | HTTP proxy to reach devices on the home network from elsewhere. |
 | `HOME_TIMEOUT_SECONDS` | `10` | How long a call to a device may take. |
-| `DEPARTURE_CHECK` | `true` | `POST /v1/departure`: what is still unlocked or on when you leave. |
+| `DEPARTURE_CHECK` | `true` | `POST /v1/departure`: what is still unlocked or on when you leave; with a car, `POST /v1/car-left` too ([leaving the car](home-devices.md#leaving-the-car)). |
+| `CAR_LEFT_WAIT_SECONDS` | `180` | How long the car is given to report it is parked and locked before `POST /v1/car-left` checks it. |
 | `SENTINEL` | `false` | The home sentinel: alerts for motion while you are away, batteries and devices offline; it never acts ([the sentinel](home-devices.md#the-sentinel)). |
 | `SENTINEL_PRESENCE_ENTITY` | unset | The Home Assistant entity that says whether you are home (`person.sam`, `device_tracker.phone`): needed for motion while away. |
 | `SENTINEL_DESCRIBE_MODEL` | `DRIVE_OCR_MODEL`'s | The model that describes an event's picture in one line; the picture goes to its provider. |

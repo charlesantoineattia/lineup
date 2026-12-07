@@ -59,7 +59,8 @@ from intelligent_home_agent.conversations import (
     FileStore,
 )
 from intelligent_home_agent.deliver import Delivery, NtfyReports, Outbox, ReportChannel
-from intelligent_home_agent.departure import Departure
+from intelligent_home_agent.departure import CAR_NOTE, Departure, Report
+from intelligent_home_agent.departure import NOTE as DEPARTURE_NOTE
 from intelligent_home_agent.departure import record as record_departure
 from intelligent_home_agent.drive_content import (
     build_drive_content_tools,
@@ -2559,7 +2560,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     devices = getattr(registry, "devices", {})
     app.state.departure = None
     if settings.departure_check and isinstance(registry, ToolRegistry):
-        check = Departure(registry, language=settings.language, tv_name=settings.android_tv_name)
+        check = Departure(
+            registry,
+            language=settings.language,
+            tv_name=settings.android_tv_name,
+            car_wait_seconds=settings.car_left_wait_seconds,
+        )
         app.state.departure = check if check.watches_something else None
     if (alerts := getattr(registry, "activity_alerts", None)) is not None:
         alert_title = strings(settings.language).activity_alert_title
@@ -2970,16 +2976,51 @@ async def left_home(body: DepartureRequest, request: Request) -> DepartureRespon
     ntfy: Ntfy | None = request.app.state.ntfy
     if body.push and ntfy is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "push needs NTFY_URL")
-    store: ConversationStore = request.app.state.store
     chat = chat_session(request, body.deliver)
-    conv = chat.conversation() if chat is not None else store.get(body.conversation_id)
+    conv = (
+        chat.conversation()
+        if chat is not None
+        else request.app.state.store.get(body.conversation_id)
+    )
+    title = strings(settings.language).departure_title
+
+    async def checked() -> Report:
+        return await check.check(conv)
+
+    text, pushed, report = await say_check(
+        request.app, conv, chat, checked, title, push=body.push, note=DEPARTURE_NOTE
+    )
+    return DepartureResponse(
+        reply=text,
+        conversation_id=conv.id,
+        pushed=pushed,
+        follow_up=True if report.actions else None,
+    )
+
+
+async def say_check(
+    app: FastAPI,
+    conv: Conversation,
+    chat: ChatSession | None,
+    checked: Callable[[], Awaitable[Report]],
+    title: str,
+    *,
+    push: bool,
+    note: str,
+) -> tuple[str, bool, Report]:
+    """Run a departure check in the conversation, keep it there for the user's yes, and say
+    it in the chat and as a push when asked: the text said ("" when nothing is), whether
+    it was pushed, and the report."""
+    settings: Settings = app.state.settings
+    store: ConversationStore = app.state.store
+    ntfy: Ntfy | None = app.state.ntfy
     option_chars = chat.channel.option_chars if chat is not None else None
     async with conv.lock:
-        report = await check.check(conv)
+        report = await checked()
         if not report.text:
-            return DepartureResponse(reply="", conversation_id=conv.id)
+            return "", False, report
         text = with_waiting(report.text, report.actions, conv, settings.language, option_chars)
-        record_departure(conv, text)
+        record_departure(conv, text, note)
         # The answer may come a while after leaving: kept as long as a chat, and
         # across a restart like one.
         conv.ttl_seconds = settings.chat_conversation_ttl_seconds
@@ -2991,21 +3032,85 @@ async def left_home(body: DepartureRequest, request: Request) -> DepartureRespon
             await chat.channel.send(text)
             await chat.after_reply()
         except httpx.HTTPError as exc:
-            log.warning("Could not say the departure check in the chat: %s", exc)
+            log.warning("Could not say the %s check in the chat: %s", title, exc)
     pushed = False
-    if body.push and ntfy is not None:
-        title = strings(settings.language).departure_title
+    if push and ntfy is not None:
         try:
             await ntfy.send(f"{settings.assistant_name} · {title}", text)
             pushed = True
         except NotifyError as exc:
-            log.warning("departure push failed: %s", exc)
-    return DepartureResponse(
-        reply=text,
-        conversation_id=conv.id,
-        pushed=pushed,
-        follow_up=True if report.actions else None,
+            log.warning("%s push failed: %s", title, exc)
+    return text, pushed, report
+
+
+CarLink = Literal["carplay", "bluetooth"]
+# Car checks running in the background: kept here so none is collected before it ends.
+CAR_CHECKS: set[asyncio.Task] = set()
+
+
+@app.post("/v1/car-left", status_code=202, dependencies=[Depends(require_token)])
+async def left_car(
+    request: Request, body: DepartureRequest | None = None, link: CarLink | None = None
+) -> dict[str, str]:
+    """The phone's CarPlay or Bluetooth "disconnects" automation: the car is checked in the
+    background once it had time to report, and what is left is said in the chat or pushed,
+    each fix waiting for the user's yes in that conversation."""
+    check: Departure | None = request.app.state.departure
+    if check is None or not check.watches_car:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Car check is off")
+    body = body or DepartureRequest()
+    settings: Settings = request.app.state.settings
+    ntfy: Ntfy | None = request.app.state.ntfy
+    if body.push and ntfy is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "push needs NTFY_URL")
+    chat = chat_session(request, body.deliver)
+    push = body.push
+    if chat is None and not push:
+        # The answer comes minutes later: it needs a way to reach the user by itself.
+        chat = next(iter(request.app.state.chats.values()), None)
+        push = chat is None and ntfy is not None
+        if chat is None and not push:
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE, "Nothing reaches the user (a chat, NTFY_URL)"
+            )
+    conv = (
+        chat.conversation()
+        if chat is not None
+        else request.app.state.store.get(body.conversation_id)
     )
+    s = strings(settings.language)
+    app_ = request.app
+
+    async def run() -> None:
+        found = await check.left_car(link or "")
+        if found is None:
+            return
+        findings, name = found
+
+        async def checked() -> Report:
+            return check.report(findings, s.car_left_header.format(name=name), conv)
+
+        await say_check(app_, conv, chat, checked, s.car_left_title, push=push, note=CAR_NOTE)
+
+    task = asyncio.create_task(run())
+    CAR_CHECKS.add(task)
+    task.add_done_callback(_car_check_done)
+    return {"status": "checking"}
+
+
+def _car_check_done(task: asyncio.Task) -> None:
+    CAR_CHECKS.discard(task)
+    if not task.cancelled() and task.exception() is not None:
+        log.error("Car check failed", exc_info=task.exception())
+
+
+@app.post("/v1/car-connected", status_code=204, dependencies=[Depends(require_token)])
+async def car_connected(request: Request, link: CarLink | None = None) -> None:
+    """The phone's CarPlay or Bluetooth "connects" automation: a pending car check stops."""
+    check: Departure | None = request.app.state.departure
+    if check is None or not check.watches_car:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Car check is off")
+    check.car_connected(link or "")
 
 
 @app.post("/v1/reset", status_code=204, dependencies=[Depends(require_token)])

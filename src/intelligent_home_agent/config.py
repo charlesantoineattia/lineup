@@ -354,6 +354,9 @@ class Settings(BaseSettings):
     # Leaving home (POST /v1/departure, departure.py): what is still unlocked, on or
     # playing among the devices set up, each fix waiting for the user's go.
     departure_check: bool = True
+    # Leaving the car (POST /v1/car-left): how long the car is given to report it is
+    # parked and locked before it is checked.
+    car_left_wait_seconds: int = Field(180, ge=0, le=900)
     # The home sentinel (sentinel.py, docs/home-devices.md#the-sentinel): rules in code
     # that alert the user, never act. Motion on the Netatmo cameras while the user is away
     # needs SENTINEL_PRESENCE_ENTITY, the Home Assistant entity that says whether they are
