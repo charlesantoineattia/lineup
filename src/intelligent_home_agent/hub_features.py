@@ -44,8 +44,9 @@ from intelligent_home_agent.i18n import LANGUAGES
 log = logging.getLogger(__name__)
 
 FEATURES_FILE = "features.json"
-# Always served while the hub is on: they are not features one can turn off.
-CORE = frozenset({"devices", "settings"})
+# Always served while the hub is on: they are not features one can turn off. The overview
+# (Today, hub_overview.py) is built from what the features on serve, so it needs no switch.
+CORE = frozenset({"devices", "settings", "overview"})
 
 
 @dataclass(frozen=True)

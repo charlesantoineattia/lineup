@@ -109,6 +109,8 @@ src/intelligent_home_agent/
   hub_features.py   the optional features the Lineup app checks for (FEATURES, one list):
                     GET /about, GET/PUT /features, HUB_DIR/features.json; a new feature
                     the app shows registers there (docs/hub-api.md §2.5)
+  hub_overview.py   GET /hub/v1/overview, Lineup's Today: built from what the hub serves;
+                    a later feature plugs its items into app.state.hub_overview_extras
   hub_sessions.py   the coding sessions the uploaders send (docs/sessions.md): ingest by
                     line offsets, list, transcript, full-text search (sessions.sqlite)
   hub_prs.py        pr-watch's rules as pure functions (waiting, attention, acks, ids);

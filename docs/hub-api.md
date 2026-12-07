@@ -161,9 +161,10 @@ Device = {
 
 - `languages`: the server's `LANGUAGE` first, then the others it speaks.
 - `features`: the resources this hub serves, so the app offers only those screens. A
-  route of a feature not listed answers `404 not_found`. `devices` and `settings` are
-  always there; every other name is an optional feature (§2.5), listed while the server
-  runs it and the user did not turn it off. Today: `push` with `HUB_PUSH` on,
+  route of a feature not listed answers `404 not_found`. `devices`, `settings` and
+  `overview` (§5, built from what the others serve) are always there; every other name
+  is an optional feature (§2.5), listed while the server runs it and the user did not
+  turn it off. Today: `push` with `HUB_PUSH` on,
   `reminders`, `handoffs` and `tasks` (§6) with a notes repository, `requests` (§9.5)
   with a chat, `jobs` (a handoff sent to a coding job, §6.2) with coding jobs on, `kb`
   and `knowledge` (§14, the native and the web app's names for it) with `KB_URL` and
@@ -353,6 +354,99 @@ With `HUB_DEV` on, the dev routes (§7) carry two more sources:
   in `HUB_DIR/github.json` across restarts. Without `HUB_DEV`, the notes repository or
   `GITHUB_TOKEN`, `github` is skipped with `"not_configured"`; `ado` is skipped with
   `"pc_only"` while dev is on, else `"not_configured"`.
+
+## 5. Overview
+
+`GET /overview?space=all|pro|perso`: what Today, the widgets and the menu bar show, in one
+call, built from what this hub serves.
+
+```json
+{
+  "space": "all",
+  "generated_at": "2026-11-26T14:32:00Z",
+  "counts": {"attention": 3, "pro_attention": 2, "perso_attention": 1},
+  "attention": [AttentionItem],
+  "running": [AttentionItem],
+  "news": [AttentionItem],
+  "since_yesterday": [AttentionItem],
+  "ready": [AttentionItem],
+  "today": {
+    "reminders_later": [Reminder],
+    "tasks": [Task],
+    "meals": {"date": "2026-11-26", "meals": 2, "protein_g": 64, "kcal": 1180, "targets": {"protein_g": [100, 125], "kcal": [2300, 2500]}},
+    "last_workout": {"log_id": "a1b2c3d4e5f6", "day": "2026-11-24", "guide_title": "Full body", "session": "Session A"}
+  },
+  "recent_sessions": [SessionSummary],
+  "sources": {}
+}
+```
+
+```json
+AttentionItem = {
+  "kind": "pr" | "review" | "build" | "issue" | "reminder" | "handoff" | "task",
+  "id": "widgets-412-ab12cd34",
+  "space": "pro",
+  "title": "fix(deps): bump foo",
+  "ref": "widgets #412",
+  "reason": "ci_fix",
+  "severity": 2,
+  "tone": "attention" | "pending" | "ok" | "quiet",
+  "host": "github" | "ado" | null,
+  "at": "2026-11-26T12:10:00Z",
+  "unread": true,
+  "also": []
+}
+```
+
+- `attention` is sorted by `severity` (1 handoff waiting or failed, 2 PR needing
+  attention, 3 failed run, 4 review request, 5 due reminder, 6 open handoff from another
+  computer), then oldest first (`at`; items without one last). Items of the other lists
+  carry `severity: 0`.
+- One row per PR: a review request whose PR the user also follows (same URL, the PR's
+  `review_requested`, §7.1) is one `pr` row with `reason` `review_requested`, opening the
+  PR's full detail; the review request gets no row of its own. Its `also` lists what the
+  PR adds: `ci_failing` when its CI failed, then the PR's own attention reason when it
+  needs attention (`unread_comment`, `conflict_fix`…; never `ci_fix`), which also raises
+  the row to severity 2 and tone `attention`. Every other row has `also: []`.
+- `reason` values: the PR `waiting_code`s (§7.1), `unread_comment`, `run_failed`,
+  `review_requested`, `due`, `needs_you`, `failed`, `open_elsewhere`; for `news`:
+  `voted`, `ci_green`, `commented`, `run_done`, `merged`, `closed`, `updated` (an issue
+  relabelled or reopened); `running` in `running`; `merge` in `ready`.
+- What goes where: `running` holds the pipeline runs queued or running (not `stale`) and
+  the handoffs running on a computer. `news` holds the PRs with unread changes that need
+  no action (a vote, CI green, a comment from a bot, a final state: a merged or closed PR
+  is news whatever changed on it, with `reason` `merged` or `closed` from its status), the
+  issues with change lines, the runs that succeeded in the last 2 hours (not `stale`, and
+  only the newest ended run of their pipeline: a later failed run is in `attention`
+  instead) and the handoff runs that came back `done`. `since_yesterday` holds the PRs
+  merged or closed since the start of yesterday (`TIMEZONE`). `ready` holds the mergeable
+  PRs (`can_merge`, not parked). `running`, `news` and `since_yesterday` are newest first.
+- A handoff a coding job of the assistant works on (§6.2) is in `attention` when its job
+  asked something (`needs_you`) or failed (`failed`), and nowhere while it runs.
+- `at` is the item's own time: a PR's `updated`, a run's end (else start, else queue
+  time), a review's `updated`, a due reminder's `on` (a bare day: its start; a repeating
+  one: its first time today), a handoff's `date` (a run note: when it ended or started).
+- `counts.attention` counts the scope's `attention`; `pro_attention` and
+  `perso_attention` count both spaces whatever the scope, for the switch's badges.
+- Which handoffs wait uses the requesting device's `machine`; a device with none (an
+  iPhone) counts as `iphone`, the `from` of the notes it writes.
+- `today.reminders_later` holds the reminders not due yet that come later today (a
+  repeat's next time, a one-off's `on`), by that time, as `GET /reminders` gives them
+  (§6.1); `today.tasks` the assistants' tasks due now or later today, by time, as
+  `GET /tasks` gives them with their digest links (§6.3). `meals` and `last_workout` are
+  `null` in the Pro scope or when the food journal or the guides are off;
+  `recent_sessions` (the 3 latest interactive sessions, §8) is `[]` when the scope is not
+  the sessions' space or `HUB_SESSIONS` is off.
+- `generated_at` is to the minute, so an unchanged overview answers `304` within it.
+- A source that is not set up (no notes repository, dev activity off, no meals) leaves its
+  sections empty and its entry out of `sources`; the rest renders. When the dev activity
+  fails to build (data no check foresaw), its items are left out, the error is logged, and
+  `sources.github` and `sources.ado` both say `{"refreshed_at": null, "refreshed_by":
+  null, "stale": true, "low_power": false, "errors": ["The dev activity could not be
+  read."]}`; reminders, handoffs, tasks, meals and sessions render as usual.
+- The full objects are fetched from the resource routes; the overview is what Today,
+  the widgets and the menu bar need in one call. `/about` lists `overview` whenever the
+  hub is on.
 
 ## 6. Reminders, handoffs, assistant tasks
 
@@ -1541,6 +1635,7 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /features`, `PUT /features/{name}` | `app` | §2.5 |
 | `GET /settings`, `PUT /settings` | `app` | §3 |
 | `POST /refresh` | `app` | §4 |
+| `GET /overview` | `app` | §5 |
 | `GET /reminders`, `POST /reminders`, `GET`/`PUT`/`DELETE /reminders/{id}`, `POST /reminders/{id}/done`, `/snooze`, `/restore` | `app` | §6.1 |
 | `GET /handoffs`, `POST /handoffs`, `GET`/`PUT`/`DELETE /handoffs/{id}`, `POST /handoffs/{id}/done`, `/cancel`, `/restore`, `/reply`, `/copy`, `GET /repos`, `POST /handoffs/draft` | `app` | §6.2 |
 | `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |

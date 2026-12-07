@@ -20,6 +20,7 @@ from intelligent_home_agent import (
     hub_location,
     hub_meals,
     hub_notes,
+    hub_overview,
     hub_sentinel,
     hub_sessions,
     hub_webhook,
@@ -377,6 +378,15 @@ def test_handoff_signing_is_set_on_the_server_only(app, env):
     # Even written by hand, features.json neither turns it on nor hides it.
     (env / "hub" / "features.json").write_text(json.dumps({"handoff_signing": True}))
     assert with_choices(Settings()).hub_signing is False
+
+
+def test_the_overview_is_always_on_with_the_hub(app):
+    # Today is built from what the features on serve: no switch, never gated.
+    assert "overview" in hub_features.CORE and "overview" in about(app)
+    assert "overview" not in features(app)
+    assert_error(app.put(f"{BASE}/features/overview", json={"on": False}), 404, "not_found")
+    for route in hub_overview.router.routes:
+        assert feature_of(route.path.removeprefix(ROUTE)) is None
 
 
 def test_a_switch_checks_its_name_and_body(app):
