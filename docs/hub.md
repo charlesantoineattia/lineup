@@ -269,7 +269,8 @@ tools for the meals or the guides): the app says so
 
 What pushes: a new handoff from another machine, a run note waiting for you, failed or
 done, a reminder at its time and, with `HUB_DEV`, a PR that needs you, is commented on, is
-ready to merge or ends, a review asked of you, a failed run and an issue that moved ([hub-api.md](hub-api.md#113-what-triggers-a-push)). Each
+ready to merge or ends, a review asked of you, a failed run and an issue that moved, and,
+for a device that turns it on, a day's meal estimates landing ([hub-api.md](hub-api.md#113-what-triggers-a-push)). Each
 device picks its categories and whether its icon counts everything, Pro only or nothing.
 
 ## What it keeps

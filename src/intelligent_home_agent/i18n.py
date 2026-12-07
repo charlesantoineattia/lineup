@@ -470,6 +470,9 @@ class Strings:
     hub_push_issue_unlabeled: str  # {label}
     hub_push_issue_labeled: str  # {label}
     hub_push_issue_followed: str
+    # A day's meal estimates landed (meal.estimated): its title, and its body.
+    hub_push_meals_title: str
+    hub_push_meals_body: str  # {count}, {protein}
     # The guides (guides.py, tools/guides.py): the name of a session or circuit left
     # unnamed, and how saving one reads when it waits for the user's go.
     guide_session_name: str  # {n}
@@ -1246,6 +1249,8 @@ LANGUAGES: dict[str, Strings] = {
         hub_push_issue_unlabeled="Label removed: {label}",
         hub_push_issue_labeled="Labeled {label}",
         hub_push_issue_followed="Now followed",
+        hub_push_meals_title="Meals estimated",
+        hub_push_meals_body="{count} estimated · {protein} g protein",
         guide_session_name="Session {n}",
         guide_circuit_name="Circuit {n}",
         guide_kinds={"workout": "workout", "recipe": "recipe", "guide": "guide"},
@@ -2081,6 +2086,8 @@ LANGUAGES: dict[str, Strings] = {
         hub_push_issue_unlabeled="Étiquette retirée : {label}",
         hub_push_issue_labeled="Étiquette {label}",
         hub_push_issue_followed="Maintenant suivie",
+        hub_push_meals_title="Repas estimés",
+        hub_push_meals_body="{count} repas · {protein} g prot",
         guide_session_name="Séance {n}",
         guide_circuit_name="Circuit {n}",
         guide_kinds={"workout": "programme", "recipe": "recette", "guide": "guide"},

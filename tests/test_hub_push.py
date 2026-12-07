@@ -34,6 +34,7 @@ from intelligent_home_agent.hub_push import (
 from intelligent_home_agent.hub_space import SpaceSettings
 from intelligent_home_agent.hub_store import HubStore
 from intelligent_home_agent.i18n import strings
+from intelligent_home_agent.meals import MealStore, validate_estimate, validate_meal
 
 BASE = "/hub/v1"
 ZONE = ZoneInfo("Europe/Paris")
@@ -365,6 +366,148 @@ def test_without_a_transport_nothing_is_computed_or_sent(store):
     center = PushCenter(store, None, "UTC", cache=FakeCache({}))
     assert not center.enabled
     assert center.notify(EVENT) is None
+
+
+# --- The meals ----------------------------------------------------------------------------
+
+DAY = "2026-11-26"
+
+
+def meal_store(tmp_path, figures: dict[str, float], release: asyncio.Event) -> MealStore:
+    async def estimator(meal, photo):
+        await release.wait()
+        return validate_estimate(figures)
+
+    return MealStore(tmp_path / "meals", estimator=estimator)
+
+
+def a_meal(store: MealStore, time: str) -> dict:
+    return store.add(validate_meal({"date": DAY, "time": time, "moment": "lunch", "text": "rice"}))
+
+
+async def until_settled(meals: MealStore) -> None:
+    while meals._tasks:
+        await asyncio.gather(*meals._tasks, return_exceptions=True)
+    # The store's news reaches the push center through call_soon_threadsafe.
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+
+def alerts(transport: FakeTransport) -> list[Push]:
+    return [p for p in transport.sent if p.push_type == "alert" and "alert" in p.payload["aps"]]
+
+
+async def test_a_days_meals_are_announced_once_its_last_estimate_lands(store, tmp_path):
+    register(store, TOKEN_A, categories={"meal_estimated": True})
+    transport = FakeTransport()
+    center = PushCenter(store, transport, "UTC", clock=lambda: NOW)
+    release = asyncio.Event()
+    meals = meal_store(tmp_path, {"protein_g": 40.4, "kcal": 600}, release)
+    center.watch_meals(meals)
+    lunch, dinner = a_meal(meals, "12:30"), a_meal(meals, "19:30")
+    meals.estimate_soon(lunch["id"])
+    meals.estimate_soon(dinner["id"])
+    release.set()
+    await until_settled(meals)
+    await center.flush()
+
+    (alert,) = alerts(transport)
+    assert alert.payload["aps"]["alert"] == {
+        "title": "Meals estimated",
+        "body": "2 estimated · 81 g protein",
+    }
+    assert alert.payload["aps"]["interruption-level"] == "passive"
+    assert "sound" not in alert.payload["aps"]
+    assert alert.payload["hub"]["url"] == f"hub://meals/{DAY}"
+    assert alert.payload["hub"]["kind"] == "meal.estimated"
+    silent = [p for p in transport.sent if p.push_type == "background"]
+    assert silent and silent[0].payload["hub"]["changed"] == ["meals"]
+
+
+async def test_with_an_adviser_the_announce_waits_for_the_days_verdict(store, tmp_path):
+    register(store, TOKEN_A, categories={"meal_estimated": True})
+    transport = FakeTransport()
+    center = PushCenter(store, transport, "UTC", clock=lambda: NOW)
+    release = asyncio.Event()
+    meals = meal_store(tmp_path, {"protein_g": 40, "kcal": 600}, release)
+    center.watch_meals(meals)
+    lunch = a_meal(meals, "12:30")
+    meals.estimate(lunch["id"], validate_estimate({"protein_g": 40, "kcal": 600}))
+    meals.adviser = object()  # The store would ask it; the test tells the advice itself.
+
+    center.on_meal_estimated(meals.get(lunch["id"]))
+    await center.flush()
+    assert alerts(transport) == []
+    transport.sent.clear()
+
+    center.on_meal_advised(DAY, {"headline": "Short on greens"}, True)
+    await center.flush()
+    assert alerts(transport)[0].payload["aps"]["alert"]["body"] == (
+        "1 estimated · 40 g protein · Short on greens"
+    )
+    transport.sent.clear()
+    center.on_meal_advised(DAY, None, True)
+    await center.flush()
+    assert alerts(transport)[0].payload["aps"]["alert"]["body"] == "1 estimated · 40 g protein"
+    transport.sent.clear()
+    # Advice made after a change of the day only refreshes the apps.
+    center.on_meal_advised(DAY, {"headline": "Balanced"}, False)
+    await center.flush()
+    assert [p.push_type for p in transport.sent] == ["background"]
+
+
+async def test_meal_pushes_are_off_unless_the_device_asks(store, tmp_path):
+    assert CATEGORIES["meal_estimated"] is False
+    register(store, TOKEN_A)
+    transport = FakeTransport()
+    center = PushCenter(store, transport, "UTC", clock=lambda: NOW)
+    meals = MealStore(tmp_path / "meals")
+    center.watch_meals(meals)
+    lunch = a_meal(meals, "12:30")
+    meals.estimate(lunch["id"], validate_estimate({"protein_g": 40, "kcal": 600}))
+    center.on_meal_estimated(meals.get(lunch["id"]))
+    center.on_meal_estimated({"id": "x"})
+    await center.flush()
+    assert alerts(transport) == []
+    assert [p.payload["hub"]["changed"] for p in transport.sent if p.push_type == "background"] == [
+        ["meals"]
+    ]
+
+
+async def test_a_meal_push_follows_the_rules_of_every_push(store, tmp_path):
+    """Relayed: the generic text; meals made Pro: the text withheld."""
+    register(store, TOKEN_A, categories={"meal_estimated": True})
+    meals = MealStore(tmp_path / "meals")
+    lunch = a_meal(meals, "12:30")
+    meals.estimate(lunch["id"], validate_estimate({"protein_g": 40, "kcal": 600}))
+
+    relay = FakeTransport()
+    relayed = PushCenter(store, relay, "UTC", relayed=True, clock=lambda: NOW)
+    relayed.meals = meals
+    relayed.on_meal_estimated(meals.get(lunch["id"]))
+    await relayed.flush()
+    (alert,) = alerts(relay)
+    assert alert.payload["aps"]["alert"] == {"title": "Lineup", "body": "Something new for you"}
+    assert "hub" not in alert.payload and "protein" not in str(alert.payload)
+
+    direct = FakeTransport()
+    work = PushCenter(store, direct, "UTC", space=lambda kind, item: "pro", clock=lambda: NOW)
+    work.meals = meals
+    work.on_meal_estimated(meals.get(lunch["id"]))
+    await work.flush()
+    (alert,) = alerts(direct)
+    assert alert.payload["hub"] == {"n": alert.payload["hub"]["n"]}
+    assert "protein" not in str(alert.payload)
+
+
+async def test_without_a_transport_the_meals_push_nothing(store, tmp_path):
+    center = PushCenter(store, None, "UTC")
+    meals = MealStore(tmp_path / "meals")
+    center.watch_meals(meals)
+    lunch = a_meal(meals, "12:30")
+    meals.estimate(lunch["id"], validate_estimate({"protein_g": 40, "kcal": 600}))
+    center.on_meal_estimated(meals.get(lunch["id"]))
+    assert center._queue.empty() and not center._changed
 
 
 # --- Routes -------------------------------------------------------------------------------

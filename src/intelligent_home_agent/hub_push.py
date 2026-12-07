@@ -30,7 +30,7 @@ import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request, Response
@@ -66,6 +66,9 @@ from intelligent_home_agent.hub_store import HubStore, PushTarget
 from intelligent_home_agent.i18n import Strings, strings
 from intelligent_home_agent.tools.assistant_reminders import DEFAULT_AT, is_due, runs_on, times_of
 
+if TYPE_CHECKING:
+    from intelligent_home_agent.meals import MealStore
+
 log = logging.getLogger(__name__)
 
 # --- The event table (API §11.3) ---------------------------------------------------------
@@ -83,6 +86,7 @@ CATEGORIES: dict[str, bool] = {
     "handoff_needs_you": True,
     "handoff_done": True,
     "reminder_due": True,
+    "meal_estimated": False,
 }
 LEVELS = {
     "pr.attention": "active",
@@ -96,6 +100,7 @@ LEVELS = {
     "handoff.needs_you": "time-sensitive",
     "handoff.done": "passive",
     "reminder.due": "active",
+    "meal.estimated": "passive",
 }
 BADGES = ("pro", "all", "none")
 ENVIRONMENTS = ("sandbox", "production")
@@ -1146,6 +1151,8 @@ class PushCenter:
         self._tasks: list[asyncio.Task[None]] = []
         self._was_ready = cache.ready if cache is not None else False
         self._reminders_checked = clock()
+        # The food journal, once serve_meals hands it over (watch_meals).
+        self.meals: MealStore | None = None
         if self.enabled and cache is not None:
             cache.subscribe(self.on_changes)
 
@@ -1197,6 +1204,76 @@ class PushCenter:
         )
         self.refresh_devices(changed, cleared)
         log.info("Hub push: %s change of %d files", why, len(changes))
+
+    def watch_meals(self, store: MealStore) -> None:
+        """Pushes for the food journal: a silent refresh on each background estimate or
+        advice, and ``meal.estimated`` once a day's estimates land. The store may tell from
+        another thread, so its news reaches this loop through ``call_soon_threadsafe``; whether
+        the day is settled is read when the store tells, as later another estimate may have
+        ended too and both would announce the day."""
+        self.meals = store
+        loop = asyncio.get_running_loop()
+
+        def estimated(meal: dict[str, Any]) -> None:
+            settled = store.settled(_str(meal.get("date")), but=_str(meal.get("id")))
+            loop.call_soon_threadsafe(self.on_meal_estimated, meal, settled)
+
+        store.on_estimated.append(estimated)
+        store.on_advised.append(
+            lambda day, advice, landed: loop.call_soon_threadsafe(
+                self.on_meal_advised, day, advice, landed
+            )
+        )
+
+    def on_meal_estimated(self, meal: dict[str, Any], settled: bool | None = None) -> None:
+        """A meal the background estimate filled in. Once no other meal of that day is
+        still being estimated (``settled``, read now when not given), the day's estimates
+        are announced, after the day's advice when there is an adviser (``on_meal_advised``)."""
+        if self.meals is None or not isinstance(meal.get("date"), str):
+            return
+        day = meal["date"]
+        if settled is None:
+            settled = self.meals.settled(day, but=_str(meal.get("id")))
+        if settled and self.meals.adviser is None:
+            self._announce_meals(day, None)
+            return
+        self.refresh_devices({"meals"}, [])
+
+    def on_meal_advised(self, day: str, advice: dict[str, Any] | None, landed: bool) -> None:
+        """The day's advice was made (None: it failed). When the day's estimates just
+        landed, they are announced with its verdict; the apps refresh either way."""
+        if self.meals is None:
+            return
+        if landed:
+            self._announce_meals(day, advice)
+            return
+        self.refresh_devices({"meals"}, [])
+
+    def _announce_meals(self, day: str, advice: dict[str, Any] | None) -> None:
+        """``meal.estimated`` for the day (off by default on every device, API §11.3); its
+        text follows the rules of every push: generic when relayed, hidden for a device
+        that hides titles or when the user made meals Pro."""
+        assert self.meals is not None
+        totals = self.meals.day(day)["totals"]
+        count = totals.get("estimated") or 0
+        if count:
+            s = self.strings
+            body = s.hub_push_meals_body.format(
+                count=count, protein=round(totals.get("protein_g") or 0)
+            )
+            headline = _str((advice or {}).get("headline")).strip()
+            self.notify(
+                Event(
+                    kind="meal.estimated",
+                    item_id=day,
+                    space=self.space("meal", {}),
+                    title=s.hub_push_meals_title,
+                    body=f"{body} · {headline}" if headline else body,
+                    thread="meals",
+                    url=f"hub://meals/{day}",
+                )
+            )
+        self.refresh_devices({"meals"}, [])
 
     def check_reminders(self, start: datetime, end: datetime) -> int:
         """Sends the reminders falling due in ``(start, end]``; answers how many."""
