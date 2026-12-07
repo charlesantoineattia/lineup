@@ -75,8 +75,12 @@ Everything is off until you configure it, and the assistant only knows about wha
   reminders, handoff notes and the assistant's tasks (read, added, edited, closed) in a
   Pro and a Perso space you define, requests to the assistant answered in your chat, a
   handoff note sent to a coding job, the knowledge base as a map, push notifications
-  through the app's relay or your own APNs key; off by default
-  ([docs/hub.md](docs/hub.md)).
+  through the app's relay or your own APNs key, and the links the assistant sends opening
+  in the app (universal links for a build you sign); off by default
+  ([docs/hub.md](docs/hub.md), [universal links](docs/hub.md#universal-links)).
+- A backup of the hub in one command, taken while it runs: devices, settings, sessions
+  and places, without what the server rebuilds or what should not outlive it
+  ([docs/hub.md](docs/hub.md#backing-it-up)).
 - Handoff notes that run by themselves on one of your computers, written in Lineup and
   signed by the hub's own key, which each computer trusts once (claude-code-kit's handoff
   runner); off by default ([docs/hub.md](docs/hub.md#handoffs-that-run-by-themselves)).
@@ -167,7 +171,8 @@ Everything is off until you configure it, and the assistant only knows about wha
   progress; off by default ([docs/guides.md](docs/guides.md)).
 - A food journal: meals noted in Lineup with a photo or a few words, or told in the chat,
   estimated by the model, with the day's totals against your targets and a word on its
-  balance; off by default ([docs/meals.md](docs/meals.md)).
+  balance, and a push once a day's estimates have landed if a device asks for it; off by
+  default ([docs/meals.md](docs/meals.md)).
 - Where you are, from Lineup on your phone: "where am I?", "where is my phone?", where you
   were (the days you choose, as stays), and tasks that run when you arrive somewhere or
   leave; street names from an OpenStreetMap server if you want them; off by default
@@ -183,7 +188,9 @@ Everything is off until you configure it, and the assistant only knows about wha
   Fonctionnalités) switches an optional feature for every device, its data kept; see
   [Turning features on and off](#turning-features-on-and-off).
 - The native app on the iPhone and the Mac: [build it yourself](#the-native-lineup-app)
-  for now; a published build is planned.
+  for now; a published build is planned. "Try without a hub" on its first screen runs it
+  on sample data, every feature shown, with no server, until you leave the demo in
+  Settings.
 
 **Connectors and hosting**
 
@@ -434,8 +441,10 @@ was **not run against the real service** yet, collected from the feature pages:
   repository's hub.
 - **Today, the overview**: `GET /hub/v1/overview` built from what this hub serves ran
   against the test suite only, not yet with the Lineup apps.
-- **Leaving home from Lineup**: the departure check runs on `POST /v1/departure` (a phone
-  automation); the app leaving its home zone does not start it from this repository.
+- **Universal links**: the `apple-app-site-association` file and the `/lineup/...` links
+  were checked by the test suite only, not yet opened by a signed build on a device.
+- **The hub's backup**: the archive was tested by the test suite; the restore commands ran
+  on the private deployment this comes from, not from this repository.
 - **Coding sessions**: the uploader and the hub ran together in a private deployment;
   from this repository only against the test suite's fake hub and transcripts.
 - **Dev activity**: ported from a private deployment where it runs daily against GitHub
@@ -482,8 +491,9 @@ was **not run against the real service** yet, collected from the feature pages:
   simulated cameras. Aqara's US and CN servers were never tried.
 - **The router**: the Livebox reader ran on one Livebox in a private deployment; from this
   repository only against simulated answers, and no other router exists yet.
-- **Leaving home noticed by itself** (the home zone, the Wi-Fi): ran in a private
-  deployment; from this repository only against a simulated app, router and devices.
+- **Leaving home noticed by itself** (Lineup leaving the home zone, the phone leaving the
+  Wi-Fi, `DEPARTURE_ON_LEAVING_HOME`): ran in a private deployment; from this repository
+  only against a simulated app, router and devices, not yet with a real phone.
 - **Withings activity, sleep and other measures**: not run from this repository; the tests
   follow Withings' documented answers.
 - **Workouts and the Withings login link**: ported from a private deployment where they
