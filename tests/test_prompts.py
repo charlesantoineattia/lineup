@@ -302,7 +302,7 @@ def test_core_tools_get_their_paragraphs_only_when_registered():
 def test_documents_and_pictures_are_mentioned_only_when_their_tools_exist():
     text = prompt()
     for line in (
-        "create_pdf writes a PDF",
+        "create_pdf writes a well-designed PDF",
         "draw it with draw_image",
         "find_exercise_photos has",
         "Generated pictures (generate_image / generate_video)",

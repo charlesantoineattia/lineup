@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **What it does** | Makes files and hands them to you: a letter as a PDF, a form filled, pages taken out of a PDF, a diagram, an animation; with a key of your own, pictures and clips from an image model, and calculations in a sandbox. |
-| **What you need** | Nothing with Docker (the `documents` extra is in the image). A Google or OpenAI key for generated pictures; Anthropic's API for the code sandbox. |
+| **What you need** | Nothing with Docker (the `documents` extra and Pango are in the image). Without Docker, Pango for the PDFs written from HTML. A Google or OpenAI key for generated pictures; Anthropic's API for the code sandbox. |
 | **Settings** | `DOCUMENTS_ENABLED`, `PAPER_SIZE`, `PDF_FONT_DIR`, `GENERATION_*`, `CODE_EXECUTION_ENABLED`; the wizard's `documents` item. All of them: [settings.md](settings.md#files-and-documents). |
 | **Check it works** | `create_pdf` is in the startup log's tools; ask "write me a one-line test letter as a PDF" and download it from the reply's `files`. |
-| **Verified** | Not run against the real service yet, an OpenAI-compatible image server (`GENERATION_OPENAI_BASE_URL`) included: the test suite only, against simulated services. |
+| **Verified** | The PDFs written from HTML (WeasyPrint) are used daily in a private deployment of this code; from this repository, the test suite lays real PDFs out when Pango is there. Not run against the real service yet, an OpenAI-compatible image server (`GENERATION_OPENAI_BASE_URL`) included: the test suite only, against simulated services. |
 
 The agent can make files and hand them to you: a letter as a PDF, a form filled in, a few
 pages taken out of a long PDF, a diagram, a short animation. With a key of your own it can
@@ -31,16 +31,20 @@ memory for its few minutes only. See [memory.md](memory.md).
 
 ## Installing
 
-The Docker image has everything for the first five rows: the `documents` extra and the
-DejaVu fonts. Without Docker:
+The Docker image has everything for the first five rows: the `documents` extra, Pango
+and the DejaVu fonts. Without Docker:
 
 ```bash
-pip install ".[documents]"          # fpdf2, pdfminer.six, resvg-py
+pip install ".[documents]"          # WeasyPrint, fpdf2, pdfminer.six, resvg-py
 pip install ".[documents,video]"    # also MP4 animations (PyAV, some 40 MB)
 ```
 
-Without the extra the agent starts as usual and those tools are simply not there
-(listing, opening and copying pages need nothing more than the agent itself).
+WeasyPrint, which lays the PDFs out, needs Pango on the system: `apt install
+libpango-1.0-0 libpangoft2-1.0-0` on Debian and Ubuntu, `brew install pango` on a Mac
+(see [WeasyPrint's installation page](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html)
+for the others). Without the extra the agent starts as usual and those tools are simply
+not there (listing, opening and copying pages need nothing more than the agent itself);
+without Pango only `create_pdf` is missing, and the startup log says why.
 Without `video`, animations are GIFs. To change what the image holds:
 
 ```bash
@@ -52,28 +56,38 @@ docker compose build --build-arg EXTRAS= --build-arg FONT_PACKAGES=   # none of 
 
 ## PDFs the agent writes
 
-"Write a letter to my landlord about the leak, as a PDF." The model writes simple HTML
-(headings, paragraphs, lists, tables, images already in the conversation) and the server
-lays it out. Nothing else gets through: no link, style or address can load anything.
+"Write a letter to my landlord about the leak, as a PDF." The model writes HTML and CSS
+and [WeasyPrint](https://weasyprint.org) lays it out the way a browser prints a page:
+flexbox, grid, tables, inline SVG for a chart, `@page` for margins, headers and footers.
+A neutral house style applies under the document's own CSS (`tools/document.css`): page
+numbers from the second page with the first heading beside them, tables with a header
+band, and ready-made classes the model is told about (a label above the title, key
+figures in a row, callouts, badges, columns, a letter's blocks). Images already in the
+conversation show by their file name. Nothing else loads: no web address, style sheet,
+web font or file of the server reaches the renderer, and what the document asked for in
+vain is listed back to the model (`not_shown`). A PDF is at most 60 pages.
 
 - **Paper**: `PAPER_SIZE` is `a4`, `letter` or `auto`. `auto` picks US Letter when
   `HOME_COUNTRY` is a country where it is the usual paper (the United States, Canada,
-  Mexico, the Philippines and some of Latin America), A4 everywhere else.
+  Mexico, the Philippines and some of Latin America), A4 everywhere else. A document's
+  own `@page { size: ... }` wins.
 - **Layout, dates, addresses**: the code has no template. The model is told the language
   (`LANGUAGE`) and the country (`HOME_COUNTRY`) and lays a letter out the way it is done
   there: where the sender and the recipient go, how the date and the amounts are
-  written, the usual closing. Ask for another convention in your request when you need
-  one ("in German, for a German office").
-- **Fonts**: DejaVu Sans, which covers Latin with accents, Greek, Cyrillic and currency
-  signs. For another script, put a `Regular` and a `Bold` file of one family (`.ttf` or
-  `.otf`, e.g. `NotoSansArabic-Regular.ttf` and `NotoSansArabic-Bold.ttf`) in a folder and
-  set `PDF_FONT_DIR` to it; in Docker, mount the folder. Drawings use the same fonts.
-  With no font at all (a Python install on a machine without that folder), PDFs fall
-  back to Helvetica, characters outside Latin-1 become `?`, and a drawing's text is not
-  drawn: install DejaVu (`fonts-dejavu-core` on Debian and Ubuntu) or set `PDF_FONT_DIR`.
-  Right-to-left and complex scripts are not shaped by the PDF writer: check the
-  result.
-- The agent does not write an invoice or a receipt in a vendor's place.
+  written, the usual closing. The letter's classes are plain blocks it places itself.
+  Ask for another convention in your request when you need one ("in German, for a
+  German office").
+- **Fonts**: the family of `PDF_FONT_DIR` comes first (DejaVu Sans by default, which
+  covers Latin with accents, Greek, Cyrillic and currency signs), then Inter or Noto Sans
+  when the system has them, then any font of the system for a character the others
+  lack. Pango shapes right-to-left and complex scripts. For another script, put a
+  `Regular` and a `Bold` file of one family (`.ttf` or `.otf`, e.g.
+  `NotoSansArabic-Regular.ttf` and `NotoSansArabic-Bold.ttf`) in a folder and set
+  `PDF_FONT_DIR` to it; in Docker, mount the folder. Forms and drawings use the same
+  files; with none at all, a filled form falls back to Helvetica (Latin-1 only) and a
+  drawing's text is not drawn.
+- The agent does not write an invoice or a receipt in a vendor's place; every PDF it
+  writes says so in its metadata, so it is never taken for a vendor's later.
 
 ## PDF forms
 
