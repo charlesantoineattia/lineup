@@ -60,6 +60,25 @@ start, and see "If it doesn't start" at the end.
 - A page that timed out comes back saying not to guess the site's other addresses, and
   Chrome's own error page, left in the tab by a page that didn't open, is never acted on.
 
+## From a phone
+
+The browser's page is Selkies' own, with a helper added at the container's start
+(`compose/browser/browser-viewer.sh` puts `compose/browser/viewer/phone-helper.js` first
+in it):
+
+- On an iPhone or iPad, the picture is drawn on a canvas (`?offscreen_worker=false`)
+  rather than played in a `<video>`, which iOS, an app's in-app browser above all, won't
+  start without a tap (a black screen with a play button). A stream still waiting starts
+  on the first tap anyway. There is no sound, and the stream stays on WebSocket: WebRTC
+  plays the picture with its sound, which iOS blocks.
+- "⌨︎ Type / paste", at the top, opens a native field: paste, type, or let the phone fill
+  the login or password from its keychain ("Hide" makes it a password field). Tap the
+  site's field in the picture first, then "Send" (or the keyboard's send key): the text is
+  typed there as keystrokes, never through the remote clipboard, and the field empties at
+  once. Nothing typed there is stored or logged by the page. Tab, Enter and Backspace have
+  their buttons, and A− / A+ zoom the site itself, as the page can't be pinched. The
+  helper speaks English or French, as the phone's browser does.
+
 ## Robot checks, and what a check sees
 
 The agent never solves a robot check. A page that shows one (DataDome's, Cloudflare's or

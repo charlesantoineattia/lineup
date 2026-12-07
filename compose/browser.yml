@@ -78,6 +78,10 @@ services:
       # sessions are copied over once, Chromium's left as it was.
       - ./compose/browser/browser-profile.sh:/custom-cont-init.d/05-profile:ro
       - ./compose/browser/init-downloads.sh:/custom-cont-init.d/10-downloads:ro
+      # The phone helper: a stream that starts by itself on iOS, and a native field whose
+      # text is typed into the site (docs/browser.md).
+      - ./compose/browser/browser-viewer.sh:/custom-cont-init.d/20-viewer:ro
+      - ./compose/browser/viewer/phone-helper.js:/opt/agent/phone-helper.js:ro
       # PDFs are downloaded, not shown: the agent can then keep the file itself. Where
       # Google Chrome reads its managed policies, and where Chromium does.
       - ./compose/browser/chrome-policies.json:/etc/opt/chrome/policies/managed/agent.json:ro
