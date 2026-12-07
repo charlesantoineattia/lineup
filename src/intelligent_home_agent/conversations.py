@@ -58,6 +58,8 @@ class Proposal:
     # The poll it is an option of, where a chat shows one, and that option's text.
     poll_id: str = ""
     option: str = ""
+    # The turn whose reply last listed it: a "yes" with no numbers runs only that list.
+    shown_turn: int = 0
     # The fixed parts of a write a standing approval may cover (autonomy.py): counted when
     # the user approves it, reset when they turn it down.
     pattern: dict[str, str] | None = None
@@ -300,6 +302,7 @@ class Conversation:
         for proposal in self.proposals:
             if proposal.number in numbers:
                 proposal.shown = True
+                proposal.shown_turn = self.turn
 
     def drop_unshown(self) -> None:
         """A turn that failed never showed its writes: they must not run on a later yes."""
