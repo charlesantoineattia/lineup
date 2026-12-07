@@ -180,7 +180,7 @@ async def test_watchers_say_whether_each_runs(ctx):
     assert watchers["Leaving home"] == {
         "label": "Leaving home",
         "on": True,
-        "does": "what is still open or on when you leave",
+        "does": "what is still open or on when you leave home or the car",
     }
     assert watchers["Nightly review"]["on"] is False
     assert watchers["Standing approvals"]["on"] is False

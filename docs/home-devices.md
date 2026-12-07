@@ -412,6 +412,35 @@ Who calls it is up to you:
 Not done here: noticing by itself that you left (from your phone leaving the Wi-Fi, for
 instance). `DEPARTURE_CHECK=false` turns the endpoint off.
 
+### Leaving the car
+
+With a [car](#car) set up, `POST /v1/car-left` does the same for the car, called when your
+phone lets go of it (CarPlay or the car's Bluetooth disconnecting;
+[siri-shortcut.md](siri-shortcut.md#leaving-the-car) shows the automations). It answers
+`202` at once and checks in the background:
+
+- it waits `CAR_LEFT_WAIT_SECONDS` (3 minutes), the time for the car to report that it is
+  parked and locked; a report older than the moment the phone let go is never trusted, so
+  the car is woken once for a fresh one where the maker allows it;
+- nothing is said when the car is locked and shut, when it is still in use (a passenger
+  kept it on), or when it has no parked position (it is being driven: the phone only
+  dropped its link);
+- otherwise one message: unlocked comes with the lock waiting for your yes (not offered
+  with a door open, nor without `CAR_PIN`); a door, the trunk or a window left open is
+  said, since nothing closes them remotely; a car that sent nothing since (no network
+  underground) is said too.
+
+Getting in, a phone may drop Bluetooth for a moment as CarPlay takes over, which would look
+like leaving. `POST /v1/car-connected` (the "connects" automations) says a link is up: a
+link still or again up when the wait ends stops the check. Both `?link=carplay` and
+`?link=bluetooth` are accepted on both endpoints; the two calls of one stop give one check.
+
+The message goes where you send it, as for leaving home (`"deliver": "chat"`, or
+`"push": true` with a `conversation_id`); with neither, in your chat, else through ntfy.
+With no chat and no ntfy the endpoint answers `503`, as nobody could hear it. What is
+waiting (the stop being checked, the links up) is kept in memory: a restart during the
+wait loses that one check.
+
 ## The sentinel
 
 `SENTINEL=true` starts a watch that runs by itself, in code, and alerts you: in your chat

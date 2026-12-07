@@ -163,6 +163,15 @@ class Strings:
     car_lock_summary: str
     car_heating_start_summary: str
     car_heating_stop_summary: str
+    car_left_title: str
+    car_left_header: str
+    car_left_unreadable: str
+    car_left_silent: str
+    car_left_not_locked: str
+    car_left_open: str
+    car_left_windows: str
+    # A car's doors and windows by the names makers give them ("frontLeft", "trunk").
+    car_parts: dict[str, str]
     unlatch_door_summary: str
     camera_on_summary: str
     camera_off_summary: str
@@ -576,6 +585,27 @@ LANGUAGES: dict[str, Strings] = {
         car_lock_summary="Lock {name}",
         car_heating_start_summary="Start the heating of {name} for {minutes} min",
         car_heating_stop_summary="Stop the heating of {name}",
+        car_left_title="Leaving the car",
+        car_left_header="🚗 You left {name}, but:",
+        car_left_unreadable="⚠️ I couldn't read the car.",
+        car_left_silent=(
+            "📡 {name} has sent nothing since you left it (no network?): I don't know whether "
+            "it is locked."
+        ),
+        car_left_not_locked="🔓 {name} is not locked.",
+        car_left_open="🚪 Open: {parts}.",
+        car_left_windows="🪟 Window(s) open: {parts}.",
+        car_parts={
+            "frontLeft": "front left",
+            "frontRight": "front right",
+            "rearLeft": "rear left",
+            "rearRight": "rear right",
+            "trunk": "trunk",
+            "bonnet": "bonnet",
+            "sunRoof": "sunroof",
+            "sunRoofRear": "rear sunroof",
+            "roofCover": "roof cover",
+        },
         unlatch_door_summary='Open the door "{name}": unlock it and pull the latch (Nuki)',
         camera_on_summary=(
             "Netatmo: turn on monitoring of the camera {camera}; it detects and records "
@@ -829,7 +859,10 @@ LANGUAGES: dict[str, Strings] = {
                 "Activity alerts",
                 "a message when a good window is coming for an activity",
             ),
-            "departure": ("Leaving home", "what is still open or on when you leave"),
+            "departure": (
+                "Leaving home",
+                "what is still open or on when you leave home or the car",
+            ),
             "pet_alerts": ("Pet supplies", "litter, food and the waste bin"),
             "tasks": ("Scheduled tasks", "what you leave me to do at a set time"),
             "nightly_review": (
@@ -1127,6 +1160,27 @@ LANGUAGES: dict[str, Strings] = {
         car_lock_summary="Verrouiller {name}",
         car_heating_start_summary="Allumer le chauffage de {name} pendant {minutes} min",
         car_heating_stop_summary="Arrêter le chauffage de {name}",
+        car_left_title="Voiture",
+        car_left_header="🚗 Tu as quitté {name}, mais :",
+        car_left_unreadable="⚠️ Je n'ai pas pu lire la voiture.",
+        car_left_silent=(
+            "📡 {name} n'a rien envoyé depuis que tu l'as quittée (pas de réseau ?) : je ne "
+            "sais pas si elle est verrouillée."
+        ),
+        car_left_not_locked="🔓 {name} n'est pas verrouillée.",
+        car_left_open="🚪 Ouvert : {parts}.",
+        car_left_windows="🪟 Fenêtre(s) ouverte(s) : {parts}.",
+        car_parts={
+            "frontLeft": "avant gauche",
+            "frontRight": "avant droite",
+            "rearLeft": "arrière gauche",
+            "rearRight": "arrière droite",
+            "trunk": "coffre",
+            "bonnet": "capot",
+            "sunRoof": "toit ouvrant",
+            "sunRoofRear": "toit ouvrant arrière",
+            "roofCover": "rideau du toit",
+        },
         unlatch_door_summary="Ouvrir la porte « {name} » : déverrouiller et tirer le pêne (Nuki)",
         camera_on_summary=(
             "Netatmo : activer la surveillance de la caméra {camera} ; elle détecte et "
@@ -1403,7 +1457,10 @@ LANGUAGES: dict[str, Strings] = {
                 "Alertes d'activité",
                 "un message quand un bon créneau arrive pour une activité",
             ),
-            "departure": ("Départ de la maison", "ce qui reste ouvert ou allumé quand tu pars"),
+            "departure": (
+                "Départ de la maison",
+                "ce qui reste ouvert ou allumé quand tu quittes la maison ou la voiture",
+            ),
             "pet_alerts": ("Fournitures des animaux", "litière, croquettes et bac à déchets"),
             "tasks": ("Tâches programmées", "ce que tu me laisses à faire à une heure donnée"),
             "nightly_review": (

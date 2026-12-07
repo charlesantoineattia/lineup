@@ -113,6 +113,25 @@ about it. To have it done: "Hey Siri, <assistant name>" → "Yes" (or "Yes excep
 Shortcuts use the conversation `siri`, which is what links the two; this one is kept for
 `CHAT_CONVERSATION_TTL_SECONDS` (12 hours), so the yes can wait until you have parked.
 
+## Leaving the car
+
+With a connected car set up ([home-devices.md](home-devices.md#leaving-the-car)), the agent
+can check the car when your phone lets go of it. Add these personal automations on the
+iPhone, each **Run Immediately** with its notification off, each with one action, **Get
+Contents of URL** (Method `POST`, Header `Authorization` = `Bearer <AGENT_API_TOKEN>`,
+Request Body *JSON* with `push` = `true` and `conversation_id` = `siri`, or `deliver` =
+`chat`):
+
+- **CarPlay** > **Disconnects**: `https://agent.example.com/v1/car-left?link=carplay`;
+- **Bluetooth** > your car > **Is Disconnected**: `.../v1/car-left?link=bluetooth`;
+- **CarPlay** > **Connects**: `.../v1/car-connected?link=carplay`;
+- **Bluetooth** > your car > **Is Connected**: `.../v1/car-connected?link=bluetooth`.
+
+Either link going down counts (wired or wireless CarPlay, or Bluetooth alone); the two
+"connects" ones keep a phone that only switched from Bluetooth to CarPlay from counting as
+leaving. A few minutes later, the notification says what was left (nothing when the car is
+locked and shut); "Hey Siri, <assistant name>" → "Yes" locks it.
+
 ## HomePod
 
 - Home app > Home Settings > your profile > enable **Personal Requests** for the HomePod.

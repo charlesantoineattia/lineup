@@ -84,7 +84,8 @@ Everything is off until you configure it, and the assistant only knows about wha
 - Without Home Assistant: Philips Hue, a Devialet speaker, a Google TV / Android TV
   device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a PetKit
   feeder and litter box, a connected car (an Audi so far, through the myAudi app's
-  unofficial API); what is still on or unlocked when you leave home
+  unofficial API); what is still on or unlocked when you leave home, and what is left
+  unlocked or open on the car when your phone lets go of it
   ([docs/home-devices.md](docs/home-devices.md)).
 - A sentinel that watches by itself and alerts you, never acting: motion on the cameras
   while you are away, with the picture and a line describing it; low batteries and
@@ -361,7 +362,8 @@ was **not run against the real service** yet, collected from the feature pages:
 - **The TV navigator**: used on one Google TV projector with Claude; other models were
   not tried on a real screen.
 - **The car**: run on one Audi and one account; nothing was run against other models or
-  markets, and no other make exists yet.
+  markets, and no other make exists yet. Leaving the car (`/v1/car-left`) ran in a private
+  deployment with one Audi and an iPhone; from this repository only against a simulated car.
 - **Standing approvals**: the code's question and its answer were tested against a
   simulated chat only.
 - **Follow-ups**: the watch over the Sent folder and the inboxes ran against simulated
