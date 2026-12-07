@@ -116,5 +116,6 @@ def build_pdf_page_tools() -> list[Tool]:
                 "required": ["parts", "output_name"],
             },
             handler=copy_pdf_pages,
+            keeps=True,
         ),
     ]

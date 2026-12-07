@@ -99,6 +99,7 @@ def build_standing_approval_tools(autonomy: Autonomy | None, language: str = "en
                 },
             },
             handler=revoke_standing_approval,
+            keeps=True,
         ),
         Tool(
             name="grant_standing_approval",

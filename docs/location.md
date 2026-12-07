@@ -48,7 +48,11 @@ coordinates, only the link.
 memory, a note, a reminder, a task, an event, a draft, a message, a parcel note) whose
 arguments hold the street, the neighbourhood, the landmark, the map link or the
 coordinates is refused by the code (`ToolContext.position_words`, `Tool.writes`): to give a
-meeting point, you pass it on yourself.
+meeting point, you pass it on yourself. A write is any tool flagged as one (`keeps` or a
+guard flag), a call parked with `propose_action` included; `tests/test_tool_write_flags.py`
+fails on a tool that is neither flagged nor on its reviewed read-only list. The phone's
+permission text says the same as below: the position goes to your hub alone, and with
+place names on, the hub sends a position outside your places to the map server.
 
 ### Place names
 
@@ -69,7 +73,8 @@ Off, the assistant says how far from home you are and gives the map link.
 
 A task file with `on_zone: enter <place>` or `on_zone: exit <place>` (`arrive` and `leave`
 work too) has no time of its own: it runs, clean, each time the phone crosses that place's
-boundary, with the crossing under its request ([tasks.md](tasks.md)). Several places,
+boundary, with the crossing under its request ([tasks.md](tasks.md)); the journal keeps
+the task's own text, never the crossing. Several places,
 separated by commas, run it at any of them; a place whose name holds a comma is read whole.
 `paused: yes` keeps it without running it. A crossing the phone could only send over 30
 minutes late (it was offline) is kept, but starts no task.

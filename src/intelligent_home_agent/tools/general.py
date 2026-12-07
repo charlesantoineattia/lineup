@@ -71,5 +71,6 @@ def build_general_tools(timezone: str, phone_reminders: bool = True) -> list[Too
                 "required": ["title"],
             },
             handler=create_reminder,
+            keeps=True,
         ),
     ]

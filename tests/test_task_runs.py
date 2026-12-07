@@ -108,12 +108,25 @@ async def test_a_task_left_once_is_answered_and_sent_through_a_one_way_channel(m
         "tainted": False,
         "answerable": False,
         "job_grant": None,
+        "journal_text": text,
     }
     assert conv_id == "task" and app.state.store.peek("task") is None
     assert push.sent == [("Plumber", "Call the plumber now.")]
     (kept,) = json.loads((data_dir / "task-outbox.json").read_text())
     assert kept["title"] == "Plumber" and kept["sent_by"] == "push"
     assert stat.S_IMODE((data_dir / "task-outbox.json").stat().st_mode) == 0o600
+
+
+async def test_a_zone_tasks_journal_keeps_its_text_not_where_the_user_went(make_app):
+    agent = ScriptedAgent("NOTHING_NEW")
+    app = make_app(agent, OneWay())
+    note = "\n\n[Runs because the user's phone reported they entered the zone « Beach ».]"
+
+    await main.run_task(app, "Wind", "The wind.", fresh=True, note=note)
+
+    _, text, options = agent.asked[0]
+    assert text.endswith(note)
+    assert options["journal_text"] == f"{TASK_TAG} Wind]\n\nThe wind."
 
 
 async def test_a_repeating_task_carries_its_reports_starts_tainted_and_may_stay_silent(make_app):

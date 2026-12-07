@@ -1703,6 +1703,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             },
             handler=browser_click,
             reads_pages=True,
+            keeps=True,
         ),
         Tool(
             name="browser_type",
@@ -1721,6 +1722,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             },
             handler=browser_type,
             reads_pages=True,
+            keeps=True,
         ),
         Tool(
             name="browser_screenshot",

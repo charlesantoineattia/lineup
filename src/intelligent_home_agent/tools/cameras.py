@@ -585,6 +585,7 @@ def build_camera_tools(
                     "required": ["event_id"],
                 },
                 handler=save_camera_event_media,
+                keeps=True,
             )
         )
     return tools

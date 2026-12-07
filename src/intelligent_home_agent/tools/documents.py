@@ -463,6 +463,7 @@ def build_document_tools(
                 "required": ["title", "html"],
             },
             handler=create_pdf,
+            keeps=True,
         )
     )
     return tools

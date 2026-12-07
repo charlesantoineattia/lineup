@@ -370,7 +370,12 @@ class TaskRunner:
                 continue
             log.info("Starting task %s (%s %s)", name, kind, zone)
             await self._start(
-                meta["title"], body + zone_note(transition), False, fresh=True, **jobs_of(meta)
+                meta["title"],
+                body,
+                False,
+                fresh=True,
+                note=zone_note(transition),
+                **jobs_of(meta),
             )
 
     async def run_zone_task(
@@ -379,7 +384,7 @@ class TaskRunner:
         """One zone task started now, by hand, as its transition would start it."""
         log.info("Starting task %s by hand (%s)", meta.get("title"), transition["kind"])
         await self._start(
-            meta["title"], body + zone_note(transition), False, fresh=True, **jobs_of(meta)
+            meta["title"], body, False, fresh=True, note=zone_note(transition), **jobs_of(meta)
         )
 
     async def run(self) -> None:

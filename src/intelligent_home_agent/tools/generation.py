@@ -469,6 +469,7 @@ def build_generation_tools(
                     "required": ["prompt"],
                 },
                 handler=generate_image,
+                keeps=True,
             )
         )
     if for_videos:
@@ -498,6 +499,7 @@ def build_generation_tools(
                     "required": ["prompt"],
                 },
                 handler=generate_video,
+                keeps=True,
             )
         )
     return tools

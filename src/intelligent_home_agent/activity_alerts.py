@@ -633,6 +633,7 @@ def build_activity_alert_tools(alerts: ActivityAlerts | None, *, language: str) 
                 "required": ["id"],
             },
             handler=mute_activity_alert,
+            keeps=True,
         ),
         Tool(
             name="resume_activity_alert",

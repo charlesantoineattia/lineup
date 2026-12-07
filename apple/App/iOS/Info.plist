@@ -77,9 +77,9 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Lineup utilise Face ID pour verrouiller l’espace Pro et tes positions.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Lineup dit à l’assistant où tu es : à la maison, à un spot, ou à quelle distance. Rien ne quitte ton hub.</string>
+	<string>Lineup dit à l’assistant où tu es : à la maison, à un spot, ou à quelle distance. Ta position ne va qu’à ton hub ; si les noms de lieux y sont activés, il la transmet hors de tes lieux à un service de cartes pour nommer l’endroit.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Avec « Toujours », Lineup prévient l’assistant quand tu arrives à un lieu ou le quittes, même fermée, sans suivre ton trajet. Rien ne quitte ton hub.</string>
+	<string>Avec « Toujours », Lineup prévient l’assistant quand tu arrives à un lieu ou le quittes, même fermée, sans suivre ton trajet. Ta position ne va qu’à ton hub ; si les noms de lieux y sont activés, il la transmet hors de tes lieux à un service de cartes pour nommer l’endroit.</string>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Lineup sonne à la fin de tes minuteurs, même quand l’iPhone est en silencieux.</string>
 </dict>

@@ -109,6 +109,7 @@ def build_turned_down_tools(turned_down: TurnedDown | None) -> list[Tool]:
                 "required": ["about"],
             },
             handler=turn_down_alert,
+            keeps=True,
         ),
         Tool(
             name="list_turned_down_alerts",
@@ -125,5 +126,6 @@ def build_turned_down_tools(turned_down: TurnedDown | None) -> list[Tool]:
                 "required": ["words"],
             },
             handler=bring_back_alert,
+            keeps=True,
         ),
     ]

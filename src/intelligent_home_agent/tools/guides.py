@@ -443,6 +443,7 @@ def build_guide_tools(
                 "properties": {"id": {"type": "string", "description": "The guide's id."}},
             },
             handler=restore_guide,
+            keeps=True,
         ),
         Tool(
             name="get_guide_history",
@@ -538,5 +539,6 @@ def build_guide_tools(
                 "required": ["guide", "time"],
             },
             handler=add_workout_session,
+            keeps=True,
         ),
     ]
