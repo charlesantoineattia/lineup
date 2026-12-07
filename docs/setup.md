@@ -29,7 +29,7 @@ in the same order as this page, and [settings.md](settings.md) is the reference 
 |---|---|
 | [1. Where it runs](#1-where-it-runs) | a computer or home server, a Raspberry Pi or NAS, a VPS; with Docker or plain Python |
 | [2. The model](#2-the-model) | Claude (API key, or your Claude subscription), OpenAI, Mistral, Gemini, Groq, OpenRouter, a local model (Ollama, LM Studio), any OpenAI-compatible server |
-| [3. The home](#3-the-home) | where you live; Home Assistant on the same network, across a VPN, through its cloud address, or no home control |
+| [3. The home](#3-the-home) | where you live; home control with the devices driven directly (no extra box), through Home Assistant, both, or none |
 | [4. Reaching the agent](#4-reaching-the-agent) | this machine only, the home network, Tailscale, Tailscale Funnel, Cloudflare Tunnel, your own domain (Caddy, Traefik, another proxy) |
 | [5. Talking to it](#5-talking-to-it) | Siri, Home Assistant Assist, Google Home, Alexa, the Lineup app's chat, WhatsApp, Telegram, push notifications, a scheduler, your own client |
 | [6. Check, update, back up](#6-check-update-back-up) | |
@@ -170,11 +170,47 @@ HOME_LONGITUDE=0.0
 TIMEZONE=America/New_York
 ```
 
-**Home control** goes through [Home Assistant](https://www.home-assistant.io/), which
-knows nearly every device. Without it, skip this: the agent still answers questions, gives
-the weather and the briefing, and can drive [a few devices by itself](#home-devices).
+**Home control** takes two ways, alone or together; the wizard asks which. With neither,
+skip this: the agent still answers questions, gives the weather and the briefing.
 
-Create a token in Home Assistant: your profile (bottom left) > **Security** >
+| | Direct integrations | Home Assistant |
+|---|---|---|
+| Good when | your devices are among the brands below | you already run Home Assistant, or have devices the agent doesn't know |
+| Runs at home | nothing more; for a server elsewhere, one always-on device as a Tailscale subnet router | Home Assistant |
+| Set up | each device's settings ([home-devices.md](home-devices.md)) | `HA_URL`, `HA_TOKEN` (below) |
+
+Both together work too: keep each device under one of them
+([home-devices.md, both together](home-devices.md#3-both-together)).
+
+### Direct integrations
+
+The agent speaks to each device itself, or to its maker's cloud: no extra box.
+
+| Device | Reached through | What it takes |
+|---|---|---|
+| Philips Hue lights | the home network | the bridge's address and an app key |
+| Devialet Phantom speaker | the home network | its address |
+| Google TV / Android TV (TV, projector, box) | the home network | its address, paired once from home |
+| Apple TV, HomePods | the home network | their addresses, paired once from home |
+| Cameras with an RTSP stream | the home network | each stream's address and login |
+| The router (an Orange Livebox so far): who is home | the home network | its admin password |
+| Nuki smart lock | Nuki's cloud | a Nuki Web API token |
+| Netatmo cameras, weather station, thermostat | Netatmo's cloud | a developer app, a login once |
+| An Aqara camera, woken and turned | Aqara's cloud (unofficial) | a login once |
+| PetKit feeder, litter box | PetKit's cloud (unofficial) | a second PetKit account |
+| A connected car (an Audi so far) | the maker's cloud (unofficial) | a login once |
+
+Give each device on the home network a fixed address in your router (a DHCP reservation).
+When the agent runs elsewhere (a VPS), it reaches them through a
+[Tailscale subnet router](home-devices.md#reaching-the-home-network) at home: any
+always-on device (an Apple TV, a Raspberry Pi, a NAS), `compose/tailscale.yml` and
+`TS_EXTRA_ARGS=--accept-routes`. The clouds need nothing. Settings, pairing and what each
+tool may do: [home-devices.md](home-devices.md).
+
+### Home Assistant
+
+[Home Assistant](https://www.home-assistant.io/) knows nearly every device. Create a token
+in Home Assistant: your profile (bottom left) > **Security** >
 **Long-lived access tokens** > Create. Better, create a dedicated non-admin user for the
 agent and make the token from that user.
 
@@ -349,8 +385,9 @@ wasn't verified against the real service.
 
 | Feature | Gives you | Needs | Page |
 |---|---|---|---|
-| Devices without Home Assistant | Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a picture now from any RTSP camera (an Aqara woken and turned), a PetKit feeder and litter box, a connected car (an Audi so far), the home's router (a Livebox so far) | each device's address or account; three of them an optional library | [home-devices.md](home-devices.md) |
-| Leaving home | what is still unlocked, on or playing when you leave, fixed on your yes | a device above or Home Assistant, and a phone automation calling `POST /v1/departure` | [home-devices.md](home-devices.md#leaving-home) |
+| Devices driven directly | Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a picture now from any RTSP camera (an Aqara woken and turned), a PetKit feeder and litter box, a connected car (an Audi so far), who is home from the router (a Livebox so far); no extra box | each device's address or account; from a server elsewhere, a Tailscale subnet router at home; three of them an optional library | [home-devices.md](home-devices.md#1-direct-integrations) |
+| Home Assistant | every device it knows, beside the direct ones or instead | its address and a token (step 3) | [home-devices.md](home-devices.md#2-home-assistant) |
+| Leaving home | what is still unlocked, on or playing when you leave, fixed on your yes | a device above or Home Assistant, and a phone automation calling `POST /v1/departure`, Lineup leaving the home zone or your phone leaving the Wi-Fi | [home-devices.md](home-devices.md#leaving-home) |
 | Leaving the car | what is left unlocked or open on the car when your phone lets go of it | the car above, and phone automations calling `POST /v1/car-left` | [home-devices.md](home-devices.md#leaving-the-car) |
 | The sentinel | alerts for a new device on the network, motion while you are away (with the picture), low batteries, devices offline; it never acts | `SENTINEL=true`, a router, Netatmo or Nuki, a Home Assistant presence entity for motion, a chat or ntfy | [home-devices.md](home-devices.md#the-sentinel) |
 | Health | "what do I weigh?", steps, sleep, the week's workouts, other measures, the trend; read-only | Withings devices and a free developer application | [health.md](health.md) |

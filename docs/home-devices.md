@@ -1,36 +1,60 @@
-# Home devices, without Home Assistant
+# Home control: your devices directly, or through Home Assistant
 
 | | |
 |---|---|
-| **What it does** | Drives a few devices directly: Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a picture now from the home's cameras (Netatmo, any RTSP camera, an Aqara woken and turned), a PetKit feeder and litter box, a connected car (an Audi so far); reads who is on the home network from the router (an Orange Livebox so far); says what is still on or unlocked when you leave home; and, with the sentinel, alerts you of a new device on the network, motion while you are away, low batteries and devices offline. |
-| **What you need** | Per device: its address on the home network or its cloud account. Three rest on an optional library (`EXTRAS=documents,devices`). No Home Assistant needed. |
-| **Settings** | The table below, per device; the wizard's `devices` item. All of them: [settings.md](settings.md#home-devices). |
-| **Check it works** | The startup log lists the device's tools (`list_hue_lights`, `get_lock_state`...); ask "which lights are on?". A device whose library is missing is named in the log. |
-| **Verified** | Run against the real service: `navigate_tv` on one Google TV projector with Claude; the car's code on one Audi and one account ([below](#audi-myaudi-an-unofficial-api)); the Livebox reader on one Livebox, and the cameras' pictures on one Netatmo camera and one Aqara camera (woken and turned, EU account), in a private deployment. Not run: the other devices and the sentinel (the test suite only, against simulated ones), `navigate_tv` with other models, other cars and markets, other Livebox models and firmwares. |
+| **What it does** | Controls the home two ways, alone or together. Directly, with no extra box: Philips Hue lights, a Devialet speaker, a Google TV / Android TV device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a picture now from the home's cameras (Netatmo, any RTSP camera, an Aqara woken and turned), a PetKit feeder and litter box, a connected car (an Audi so far), and who is home from the router (an Orange Livebox so far). Through Home Assistant: every device it knows. On top: what is still on or unlocked when you leave home, and the sentinel's alerts (a new device on the network, motion while you are away, low batteries, devices offline). |
+| **What you need** | Directly: per device, its cloud account, or its address on the home network (with a Tailscale subnet router at home when the agent runs elsewhere); three rest on an optional library (`EXTRAS=documents,devices`). Home Assistant: its address and a long-lived token. |
+| **Settings** | Per device in the [direct table](#1-direct-integrations); `HA_URL`, `HA_TOKEN` and the `HA_*` filters for [Home Assistant](#2-home-assistant). The wizard's home step asks which way. All of them: settings.md, [the home](settings.md#the-home) and [home devices](settings.md#home-devices). |
+| **Check it works** | The startup log lists the device's tools (`list_hue_lights`, `get_lock_state`, Home Assistant's `list_entities`...); ask "which lights are on?". A device whose library is missing is named in the log; `GET /health/ha` says whether Home Assistant answers. |
+| **Verified** | Run against the real service, in a private deployment that controls its home without Home Assistant: `navigate_tv` on one Google TV projector with Claude; the car's code on one Audi and one account ([below](#audi-myaudi-an-unofficial-api)); the Livebox reader on one Livebox, and the cameras' pictures on one Netatmo camera and one Aqara camera (woken and turned, EU account); the devices reached from a server through a Tailscale subnet router at home. Not run: the other devices and the sentinel (the test suite only, against simulated ones), `navigate_tv` with other models, other cars and markets, other Livebox models and firmwares; Home Assistant's tools from this repository (against a simulated Home Assistant only). |
 
-The agent can drive some devices directly, each one on when its settings are filled in.
-Home Assistant stays the way to reach everything else, and the two work side by side: a
-brand that is not below (another lock, another speaker, a thermostat) goes through Home
-Assistant.
+## Two ways, side by side
 
-| Device | Reached | Settings | Tools |
-|---|---|---|---|
-| Philips Hue (bridge) | home network | `HUE_BRIDGE_URL`, `HUE_APP_KEY` | `list_hue_lights`, `set_hue_lights`, `activate_hue_scene` |
-| Devialet Phantom speaker | home network | `DEVIALET_URL`, `DEVIALET_MAX_VOLUME` | `get_speaker_state`, `get_speaker_track`, `control_speaker` |
-| Google TV / Android TV (TV, projector, box) | home network | `ANDROID_TV_HOST`, `ANDROID_TV_CLIENT_CERT`, `ANDROID_TV_CLIENT_KEY`; `ANDROID_TV_NAVIGATOR` | `get_tv_state`, `control_tv`; `navigate_tv` |
-| Apple TV, HomePods | home network | `APPLE_DEVICES` | `get_apple_media_state`, `control_apple_media` |
-| Nuki smart lock | Nuki's cloud | `NUKI_API_TOKEN` | `get_lock_state`, `get_lock_activity`, `lock_door`, `unlock_door` |
-| Netatmo cameras, weather station, thermostat | Netatmo's cloud | `NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET`, `NETATMO_REFRESH_TOKEN` | `get_home_security_status`, `get_camera_events`, `get_netatmo_measures`, `set_camera_monitoring` |
-| A connected car (Audi so far) | the maker's cloud, unofficial API | `CAR_PROVIDER`, `CAR_VIN`, `CAR_REFRESH_TOKEN`, `CAR_CLIENT_ID`, `CAR_PIN`, `CAR_NAME` | `get_car_state`, `get_car_location`, `lock_car`, `unlock_car`, `start_car_heating`, `stop_car_heating` |
-| Cameras with an RTSP stream; an Aqara woken and turned | home network; Aqara's cloud, unofficial API | `CAMERAS_RTSP`; `AQARA_TOKEN`, `AQARA_PHONE_ID`, `AQARA_CAMERA_DID`, `AQARA_REGION`, `AQARA_CAMERA` | `take_camera_snapshot` (Netatmo's too), `save_camera_event_media`; `turn_camera` |
-| PetKit feeder, litter box | PetKit's cloud | `PETKIT_USERNAME`, `PETKIT_PASSWORD`, `PETKIT_REGION` | `get_pet_devices_status`, `feed_pet_now`, `clean_litter_box_now` |
-| The home's router (an Orange Livebox so far), read-only | home network, unofficial API | `ROUTER_PROVIDER`, `ROUTER_URL`, `ROUTER_USERNAME`, `ROUTER_PASSWORD`, `ROUTER_PRESENCE_DEVICES` | `who_is_home`, `list_home_network_devices` |
+| | Direct integrations | Home Assistant |
+|---|---|---|
+| Good when | your devices are among the brands below; you want nothing more to run | you already run Home Assistant, or have devices the agent doesn't know (another lock, a thermostat, Zigbee or Matter devices) |
+| What runs | the agent alone: it speaks to each device, or to its maker's cloud | Home Assistant, and the agent calls it |
+| From a server elsewhere | a Tailscale subnet router at home for the devices on the home network ([below](#reaching-the-home-network)); clouds need nothing | Home Assistant reached across a VPN or its cloud address ([setup.md, step 3](setup.md#3-the-home)) |
+| Who is home | the router (`who_is_home`), or Lineup on your phone | a `person` or `device_tracker` entity |
 
-`python3 scripts/setup.py` has a `devices` item in its menu: it asks for what it can take
-(the Hue bridge, the lock's token, the PetKit account) and names the script to run for
-the others.
+They add up: the agent gets the tools of both, and [both together](#3-both-together) says
+how to keep one device under one of them. With neither, the agent still answers, gives the
+weather and the briefing, and does everything else on this site.
 
-## Optional libraries
+## 1. Direct integrations
+
+Each device is on when its settings are filled in. Nothing to install at home but, for a
+server away from home, one always-on device acting as a subnet router.
+
+| Device | Reached | Needs | Settings | Tools |
+|---|---|---|---|---|
+| Philips Hue (bridge) | home network | a fixed address; an app key from the bridge's button | `HUE_BRIDGE_URL`, `HUE_APP_KEY` | `list_hue_lights`, `set_hue_lights`, `activate_hue_scene` |
+| Devialet Phantom speaker | home network | a fixed address; no login | `DEVIALET_URL`, `DEVIALET_MAX_VOLUME` | `get_speaker_state`, `get_speaker_track`, `control_speaker` |
+| Google TV / Android TV (TV, projector, box) | home network | a fixed address; pairing once from home (`scripts/android_tv_pair.py`); the `android-tv` extra | `ANDROID_TV_HOST`, `ANDROID_TV_CLIENT_CERT`, `ANDROID_TV_CLIENT_KEY`; `ANDROID_TV_NAVIGATOR` | `get_tv_state`, `control_tv`; `navigate_tv` |
+| Apple TV, HomePods | home network | fixed addresses; a profile and pairing once from home (`scripts/apple_devices.py`); the `apple` extra | `APPLE_DEVICES`, `APPLE_TV_COMPANION_CREDENTIALS`, `APPLE_TV_AIRPLAY_CREDENTIALS` | `get_apple_media_state`, `control_apple_media` |
+| Nuki smart lock | Nuki's cloud | a Nuki Bridge or a lock with Wi-Fi or Thread; a Nuki Web API token | `NUKI_API_TOKEN` | `get_lock_state`, `get_lock_activity`, `lock_door`, `unlock_door` |
+| Netatmo cameras, weather station, thermostat | Netatmo's cloud | a developer app at dev.netatmo.com; a login once (`scripts/netatmo_login.py`) | `NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET`, `NETATMO_REFRESH_TOKEN` | `get_home_security_status`, `get_camera_events`, `get_netatmo_measures`, `set_camera_monitoring` |
+| A connected car (Audi so far) | the maker's cloud, unofficial API | the myAudi account; a login once (`scripts/audi_login.py`) | `CAR_PROVIDER`, `CAR_VIN`, `CAR_REFRESH_TOKEN`, `CAR_CLIENT_ID`, `CAR_PIN`, `CAR_NAME` | `get_car_state`, `get_car_location`, `lock_car`, `unlock_car`, `start_car_heating`, `stop_car_heating` |
+| Cameras with an RTSP stream; an Aqara woken and turned | home network; Aqara's cloud, unofficial API | fixed addresses and the stream's login; the `video` extra; for Aqara, a login once (`scripts/aqara_login.py`) | `CAMERAS_RTSP`; `AQARA_TOKEN`, `AQARA_PHONE_ID`, `AQARA_CAMERA_DID`, `AQARA_REGION`, `AQARA_CAMERA` | `take_camera_snapshot` (Netatmo's too), `save_camera_event_media`; `turn_camera` |
+| PetKit feeder, litter box | PetKit's cloud | a second PetKit account the devices are shared with; the `petkit` extra | `PETKIT_USERNAME`, `PETKIT_PASSWORD`, `PETKIT_REGION` | `get_pet_devices_status`, `feed_pet_now`, `clean_litter_box_now` |
+| The home's router (an Orange Livebox so far), read-only: who is home | home network, unofficial API | its admin password | `ROUTER_PROVIDER`, `ROUTER_URL`, `ROUTER_USERNAME`, `ROUTER_PASSWORD`, `ROUTER_PRESENCE_DEVICES` | `who_is_home`, `list_home_network_devices` |
+
+A brand that is not in this table has no code here: it goes through
+[Home Assistant](#2-home-assistant), or a module of its own (each device's section below
+says how one is added).
+
+`python3 scripts/setup.py` asks at its home step (and in its menu, `devices`, when run
+again): it takes what it can (the Hue bridge, the lock's token, the PetKit account, the
+cameras, the router) and names the script to run for the others.
+
+**Who is home, without Home Assistant.** The router says which phones are on the home Wi-Fi
+(`who_is_home`, `ROUTER_PRESENCE_DEVICES`), and a phone leaving it can start the
+[departure check](#leaving-home) (`DEPARTURE_WIFI_MINUTES`); Lineup on your phone can do the
+same from the home zone ([location.md](location.md)). The sentinel's motion-while-away rule
+is the exception: it reads presence from a Home Assistant entity only, so without Home
+Assistant it stays off ([the sentinel](#the-sentinel)).
+
+### Optional libraries
 
 Three devices rest on unofficial libraries, pinned to a version known to work and kept
 out of the default install:
@@ -49,27 +73,70 @@ extra to install; everything else works as before. These libraries follow what t
 vendors' own apps do, which can change without notice: a device may stop answering until
 the pinned version is raised.
 
-## Reaching the home network
+### Reaching the home network
 
-Devices marked "home network" are spoken to by their local address:
+Devices marked with a cloud are reached over the internet from wherever the agent runs:
+nothing to do. Devices marked "home network" are spoken to by their local address, so:
 
-- **The agent runs at home**: nothing to do. Give each device a fixed address in your
-  router (a DHCP reservation), since the agent finds it by address, not by discovery.
-- **The agent runs elsewhere** (a VPS): it needs a way into the home network. With
-  Tailscale, make one device at home a
-  [subnet router](https://tailscale.com/kb/1019/subnets) for your home network (a
-  computer, a NAS, a Raspberry Pi, an Apple TV), approve the route in the admin console,
-  add `compose/tailscale.yml` and set `TS_EXTRA_ARGS=--accept-routes` in `.env`. The agent
-  then goes through the sidecar's proxy (`HOME_PROXY_URL`, which defaults to
-  `HA_PROXY_URL`). Any other VPN works the same way as long as it offers an HTTP proxy
-  that accepts `CONNECT` (WireGuard with a small proxy next to it, for instance): put its
-  address in `HOME_PROXY_URL`.
+1. **Give each one a fixed address** in your router (a DHCP reservation, or "static lease"),
+   since the agent finds a device by its address, not by discovery. Do it again for each
+   device you add.
+2. **The agent runs at home**: that is all.
+3. **The agent runs elsewhere** (a VPS): it needs a way into the home network. With
+   Tailscale:
+   - Make one always-on device at home a
+     [subnet router](https://tailscale.com/kb/1019/subnets) for the home network: an
+     Apple TV (the Tailscale app, its subnet router setting), a Raspberry Pi or a Linux
+     box (`sudo tailscale up --advertise-routes=192.168.1.0/24`, with IP forwarding on),
+     a NAS with Tailscale, a computer that stays on. Use your home network's range
+     (the router's address with `.0/24`).
+   - Approve the route in Tailscale's admin console (Machines > the device > Edit route
+     settings).
+   - On the server, add `compose/tailscale.yml` to `COMPOSE_FILE` with `TS_AUTHKEY`, and
+     set `TS_EXTRA_ARGS=--accept-routes` in `.env`. The wizard writes these lines when you
+     say the home is out of the server's reach.
+   - The agent then goes through the sidecar's proxy (`HOME_PROXY_URL`, which defaults
+     to `HA_PROXY_URL`, set by `compose/tailscale.yml`). Any other VPN works the same way
+     as long as it offers an HTTP proxy that accepts `CONNECT` (WireGuard with a small
+     proxy next to it, for instance): put its address in `HOME_PROXY_URL`.
 
 Only TCP goes through such a proxy: discovery (mDNS), Bluetooth and Thread stay at home.
 That is why the pairing scripts below run once on a computer **at home**, and why the
 Apple devices are described by a profile instead of being discovered.
 
-Devices marked with a cloud are reached over the internet from wherever the agent runs.
+## 2. Home Assistant
+
+When you already run [Home Assistant](https://www.home-assistant.io/), or have devices the
+agent doesn't know, the agent reads and acts through it: `list_entities`,
+`get_entity_state`, `call_service`. Its address and a long-lived token
+(`HA_URL`, `HA_TOKEN`), and how it is reached from a server elsewhere:
+[setup.md, step 3](setup.md#3-the-home).
+
+- The agent only sees the domains in `HA_EXPOSED_DOMAINS` (lights, switches, covers,
+  climate, media players, locks...), never an entity of `HA_ENTITY_DENYLIST`.
+- Actions on `HA_SENSITIVE_DOMAINS` (locks, alarms, covers) need your yes in a later
+  message.
+- Who is home comes from a `person` or `device_tracker` entity, which the sentinel's
+  motion rule reads (`SENTINEL_PRESENCE_ENTITY`).
+
+## 3. Both together
+
+Set up both and the agent has both sets of tools; each device should be driven by one of
+them only, so that "turn off the living room" can't go twice, or half one way:
+
+- **A device the agent drives directly stays out of Home Assistant's view**: list its
+  entities in `HA_ENTITY_DENYLIST` (`light.living_room,media_player.tv`), or leave a whole
+  domain out of `HA_EXPOSED_DOMAINS` when the direct side covers it (all the lights on a
+  Hue bridge, say). The direct device then answers alone.
+- **Home Assistant keeps what the agent doesn't know**: the thermostat, the Zigbee
+  sensors, a second lock brand.
+- **Leaving home** already splits them: the direct devices are checked first, and Home
+  Assistant only for the kinds no direct device covers ([leaving home](#leaving-home)).
+- **Presence**: the router and Lineup work without Home Assistant; the sentinel's motion
+  rule needs Home Assistant's entity.
+
+The sections below are the direct devices, one by one, then what works on top of either
+way: leaving home, leaving the car, the sentinel.
 
 ## Philips Hue
 

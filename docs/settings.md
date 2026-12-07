@@ -77,7 +77,7 @@ Two kinds of settings share `.env`:
 |---|---|---|
 | `HOME_LATITUDE`, `HOME_LONGITUDE` | unset | Home, for weather, travel time and outdoor forecasts. |
 | `HOME_CITY`, `HOME_COUNTRY` | unset | Local web search results; the two-letter country also picks the paper size and the public-service sites ([web.md](web.md)). |
-| `HA_URL`, `HA_TOKEN` | `http://homeassistant.local:8123`, unset | Home Assistant; no token means no home tools. |
+| `HA_URL`, `HA_TOKEN` | `http://homeassistant.local:8123`, unset | Home Assistant, if you use it; no token means no Home Assistant tools. The devices driven directly are [below](#home-devices). |
 | `HA_EXPOSED_DOMAINS` | common domains | Only entities of these domains are visible. |
 | `HA_SENSITIVE_DOMAINS` | `lock,alarm_control_panel,cover` | Acting on these needs your yes in a later message. |
 | `HA_ENTITY_DENYLIST` | empty | Entities the agent never sees. |
