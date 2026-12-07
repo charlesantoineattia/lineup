@@ -124,6 +124,33 @@ enum SettingsCopy {
         string("settings.security.lock \(biometryName(biometry))")
     }
 
+    /// « 1 position », « 212 positions ».
+    static func positions(_ count: Int) -> String {
+        count > 1 ? string("settings.positions.count.other \(count)") : string("settings.positions.count.one \(count)")
+    }
+
+    /// The period menu and the setting: « Dernières 24 heures », « 30 derniers jours ».
+    static func lastDays(_ days: Int) -> String {
+        days == 1 ? string("settings.positions.days.one") : string("settings.positions.days.other \(days)")
+    }
+
+    /// What the hub keeps: « Dernière position seulement », « 3 jours », « 1 an ».
+    static func keptDays(_ days: Int) -> String {
+        switch days {
+        case 0: string("settings.positions.keep.none")
+        case 1: string("settings.positions.keep.one")
+        case 365, 366: string("settings.positions.keep.year")
+        default: string("settings.positions.keep.other \(days)")
+        }
+    }
+
+    /// « Du 23 nov. au 26 nov. · 42 séjours », and « … » while older pages still come.
+    static func periodLine(from: Date, to: Date, stays: Int, more: Bool) -> String {
+        let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(.hub)
+        let line = string("settings.positions.period.line \(from.formatted(style)) \(to.formatted(style)) \(stays)")
+        return more ? line + " …" : line
+    }
+
     static func unlockTitle(_ biometry: AppLock.Biometry) -> String {
         string("settings.lock.unlock \(biometryName(biometry))")
     }

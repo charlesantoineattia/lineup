@@ -6,7 +6,7 @@ import HubCore
 
 extension MockServer {
     func locationRoute(_ request: MockRequest, parts: [String], ifMatch: String?) throws(APIError) -> MockResponse {
-        switch (request.method, Self.shape(parts, words: ["location", "zones", "transitions", "tasks", "run", "enabled"])) {
+        switch (request.method, Self.shape(parts, words: ["location", "zones", "transitions", "tasks", "run", "enabled", "history", "settings"])) {
         case ("GET", "location/zones"):
             return .json(LocationZonesResponse(zones: db.locationZones))
 
@@ -125,13 +125,52 @@ extension MockServer {
             db.location.transitions = Array(([kept] + db.location.transitions).prefix(20))
             return .json(LocationResponse(location: db.location))
 
+        case ("GET", "location/history"):
+            return try .json(historyPage(request))
+
+        case ("GET", "location/settings"):
+            return .json(LocationHistorySettings(historyDays: db.locationHistoryDays))
+
+        case ("PUT", "location/settings"):
+            let form = try request.decode(LocationHistorySettingsForm.self)
+            guard (0...366).contains(form.historyDays) else {
+                throw .invalid(field: "history_days", detail: "history_days must be a whole number from 0 to 366.")
+            }
+            db.locationHistoryDays = form.historyDays
+            let oldest = db.clock.now.addingTimeInterval(-Double(form.historyDays) * 86_400)
+            db.locationStays.removeAll { form.historyDays == 0 || $0.end < oldest }
+            return .json(LocationHistorySettings(historyDays: db.locationHistoryDays))
+
         case ("DELETE", "location"):
             db.location = LocationState()
+            db.locationStays = []
             return .noContent
 
         default:
             throw .notFound
         }
+    }
+
+    /// As the hub: the stays of the period, newest first, `limit` at a time.
+    private func historyPage(_ request: MockRequest) throws(APIError) -> LocationHistoryPage {
+        func instant(_ key: String) throws(APIError) -> Date? {
+            guard let text = request.query[key]?.first else { return nil }
+            guard let date = Instant.parse(text) else {
+                throw .invalid(field: key, detail: "\(key) must be an ISO 8601 instant with its time zone.")
+            }
+            return date
+        }
+        let days = db.locationHistoryDays
+        let to = try instant("to") ?? db.clock.now
+        let oldest = db.clock.now.addingTimeInterval(-Double(days) * 86_400)
+        let from = max(try instant("from") ?? to.addingTimeInterval(-Double(min(3, max(days, 1))) * 86_400), oldest)
+        let limit = request.query["limit"]?.first.flatMap { Int($0) } ?? 200
+        guard (1...1000).contains(limit) else { throw .invalid(field: "limit", detail: "limit must be a number from 1 to 1000.") }
+        let inside = days == 0 ? [] : db.locationStays.filter { $0.start < to && $0.end >= from }
+        let page = Array(inside.prefix(limit))
+        return LocationHistoryPage(
+            stays: page, from: from, to: to, nextTo: inside.count > limit ? page.last?.start : nil,
+            retentionDays: days, pending: page.filter { $0.zone == nil && $0.address == nil }.count)
     }
 
     /// As the hub: a position recorded before the one kept is answered, not kept.

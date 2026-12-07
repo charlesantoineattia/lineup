@@ -179,6 +179,30 @@ struct MockHubClientTests {
         #expect(tasks.count == 3)
     }
 
+    @Test("Mes positions: stays newest first, page by page, the days kept set and gone with the sharing")
+    func positionHistory() async throws {
+        let mock = fixedMock()
+        let first = try await mock.send(Routes.Location.history(limit: 2))
+        #expect(first.retentionDays == 3 && first.stays.count == 2)
+        #expect(first.stays.map(\.start) == first.stays.map(\.start).sorted(by: >))
+        #expect(first.stays[0].place == "Salle de sport")
+        #expect(first.stays[1].place == "Musée du Louvre, 99 Rue de Rivoli, Saint-Germain-l'Auxerrois, Paris")
+        let next = try #require(first.nextTo)
+        let rest = try await mock.send(Routes.Location.history(to: next, limit: 50))
+        #expect(rest.stays.count == 4 && rest.nextTo == nil)
+        #expect(rest.stays[0].count == 212 && rest.stays[1].place == "Maison")
+        #expect(rest.stays.last?.place == nil)
+        #expect(Set((first.stays + rest.stays).map(\.id)).count == 6)
+
+        #expect(try await mock.send(Routes.Location.historySettings()).historyDays == 3)
+        #expect(try await mock.send(Routes.Location.setHistorySettings(days: 30)).historyDays == 30)
+        await #expect(throws: APIError.self) { try await mock.send(Routes.Location.setHistorySettings(days: 400)) }
+        _ = try await mock.send(Routes.Location.setHistorySettings(days: 0))
+        #expect(try await mock.send(Routes.Location.history()).stays.isEmpty)
+        _ = try await mock.send(Routes.Location.forget())
+        #expect(try await mock.send(Routes.Location.history()).stays.isEmpty)
+    }
+
     @Test("Switches: a task and the departure check turn off and on, the check is never changed")
     func taskSwitches() async throws {
         let mock = fixedMock()

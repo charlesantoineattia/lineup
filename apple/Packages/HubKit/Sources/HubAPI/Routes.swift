@@ -518,6 +518,19 @@ extension Routes {
             .send(.post, "/location/transitions", body: transition)
         }
         public static func forget() -> Endpoint<NoContent> { .send(.delete, "/location") }
+        /// A page of stays, newest first, for « Mes positions » only: never cached. Without a
+        /// period, the last three days.
+        public static func history(from: Date? = nil, to: Date? = nil, limit: Int? = nil) -> Endpoint<LocationHistoryPage> {
+            var query: [QueryItem] = []
+            if let from { query.append(QueryItem("from", Instant.format(from))) }
+            if let to { query.append(QueryItem("to", Instant.format(to))) }
+            if let limit { query.append(QueryItem("limit", String(limit))) }
+            return .get("/location/history", query: query)
+        }
+        public static func historySettings() -> Endpoint<LocationHistorySettings> { .get("/location/settings") }
+        public static func setHistorySettings(days: Int) -> Endpoint<LocationHistorySettings> {
+            .send(.put, "/location/settings", body: LocationHistorySettingsForm(historyDays: days))
+        }
 
         public static func addZone(_ place: LocationPlaceForm, idempotencyKey: String? = nil) -> Endpoint<LocationZoneResponse> {
             Endpoint.send(.post, "/location/zones", body: place, creating: true).reusing(idempotencyKey)

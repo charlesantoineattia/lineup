@@ -252,6 +252,9 @@ struct EndpointTests {
             Routes.Location.update(LocationFix(latitude: 47.2, longitude: -1.5, accuracyM: 50, recordedAt: .init(), source: .significant)).routeDescription,
             Routes.Location.transition(ZoneTransitionIn(zone: "home", kind: .enter, at: .init(), position: nil)).routeDescription,
             Routes.Location.forget().routeDescription,
+            Routes.Location.history().routeDescription,
+            Routes.Location.historySettings().routeDescription,
+            Routes.Location.setHistorySettings(days: 7).routeDescription,
             Routes.Location.addZone(samplePlace).routeDescription,
             Routes.Location.updateZone("l", samplePlace).routeDescription,
             Routes.Location.deleteZone("l").routeDescription,
@@ -276,8 +279,8 @@ struct EndpointTests {
         let shapes = Set(routes.map { $0.replacing(/\/(r|h|t|p|b|i|s|g|l|m|n|d|c|f)(?=\/|$)/, with: "/{id}") })
         // docs/hub-api.md §13 without the three machine routes (ingest, open, webhook), the
         // places, and the follow-ups, sentinel and standing approvals of Réglages › Assistant.
-        #expect(routes.count == 111)
-        #expect(shapes.count == 111)
+        #expect(routes.count == 114)
+        #expect(shapes.count == 114)
     }
 
     @Test("Assistant's settings: one change per follow-up PATCH, a label cleared with \"\", a new grant idempotent")
@@ -308,6 +311,13 @@ struct EndpointTests {
         #expect(Routes.Location.addZone(samplePlace).idempotencyKey != nil)
         #expect(Routes.Location.addTask(sampleZoneTask, idempotencyKey: "k").idempotencyKey == "k")
         #expect(Routes.Location.updateZone("salle de sport", samplePlace).routeDescription == "PUT /location/zones/salle%20de%20sport")
+        let page = Routes.Location.history(
+            from: Date(timeIntervalSince1970: 1_795_000_000), to: Date(timeIntervalSince1970: 1_795_086_400), limit: 50)
+        #expect(page.query == [
+            QueryItem("from", "2026-11-18T11:06:40Z"), QueryItem("to", "2026-11-19T11:06:40Z"), QueryItem("limit", "50"),
+        ])
+        #expect(Routes.Location.history().query.isEmpty)
+        #expect(Routes.Location.setHistorySettings(days: 0).body.map { String(decoding: $0, as: UTF8.self) } == #"{"history_days":0}"#)
     }
 
     var sampleLog: LogIn {
