@@ -216,7 +216,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `WEB_TRUSTED_DOMAINS` | empty | Sites added to your country's public services, the only ones opened after private content. |
 | `DATA_GOUV_ENABLED` | `true` | France's public open data (data.gouv.fr), offered only with `HOME_COUNTRY=FR`. |
 | `INVESTIGATIONS_ENABLED` | `false` | The investigation tools. |
-| `PUBLIC_URL` | unset | The agent's own public address, for reverse image search. |
+| `PUBLIC_URL` | unset | The agent's own public address, for reverse image search, the Lineup app's pairing link and the iCloud login from the chat. |
 
 ### Memory and knowledge
 
@@ -327,9 +327,10 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 
 | Setting | Default | What it does |
 |---|---|---|
-| `ICLOUD_APPLE_ID` | unset | Apple Reminders, Notes and Find My, after a login by hand (`icloud` extra). |
+| `ICLOUD_APPLE_ID` | unset | Apple Reminders, Notes and Find My, after a login by hand (`icloud` extra), or from the chat with `PUBLIC_URL` set. |
 | `ICLOUD_REMINDER_LISTS`, `ICLOUD_REMINDERS_DEFAULT_LIST` | all, the busiest | The Reminders lists the agent sees, and where a new reminder goes. |
 | `ICLOUD_NOTES`, `ICLOUD_FIND_MY` | `true` | `false` leaves Notes or Find My out. |
+| `ICLOUD_FIND_MY_KEEP_ALIVE_MINUTES` | `5` | A light request to Find My every N minutes keeps its own credential in use (no device is located); `0` for none. |
 
 ### Remote browser
 

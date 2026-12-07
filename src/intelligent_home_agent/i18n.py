@@ -126,6 +126,16 @@ class Strings:
     reminder_change_notes: str
     device_ring_summary: str
     device_owner: str
+    # The iCloud login redone from the chat (icloud_web.ICloudLogin): the one-time page
+    # where the Apple ID password is typed, and its answers. {assistant} is ASSISTANT_NAME.
+    icloud_page_title: str
+    icloud_page_intro: str  # {apple_id}, already escaped
+    icloud_page_button: str
+    icloud_link_expired: str
+    icloud_page_too_long: str
+    icloud_login_failed: str
+    icloud_connected: str
+    icloud_code_sent: str
     # File drives (tools/drives.py): how a write reads in the list of what waits. A place
     # is a drive's label and a path; an item of the local trash is where it was.
     drive_place: str
@@ -507,6 +517,25 @@ LANGUAGES: dict[str, Strings] = {
         reminder_change_notes="notes: {notes}",
         device_ring_summary='Play a sound on "{name}" ({model}{whose})',
         device_owner=", {owner}'s",
+        icloud_page_title="iCloud login",
+        icloud_page_intro=(
+            "The password of the Apple ID <b>{apple_id}</b> (not an app-specific one). It "
+            "goes to Apple and is not kept."
+        ),
+        icloud_page_button="Log in",
+        icloud_link_expired=(
+            "This iCloud link is unknown or expired: ask {assistant} for a new one."
+        ),
+        icloud_page_too_long="Request too long.",
+        icloud_login_failed=(
+            "The iCloud login did not go through (password refused or link expired): ask "
+            "{assistant} for a new link."
+        ),
+        icloud_connected="iCloud is connected again: you can close this page.",
+        icloud_code_sent=(
+            "Apple sent a 6-digit code to your devices: give it to {assistant} in the chat "
+            "(valid 10 minutes). You can close this page."
+        ),
         drive_place="{drive}: {path}",
         drive_renamed=' as "{name}"',
         drive_create_folder="Create the folder {place}",
@@ -1036,6 +1065,25 @@ LANGUAGES: dict[str, Strings] = {
         reminder_change_notes="notes : {notes}",
         device_ring_summary="Faire sonner « {name} » ({model}{whose})",
         device_owner=", de {owner}",
+        icloud_page_title="Connexion iCloud",
+        icloud_page_intro=(
+            "Mot de passe de l'identifiant Apple <b>{apple_id}</b> (pas un mot de passe "
+            "d'application). Il va à Apple et n'est pas gardé."
+        ),
+        icloud_page_button="Se connecter",
+        icloud_link_expired=(
+            "Ce lien iCloud est inconnu ou expiré : redemandes-en un à {assistant}."
+        ),
+        icloud_page_too_long="Requête trop longue.",
+        icloud_login_failed=(
+            "La connexion iCloud n'a pas abouti (mot de passe refusé ou lien expiré) : "
+            "redemande un lien à {assistant}."
+        ),
+        icloud_connected="iCloud est reconnecté, tu peux fermer cette page.",
+        icloud_code_sent=(
+            "Apple a envoyé un code à 6 chiffres sur tes appareils : donne-le à {assistant} "
+            "dans le chat (valable 10 minutes). Tu peux fermer cette page."
+        ),
         drive_place="{drive} : {path}",
         drive_renamed=" sous le nom « {name} »",
         drive_create_folder="Créer le dossier {place}",

@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **What it does** | Apple Reminders read, added, changed and ticked; Apple Notes searched and read; your devices found with Find My. |
-| **What you need** | An iCloud account with Advanced Data Protection off, the `icloud` extra, and a login you type once in the agent's container (Apple ID password and 2FA code) and renew when Apple ends it. |
-| **Settings** | `ICLOUD_APPLE_ID`; optional `ICLOUD_REMINDER_LISTS`, `ICLOUD_REMINDERS_DEFAULT_LIST`, `ICLOUD_NOTES`, `ICLOUD_FIND_MY`; the wizard's `apple` item. |
+| **What you need** | An iCloud account with Advanced Data Protection off, the `icloud` extra, and a login (Apple ID password and 2FA code) typed in the agent's container, or from the chat when `PUBLIC_URL` is set, and redone when Apple ends it. |
+| **Settings** | `ICLOUD_APPLE_ID`; optional `ICLOUD_REMINDER_LISTS`, `ICLOUD_REMINDERS_DEFAULT_LIST`, `ICLOUD_NOTES`, `ICLOUD_FIND_MY`, `ICLOUD_FIND_MY_KEEP_ALIVE_MINUTES`, and `PUBLIC_URL` for the login from the chat; the wizard's `apple` item. |
 | **Check it works** | The login command prints `Logged in: N Reminders lists`; then ask "what are my reminders?". |
-| **Verified** | Not run against the real service yet: the test suite only, against a simulated iCloud ([below](#when-the-login-expires)). |
+| **Verified** | Not run against the real service from this repository: the test suite only, against a simulated iCloud. The login from the chat and Find My's keep-alive are used in a private deployment of this code ([below](#when-the-login-expires)). |
 
 Optional, and only useful with an iCloud account. Without it the agent still makes
 reminders on an iPhone: the Siri Shortcut creates them from the agent's `actions`
@@ -58,8 +58,8 @@ Apple changes that API without notice and the library follows: expect this featu
 break now and then until the pin is raised.
 
 - The login takes the **Apple ID's own password and a two-factor code**. App-specific
-  passwords are refused by these services. You type both once, in the agent's container;
-  the agent keeps only the trusted session that login leaves (`DATA_DIR/icloud-web`, on
+  passwords are refused by these services. You type both in the agent's container, or
+  from the chat ([below](#logging-in-again-from-the-chat)); the agent keeps only the trusted session that login leaves (`DATA_DIR/icloud-web`, on
   the agent's volume, readable by the agent only), never the password. That session is a
   key to the whole iCloud account: treat the machine that runs the agent accordingly.
 - **Advanced Data Protection** must be off, and "Access iCloud Data on the Web" on
@@ -98,14 +98,39 @@ How long a session lasts is Apple's decision; count on weeks, not months, and on
 early when you change the Apple ID's password or sign devices out.
 
 - When Apple ends it, every tool answers "The iCloud login (Reminders, Notes, Find My) has
-  expired", and the agent tells you with the command to run: step 3 again, nothing else.
-  Run it in the agent's container: run on the host, it would leave the session where the
-  agent never looks.
-- **Find My asks for a fresh login of its own** well before the session ends, sometimes
-  hours after the login, while Reminders and Notes keep working. Only the password would
-  renew it, and the agent doesn't keep it. It says "Find My asks for a fresh iCloud
-  login"; the same step 3 brings it back for a while. If you mostly want reminders, set
-  `ICLOUD_FIND_MY=false` and ignore this.
+  expired", and the agent tells you how to log in again: from the chat when `PUBLIC_URL`
+  is set (below), or step 3 again. Run step 3 in the agent's container: run on the host,
+  it would leave the session where the agent never looks.
+- **Find My holds a credential of its own** on the session, which Apple lets go well
+  before the session itself, sometimes hours after the login, while Reminders and Notes
+  keep working; only the password renews it, and the agent doesn't keep it. So the agent
+  keeps it in use: every `ICLOUD_FIND_MY_KEEP_ALIVE_MINUTES` (5) it asks Find My for the
+  device list as Find My last knew it, which locates nothing and costs the devices no
+  battery. If Apple drops it anyway, Find My says "Find My asks for the Apple ID password
+  again", the keep-alive stops asking until the next login, and the log says how long
+  after its last answer it lapsed. The same login brings it back. If you mostly want
+  reminders, set `ICLOUD_FIND_MY=false` and ignore this.
+
+### Logging in again from the chat
+
+With `PUBLIC_URL` set (the agent's address that your phone reaches, as for the Lineup app
+or a reverse image search), you can redo the login from the chat, with no computer: say
+"reconnect iCloud" when the agent says the login expired.
+
+1. The agent sends a link to a page of its own (`PUBLIC_URL/v1/icloud/login`), valid ten
+   minutes and once. Open it and type the Apple ID password there. It goes from your
+   browser to the agent and on to Apple; it never passes through the chat or the model,
+   is neither logged nor kept, and the agent drops it from pyicloud's memory as soon as
+   Apple has answered.
+2. Apple shows a six-digit code on your devices. Give it to the agent in the chat; three
+   wrong codes, or ten minutes, and the login starts again. The code is hidden in the
+   agent's log.
+3. Reminders, Notes and Find My work again at once, from the new session: no restart.
+
+The page loads nothing, runs no script, can't be framed and posts only to itself; the
+link's state never appears in the access log. The agent never asks for the password in
+the chat, and a scheduled task can't start the login. Without `PUBLIC_URL` there is no
+page and no `icloud_login` tool: step 3 is the only way.
 
 Nothing here was run against a real iCloud account yet: the test suite runs it against a
 simulated one, and your account may differ (a managed Apple ID, a region where iCloud on the web is

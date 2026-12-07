@@ -6,6 +6,7 @@ import asyncio
 import base64
 import binascii
 import hashlib
+import html
 import logging
 import re
 import secrets
@@ -16,6 +17,7 @@ from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import parse_qs
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -96,7 +98,12 @@ from intelligent_home_agent.hub_space import open_space_settings
 from intelligent_home_agent.hub_space import router as hub_space_router
 from intelligent_home_agent.hub_store import HubStore
 from intelligent_home_agent.i18n import strings
-from intelligent_home_agent.icloud_web import ICloudWeb, session_dir
+from intelligent_home_agent.icloud_web import (
+    ICloudLogin,
+    ICloudWeb,
+    build_icloud_login_tools,
+    session_dir,
+)
 from intelligent_home_agent.icloud_web import available as icloud_available
 from intelligent_home_agent.job_reports import ReportWriter
 from intelligent_home_agent.jobs import DONE as JOB_DONE
@@ -152,6 +159,7 @@ from intelligent_home_agent.tools import (
     RemoteBrowser,
     Router,
     Tool,
+    ToolError,
     ToolRegistry,
     TurnedDown,
     WebPages,
@@ -254,6 +262,24 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 # token: neither belongs in the log. Tool calls are logged anyway.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger(__name__)
+
+
+class _NoLoginQuery(logging.Filter):
+    """The access log keeps the iCloud login page's path, never its query string: it holds
+    the one-time link's state."""
+
+    PATHS = (ICloudLogin.PAGE_PATH,)
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            for kept in self.PATHS:
+                if args[2].startswith(kept + "?"):
+                    record.args = (*args[:2], kept, *args[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_NoLoginQuery())
 
 DEFAULT_CONVERSATION = "default"
 MAX_FILES = 5
@@ -402,9 +428,16 @@ def build_registry(
         if settings.icloud_notes:
             registry.extend(build_note_tools(ICloudNotes(icloud), settings.timezone))
         if settings.icloud_find_my:
+            find_my = FindMy(icloud, settings.icloud_find_my_keep_alive_minutes * 60)
             registry.extend(
-                build_find_my_tools(FindMy(icloud), settings.timezone, home, settings.language)
+                build_find_my_tools(find_my, settings.timezone, home, settings.language)
             )
+            if settings.icloud_find_my_keep_alive_minutes > 0:
+                registry.jobs.append(find_my.keep_alive)
+        if settings.public_url:
+            # The login redone from the chat: its page needs an address the phone reaches.
+            registry.icloud_login = ICloudLogin(icloud, settings.public_url)
+            registry.extend(build_icloud_login_tools(registry.icloud_login))
     if ha is not None:
         registry.extend(build_home_assistant_tools(ha, policy))
     # The clients others share (the pet supplies watch) and those to close at the end.
@@ -2670,6 +2703,93 @@ async def shared_image(token: str, name: str) -> Response:
         media_type=shared.mimetype,
         headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, noarchive"},
     )
+
+
+ICLOUD_PAGE = """<!doctype html>
+<html lang="{lang}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{title}</title>
+<style>body{{font-family:-apple-system,system-ui,sans-serif;max-width:26rem;margin:3rem auto;
+padding:0 1rem;line-height:1.4}}input,button{{font-size:1.1rem;width:100%;padding:.6rem;
+margin:.4rem 0;box-sizing:border-box}}</style></head><body>
+<h1>{title}</h1>
+<p>{intro}</p>
+<form method="post" action="{action}" autocomplete="off">
+<input type="hidden" name="state" value="{state}">
+<input type="password" name="password" autocomplete="current-password" required autofocus>
+<button type="submit">{button}</button>
+</form></body></html>
+"""
+ICLOUD_PAGE_MAX_BYTES = 4096
+# The page loads nothing, runs no script, can't be framed and posts only to itself.
+ICLOUD_PAGE_HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": (
+        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
+        "frame-ancestors 'none'; base-uri 'none'"
+    ),
+}
+
+
+def _icloud_login_of(request: Request) -> ICloudLogin:
+    login = getattr(getattr(request.app.state.agent, "tools", None), "icloud_login", None)
+    if not isinstance(login, ICloudLogin):
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    return login
+
+
+def _icloud_answer(request: Request, text: str, code: int = 200) -> Response:
+    settings: Settings = request.app.state.settings
+    return Response(
+        text.format(assistant=settings.assistant_name),
+        status_code=code,
+        media_type="text/plain; charset=utf-8",
+        headers=ICLOUD_PAGE_HEADERS,
+    )
+
+
+@app.get(ICloudLogin.PAGE_PATH, include_in_schema=False)
+async def icloud_login_page(request: Request, state: str = "") -> Response:
+    """The page of icloud_login's link, where the user types the Apple ID password. No
+    bearer token: the one-time link is the secret, and the page only reaches Apple."""
+    login = _icloud_login_of(request)
+    s = strings(request.app.state.settings.language)
+    if not login.link_valid(state):
+        return _icloud_answer(request, s.icloud_link_expired, status.HTTP_400_BAD_REQUEST)
+    page = ICLOUD_PAGE.format(
+        lang=html.escape(request.app.state.settings.language),
+        title=html.escape(s.icloud_page_title),
+        intro=s.icloud_page_intro.format(apple_id=html.escape(login.apple_id)),
+        button=html.escape(s.icloud_page_button),
+        action=html.escape(ICloudLogin.PAGE_PATH),
+        state=html.escape(state),
+    )
+    return Response(page, media_type="text/html; charset=utf-8", headers=ICLOUD_PAGE_HEADERS)
+
+
+@app.post(ICloudLogin.PAGE_PATH, include_in_schema=False)
+async def icloud_login_submit(request: Request) -> Response:
+    """The password, posted from the page: it goes to Apple, and is neither kept nor
+    logged. The link is spent whatever Apple answers."""
+    login = _icloud_login_of(request)
+    s = strings(request.app.state.settings.language)
+    body = await request.body()
+    if len(body) > ICLOUD_PAGE_MAX_BYTES:
+        return _icloud_answer(request, s.icloud_page_too_long, status.HTTP_413_CONTENT_TOO_LARGE)
+    form = parse_qs(body.decode("utf-8", "replace"), keep_blank_values=True)
+    state = (form.get("state") or [""])[0]
+    password = (form.get("password") or [""])[0]
+    try:
+        outcome = await login.submit_password(state, password)
+    except ToolError as exc:
+        log.warning("iCloud login page refused: %s", exc)
+        return _icloud_answer(request, s.icloud_login_failed, status.HTTP_400_BAD_REQUEST)
+    if outcome == "connected":
+        return _icloud_answer(request, s.icloud_connected)
+    return _icloud_answer(request, s.icloud_code_sent)
 
 
 @app.get("/health/ha", dependencies=[Depends(require_token)])
