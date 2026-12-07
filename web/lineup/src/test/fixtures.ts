@@ -128,7 +128,7 @@ export const fixtures = {
   taskSkipped: taskSkipped as unknown as { task: AssistantTask },
   taskCanceled: taskCanceled as unknown as { task: AssistantTask },
   taskMoved: taskMoved as unknown as { task: AssistantTask },
-  // Réglages › the assistant
+  // Réglages › <assistant>
   followUps: followUps as unknown as { followups: FollowUp[] },
   followUpsSettings: followUpsSettings as FollowUpSettings,
   followUpUpdated: followUpUpdated as unknown as { followup: FollowUp },

@@ -16,7 +16,7 @@ export const ATTENTION_LIMIT = 5;
 export const RESUME_LIMIT = 3;
 /** "Depuis hier" is a morning section. */
 export const SINCE_YESTERDAY_UNTIL_HOUR = 11;
-/** An the assistant task reads "maintenant" for this long after it was due. */
+/** An assistant task reads "maintenant" for this long after it was due. */
 export const TASK_NOW_WINDOW_MS = 15 * 60_000;
 
 export type FailingSource = 'github' | 'ado' | 'notes';
@@ -175,7 +175,7 @@ export function itemLink(item: AttentionItem): RowLink | null {
     case 'task':
       return { to: paths.tasks() };
     default:
-      // "the assistant a estimé tes repas" comes with no kind of its own.
+      // "<assistant> a estimé tes repas" comes with no kind of its own.
       return item.reason === 'estimated' ? { to: paths.meals() } : null;
   }
 }

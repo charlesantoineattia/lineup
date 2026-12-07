@@ -308,7 +308,7 @@ struct EstimateBlock: View {
     }
 }
 
-/// Under Increase Contrast the the assistant block keeps a 1 pt tint outline (DESIGN §12.1).
+/// Under Increase Contrast the assistant's block keeps a 1 pt tint outline (DESIGN §12.1).
 private struct AssistantOutline: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 

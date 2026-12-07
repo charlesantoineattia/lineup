@@ -690,7 +690,7 @@ State/
   refuses); a task of several places shows under each. The hub's departure check
   (`builtin`) sits under home with its switch only. After a change of the places the
   iPhone re-reads the zones it watches.
-- **the assistant** (the the assistant tab on iPhone and sidebar item on Mac, `AssistantHome`, and Réglages › the assistant,
+- **Assistant** (the assistant's tab on iPhone and sidebar item on Mac, `AssistantHome`, and Réglages › Assistant,
   iOS and macOS, a section of its own between Perso and Sécurité): three screens that read
   and write the hub directly, like Lieux surveillés, with no store and no cache. `Features/Settings/FollowUpsSettings` (Relances,
   `/followups` and `/followups/settings`: the switch, the default wait, each follow-up with

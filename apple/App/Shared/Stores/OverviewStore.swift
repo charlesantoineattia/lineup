@@ -29,7 +29,7 @@ final class OverviewStore {
         case markRead
         /// A failed pipeline run.
         case acknowledgeRun
-        /// An the assistant task: skip today's run.
+        /// An assistant task: skip today's run.
         case skipTask
         case cancelTask
         case handoffDone

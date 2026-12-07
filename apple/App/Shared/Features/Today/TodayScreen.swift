@@ -13,7 +13,7 @@ import HubFixtures
 /// Mac the selection drives the detail column.
 struct TodayScreen: View {
     @Environment(Router.self) private var router
-    /// The selected row, by row id, so two rows that open the same route (the the assistant tasks of the
+    /// The selected row, by row id, so two rows that open the same route (the assistant's tasks of the
     /// day) stay distinct in the highlight, the menus and the keys.
     @State private var selectedRow: String?
 
@@ -936,7 +936,7 @@ extension SessionSummary {
 extension TodayLayout {
     /// "Reprendre": the three most recent interactive sessions (DESIGN §5).
     static let resumeLimit = 3
-    /// An the assistant task reads "maintenant" for this long after its run was due.
+    /// An assistant task reads "maintenant" for this long after its run was due.
     static let taskNowWindow: TimeInterval = 15 * 60
 }
 

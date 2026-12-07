@@ -1,5 +1,5 @@
 /**
- * What the three screens of Réglages › the assistant share: the page with its way back, a failure in
+ * What the three screens of Réglages › <assistant> share: the page with its way back, a failure in
  * French, a switch and a number picker in the grouped form's rows.
  */
 

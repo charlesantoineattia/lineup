@@ -95,7 +95,7 @@ iPhone, Mac, widgets and pushes agree. First match wins:
 | 6 | Any other reminder | Perso |
 
 The reminder and handoff forms always write `space:` explicitly (picker prefilled from the
-current scope). A reminder or an the assistant task has "Déplacer vers Pro" or "Déplacer vers
+current scope). A reminder or an assistant task has "Déplacer vers Pro" or "Déplacer vers
 Perso" in its context menu, which writes the key. PRs, runs, issues, sessions and handoffs
 written from a repo have no such action.
 
@@ -141,8 +141,8 @@ when switching tabs).
 |---|---|---|
 | **Aujourd'hui** | `tray.full` | The sentence and the inbox, scoped. Badge = "À traiter" count in the launch scope |
 | **Pro** | `chevron.left.forwardslash.chevron.right` | Hub list: Pull requests, Revues demandées, Pipelines, Issues, Rappels, Handoffs, Sessions, Savoir |
-| **Perso** | `figure.run` | Hero card, then Sport, Journal alimentaire, Recettes, Guides, Rappels, Tâches d'the assistant, Savoir |
-| **the assistant** | `sparkles` | What the assistant does by herself: Relances, Sentinelle, Autorisations (the screens of Réglages › the assistant, §9.3) |
+| **Perso** | `figure.run` | Hero card, then Sport, Journal alimentaire, Recettes, Guides, Rappels, Tâches de l’assistant, Savoir |
+| **Assistant** (the name set on the hub) | `sparkles` | What the assistant does by herself: Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3) |
 | **Lieux** | `mappin.and.ellipse` | "Position" (this iPhone's location sharing), then the places it watches with their tasks (Lieux surveillés) |
 | **Recherche** | `magnifyingglass` (system search tab role) | One field over everything, scope-aware |
 
@@ -164,9 +164,9 @@ TabView
 │   ├─ Recettes → Recipe → Stepper (cover)
 │   ├─ Guides → Guide → Stepper (cover)
 │   ├─ Rappels
-│   ├─ Tâches d'the assistant
+│   ├─ Tâches de l’assistant
 │   └─ Savoir
-├─ the assistant
+├─ Assistant
 │   ├─ Relances
 │   ├─ Sentinelle
 │   └─ Autorisations
@@ -175,7 +175,7 @@ TabView
 ```
 
 The assistant and Lieux sit in the bar because they used to take three taps through Réglages; Réglages
-keeps the same screens where they were (Réglages › the assistant, Réglages › Appareils), so either
+keeps the same screens where they were (Réglages › Assistant, Réglages › Appareils), so either
 path leads to them. Recherche keeps the system search role, on the trailing edge. Five tabs
 plus Recherche is the most the bar holds: if the system ever folds the last ones into its
 own "Plus" tab, or a seventh entry is wanted, the assistant and Lieux are the ones to group under
@@ -239,7 +239,7 @@ Unified toolbar: `ScopePicker`, refresh, search field, `plus` menu, inspector to
 │ Recettes            │                               │                               │
 │ Guides              │                               │                               │
 │ Rappels          2  │                               │                               │
-│ Tâches d'the assistant       │                               │                               │
+│ Tâches de Sam       │                               │                               │
 │ ───────────────     │                               │                               │
 │ Minuteurs    04:12  │                               │                               │
 │ À jour · 14:32      │                               │                               │
@@ -247,7 +247,7 @@ Unified toolbar: `ScopePicker`, refresh, search field, `plus` menu, inspector to
 ```
 
 - "Savoir" (§7.12) is one more sidebar item directly under "Aujourd'hui", above the PRO
-  group, with no count. "the assistant" and "Lieux" follow it, no count either: the list column
+  group, with no count. "Assistant" and "Lieux" follow it, no count either: the list column
   holds the assistant's three screens (each opens in the detail) or the places with their tasks.
 - Sidebar counts mean "needs you", never totals. Nothing pending shows no number.
 - "Minuteurs" appears at the sidebar foot only while a timer runs. The last line is the
@@ -434,7 +434,7 @@ the device has its own (below):
    5. due reminders;
    6. open plain handoffs written on another computer.
 4. **Nouveautés**: unread changes that need no action (a vote, CI went green, an issue
-   comment, a finished run, "the assistant a estimé tes repas").
+   comment, a finished run, "L’assistant a estimé tes repas").
 5. **Depuis hier** (Pro and Tout scopes, before 11:00 only): PRs merged or closed and
    items newly commented since the last visit.
 6. **Aujourd'hui**: reminders due later today with their time, the meal line
@@ -723,7 +723,7 @@ replies), selectable, in its original language.
 
 | Case | Actions |
 |---|---|
-| Open plain note | "Terminer", "Annuler le handoff", "Lancer sur un ordinateur…" (`play.circle`), "Copier la commande de reprise", and "Envoyer à the assistant" (`paperplane`) when it names a GitHub repo and was not sent yet |
+| Open plain note | "Terminer", "Annuler le handoff", "Lancer sur un ordinateur…" (`play.circle`), "Copier la commande de reprise", and "Envoyer à l’assistant" (`paperplane`) when it names a GitHub repo and was not sent yet |
 | Run note set for later, not started | "Lancer sur un ordinateur…" to change its computer, its time or stop it, "Annuler" |
 | Run note that waits for an answer or failed | A reply composer pinned at the bottom ("Répondre…"), "Terminer". Sending adds the reply but does not queue the run again: the server cannot sign it (API §6.2). Footnote under the composer: "Ta réponse est ajoutée à la note. Pour relancer le run, signe-le sur un ordinateur (handoff.sh sign), puis réponds de là-bas." The note stays in À toi |
 | Run note the hub signed, or note sent to the assistant, that waits for an answer or failed (`rescopable`) | As above, plus "Relancer avec d'autres réglages…" (`lock.open`) on the state card, in the ellipsis menu and the row's context menu. On a hub without a signing key, only a note sent to the assistant is `rescopable`: its job runs again with the new settings, under the same id |
@@ -732,10 +732,10 @@ replies), selectable, in its original language.
 | Run note for another computer, not started | "Annuler" |
 | Done or cancelled | "Restaurer", "Supprimer" |
 
-- **Envoyer à the assistant** starts a coding job on the note at once (API §6.2 "Sending to
+- **Envoyer à l’assistant** starts a coding job on the note at once (API §6.2 "Sending to
   the assistant"), from the state card's capsule button, the ellipsis menu or the row's context
-  menu (never a swipe). Toast "the assistant lance le job 3f2a"; the state card then says "Envoyé à
-  the assistant · job 3f2a" and the action goes. A note that names no repo, jobs off or a note too
+  menu (never a swipe). Toast "L’assistant lance le job 3f2a"; the state card then says "Envoyé à
+  l’assistant · job 3f2a" and the action goes. A note that names no repo, jobs off or a note too
   long answer a toast that says why, without "Réessayer".
 - **Relancer avec d'autres réglages…** is the go on a run that stopped because its scope,
   repo or branch did not allow the work: a reply never changes them. A sheet "Relancer le
@@ -746,7 +746,7 @@ replies), selectable, in its original language.
   checkout, the old note closed. "Relancer" is enabled once something changed. Sent at once
   against the version shown (`POST /handoffs/{id}/scope`); toast "Relancé sur Mac"; a detail
   open on the old note shows the new one. A note the hub can no longer change shows why in
-  the sheet. "Envoyer à the assistant" is not offered on a Prod note: production work runs on a
+  the sheet. "Envoyer à l’assistant" is not offered on a Prod note: production work runs on a
   computer.
 - **Copier pour un autre dépôt…** is for work that spans two repos, one note and one pull
   request each: the same sheet, titled "Copier pour un autre dépôt", without "Aucun dépôt",
@@ -846,11 +846,11 @@ Then an inset grouped list:
 | Row | Symbol (domain tint) | Summary |
 |---|---|---|
 | Sport | `figure.strengthtraining.traditional` | "3 programmes · dernière séance mardi", or "Programmes et historique des séances" when empty. Always shown |
-| Journal alimentaire | `fork.knife` | Two mini gauges, "Aujourd'hui · 2 repas · 64 g prot", or "Rien de noté aujourd'hui", or "Repas et estimations d'the assistant" if the fetch failed. Trailing `camera.fill` button |
+| Journal alimentaire | `fork.knife` | Two mini gauges, "Aujourd'hui · 2 repas · 64 g prot", or "Rien de noté aujourd'hui", or "Repas et estimations de l’assistant" if the fetch failed. Trailing `camera.fill` button |
 | Recettes | `frying.pan` | "3 recettes". Hidden when empty |
 | Guides | `list.bullet.clipboard` | "2 guides". Hidden when empty |
 | Rappels | `bell` | "1 maintenant" |
-| Tâches d'the assistant | `sparkles` | "2 aujourd'hui" |
+| Tâches de l’assistant | `sparkles` | "2 aujourd'hui" |
 | Savoir | `point.3.connected.trianglepath.dotted` | "262 fiches · 11 groupes" (§7.12; opens with the space filter on Perso) |
 
 Offline with a cache: footer "Hors ligne : les guides gardés s'ouvrent quand même."
@@ -1008,7 +1008,7 @@ unpredictable moment.
   ce jour-là." / "Pas de séance cette semaine." Offline: "Hors ligne : l'historique
   n'est pas joignable." (cached weeks still show, with their fetch time).
 - **`LogCard`**: programme title; "mar. 24 · 18 h 30 · Séance A"; chips for the
-  duration, the feeling label and the source ("Ajoutée après coup", "Notée par the assistant");
+  duration, the feeling label and the source ("Ajoutée après coup", "Notée par l’assistant");
   per circuit "2/3 tours" (secondary when short); per exercise the name with "12 ·
   16 kg" (struck through when not done); effort pills per round ("T1 7" in `effort(n)`;
   `pencil` when only a note; dashed outline when unrated); round notes ("Tour 2 : …");
@@ -1022,7 +1022,7 @@ unpredictable moment.
 - **Add**: programme chips (only if more than one), then session chips (only if more
   than one), then the form prefilled by `plannedLog` (all rounds done, plan values).
   Offline without cache: "Hors ligne : les programmes ne sont pas joignables."
-- **Kicker**: "Ajoutée après coup", "Notée par the assistant" or "Séance chronométrée".
+- **Kicker**: "Ajoutée après coup", "Notée par l’assistant" or "Séance chronométrée".
 - **Fields**: Date (maximum today), Heure, Durée en minutes (1 to 600, stepper and
   field). Per circuit a **`RoundPicker`**: pills "Tour 1 … N"; tapping pill k sets k
   rounds done, tapping the last done pill sets k − 1. Per exercise: "Fait" toggle,
@@ -1081,16 +1081,16 @@ guide.
   under their field. A `412` keeps the draft, shows "Version enregistrée ailleurs" beside
   it and offers "Reprendre cette version". The draft lives in the store, so folding the
   phone keeps it.
-- **Demander à the assistant** (recipes, sheet; also in the list's toolbar and ⌘N on Mac):
+- **Demander à l’assistant** (recipes, sheet; also in the list's toolbar and ⌘N on Mac):
   ingredient chips (from the recipe it was opened from, else none; "courgette, feta" adds
   two), "Nombre de recettes" 1 to 5, "Temps maximum", "Personnes", and the message they
   write: « Propose-moi 3 recettes avec : courgette, feta et citron. Enregistre-les dans
   mes recettes. ». Once edited, the message is the person's and the options no longer
   rewrite it ("Réécrire d'après les options"). "Envoyer" sends the text alone; the assistant
-  answers in WhatsApp. The list then shows "the assistant cherche des recettes…", then "2 nouvelles
-  recettes d'the assistant" with "Voir", and reloads on the `guides` silent push.
+  answers in WhatsApp. The list then shows "L’assistant cherche des recettes…", then "2 nouvelles
+  recettes de l’assistant" with "Voir", and reloads on the `guides` silent push.
 - **Supprimer**: "Supprimer cette recette ?" / "Elle reste 30 jours dans la corbeille :
-  the assistant peut la remettre si tu le lui demandes." Then the recipe goes behind the undo
+  l’assistant peut la remettre si tu le lui demandes." Then the recipe goes behind the undo
   toast "Recette supprimée · Annuler"; the delete is sent once the toast is gone. Its
   logs and the meals made of it still read.
 
@@ -1136,13 +1136,13 @@ A `calendar` button opens a popover calendar with a dot on days that have meals.
   the fill shows the state with a word: `under` neutral "sous la cible", `in` green
   with `checkmark` "dans la cible", `over` yellow with `arrow.up` "au-dessus". Value in
   SF Rounded, band caption "100 à 125 g". Chips "L 62 g" and "G 210 g". Status line:
-  "Estimé par the assistant, 3 repas." or "the assistant a estimé 2 repas sur 3."
+  "Estimé par l’assistant, 3 repas." or "L’assistant a estimé 2 repas sur 3."
 - **Add row**: "Photo du repas" (primary, `camera.fill`; opens the camera, the library
   is one tap away) and a `pencil` button for a meal without photo.
 - **`MealCard`**: photo (16:10; tap opens the full-screen viewer with pinch zoom and
   swipe down to close), moment chip with its symbol (Petit-déjeuner `cup.and.saucer`,
   Déjeuner `fork.knife`, Collation `carrot`, Apéro `wineglass`, Dîner `moon`), time,
-  text, then the **`EstimateBlock`** on `assistant.fill`: `sparkles` "Estimation d'the assistant",
+  text, then the **`EstimateBlock`** on `assistant.fill`: `sparkles` "Estimation de l’assistant",
   protéines, kcal, optional L and G, the comment.
 - **Estimate states**: "Estimation en cours…" with a small spinner (the meal is in the
   server's `estimating` list); the filled block; "Estimation indisponible · Réessayer".
@@ -1151,7 +1151,7 @@ A `calendar` button opens a popover calendar with a dot on days that have meals.
 - **Card actions** (swipe and context menu): "Modifier" (the meal sheet, prefilled:
   time, moment, text, photo), "Corriger l'estimation…" (numeric fields protéines,
   kcal, lipides, glucides), "Supprimer" (undo toast "Repas supprimé · Annuler").
-- Empty: "Une photo suffit : the assistant s'occupe du reste."
+- Empty: "Une photo suffit : l’assistant s’occupe du reste."
 - **Jours précédents** (30 days): a 7-day protein strip (one bar per day against the
   band), then rows "lun. 23 nov. · 4 repas · 112 g prot · 2 380 kcal" with a small
   in / under / over mark per gauge.
@@ -1170,7 +1170,7 @@ sent with the time zone.
 **Fast capture.** The camera quick action (Home Screen, Control Center, Lock Screen
 control, Action button) opens the camera, then the sheet prefilled.
 
-### 7.11 Tâches d'the assistant
+### 7.11 Tâches de l’assistant
 
 Sections **Aujourd'hui**, **À venir**, **Faites**. Row: title, time, repeat label, next
 run; a "digest de 3" badge on a briefing and an indented "⤷ <digest>" line on a task
@@ -1526,7 +1526,7 @@ the filter sheet, the Mac inspector with nothing selected) opens on a segmented 
 
 - **Par sujet**: one row per group, "intelligent-home-agent · sécurité", count, the three top topics;
   tapping flies to the group.
-- **Par source**: one section per source, named as in the Dossier filter: "the assistant" and
+- **Par source**: one section per source, named as in the Dossier filter: the assistant's name and
   "Connaissances" first, then the others by size ("Mémoire globale", "Dépôts ›
   intelligent-home-agent", "Dossiers › Atelier"). The source row (root symbol, name, count)
   keeps only that source on the map (the Dossier filter) and frames it; tapping it again
@@ -1726,7 +1726,7 @@ One field, `ScopePicker` chips under it.
    - iPhone: "Scanner le code" (camera, "Scanne le code affiché sur ton Mac") or
      "Coller le code". A `hub://pair` link opened on the device pairs directly (the assistant can
      send one).
-   - First Mac: a paste field, help text "Demande un code d'appairage à the assistant, ou crée-le
+   - First Mac: a paste field, help text "Demande un code d'appairage à l’assistant, ou crée-le
      avec la commande d'administration."
    - Once a device is paired: Réglages › Appareils › "Appairer un appareil" shows a QR
      code and a link, valid 10 minutes.
@@ -1756,7 +1756,7 @@ sentence.
 | **Séance** | Sons, Voix (voice and rate), Haptique, "Sons même en mode silencieux", "Garder l'écran allumé", "Préparation : 10 s" (read-only), Live Activity |
 | **Journal alimentaire** | Targets, read-only: "100 à 125 g · 2 300 à 2 500 kcal, réglées côté serveur" |
 | **Sessions** | "Afficher les automatisations" default; upload state per computer ("mac : envoyé il y a 5 min") |
-| **the assistant** | Three screens. "Relances": on/off, default wait (1 to 30 days), each follow-up with its status and day, "Changer le jour", "Laisser tomber". "Sentinelle": the rules with their switches and what each lacks, the latest alerts, the devices on the network ("Je le connais", "Inconnu", "Renommer", "Oublier"). "Autorisations": on/off, "Proposer après" (2 to 10 validations), the active grants with "Retirer", what is being counted ("2/3 validations"), the declined ones with "Autoriser" |
+| **Assistant** (the name set on the hub) | Three screens. "Relances": on/off, default wait (1 to 30 days), each follow-up with its status and day, "Changer le jour", "Laisser tomber". "Sentinelle": the rules with their switches and what each lacks, the latest alerts, the devices on the network ("Je le connais", "Inconnu", "Renommer", "Oublier"). "Autorisations": on/off, "Proposer après" (2 to 10 validations), the active grants with "Retirer", what is being counted ("2/3 validations"), the declined ones with "Autoriser" |
 | **Sécurité** | "Verrouiller l'espace Pro avec Face ID" (off; Touch ID on Mac). This device's name. "Cet ordinateur est : mac / windows / aucun" (Mac only; used for "À toi") |
 | **Appareils** | Paired devices with last seen and "Révoquer"; "Appairer un appareil"; uploader tokens listed apart as "Envoi des sessions · mac, windows" |
 | **Données** | "En attente d'envoi (2)" (the outbox: each item with "Réessayer" and "Abandonner"), cache size, "Vider le cache", sources and their freshness |
@@ -1924,7 +1924,7 @@ colours (`label`, `secondaryLabel`, `tertiaryLabel`, `separator`, `systemBackgro
 | `domain.guides` | `#007AFF` | `#0A84FF` | `#0040DD` / `#409CFF` | Guides symbol |
 | `domain.reminders` | `#C76A00` | `#FF9F0A` | `#8A4A00` / `#FFB340` | Reminders symbol |
 | `domain.handoffs` | `#AF52DE` | `#BF5AF2` | `#8944AB` / `#DA8FFF` | Handoffs symbol |
-| `assistant.fill` | `#5E5CE6` at 10% | `#5E5CE6` at 18% | outline 1 pt `tint` | the assistant estimate block |
+| `assistant.fill` | `#5E5CE6` at 10% | `#5E5CE6` at 18% | outline 1 pt `tint` | the assistant's estimate block |
 | `assistant.text` | `#4B49C8` | `#A5A3FF` | `#3634A3` / `#C4C2FF` | Estimate block label |
 | `wash.perso` | `#FF7A1A` at 8% → clear over 220 pt | `#FF7A1A` at 12% → clear | none | Under the large title of Perso roots |
 | `gauge.band` | `label` at 10% | `label` at 16% | `label` at 30% + 1 pt outline | Target band behind a gauge fill |
@@ -2406,7 +2406,7 @@ differs.
 | **Now bar** (§7.9) | Stays the system's tab view accessory: it goes wherever the system places accessories beside a vertical tab bar | Above the horizontal tab bar, as on any iPhone | Decided by the system (§19.6) |
 | **Journal alimentaire** day (§7.10) | Totals card with the gauges stacked, add row, meal cards | Portrait: the two gauges side by side, meal cards in two columns. Landscape: the day on the left, "Jours précédents" on the right | `calendar`, Photo du repas `camera.fill` |
 | **Photo viewer** (§7.10) | Full screen, always dark | The same, larger | Fermer `xmark` |
-| **Tâches d'the assistant** (§7.11) | List | The same; landscape: list and task side by side | Nothing |
+| **Tâches de l’assistant** (§7.11) | List | The same; landscape: list and task side by side | Nothing |
 | **Savoir** (§7.12) | The map under the bars, the fiche as a sheet with its peek, medium and large detents | Portrait: the same, the fiche as a trailing sheet. Landscape: `AdaptivePanes` with the map (or Liste) on the left and the fiche on the right, "Groupes" when nothing is selected. "Plein écran" covers both panes with the map, the fiche as a sheet over it (§7.12.3) | Filters `line.3.horizontal.decrease`, Carte or Liste toggle |
 | **Recherche** (§8) | Field, `ScopePicker` chips under it, grouped results | Portrait: the same. Landscape: results on the left, the opened result on the right | Nothing (search is the tab itself) |
 | **Onboarding** (§9.1) | Three steps, one column; the QR scanner fills the content | Content centred in a 480 pt column | Nothing |
