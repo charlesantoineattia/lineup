@@ -187,6 +187,8 @@ of the tools used stay in memory.
 | `multiline_args` | Argument names that may hold line breaks (shown as ⏎, needs `describe`). |
 | `keeps` | A write without the flags above (a draft, a parcel note): `Tool.writes` is true, so once the user's position was read in the request (`ctx.position_words`), arguments holding it are refused. |
 | `clean_runs_in_tasks` | In a repeating task's run, refused with a note that later runs start clean. |
+| `starts_job` | Starts a coding job on `args["repo"]`: a scheduled task whose `jobs:` line covers that repository (`JobGrant`, `ctx.job_grant`) runs it without the user's go, while its run read nothing, a few per run, never in an approved plan or a quoting reply; the code lists each job started under the task's report. |
+| `writes_from_data` | With `starts_job`: the model gives only the target and the code writes the job's request from data it reads itself (`start_security_bump`), so a task's grant still covers it after the run read others' content. |
 | `pattern` | `async (args) -> dict[str, str]`: what a standing approval fixes (the folder, the list), read by the code. Only on the writes `autonomy.ELIGIBLE` names; a test freezes them. |
 
 Parking: `ToolRegistry.run` stores a `Proposal` (tool, exact arguments, summary) in the
@@ -202,7 +204,7 @@ with `park(tool, args, ctx)`.
 `proposal`, `written`, `share_file`, `question`), the taint state above, `leaks` and
 `keep_in(text, "query" | "address")` for text that leaves, `offered_urls`, `named_hosts`
 and `free_site()` for browsing tools, `scheduled`, `repeating`, `quoted`, `approved_plan`,
-`approving`, `answerable`, `calendar_places`, and `cleanups` (awaited when the request
+`approving`, `answerable`, `calendar_places`, `job_grant`, and `cleanups` (awaited when the request
 ends).
 
 A handler returns JSON-able data or a string; an `Attachment` (the model reads the file);

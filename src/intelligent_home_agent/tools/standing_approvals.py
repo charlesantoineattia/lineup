@@ -2,8 +2,8 @@
 and, only on the user's own message and their go, give one.
 
 Taking one back only makes the agent stricter, so any request may do it. Giving one is
-never from a task, a quote or a request that read anything, and always parked for the
-user's go, which shows the rule in the code's words.
+like allow_task_jobs: never from a task, a quote or a request that read anything, and
+always parked for the user's go, which shows the rule in the code's words.
 """
 
 from __future__ import annotations

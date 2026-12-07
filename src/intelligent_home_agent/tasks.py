@@ -37,6 +37,12 @@ its own: it runs, clean, each time the phone tells the hub it entered or left th
 the folder until ``until``. ``arrive`` and ``leave`` read as ``enter`` and ``exit``. Several
 places separated by commas (``on_zone: enter Beach, Lake``) run it at any of them;
 ``paused: yes`` keeps it without running it.
+
+A task with ``jobs:`` (``jobs: me/app, me/site``, or ``jobs: own`` for all the user's
+repositories) may start coding jobs on them by itself, a few per run, for what its own
+request asks (tools/base.py, JobGrant). Only the user sets that line: in the file, or with
+allow_task_jobs, which always waits for their go; schedule_task and update_scheduled_task
+never write it.
 """
 
 from __future__ import annotations
@@ -80,6 +86,11 @@ KEEP_RUNS_DAYS = 30
 
 # Kept among the done runs: a repeating task that runs clean since a run was refused a tool.
 CLEAN_MARK = "clean:"
+
+
+def jobs_of(meta: dict[str, str]) -> dict[str, str]:
+    """The task's ``jobs:`` line, as start's keyword, when it has one."""
+    return {"jobs": meta["jobs"]} if meta.get("jobs") else {}
 
 
 def is_fresh(meta: dict[str, str]) -> bool:
@@ -209,16 +220,18 @@ class TaskRunner:
     def __init__(
         self,
         folder: NoteFolder,
-        # (title, body, repeating), and fresh=True for a fresh task's run; True back when a
-        # repeating run was refused a tool that clean runs would get.
+        # (title, body, repeating), fresh=True for a fresh task's run and jobs= its
+        # ``jobs:`` line; True back when a repeating run was refused a tool that clean runs
+        # would get.
         start: Callable[..., Awaitable[bool | None]],
         done_file: Path,
         timezone: str,
         poll_seconds: float = 60,
         closer: Callable[[str, str], Awaitable[str]] | None = None,
         day_closer: Callable[[str, str], Awaitable[None]] | None = None,
-        # Back: the titles of the gathered tasks that want clean runs, as start says.
-        digest: Callable[[str, str, list[tuple[str, str]]], Awaitable[set[str] | None]]
+        # The gathered tasks are (title, body) or (title, body, jobs). Back: the titles of
+        # the gathered tasks that want clean runs, as start says.
+        digest: Callable[[str, str, list[tuple[str, ...]]], Awaitable[set[str] | None]]
         | None = None,
         # The tasks that come from the settings, by file name (built_in_tasks).
         built_in: dict[str, str] | None = None,
@@ -274,7 +287,7 @@ class TaskRunner:
                 except ToolError as exc:
                     log.warning("Task %s ran but stays in its folder: %s", name, exc)
             log.info("Starting task %s", name)
-            await self._start(meta["title"], body, False)
+            await self._start(meta["title"], body, False, **jobs_of(meta))
         await self._run_repeating(due, now.date())
 
     def _previous_run(self, name: str) -> str | None:
@@ -298,7 +311,9 @@ class TaskRunner:
             previous = self._previous_run(name)
             self._mark_done(f"{name}@{run}", today)
             log.info("Starting task %s (%s, clean)", name, run)
-            await self._start(meta["title"], body + since_note(previous), False, fresh=True)
+            await self._start(
+                meta["title"], body + since_note(previous), False, fresh=True, **jobs_of(meta)
+            )
             await self._closed_for_day(name, meta, run)
         due = [d for d in due if d not in clean]
         # ``digest: no``: its own message, never folded into the briefing.
@@ -310,7 +325,7 @@ class TaskRunner:
         for name, meta, body, run in alone:
             self._mark_done(f"{name}@{run}", today)
             log.info("Starting task %s (%s)", name, run)
-            if await self._start(meta["title"], body, True):
+            if await self._start(meta["title"], body, True, **jobs_of(meta)):
                 self._learn_clean(name, meta, today)
             await self._closed_for_day(name, meta, run)
         if not due or digest is None:
@@ -318,7 +333,11 @@ class TaskRunner:
         for name, _meta, _body, run in due:
             self._mark_done(f"{name}@{run}", today)
         log.info("Starting digest %s with %d tasks", digest[0], len(due) - 1)
-        gathered = [(meta["title"], body) for name, meta, body, _ in due if name != digest[0]]
+        gathered = [
+            (meta["title"], body, *jobs_of(meta).values())
+            for name, meta, body, _ in due
+            if name != digest[0]
+        ]
         wanted = await self._digest(digest[1]["title"], digest[2], gathered) or set()
         for name, meta, _body, _run in due:
             if name != digest[0] and meta["title"] in wanted:
@@ -350,14 +369,18 @@ class TaskRunner:
             if (until := meta.get("until", "")) and today > until:
                 continue
             log.info("Starting task %s (%s %s)", name, kind, zone)
-            await self._start(meta["title"], body + zone_note(transition), False, fresh=True)
+            await self._start(
+                meta["title"], body + zone_note(transition), False, fresh=True, **jobs_of(meta)
+            )
 
     async def run_zone_task(
         self, meta: dict[str, str], body: str, transition: dict[str, Any]
     ) -> None:
         """One zone task started now, by hand, as its transition would start it."""
         log.info("Starting task %s by hand (%s)", meta.get("title"), transition["kind"])
-        await self._start(meta["title"], body + zone_note(transition), False, fresh=True)
+        await self._start(
+            meta["title"], body + zone_note(transition), False, fresh=True, **jobs_of(meta)
+        )
 
     async def run(self) -> None:
         await asyncio.sleep(START_DELAY_SECONDS)

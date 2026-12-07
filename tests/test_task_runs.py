@@ -103,6 +103,7 @@ async def test_a_task_left_once_is_answered_and_sent_through_a_one_way_channel(m
         "scheduled": True,
         "tainted": False,
         "answerable": False,
+        "job_grant": None,
     }
     assert conv_id == "task" and app.state.store.peek("task") is None
     assert push.sent == [("Plumber", "Call the plumber now.")]
@@ -208,6 +209,76 @@ async def test_a_digest_folds_what_the_other_tasks_found_into_one_message(make_a
     assert len(push.sent) == 1
 
 
+JOB_LINE = '🛠️ Job ab12 started by the task: "Security: lodash" on me/shop'
+
+
+class StartingAgent(ScriptedAgent):
+    """As the registry records a job the task's grant let it start."""
+
+    async def ask(self, conv, text, context=None, **options):
+        if (grant := options.get("job_grant")) is not None:
+            grant.started.append({"job": "ab12", "title": "Security: lodash", "repo": "me/shop"})
+        return await super().ask(conv, text, context, **options)
+
+
+async def test_a_task_that_started_a_job_says_so_even_when_it_has_nothing_else(make_app):
+    agent = StartingAgent("NOTHING_NEW", "NOTHING_NEW", "NOTHING_NEW")
+    chat = Channel()
+    app = make_app(agent, chat)
+
+    # Without a jobs line the task gets no grant; with one, the code names what it started.
+    await main.run_task(app, "Watch", "Nothing new, start a job", True)
+    assert chat.sent == [] and agent.asked[0][2]["job_grant"] is None
+    await main.run_task(app, "Watch", "Start a job", repeating=True, jobs="own")
+    assert chat.sent == [("Watch", JOB_LINE)]
+    assert agent.asked[1][2]["job_grant"].repos == {"own"}
+    reports = tasks.TaskReports(main.task_reports_file(app.state.settings))
+    assert reports.get("Watch")["text"] == JOB_LINE
+    # A fresh run and a task left once say it too, in the user's language.
+    app.state.settings.language = "fr"
+    await main.run_task(app, "Deps", "Start a job", fresh=True, jobs="me/shop")
+    assert chat.sent[-1] == (
+        "Deps",
+        "🛠️ Job ab12 lancé par la tâche : « Security: lodash » sur me/shop",
+    )
+
+
+async def test_a_task_whose_run_failed_still_names_the_jobs_it_started(make_app):
+    class Failing(StartingAgent):
+        async def ask(self, conv, text, context=None, **options):
+            await super().ask(conv, text, context, **options)
+            raise RuntimeError("boom")
+
+    push = OneWay()
+    app = make_app(Failing("x"), push)
+    await main.run_task(app, "Watch", "Start a job", jobs="own")
+    assert push.sent == [("Watch", f"Sorry, I couldn't finish that request.\n\n{JOB_LINE}")]
+
+
+async def test_a_digest_lists_the_jobs_its_tasks_started(make_app):
+    class Agent(ScriptedAgent):
+        async def ask(self, conv, text, context=None, **options):
+            self.asked.append((conv.id, text, options))
+            if (grant := options.get("job_grant")) is not None:
+                grant.started.append(
+                    {"job": "ab12", "title": "Security: lodash", "repo": "me/shop"}
+                )
+                return AgentReply("A flaw is being fixed.", [])
+            return AgentReply("Briefing: nothing else.", [])
+
+    push = OneWay()
+    app = make_app(Agent(), push)
+    gathered = [("Watch", "Look", "own"), ("Server", "Check")]
+    await main.run_digest(app, "Briefing", "Do it", gathered)
+
+    assert [o.get("job_grant") is not None for _, _, o in app.state.agent.asked] == [
+        True,
+        False,
+        False,
+    ]
+    assert push.sent == [("Briefing", f"Briefing: nothing else.\n\n{JOB_LINE}")]
+
+
 async def test_ntfy_takes_a_report_under_the_assistants_name(respx_mock):
     route = respx_mock.post(NTFY_URL).mock(side_effect=[httpx.Response(200), httpx.Response(500)])
     async with httpx.AsyncClient() as http:
@@ -244,8 +315,10 @@ def test_tasks_need_a_way_to_reach_the_user(monkeypatch, data_dir):
         "schedule_task",
         "list_scheduled_tasks",
         "update_scheduled_task",
+        "allow_task_jobs",
         "delete_scheduled_task",
     } <= registry.names()
+    assert "start_security_bump" not in registry.names()  # no repositories, no coder
     assert isinstance(main.build_task_folder(settings, None), LocalFolder)
     assert main.tasks_path(settings) == str(data_dir / "tasks")
     app = SimpleNamespace(state=SimpleNamespace(settings=settings))

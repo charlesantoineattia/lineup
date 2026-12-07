@@ -10,8 +10,8 @@ the folder an email goes to, the list of a reminder), while the item it acts on 
   under its pattern; a decline (cancel, drop, expiry) resets that pattern's count. At the
   threshold the code, never the model, asks once in a chat choice whose words it writes.
 - Granting: only the user's own tap in that choice, or their own message through
-  grant_standing_approval, which always waits for their go. "No" means the pattern is
-  never asked about again.
+  grant_standing_approval, which always waits for their go as allow_task_jobs does. "No"
+  means the pattern is never asked about again.
 - Applying (ToolRegistry.run): only where the request's reads alone would park the call,
   never after a page or a result that spoke to an assistant, never for a write that only
   the user's own message may ask for in a scheduled task, never beyond the exact pattern.

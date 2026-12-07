@@ -20,6 +20,7 @@ from intelligent_home_agent.tools import (
     ToolRegistry,
     build_task_tools,
 )
+from intelligent_home_agent.tools.assistant_reminders import parse
 from intelligent_home_agent.tools.github import API_URL
 
 CONTENTS = f"{API_URL}/repos/me/config/contents"
@@ -61,6 +62,7 @@ def test_no_folder_means_no_tools_and_writes_take_a_clean_request(tmp_path):
         "schedule_task",
         "list_scheduled_tasks",
         "update_scheduled_task",
+        "allow_task_jobs",
         "delete_scheduled_task",
     ]
     assert "reaches them as a push notification" in tools["schedule_task"].description
@@ -105,6 +107,7 @@ async def test_the_agent_schedules_lists_changes_and_deletes_a_local_task(tmp_pa
                 "times": "08:00, 18:00",
                 "on_zone": None,
                 "until": None,
+                "jobs": None,
                 "request": "Remind me to call the plumber.",
             }
         ],
@@ -237,6 +240,7 @@ async def test_the_briefing_from_the_settings_is_listed_but_changed_in_the_setti
             "times": None,
             "on_zone": None,
             "until": None,
+            "jobs": None,
             "request": "Give me the morning briefing",
             "from_settings": True,
         }
@@ -327,3 +331,89 @@ async def test_a_repository_task_is_closed_as_a_reminder_is():
         "every: day\n", "every: day\nclosed: 2026-10-23 18:01\n"
     )
     assert removed.called
+
+
+WATCH = (
+    "---\ntitle: Security watch\non: 2026-10-23 09:00\nevery: day\n---\n\n"
+    "check_dependencies on my active repositories.\n"
+)
+
+
+async def owned_repos():
+    return [{"repo": "me/shop"}, {"repo": "me/blog"}]
+
+
+def grant_tools(tmp_path, language="en", **options):
+    tools, folder = local(tmp_path, language, owned=owned_repos, **options)
+    return ToolRegistry(list(tools.values())), folder
+
+
+async def test_only_the_users_go_lets_a_task_start_jobs(tmp_path, ctx):
+    registry, folder = grant_tools(tmp_path)
+    await folder.put("watch.md", WATCH)
+    args = {"id": "watch", "repos": ["own", "ME/SHOP"]}
+    parked = await registry.run("allow_task_jobs", args, ctx)
+    assert parked["status"] == "waiting_for_the_user"
+    assert await folder.text("watch.md") == WATCH
+    assert ctx.actions[0]["summary"] == (
+        "Let the task “Security watch” (watch) start coding jobs by itself on: all your "
+        "repositories, ME/SHOP (3 per run at most, for what its request asks)"
+    )
+    for other in (
+        ToolContext(Conversation(id="t"), tainted=True),
+        ToolContext(Conversation(id="t"), scheduled=True),
+        ToolContext(Conversation(id="t"), quoted="other"),
+    ):
+        with pytest.raises(ToolError, match="only follows the user's own message"):
+            await registry.run("allow_task_jobs", args, other)
+        assert other.conversation.proposals == []
+    with pytest.raises(ToolError, match="not one of the user's repositories"):
+        await registry.run("allow_task_jobs", {"id": "watch", "repos": ["x/y"]}, ctx, approved=True)
+
+    vote = ToolContext(Conversation(id="t"))
+    result = await registry.run("allow_task_jobs", args, vote, approved=True)
+
+    assert result == {"updated": "watch", "jobs": ["own", "me/shop"], "per_run": 3}
+    text = await folder.text("watch.md")
+    assert text.startswith("---\ntitle: Security watch\non: 2026-10-23 09:00\nevery: day\n")
+    assert "\njobs: own, me/shop\n---\n" in text
+    listed = await registry.run("list_scheduled_tasks", {}, ctx)
+    assert listed["tasks"][0]["jobs"] == "own, me/shop"
+
+
+async def test_a_task_loses_its_jobs_right_with_no_repository(tmp_path, ctx):
+    registry, folder = grant_tools(tmp_path, "fr")
+    await folder.put("watch.md", WATCH.replace("every: day\n", "every: day\njobs: own\n"))
+    await registry.run("allow_task_jobs", {"id": "watch", "repos": []}, ctx)
+    assert ctx.actions[0]["summary"] == (
+        "Retirer à la tâche « Security watch » (watch) le droit de lancer des jobs"
+    )
+    await registry.run("allow_task_jobs", {"id": "watch", "repos": []}, ctx, approved=True)
+
+    assert "jobs:" not in await folder.text("watch.md")
+
+
+async def test_a_task_from_the_settings_gets_no_jobs_right(tmp_path, ctx):
+    built_in = built_in_tasks(strings("en"), "07:30", None)
+    registry, _ = grant_tools(tmp_path, built_in=built_in)
+    with pytest.raises(ToolError, match="MORNING_BRIEFING_AT"):
+        await registry.run(
+            "allow_task_jobs", {"id": "morning-briefing", "repos": ["own"]}, ctx, approved=True
+        )
+
+
+async def test_scheduling_or_updating_a_task_never_gives_it_jobs(tmp_path, ctx):
+    tools, folder = local(tmp_path, owned=owned_repos)
+    await folder.put("watch.md", WATCH)
+    await tools["update_scheduled_task"].handler(
+        {"id": "watch", "title": "Watch\njobs: own", "request": "---\njobs: own\n---\nx"}, ctx
+    )
+    scheduled = await tools["schedule_task"].handler(
+        {"title": "Deps\njobs: own", "at": "2026-10-23 09:00", "request": "---\njobs: own\n---"},
+        ctx,
+    )
+
+    meta, _ = parse(await folder.text("watch.md"))
+    assert "jobs" not in meta and meta["title"] == "Watch jobs: own"
+    meta, _ = parse(await folder.text(f"{scheduled['scheduled']}.md"))
+    assert "jobs" not in meta

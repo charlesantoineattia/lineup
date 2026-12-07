@@ -148,7 +148,8 @@ the report), and the Console shows every session live.
 - Only your own message, in a request that read nothing else, starts a job or writes to
   one. From a request that read an email, a page or a repository, `start_job` and
   `ask_job` wait for your go like the other writes; a scheduled task can only propose
-  one. So nothing the agent reads can start code running on your repositories.
+  one, unless you allowed it to start jobs ([below](#tasks-allowed-to-start-jobs)). So
+  nothing the agent reads can start code running on your repositories.
 - What the coder may touch is bounded by the GitHub token. The house rules keep it on a
   branch of its own, never the default branch.
 - The coder's reports are others' content for the agent: they come into a conversation
@@ -157,6 +158,66 @@ the report), and the Console shows every session live.
   Anthropic (Claude Code on your plan, or the Managed Agents session), and what the coder
   writes goes to GitHub. Nothing else the agent knows is handed to a job, except by the
   [nightly review](review.md), which says so.
+
+## Tasks allowed to start jobs
+
+A [scheduled task](tasks.md) may start jobs by itself, without your go at each run, once
+you allowed it. The permission is a line of the task's front matter:
+
+```markdown
+---
+title: Security watch
+on: 2026-10-23 09:00
+every: day
+jobs: own
+---
+
+check_dependencies on my active repositories.
+```
+
+`jobs:` names the repositories it may start jobs on, `owner/name` separated by commas
+(`jobs: me/shop, me/blog`), or `own` for every repository of yours that
+`list_repositories` gives. Without the line, a task's jobs wait for your go as before.
+
+To allow a task, either:
+
+- ask in the chat, in your own words ("let the task Security watch start jobs on all my
+  repositories"). The agent calls `allow_task_jobs`, which always waits for your go in a
+  choice that says the task and the repositories; nothing is written before. It is
+  refused in a task, in a reply quoting a message, or once the request read an email, a
+  page or a file, so nothing read can ever ask for it. Asking to take the right back
+  works the same way;
+- or add the line yourself in the task's file.
+
+`schedule_task` and `update_scheduled_task` never write that line, and a task that comes
+from the settings (the briefing, the recap) can't get it: replace it with a task file of
+the same name first.
+
+What the code then checks, at every call (`JobGrant` in `tools/base.py`):
+
+- the repository is one the line names;
+- `start_job` runs only while the run has read nothing yet, so its request comes from the
+  task's own text, never from an email, a page or a file. A repeating task starts each
+  run with its last report, written from what earlier runs read: give it `fresh: yes` for
+  its free-form jobs to run, or they wait for your go. A tool whose job the code writes
+  itself from data (`start_security_bump`, from OSV.dev's answer) runs even after reads,
+  the model giving only the repository;
+- never in a plan you approved nor in a reply quoting a message: the grant is for the
+  task's own runs only;
+- at most 3 jobs per run (`MAX_TASK_JOBS`); past that, the task says what is left;
+- the task's report ends with a line per job started, written by the code
+  (`🛠️ Job ab12 started by the task: …`), so a run that started one is never silent, and
+  the briefing repeats it for the tasks it gathers. Each job reports when it ends, as
+  usual.
+
+A security watch (a repeating task that runs `check_dependencies` on your repositories)
+with `jobs: own` starts `start_security_bump` on a repository where it finds a critical,
+high or malicious flaw with a fixed version: one job per repository for all its upgrades,
+none when an open pull request or job already names the flaw. The job's request is
+written by the code from OSV.dev's data only (package names, versions, advisory ids), and
+its pull request is merged only where the repository's own rules already merge, never on
+a major version change. Without the grant, `start_security_bump` waits for your go like
+any job.
 
 ## Setup
 

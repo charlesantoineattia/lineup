@@ -183,6 +183,11 @@ Everything is off until you configure it, and the assistant only knows about wha
   through the agent ([docs/jobs.md](docs/jobs.md)); a nightly review of the agent's own
   requests
   ([docs/review.md](docs/review.md)).
+- Scheduled tasks you allowed, yourself, to start coding jobs (`jobs:` in the task): on
+  the repositories you named, a few per run, for what the task asks, never for what it
+  read; a security watch upgrades a dependency with a critical, high or malicious flaw to
+  OSV.dev's fixed version this way, one pull request per repository, never merged on a
+  major version change ([docs/jobs.md](docs/jobs.md#tasks-allowed-to-start-jobs)).
 
 **Outdoor** ([docs/outdoor.md](docs/outdoor.md))
 
