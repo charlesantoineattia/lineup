@@ -30,33 +30,68 @@ services:
       browser:
         ipv4_address: 10.89.42.20
 
+  # Google Chrome stable, not Chromium: most real visitors run it, and its client hints say
+  # so, where a Chromium build says "Chromium". Google builds it for amd64 only: on an arm64
+  # machine, set BROWSER_IMAGE to a Chromium image (docs/browser.md).
   browser:
-    image: lscr.io/linuxserver/chromium:d759a0f5-ls56
+    image: ${BROWSER_IMAGE:-lscr.io/linuxserver/chrome:158.0.8127.88-1-ls142}
     shm_size: 1gb
     security_opt: [seccomp=unconfined]
     environment:
       PUID: "1000"
       PGID: "1000"
+      # Your own time zone and language, as your own browser has them: a bot check compares
+      # them with the address the pages come from.
       TZ: ${TIMEZONE:-Etc/UTC}
-      # All traffic, localhost included, goes through the filtering proxy.
+      # All traffic, localhost included, goes through the filtering proxy. Chrome is driven
+      # over its debugging port, not launched by an automation flag, so it never says it is
+      # (navigator.webdriver); AutomationControlled keeps it so. Chrome refuses that port
+      # on its default profile folder, hence a profile of its own
+      # (compose/browser/browser-profile.sh).
       CHROME_CLI: >-
+        --user-data-dir=/config/chrome-profile
         --remote-debugging-port=9222 --proxy-server=http://10.89.42.30:3128
         --proxy-bypass-list=<-loopback>
         --force-webrtc-ip-handling-policy=disable_non_proxied_udp --start-maximized
+        --lang=${LANGUAGE:-en} --disable-blink-features=AutomationControlled
         about:blank
       # Fit a phone: the remote screen takes the window's size in CSS pixels.
       SELKIES_USE_CSS_SCALING: "true"
+      # A login needs no sound, and WebRTC plays the picture with its sound, which iOS
+      # won't start without a tap: the WebSocket stream only, without audio.
+      SELKIES_AUDIO_ENABLED: "false|locked"
+      SELKIES_MODE: websockets
+      SELKIES_ENABLE_DUAL_MODE: "false"
+      # Chrome comes back by itself, within seconds, when its window is closed from the
+      # browser's page or its process dies: the image's watchdog starts it again.
+      RESTART_APP: "true"
     volumes:
       # The profile holds your sessions on the sites you logged into.
       - browser_profile:/config
       - browser_downloads:/downloads
+      # Chrome keeps its profile apart from Chromium's, which earlier versions ran: the
+      # sessions are copied over once, Chromium's left as it was.
+      - ./compose/browser/browser-profile.sh:/custom-cont-init.d/05-profile:ro
       - ./compose/browser/init-downloads.sh:/custom-cont-init.d/10-downloads:ro
-      # PDFs are downloaded, not shown: the agent can then keep the file itself.
-      - ./compose/browser/chromium-policies.json:/etc/chromium/policies/managed/home-agent.json:ro
+      # PDFs are downloaded, not shown: the agent can then keep the file itself. Where
+      # Google Chrome reads its managed policies, and where Chromium does.
+      - ./compose/browser/chrome-policies.json:/etc/opt/chrome/policies/managed/agent.json:ro
+      - ./compose/browser/chrome-policies.json:/etc/chromium/policies/managed/agent.json:ro
     networks:
       browser:
         ipv4_address: 10.89.42.10
       browser_page:
+    # Chrome's control port, the agent's way in: a Chrome that didn't start, or that
+    # ignored a flag, shows as unhealthy, with the Chrome processes found in the check's
+    # log (docker inspect; scripts/browser-check.sh prints it).
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -sf http://127.0.0.1:9222/json/version || { pgrep -a chrom | head -3; exit 1; }
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
     restart: unless-stopped
 
   # Chrome's only way to websites: refuses private destinations when it connects, so
@@ -72,11 +107,20 @@ services:
     restart: unless-stopped
 
   # Relays Chrome's control port, which only listens on localhost, to the agent: bound to
-  # the internal network's address, and only the agent's address may connect.
+  # the internal network's address, and only the agent's address may connect. In the
+  # browser's network: it starts again on its own when the browser restarts
+  # (compose/browser/browser-cdp.sh), and scripts/update.sh recreates it when the browser
+  # was recreated. No `restart: true` on the dependency: Compose would restart it, still
+  # bound to the replaced container, and fail.
   browser-cdp:
     image: alpine/socat:1.8.0.3
     network_mode: service:browser
-    command: TCP-LISTEN:9223,fork,reuseaddr,bind=10.89.42.10,range=10.89.42.20/32 TCP:127.0.0.1:9222
+    entrypoint: ["/bin/sh", "/opt/agent/browser-cdp.sh"]
+    volumes:
+      - ./compose/browser/browser-cdp.sh:/opt/agent/browser-cdp.sh:ro
+    depends_on:
+      browser:
+        condition: service_started
     restart: unless-stopped
 
   # The door to Chrome's page, in plain HTTP on port 8080 for whatever brings HTTPS (Caddy,

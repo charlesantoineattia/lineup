@@ -23,7 +23,8 @@ import socket
 import sys
 from typing import Any
 
-# Runs in the page's own world, as the page's scripts would. An Error whose stack is a
+# Runs in the page's own world (not the isolated one the agent works in), as the page's
+# scripts would. An Error whose stack is a
 # getter: the console serialises it only while the Runtime domain is on, which calls the
 # getter.
 PROBE_JS = """() => {
@@ -117,7 +118,7 @@ def report(signals: dict[str, Any], language: str = "", time_zone: str = "") -> 
         f"{plugins} / {pdf}",
         ""
         if pdf and plugins
-        else "PDF viewer off (compose/browser/chromium-policies.json), as headless",
+        else "PDF viewer off (compose/browser/chrome-policies.json), as headless",
     )
     line(
         "window.chrome",
@@ -148,7 +149,7 @@ def report(signals: dict[str, Any], language: str = "", time_zone: str = "") -> 
 
 async def read(url: str = "") -> tuple[dict[str, Any], str]:
     """The signals, and the detection page's text when a url is given."""
-    from playwright.async_api import async_playwright
+    from patchright.async_api import async_playwright
 
     host = os.environ.get("BROWSER_CDP_HOST") or ""
     port = int(os.environ.get("BROWSER_CDP_PORT") or "9223")
@@ -162,8 +163,8 @@ async def read(url: str = "") -> tuple[dict[str, Any], str]:
         if url:
             await page.goto(url, wait_until="domcontentloaded", timeout=60_000)
             await asyncio.sleep(10)  # the detection pages take their time
-            text = await page.evaluate("document.body.innerText")
-        signals = await page.evaluate(PROBE_JS)
+            text = await page.evaluate("document.body.innerText", isolated_context=False)
+        signals = await page.evaluate(PROBE_JS, isolated_context=False)
         # The tab stays open: the user reads the page from the browser's link.
         return signals, text
 

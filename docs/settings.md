@@ -376,6 +376,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 |---|---|---|
 | `BROWSER_PUBLIC_URL` | unset | The address of the browser's page, sent to you as the login link. Empty: no browser. |
 | `BROWSER_CDP_HOST`, `BROWSER_CDP_PORT`, `BROWSER_DOWNLOADS_DIR` | set by `compose/browser.yml` | Chrome's control port and its downloads folder. |
+| `BROWSER_IMAGE` *(Compose)* | Google Chrome stable | The browser's image. Google builds Chrome for amd64 only: on arm64, a Chromium image such as `lscr.io/linuxserver/chromium:latest`. |
 | `BROWSER_GATE` *(Compose)* | `login` | `tailnet`: the page is served to your Tailscale devices only, with no login of its own. |
 | `BROWSER_DOMAIN`, `AUTH_DOMAIN`, `AUTH_COOKIE_DOMAIN` *(Compose)* | required with the login page | The page's name, its login page's, and the domain both are under. |
 | `AUTH_SESSION_SECRET`, `AUTH_STORAGE_KEY`, `AUTH_JWT_SECRET` *(Compose)* | required with the login page | Three secrets of the login page (`openssl rand -hex 32` each). |

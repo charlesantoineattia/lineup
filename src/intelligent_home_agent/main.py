@@ -991,7 +991,7 @@ def build_browser(settings: Settings, http: httpx.AsyncClient) -> RemoteBrowser 
         log.error("The remote browser needs BROWSER_PUBLIC_URL, the address of its page")
         return None
     if not browser_available():
-        log.error('BROWSER_CDP_HOST needs the playwright package: pip install ".[browser]"')
+        log.error('BROWSER_CDP_HOST needs the patchright package: pip install ".[browser]"')
         return None
     key = settings.vpn_control_key
     return RemoteBrowser(

@@ -23,10 +23,15 @@ Guards, on top of the request taint:
   request opens it: Chrome holds a session there that the agent's own visits can't
   explain (the site never saw the agent before, or showed it a login form).
 
-Chrome reaches websites only through a filtering proxy (compose/browser/squid.conf) that refuses
-private destinations when it connects: that is what keeps redirects, a page's own
+Chrome reaches websites only through a filtering proxy (compose/browser/squid.conf) that
+refuses private destinations when it connects: that is what keeps redirects, a page's own
 requests and DNS rebinding off the server's internal network. The checks here add clear
 errors and the taint rules on top.
+
+The agent drives Chrome with Patchright (Playwright without the automation leaks bot
+checks look for), and clicks and types as a hand does: the mouse reaches an element in a
+few strokes, a press lasts a moment, text comes key by key. A robot check a page shows is
+never solved by the agent: the user passes it through the login link.
 
 A page can also be seen from another country (prices that depend on where the visitor
 is): it opens in a window of its own, without the user's sessions, whose traffic leaves
@@ -46,8 +51,10 @@ import json
 import logging
 import os
 import re
+import secrets
 import socket
 import time
+import weakref
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -102,20 +109,45 @@ SHARED_PARENTS = frozenset(
 # Cookies sites set for every visitor (bot checks, load balancers, consent, analytics): no
 # sign of a login.
 VISITOR_COOKIES = re.compile(
-    r"__cf_bm|cf_clearance|_cfuvid|__cflb|AWSALB\w*|ARRAffinity\w*|incap_ses\w*|visid_incap\w*"
-    r"|_ga\w*|_gid|_gat\w*|_fbp|_hj\w*|OptanonConsent|euconsent\w*|didomi\w*|axeptio\w*"
-    r"|tarteaucitron\w*",
+    r"__cf_bm|cf_clearance|_cfuvid|__cflb|datadome|AWSALB\w*|ARRAffinity\w*|incap_ses\w*"
+    r"|visid_incap\w*|_ga\w*|_gid|_gat\w*|_fbp|_hj\w*|OptanonConsent|euconsent\w*|didomi\w*"
+    r"|axeptio\w*|tarteaucitron\w*",
     re.IGNORECASE,
 )
 MAX_SEEN_HOSTS = 2000
+# Where Chrome leaves the tab when a page didn't open.
+CHROME_ERROR_PAGE = "chrome-error://"
 # A window abroad left unused that long is closed and its VPN stopped, even if its request
 # never ended; the watch looks that often.
 ABROAD_IDLE_SECONDS = 600
 VPN_CHECK_SECONDS = 60
+# The robot checks a page can show, by the frame they load: the user passes them in the
+# remote browser, the agent never does.
+ROBOT_CHECKS = (
+    ("DataDome", re.compile(r"captcha-delivery\.com", re.IGNORECASE)),
+    ("Cloudflare", re.compile(r"challenges\.cloudflare\.com", re.IGNORECASE)),
+    ("hCaptcha", re.compile(r"\bhcaptcha\.com", re.IGNORECASE)),
+)
+# DataDome's device check: a frame that reads the browser for a few seconds and then lets
+# the page load again by itself, unlike its captcha (captcha-delivery.com/captcha/). The
+# agent waits for it that long, looking that often, before it calls the page a robot check.
+DEVICE_CHECK = re.compile(r"captcha-delivery\.com/interstitial", re.IGNORECASE)
+DEVICE_CHECK_SECONDS = 30.0
+DEVICE_CHECK_POLL_SECONDS = 1.0
+# What the page says once DataDome decided against the browser: no check to pass, the
+# block lifts by itself after a while.
+BLOCKED = re.compile(
+    r"Access is temporarily restricted|You have been blocked|Vous avez été bloqué", re.IGNORECASE
+)
 # Time for a page's scripts to react after a load, a click or typing.
 SETTLE_SECONDS = 2.0
 # How long a click waits for its element to be visible and still before a script click.
 CLICK_TIMEOUT_MS = 5_000
+# The pace of the agent's hand: the mouse reaches an element in a few strokes with short
+# pauses between them, a press lasts a moment and typing comes key by key, as a bot
+# check's behaviour model expects of a person. A factor on every pause; 0 in tests.
+PACE = 1.0
+_RANDOM = secrets.SystemRandom()
 DOCUMENT_TYPES = (
     "application/pdf",
     "image/",
@@ -124,26 +156,86 @@ DOCUMENT_TYPES = (
     "application/vnd.openxmlformats-officedocument.",
 )
 
+# Shared by the snapshot and the click in a row. An element keeps its number while the page
+# lives (the next one comes from a counter on the page), so ticking a box doesn't renumber
+# the rest. An icon without text is named by its label, its title or its icon, and by the
+# row it sits in.
+_PAGE_HELPERS_JS = """
+  const ROW = 'tr, [role=row], li, [role=listitem]';
+  const clean = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const number = (el) => {
+    let id = el.getAttribute('data-agent-id');
+    if (!id) {
+      window.__agentNext = (window.__agentNext || 0) + 1;
+      id = String(window.__agentNext);
+      el.setAttribute('data-agent-id', id);
+    }
+    return id;
+  };
+  const rowOf = (el) => {
+    const row = el.parentElement && el.parentElement.closest(ROW);
+    if (row) return row;
+    let up = el.parentElement;
+    for (let i = 0; up && i < 5; i++, up = up.parentElement) {
+      if (clean(up.innerText)) return up;
+    }
+    return null;
+  };
+  const iconHint = (el) => {
+    const marks = [el, ...el.querySelectorAll('svg, use, i, img, span')].map((e) => [
+      e.getAttribute('class'), e.getAttribute('data-testid'), e.getAttribute('data-icon'),
+      e.getAttribute('href'), e.getAttribute('xlink:href'), e.getAttribute('src'),
+      e.getAttribute('name'),
+    ].join(' ')).join(' ').toLowerCase();
+    const kinds = ['download', 'upload', 'delete', 'trash', 'edit', 'more', 'menu', 'close',
+                   'search', 'print', 'share', 'copy', 'view', 'eye', 'settings'];
+    return kinds.find((k) => marks.includes(k)) || '';
+  };
+  const label = (el) => {
+    const by = el.getAttribute('aria-labelledby');
+    const named = by && clean(by.split(/\\s+/).map(
+      (id) => (document.getElementById(id) || {}).innerText || '').join(' '));
+    const inner = el.querySelector(
+      '[aria-label], [title], img[alt], svg title');
+    const value = /^(checkbox|radio)$/.test(el.type) ? '' : el.value;
+    return clean(el.innerText) || clean(value) || clean(el.getAttribute('aria-label')) ||
+      named || clean(el.title) || clean(el.placeholder) ||
+      clean(el.getAttribute('alt')) ||
+      (inner && clean(inner.getAttribute('aria-label') || inner.getAttribute('title') ||
+                      inner.getAttribute('alt') || inner.textContent)) || '';
+  };
+  const nameOf = (el) => {
+    const own = label(el);
+    if (own) return own.slice(0, 80);
+    const hint = iconHint(el);
+    const row = rowOf(el);
+    const where = row ? ` in row «${clean(row.innerText).slice(0, 60)}»` : '';
+    const kind = hint ? `${hint} icon` :
+      /^(checkbox|radio)$/.test(el.type) ? el.type : (el.name || 'icon');
+    return (kind + where).slice(0, 120);
+  };
+"""
+
 # Numbers the visible links, frames (a viewer's own address), buttons, fields and clickable
-# rows so the model can point at
-# them. A file list in a web app is often made of plain blocks with a click handler: an
-# element shown with a pointer cursor whose parent isn't counts as clickable too (the
-# outermost one, i.e. the row, not every word in it).
-_SNAPSHOT_JS = """(max) => {
-  const out = [];
+# rows so the model can point at them, a dialog's and the main area's first and the side
+# bars' last, as a long side bar would take all the numbers. A file list in a web app is
+# often made of plain blocks with a click handler: an element shown with a pointer cursor
+# whose parent isn't counts as clickable too (the outermost one, i.e. the row, not every
+# word in it), as does such an icon without text.
+_SNAPSHOT_JS = (
+    """(max) => {"""
+    + _PAGE_HELPERS_JS
+    + """
+  const found = [];
   const seen = new Set();
   const add = (el) => {
-    const r = el.getBoundingClientRect();
-    if (!r.width || !r.height || seen.has(el) || out.length >= max) return;
+    if (seen.has(el) || !visible(el)) return;
     seen.add(el);
-    const id = String(out.length + 1);
-    el.setAttribute('data-agent-id', id);
-    out.push({
-      id, tag: el.tagName.toLowerCase(), type: el.type || el.getAttribute('role') || '',
-      text: (el.innerText || el.value || el.getAttribute('aria-label') ||
-             el.placeholder || el.name || el.title || '').trim().slice(0, 80),
-      href: el.href || (el.tagName === 'IFRAME' ? el.src : '') || '',
-    });
+    found.push(el);
   };
   document.querySelectorAll(
     'a[href], iframe[src], button, input, select, textarea, [role=button], [role=link], ' +
@@ -152,19 +244,92 @@ _SNAPSHOT_JS = """(max) => {
     '[role=checkbox], [role=gridcell], [role=listitem]').forEach(add);
   const pointer = (el) => el instanceof Element &&
     getComputedStyle(el).cursor === 'pointer';
-  for (const el of document.querySelectorAll('div, span, td, tr, li, p')) {
-    if (out.length >= max) break;
-    if (pointer(el) && !pointer(el.parentElement) && (el.innerText || '').trim()) add(el);
+  for (const el of document.querySelectorAll('div, span, td, tr, li, p, svg')) {
+    if (pointer(el) && !pointer(el.parentElement) &&
+        (clean(el.innerText) || el.querySelector('svg, img') || el.tagName === 'svg')) add(el);
   }
+  const rank = (el) => {
+    if (el.closest('dialog, [role=dialog], [role=alertdialog], [aria-modal=true]')) return 0;
+    if (el.closest('main, [role=main]')) return 1;
+    if (el.closest('nav, aside, header, footer, [role=navigation], [role=banner], ' +
+                   '[role=complementary], [role=contentinfo]')) return 3;
+    return 2;
+  };
+  const ranked = found.map((el, i) => [rank(el), i, el]);
+  ranked.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const out = ranked.slice(0, max).map(([, , el]) => ({
+    id: number(el), tag: el.tagName.toLowerCase(),
+    type: el.type || el.getAttribute('role') || '',
+    text: nameOf(el),
+    href: el.href || (el.tagName === 'IFRAME' ? el.src : '') || '',
+  }));
   return {title: document.title, url: location.href,
-          text: document.body ? document.body.innerText : '', elements: out};
+          text: document.body ? document.body.innerText : '', elements: out,
+          more: Math.max(0, found.length - max)};
 }"""
+)
+
+# The control to click in a row shown by its text: the innermost row holding that text,
+# then, among its buttons and links (never its check box), the one whose name holds the
+# label asked, or the only one. Returns its number, or why none was found.
+_ROW_TARGET_JS = (
+    """({row, name}) => {"""
+    + _PAGE_HELPERS_JS
+    + """
+  const want = clean(row).toLowerCase();
+  const has = (el) => clean(el.innerText).toLowerCase().includes(want);
+  let rows = Array.from(document.querySelectorAll(ROW)).filter((r) => visible(r) && has(r));
+  if (!rows.length) {
+    const holders = Array.from(document.body.querySelectorAll('*')).filter(
+      (e) => visible(e) && has(e) && !Array.from(e.children).some(has));
+    rows = holders.map((e) => {
+      let up = e;
+      for (let i = 0; up && i < 6; i++, up = up.parentElement) {
+        if (up.querySelector('button, a[href], [role=button], [role=link]')) return up;
+      }
+      return null;
+    }).filter(Boolean);
+  }
+  rows = rows.filter((r) => !rows.some((o) => o !== r && r.contains(o)));
+  if (!rows.length) return {error: `No row shows «${row}».`};
+  const wanted = clean(name).toLowerCase();
+  const pointer = (el) => getComputedStyle(el).cursor === 'pointer';
+  const matches = [];
+  for (const r of rows) {
+    const controls = Array.from(r.querySelectorAll(
+      'button, a[href], [role=button], [role=link], [role=menuitem], ' +
+      'input[type=button], input[type=submit], [onclick], svg, [tabindex]'
+    )).filter((el) => visible(el) && el !== r &&
+      !el.matches('input[type=checkbox], input[type=radio], [role=checkbox], [role=radio]') &&
+      !el.querySelector('input[type=checkbox], input[type=radio], [role=checkbox]') &&
+      (!el.matches('svg, [tabindex]') || pointer(el)));
+    const outer = controls.filter((el) => !controls.some((o) => o !== el && o.contains(el)));
+    for (const el of outer) {
+      const named = nameOf(el);
+      if (!wanted || named.toLowerCase().includes(wanted)) matches.push([el, named]);
+    }
+  }
+  if (matches.length === 1 || (matches.length && rows.length === 1 && wanted)) {
+    const [el, named] = matches[0];
+    return {id: number(el), name: named, rows: rows.length};
+  }
+  if (!matches.length) {
+    return {error: `The row «${row}» has no button or link` +
+      (wanted ? ` named like «${name}»` : '') + '.'};
+  }
+  return {error: `Several match in «${row}»: ` +
+    matches.slice(0, 10).map(([el, n]) => `${number(el)} «${n}»`).join(', ') +
+    '. Give the element number, or the name of the one to click.'};
+}"""
+)
 
 
 class Page(Protocol):
     """The part of a Playwright page the tools use (a fake one in tests)."""
 
     url: str
+    mouse: Any
+    keyboard: Any
 
     async def goto(self, url: str, **kwargs: Any) -> Any: ...
     async def evaluate(self, script: str, arg: Any = None) -> Any: ...
@@ -209,6 +374,10 @@ class RemoteBrowser:
         self._playwright: Any = None
         self._browser: Any = None
         self._cdp_session: Any = None
+        self._current: Any = None
+        # The request that last opened a page: at a request's first browser_open, a tab of
+        # the site left open (by the user, or an earlier request) is taken as it is.
+        self._driver: weakref.ReferenceType[ToolContext] | None = None
         # Download guid -> the URL it came from.
         self._started: dict[str, str] = {}
         self._finished: dict[str, str] = {}
@@ -239,8 +408,45 @@ class RemoteBrowser:
         return self._lock
 
     async def page(self) -> Page:
+        """The shared window's tab the agent works in: the one it took over (tab_of), as
+        long as it is still open, else the first."""
+        context = await self._context()
+        current = self._current
+        if current is not None and current in context.pages and not current.is_closed():
+            return current
+        self._current = None
+        return context.pages[0] if context.pages else await context.new_page()
+
+    async def open_pages(self) -> list[Any]:
+        return list((await self._context()).pages)
+
+    async def tab_of(self, host: str) -> Page | None:
+        """A tab of the shared window already on host's site (the user may have opened it,
+        passed a robot check or moved through the site there), the last one opened."""
+        found = None
+        for page in await self.open_pages():
+            url = str(getattr(page, "url", "") or "")
+            if url.startswith("http") and _same_site(_host_of(url), host):
+                found = page
+        return found
+
+    def use(self, page: Page) -> None:
+        """Work in that tab from now on (page() returns it while it stays open)."""
+        self._current = page
+
+    def drives(self, ctx: ToolContext) -> bool:
+        """Whether this request already opened or took over a page: the tabs then are its
+        own doing, and browser_open loads what it asks for."""
+        driver = self._driver() if self._driver is not None else None
+        return driver is ctx
+
+    def drive(self, ctx: ToolContext) -> None:
+        self._driver = weakref.ref(ctx)
+
+    async def _context(self) -> Any:
         if self._browser is None or not self._browser.is_connected():
-            from playwright.async_api import async_playwright
+            # Patchright: Playwright without the automation leaks, see pyproject.toml.
+            from patchright.async_api import async_playwright
 
             if self._playwright is None:
                 self._playwright = await async_playwright().start()
@@ -262,8 +468,7 @@ class RemoteBrowser:
             self._cdp_session.on("Browser.downloadProgress", self._on_download)
             # Redirects and a page's own requests are checked too, not just the first URL.
             await self._browser.contexts[0].route("**/*", self._guard)
-        context = self._browser.contexts[0]
-        return context.pages[0] if context.pages else await context.new_page()
+        return self._browser.contexts[0]
 
     async def tab(self, ctx: ToolContext) -> Page:
         """The page this request works in: its window abroad while it browses there, else
@@ -563,12 +768,16 @@ class RemoteBrowser:
 
     async def snapshot(self, page: Page) -> dict[str, Any]:
         data = await page.evaluate(_SNAPSHOT_JS, MAX_ELEMENTS)
-        return {
-            "url": data["url"],
-            "title": data["title"],
-            "text": " ".join(data["text"].split())[:MAX_TEXT_CHARS],
-            "elements": data["elements"],
-        }
+        # The elements come before the text: a long page is read in parts, and the numbers
+        # to click are wanted first.
+        snap = {"url": data["url"], "title": data["title"], "elements": data["elements"]}
+        if data.get("more"):
+            snap["more_elements"] = (
+                f"{data['more']} more elements, in side bars or further down, are not "
+                "numbered: click a control in a row with row (and text), or by its text."
+            )
+        snap["text"] = " ".join(data["text"].split())[:MAX_TEXT_CHARS]
+        return snap
 
     async def wait_for_download(self, before: set[str], site: str) -> tuple[Attachment, str] | None:
         """A file Chrome saved in the shared downloads folder after an action on site, with
@@ -629,6 +838,117 @@ def _login_form(snap: dict[str, Any]) -> bool:
     return any(e.get("type") == "password" for e in snap["elements"])
 
 
+def _frames(snap: dict[str, Any]) -> str:
+    return " ".join(e.get("href") or "" for e in snap["elements"] if e.get("tag") == "iframe")
+
+
+def _robot_check(snap: dict[str, Any]) -> str:
+    """The robot check the page shows, named by the frame it loads (DataDome's challenge
+    comes from captcha-delivery.com), or empty."""
+    frames = _frames(snap)
+    return next((name for name, frame in ROBOT_CHECKS if frame.search(frames)), "")
+
+
+def _device_check(snap: dict[str, Any]) -> bool:
+    """Whether the page is DataDome's device check, which ends by itself."""
+    return bool(DEVICE_CHECK.search(_frames(snap)))
+
+
+def _blocked(snap: dict[str, Any]) -> bool:
+    """Whether the page is a bot protection's block page, with nothing to pass."""
+    return bool(BLOCKED.search(snap.get("text") or ""))
+
+
+async def _pause(low: float, high: float) -> None:
+    """A moment of a person's hesitation, between low and high seconds."""
+    if PACE:
+        await asyncio.sleep(_RANDOM.uniform(low, high) * PACE)
+
+
+def _press_ms() -> float:
+    """How long a press lasts."""
+    return _RANDOM.uniform(40, 130) * PACE
+
+
+async def approach(page: Any, locator: Any) -> dict[str, float] | None:
+    """Bring the mouse onto the element the way a hand does: a few strokes that bend a
+    little and slow down near it, with short pauses, ending somewhere in its middle, never
+    its exact centre. Returns where in the element to click (from its top-left corner), or
+    None when it has no box on screen (hidden, detached): the plain click then decides."""
+    try:
+        await locator.scroll_into_view_if_needed(timeout=CLICK_TIMEOUT_MS)
+        box = await locator.bounding_box(timeout=CLICK_TIMEOUT_MS)
+    except Exception as exc:
+        log.info("No box to approach: %s", exc)
+        return None
+    if not box or box["width"] <= 0 or box["height"] <= 0:
+        return None
+    x = box["x"] + box["width"] * _RANDOM.uniform(0.3, 0.7)
+    y = box["y"] + box["height"] * _RANDOM.uniform(0.3, 0.7)
+    # The strokes come from a spot away from the element and close in on it.
+    away_x, away_y = _RANDOM.uniform(-220, 220), _RANDOM.uniform(-160, 160)
+    bend = _RANDOM.uniform(-40, 40)
+    for share in (0.0, 0.35, 0.65, 0.85, 1.0):
+        left = 1 - share
+        wx = x + away_x * left + bend * share * left
+        wy = y + away_y * left - bend * share * left
+        await page.mouse.move(max(wx, 0), max(wy, 0), steps=_RANDOM.randint(2, 4))
+        await _pause(0.015, 0.045)
+    await _pause(0.06, 0.18)
+    return {"x": x - box["x"], "y": y - box["y"]}
+
+
+def _didnt_answer(exc: Exception) -> str:
+    """Advice after a page that timed out: guessing its site's other addresses only
+    waits as long again."""
+    if "Timeout" not in str(exc) and "ERR_TIMED_OUT" not in str(exc):
+        return ""
+    return (
+        " The site didn't answer: don't guess its other addresses. Open a page of it that "
+        "loaded and follow its links with browser_click, or tell the user what is missing."
+    )
+
+
+def _check_loaded(page: Page) -> None:
+    """Refuse to act on Chrome's own error page, left in the tab by a page that didn't open."""
+    if page.url.startswith(CHROME_ERROR_PAGE):
+        raise ToolError(
+            "The last page didn't open: the tab shows Chrome's error page, with nothing to "
+            "act on. Open a page that loads first."
+        )
+
+
+def _host_of(url: str) -> str:
+    return (urlsplit(url).hostname or "").lower().rstrip(".")
+
+
+def _same_address(a: str, b: str) -> bool:
+    """The same page, whatever its fragment or a trailing slash."""
+
+    def bare(url: str) -> str:
+        s = urlsplit(url)
+        return f"{s.scheme.lower()}://{_host_of(url)}{s.path.rstrip('/')}?{s.query}"
+
+    return bare(a) == bare(b)
+
+
+def _site_base(host: str) -> str:
+    """The domain a host's site is registered under (shop.example.com: example.com), one
+    label more under a parent many owners share (x.github.io)."""
+    labels = host.lower().rstrip(".").split(".")
+    base = ".".join(labels[-2:])
+    if base in SHARED_PARENTS and len(labels) >= 3:
+        base = ".".join(labels[-3:])
+    return base
+
+
+def _same_site(a: str, b: str) -> bool:
+    a, b = a.lower().rstrip("."), b.lower().rstrip(".")
+    if a == b:
+        return True
+    return not (_is_ip(a) or _is_ip(b)) and _site_base(a) == _site_base(b)
+
+
 def _is_ip(host: str) -> bool:
     try:
         ipaddress.ip_address(host.strip("[]"))
@@ -672,8 +992,8 @@ def _save(path: Path, value: Any) -> None:
 
 
 def available() -> bool:
-    """Whether playwright is installed (the "browser" extra)."""
-    return importlib.util.find_spec("playwright") is not None
+    """Whether patchright is installed (the "browser" extra)."""
+    return importlib.util.find_spec("patchright") is not None
 
 
 def _sniff(data: bytes) -> str:
@@ -723,11 +1043,40 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         """The page for the model; its links, the site's own words, may be opened, unless
         its text speaks to an assistant: then nothing of it is followed."""
         snap = await browser.snapshot(page)
+        # DataDome's device check reads the browser for a few seconds, then the page comes
+        # back by itself: a check given up on too soon would send the user a link for
+        # nothing, and a click on it would look like a robot's.
+        deadline = time.monotonic() + DEVICE_CHECK_SECONDS
+        while _device_check(snap) and time.monotonic() < deadline:
+            await asyncio.sleep(DEVICE_CHECK_POLL_SECONDS)
+            snap = await browser.snapshot(page)
         if INSTRUCTIONS.search(snap["text"]):
             ctx.hostile_read = True
             snap["warnings"], snap["caution"] = ["text speaking to an assistant"], CAUTION
         else:
             ctx.offer_urls(e["href"] for e in snap["elements"] if e.get("href"))
+        checker = _robot_check(snap)
+        if _blocked(snap):
+            snap["blocked"] = (
+                "The site's bot protection blocked this browser for now: there is "
+                "nothing to pass, and trying again at once keeps the block. Stop acting on "
+                "this site in this request and tell the user; the block lifts by itself "
+                "after a while, and they can also pass the site's check again through the "
+                "login link (request_login) before asking again."
+            )
+        elif checker and ctx.abroad:
+            snap["robot_check"] = (
+                f"The page is {checker}'s robot check, which you never solve, and nobody can "
+                "in a window abroad: open the page without a country, and tell the user "
+                "if it still shows."
+            )
+        elif checker:
+            snap["robot_check"] = (
+                f"The page is {checker}'s robot check, which you never solve: call "
+                "request_login on this page and send the user its link, so they pass the "
+                "check themselves in the remote browser (its cookie is then kept with "
+                "their session), then open the page again once they say it's done."
+            )
         return snap
 
     async def request_login(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
@@ -765,8 +1114,10 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 # request would.
                 raise ParkInstead(str(exc)) from exc
             site = browser.add_site(url)
+        result: dict[str, Any] = {"login_link": browser.public_url, "site": site}
         async with browser.lock:
             browser.bind(ctx, url)
+            browser.drive(ctx)  # the agent's own page in this request, not one left open
             browser.login_host = host if host in browser.pending else ""
             try:
                 browser.allowed(url, ctx.tainted)
@@ -780,31 +1131,70 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 await browser.check_landing(page)
             finally:
                 browser.login_host = ""
-        return {
-            "login_link": browser.public_url,
-            "site": site,
-            "next": (
-                "Send the user login_link: it opens the remote browser on this site, where "
-                "they log in (password is theirs, never ask for it). Then wait for them to "
-                "say it's done before using the site."
-            ),
-        }
+        result["next"] = (
+            "Send the user login_link: it opens the remote browser on this site, where "
+            "they log in (password is theirs, never ask for it). Then wait for them to "
+            "say it's done before using the site."
+        )
+        return result
+
+    async def take_over(page: Page, ctx: ToolContext, own: bool) -> dict[str, Any]:
+        """A tab of the site already open, shown as it is: nothing loads and no address
+        goes out, under the same rules as opening the page it shows (under the lock)."""
+        ctx.abroad = ""
+        host = _host_of(page.url)
+        browser.bind(ctx, page.url)
+        browser.allowed(page.url, ctx.tainted)
+        session = (
+            own
+            and not is_trusted(host, browser.site_domains())
+            and await browser.had_session(page.url)
+        )
+        read(ctx, page.url)
+        await browser.check_landing(page)
+        browser.use(page)
+        try:
+            await page.bring_to_front()
+        except Exception:  # noqa: BLE001 - the tab shows either way
+            log.debug("Couldn't bring the tab to the front", exc_info=True)
+        snap = await shown(ctx, page)
+        if browser.learn(host, session, _login_form(snap)):
+            read(ctx, page.url)  # the user's account from now on
+        snap["reused_tab"] = (
+            "A tab of this site was already open in the remote browser: it is shown as it is, "
+            "not reloaded (the user may have passed a robot check or moved through the site "
+            "there). Click and type on it; to load another address of the site instead, call "
+            "browser_open again with reload: true."
+        )
+        return snap
 
     async def browser_open(args: dict[str, Any], ctx: ToolContext) -> Any:
         url = str(args.get("url") or "").strip()
-        ctx.keep_in(url, "address")
-        await check_public(url)
         host = (urlsplit(url).hostname or "").lower().rstrip(".")
         own = not ctx.tainted and not ctx.quoted
         if own and any(is_trusted(host, [p]) for p in browser.pending):
             # The user asks for the site again after its login link: it is theirs now.
             browser.pending -= {p for p in browser.pending if is_trusted(host, [p])}
             browser.add_site(url)
+        if not args.get("country") and not args.get("reload"):
+            async with browser.lock:
+                open_tab = await browser.tab_of(host)
+                # A tab left open on the site is taken as it is at the request's first
+                # page, and whenever it already shows the address asked for.
+                if open_tab is not None and (
+                    not browser.drives(ctx) or _same_address(open_tab.url, url)
+                ):
+                    browser.drive(ctx)
+                    return await take_over(open_tab, ctx, own)
+        ctx.keep_in(url, "address")
+        await check_public(url)
         name = str(args.get("file_name") or "") or urlsplit(url).path.rsplit("/", 1)[-1]
         country = country_name(args["country"]) if args.get("country") else ""
         async with browser.lock:
             browser.bind(ctx, url)
             browser.allowed(url, ctx.tainted)
+            if not country:
+                browser.drive(ctx)
             abroad = await browser.go_abroad(ctx, country) if country else None
             ctx.abroad = country
             page = abroad.page if abroad else await browser.page()
@@ -819,9 +1209,9 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             try:
                 response = await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
             except Exception as exc:
-                # Chrome saves PDFs instead of showing them (chromium-policies.json).
+                # Chrome saves PDFs instead of showing them (chrome-policies.json).
                 if "Download is starting" not in str(exc):
-                    raise ToolError(f"The page didn't open: {exc}") from exc
+                    raise ToolError(f"The page didn't open: {exc}{_didnt_answer(exc)}") from exc
                 if abroad is not None:
                     raise ToolError(
                         "Files download only in the shared window: open it without a country."
@@ -858,21 +1248,31 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 where = ", ".join(p for p in (abroad.exit.city, abroad.exit.country) if p)
                 snap["seen_from"] = where
                 return snap
-            landed = (urlsplit(page.url).hostname or "").lower().rstrip(".")
+            landed = _host_of(page.url)
             if browser.learn(landed, session and landed == host, _login_form(snap)):
                 read(ctx, page.url)  # the user's account from now on
             return snap
 
-    def target(page: Page, args: dict[str, Any]) -> tuple[Any, str]:
-        """The element to act on: by its number, or by the text it shows."""
+    async def target(page: Page, args: dict[str, Any]) -> tuple[Any, str]:
+        """The element to act on: by its number, by a control in a row shown by its text,
+        or by the text it shows."""
         element, text = str(args.get("element") or ""), str(args.get("text") or "").strip()
+        row = str(args.get("row") or "").strip()
         if element:
             return page.locator(f"[data-agent-id='{element}']").first, f"element {element}"
+        if row:
+            found = await page.evaluate(_ROW_TARGET_JS, {"row": row, "name": text})
+            if not isinstance(found, dict) or not found.get("id"):
+                raise ToolError(str((found or {}).get("error") or f"No row shows «{row}»."))
+            what = f"«{found.get('name', '')}» in the row «{row}» (element {found['id']})"
+            return page.locator(f"[data-agent-id='{found['id']}']").first, what
         if text:
             # The innermost element showing that text: a click there reaches the row's
             # own handler too.
             return page.locator(f"text={text}").first, f"«{text}»"
-        raise ToolError("Give the element's number from the snapshot, or the text it shows.")
+        raise ToolError(
+            "Give the element's number from the snapshot, the row it sits in, or the text it shows."
+        )
 
     async def seen(page: Page, snap: dict[str, Any]) -> Any:
         """The page after an action, with a capture of the screen: a booking site may
@@ -888,10 +1288,12 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         snap["check"] = "The capture shows the screen now: check the action did what you meant."
         return WithImage(snap, image)
 
-    async def plain_click(locator: Any) -> None:
-        """A click that also works where a mouse click can't: an entry of a drop-down
-        list (<option>) is chosen in its list, and a link or button kept hidden or moving
-        (a menu's javascript:void(0) entry) gets the click event its own script awaits."""
+    async def plain_click(page: Page, locator: Any) -> None:
+        """A click as a hand gives it (the mouse brought onto the element, a press that
+        lasts a moment), which also works where a mouse click can't: an entry of a
+        drop-down list (<option>) is chosen in its list, and a link or button kept hidden
+        or moving (a menu's javascript:void(0) entry) gets the click event its own script
+        awaits."""
         kind = await locator.evaluate("el => el.tagName.toLowerCase()", timeout=10_000)
         if kind == "option":
             value = await locator.evaluate("el => el.value")
@@ -899,29 +1301,60 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 value=value, timeout=10_000
             )
             return
+        position = await approach(page, locator)
         try:
-            await locator.click(timeout=CLICK_TIMEOUT_MS)
+            await locator.click(position=position, delay=_press_ms(), timeout=CLICK_TIMEOUT_MS)
         except Exception as exc:
             if "visible" not in str(exc) and "stable" not in str(exc):
                 raise
             await locator.dispatch_event("click", timeout=5_000)
+
+    async def human_type(page: Page, field: Any, text: str, submit: bool) -> None:
+        """Type as a person does: the field clicked first, its text taken out when it has
+        some, then the keys one by one at an uneven pace, and Enter after a beat."""
+        position = await approach(page, field)
+        await field.click(position=position, delay=_press_ms(), timeout=10_000)
+        try:
+            current = await field.input_value(timeout=2_000)
+        except Exception:
+            current = ""  # not a field with a value (a rich editor): nothing to take out
+        if current:
+            await _pause(0.08, 0.2)
+            await page.keyboard.press("Control+A")
+            await _pause(0.05, 0.12)
+            await page.keyboard.press("Backspace")
+            await _pause(0.1, 0.25)
+        for word in re.split(r"(\s+)", text):
+            if not word:
+                continue
+            # Each word at a pace of its own; a longer beat around the spaces.
+            await field.press_sequentially(word, delay=_RANDOM.uniform(45, 140) * PACE)
+            await _pause(0.08, 0.3)
+        if submit:
+            await _pause(0.3, 0.7)
+            await field.press("Enter")
 
     async def browser_click(args: dict[str, Any], ctx: ToolContext) -> Any:
         if args.get("download") and ctx.abroad:
             raise ToolError("Files download only in the shared window: open it without a country.")
         async with browser.lock:
             page = await browser.tab(ctx)
+            _check_loaded(page)
             browser.check_action(ctx, page.url)
             browser.bind(ctx)
             before = browser.finished_downloads()
-            locator, what = target(page, args)
+            locator, what = await target(page, args)
             try:
                 if args.get("double"):
-                    await locator.dblclick(timeout=10_000)
+                    position = await approach(page, locator)
+                    await locator.dblclick(position=position, delay=_press_ms(), timeout=10_000)
                 elif args.get("right"):
-                    await locator.click(button="right", timeout=10_000)
+                    position = await approach(page, locator)
+                    await locator.click(
+                        button="right", position=position, delay=_press_ms(), timeout=10_000
+                    )
                 else:
-                    await plain_click(locator)
+                    await plain_click(page, locator)
             except Exception as exc:
                 raise ToolError(f"Couldn't click {what}: {exc}") from exc
             await asyncio.sleep(SETTLE_SECONDS)
@@ -944,23 +1377,22 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 return _handed(ctx, file, args, urlsplit(source).hostname or "")
             snap = await shown(ctx, page)
             if not ctx.abroad:
-                host = (urlsplit(page.url).hostname or "").lower().rstrip(".")
-                browser.learn(host, False, _login_form(snap))
+                browser.learn(_host_of(page.url), False, _login_form(snap))
             return await seen(page, snap)
 
     async def browser_type(args: dict[str, Any], ctx: ToolContext) -> Any:
         element = str(args.get("element") or "")
         async with browser.lock:
             page = await browser.tab(ctx)
+            _check_loaded(page)
             browser.check_action(ctx, page.url)
             browser.bind(ctx)
-            field, what = target(page, {"element": element})
+            field, what = await target(page, {"element": element})
             if (await field.get_attribute("type") or "").lower() == "password":
                 raise ToolError("Never type passwords: the user logs in through the login link.")
             try:
-                await field.fill(str(args.get("text") or ""), timeout=10_000)
-                if args.get("submit"):
-                    await field.press("Enter")
+                text, submit = str(args.get("text") or ""), bool(args.get("submit"))
+                await human_type(page, field, text, submit)
             except Exception as exc:
                 raise ToolError(f"Couldn't type in {what}: {exc}") from exc
             await asyncio.sleep(SETTLE_SECONDS)
@@ -1005,7 +1437,9 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             description=(
                 "When a page needs the user's login: open that site in the remote browser and "
                 "get a link the user opens to log in themselves. Send it right away, without "
-                "asking first. Their session is then kept, so once per site is usually enough."
+                "asking first. Their session is then kept, so once per site is usually enough. "
+                "A robot check a page shows (a captcha, a device check) is passed the same way, by "
+                "the user through this link, never by you."
             ),
             input_schema={
                 "type": "object",
@@ -1021,7 +1455,10 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 "Open a page in the remote browser, with the user's sessions on the sites "
                 f"they logged into ({', '.join(browser.sites) or 'none yet'}): returns its "
                 "text and numbered elements, or downloads it if it is a document (named "
-                "file_name if given)."
+                "file_name if given). When a tab of the same site is already open there (the "
+                "user may have passed a robot check or moved through the site in it), that "
+                "tab is taken as it is, without reloading, and clicks and typing act on it; "
+                "reload: true loads the address instead."
                 + (
                     " With country, the page is seen from that country through the VPN, in "
                     "a window of its own without the user's sessions (no downloads there): "
@@ -1037,6 +1474,13 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                     "url": {"type": "string"},
                     "file_name": {"type": "string"},
                     "keep_only": keep_only_schema,
+                    "reload": {
+                        "type": "boolean",
+                        "description": (
+                            "Load the address even when a tab of its site is already open "
+                            "(that tab is otherwise taken as it is)."
+                        ),
+                    },
                     **(
                         {
                             "country": {
@@ -1057,8 +1501,12 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             name="browser_click",
             description=(
                 "Click an element of the current page in the remote browser: by its number "
-                "from the snapshot, or by the text it shows (a file's name in a list, even "
-                "when it has no number). Set double to double-click, as file lists often "
+                "from the snapshot (numbers stay the same while the page does), or by the "
+                "text it shows (a file's name in a list, even when it has no number). For a "
+                "button or link inside a row, often a bare icon (download), give row, the "
+                "text the row shows (e.g. July 2026), and text, part of the control's name "
+                "(e.g. download); without text, the row's only button or link is clicked, "
+                "never its check box. Set double to double-click, as file lists often "
                 "open or select on a double-click; set right for a right-click, which opens "
                 "the element's own menu (download, rename...), whose entries the next "
                 "snapshot shows. Set download when the click should download a file (it "
@@ -1071,7 +1519,14 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                     "element": element_schema,
                     "text": {
                         "type": "string",
-                        "description": "Text shown by the element to click, when it has no number.",
+                        "description": (
+                            "Text shown by the element to click, when it has no number; "
+                            "with row, part of the control's name in that row."
+                        ),
+                    },
+                    "row": {
+                        "type": "string",
+                        "description": "Text shown by the row holding the control to click.",
                     },
                     "double": {"type": "boolean"},
                     "right": {"type": "boolean"},

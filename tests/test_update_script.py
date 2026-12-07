@@ -115,6 +115,18 @@ def test_it_can_rebuild_what_is_checked_out_without_pulling(stack):
     assert (stack.server / "coder" / "app.py").read_text() == "v1"
 
 
+def test_with_the_remote_browser_it_then_checks_the_browser_answers(stack):
+    check = stack.server / "scripts" / "browser-check.sh"
+    check.write_text('#!/bin/sh\necho "$BROWSER_CHECK_COMPOSE" > checked\n')
+    check.chmod(0o755)
+    stack.update(UPDATE_PULL="no")
+    assert not (stack.server / "checked").exists()  # no browser in this stack
+
+    (stack.tools / "services").write_text("agent\nbrowser\nbrowser-cdp\n")
+    assert stack.update(UPDATE_PULL="no") == ["up -d --build"]
+    assert (stack.server / "checked").read_text().strip() == str(stack.tools / "compose")
+
+
 def test_the_script_the_pull_brought_is_the_one_that_runs(stack):
     stack.update()
     stack.publish("scripts/update.sh", "#!/bin/sh\necho new > ran-new\n")

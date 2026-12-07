@@ -11,6 +11,9 @@
 # Which compose files make the stack is COMPOSE_FILE in .env, as for `docker compose`.
 # UPDATE_COMPOSE names another compose command ("podman compose", "docker-compose").
 # What the coder was last built from is kept in .coder-deployed (commit and compose hash).
+# With the remote browser (compose/browser.yml), the relay that runs in the browser's
+# network is put back in its current one, then the browser must answer the agent
+# (scripts/browser-check.sh): an update that leaves it unreachable fails, saying why.
 set -eu
 cd "$(dirname "$0")/.."
 compose=${UPDATE_COMPOSE:-docker compose}
@@ -23,10 +26,48 @@ if [ "${UPDATE_PULL:-yes}" != no ] && [ "${UPDATE_PULLED:-}" != yes ]; then
 fi
 
 services=$($compose config --services)
+
+has_service() {
+  printf '%s\n' "$services" | grep -qx "$1"
+}
+
+# browser-cdp runs in the browser's network. When `up` recreates the browser and leaves
+# the relay running, it stays in the old network, where nothing reaches it (the agent's
+# "Connection refused" on Chrome's control port): it is recreated in the current one, as
+# it is when not running.
+rejoin_networks() {
+  command -v docker >/dev/null 2>&1 || return 0
+  for pair in browser-cdp:browser; do
+    service=${pair%%:*}
+    owner=${pair#*:}
+    has_service "$service" && has_service "$owner" || continue
+    owner_id=$($compose ps -q "$owner" 2>/dev/null | head -n 1)
+    [ -n "$owner_id" ] || continue
+    owner_id=$(docker inspect --format '{{.Id}}' "$owner_id" 2>/dev/null) || continue
+    id=$($compose ps -q --status running "$service" 2>/dev/null | head -n 1)
+    mode=""
+    if [ -n "$id" ]; then
+      mode=$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$id" 2>/dev/null || true)
+    fi
+    if [ "$mode" != "container:$owner_id" ]; then
+      echo "$service: not running in $owner's current network, recreated in it"
+      $compose up -d --no-deps --force-recreate "$service"
+    fi
+  done
+}
+
+after_up() {
+  rejoin_networks
+  if has_service browser && [ -x scripts/browser-check.sh ]; then
+    BROWSER_CHECK_COMPOSE="$compose" scripts/browser-check.sh
+  fi
+}
+
 head=$(git rev-parse HEAD 2>/dev/null || true)
-if ! printf '%s\n' "$services" | grep -qx coder || [ -z "$head" ]; then
+if ! has_service coder || [ -z "$head" ]; then
   # No coder in this stack (or no git history to compare with): nothing to keep running.
   $compose up -d --build
+  after_up
   exit 0
 fi
 hash=$($compose config --hash coder | awk '{print $2}')
@@ -51,3 +92,4 @@ else
   # shellcheck disable=SC2086  # one service per word
   $compose up -d --build $(printf '%s\n' "$services" | grep -vx coder)
 fi
+after_up
