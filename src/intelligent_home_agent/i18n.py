@@ -294,6 +294,12 @@ class Strings:
     # A handoff copied for another repo, and one whose job runs again with other settings.
     handoff_copied: str
     handoff_rerun: str
+    # A run note the hub signed, signed again on the user's go with another scope, repo or
+    # branch (hub_signing.py); the note it leaves when the run goes on under a new id.
+    handoff_rescoped: str
+    handoff_rerun_signed: str
+    handoff_rerun_parts: dict[str, str]
+    handoff_continued: str
     job_said_nothing: str
     job_said_masked: str
     job_head: str
@@ -772,6 +778,22 @@ LANGUAGES: dict[str, Strings] = {
         handoff_rerun=(
             "Sent to {assistant} again: job {id}, repo {repo}, branch {branch}, scope {scope} "
             "(before: {before})."
+        ),
+        handoff_rescoped=(
+            "Scope changed from {old} to {new}: the note is signed again with this scope, which "
+            "replaces the previous one."
+        ),
+        handoff_rerun_signed=(
+            "Run again with {changes}: the note is signed again with these settings, which "
+            "replace the previous ones."
+        ),
+        handoff_rerun_parts={
+            "repo": "the repo {new} instead of {old}",
+            "branch": "the branch {new} instead of {old}",
+            "scope": "the scope {new} instead of {old}",
+        },
+        handoff_continued=(
+            "Continued in {id}, run again in another repo or branch: this note is closed."
         ),
         job_said_nothing="(said nothing)",
         job_said_masked="(answer masked: it looked like a key or token)",
@@ -1405,6 +1427,23 @@ LANGUAGES: dict[str, Strings] = {
         handoff_rerun=(
             "Renvoyé à {assistant}\N{NARROW NO-BREAK SPACE}: job {id}, dépôt {repo}, branche "
             "{branch}, portée {scope} (avant\N{NARROW NO-BREAK SPACE}: {before})."
+        ),
+        handoff_rescoped=(
+            "Portée changée de {old} à {new}\N{NARROW NO-BREAK SPACE}: la note est signée de "
+            "nouveau avec cette portée, qui remplace la précédente."
+        ),
+        handoff_rerun_signed=(
+            "Relancée avec {changes}\N{NARROW NO-BREAK SPACE}: la note est signée de nouveau "
+            "avec ces réglages, qui remplacent les précédents."
+        ),
+        handoff_rerun_parts={
+            "repo": "le dépôt {new} au lieu de {old}",
+            "branch": "la branche {new} au lieu de {old}",
+            "scope": "la portée {new} au lieu de {old}",
+        },
+        handoff_continued=(
+            "Suite dans {id}, relancée dans un autre dépôt ou une autre "
+            "branche\N{NARROW NO-BREAK SPACE}: cette note est close."
         ),
         job_said_nothing="(rien dit)",
         job_said_masked="(réponse masquée : elle ressemblait à une clé ou un jeton)",

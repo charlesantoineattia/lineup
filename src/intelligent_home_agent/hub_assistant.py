@@ -436,8 +436,9 @@ async def rerun_handoff(note_id: str, request: Request, me: AppDevice) -> Respon
     repo without ``branch`` starts from its default branch), ``text`` added as the user's
     reply first. The note keeps its id: the new job is recorded on it, the old one stopped.
 
-    A run note on a computer would have to be signed again: never here
-    (``409 not_rescopable``). Made against the version shown (``If-Match``)."""
+    A run note on a computer is signed again instead (``hub_notes.rescope_run``): only one
+    the hub signed, on a hub that signs (else ``409 not_rescopable``). Made against the
+    version shown (``If-Match``)."""
     cache = cache_of(request)
     jobs = _jobs(request)
     shape = handoff_shape(request, who(me))
@@ -451,6 +452,10 @@ async def rerun_handoff(note_id: str, request: Request, me: AppDevice) -> Respon
     if holds_secret(typed):
         raise invalid("text", "text looks like it holds a key or token: leave it out.")
     path = open_handoff(cache, note_id)
+    shown = cache.file(path)
+    if shown is not None and runs_by_itself(shown.note[0]):
+        # A run note runs on a computer: signed again by the hub, never sent to a job.
+        return await hub_notes.rescope_run(request, me, note_id, scope, repo, branch, typed)
 
     async with _SENDING.hold(path):
         current = await current_file(cache, path, "handoff")

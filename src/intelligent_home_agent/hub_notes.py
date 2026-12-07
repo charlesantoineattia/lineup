@@ -7,8 +7,12 @@ the version the app showed; when the file is another one, the answer is ``412`` 
 item as it is now. A write that loses a race on GitHub is tried once more from the new
 version before it answers ``412``.
 
-This server holds no signing key: it never writes a note that runs by itself on a
-computer, and it does not launch, rescope or copy one (``launchable`` is always false).
+With ``HUB_SIGNING`` the hub has its own handoff key (``hub_signing``): a note written here
+with ``run`` is signed, so the computer it is for runs it by itself once that computer
+trusts the key; an open note is launched on a computer (``/launch``); a run the hub signed
+that came back is answered, run again with another scope, repo or branch, or copied for
+another repo, each signed again. The hub never signs again a note it did not sign as it is
+now. Without it, no note written here runs by itself and ``launchable`` is always false.
 A plain note may be copied for another repo, and a note whose coding job came back runs
 again with another scope, repo or branch (``hub_assistant``): neither needs a signature.
 """
@@ -46,6 +50,17 @@ from intelligent_home_agent.hub import (
     visible,
 )
 from intelligent_home_agent.hub_cache import CachedFile, HubCache, cache_of, notes_source
+from intelligent_home_agent.hub_signing import (
+    RESCOPABLE,
+    SIGNER,
+    HandoffKey,
+    NotRescopable,
+    continued_note,
+    publish_key,
+    rescoped_note,
+    signed_note,
+    starts_over,
+)
 from intelligent_home_agent.hub_space import (
     SpaceScope,
     group_key,
@@ -133,6 +148,8 @@ RUN_FIELDS = ("status", "run_by", "started", "ended", "session", "closed", "canc
 _CLOCK = re.compile(r"\A([01][0-9]|2[0-3]):[0-5][0-9]\Z")
 _INTERVAL = re.compile(r"\A([0-9]+)\s*days?\Z", re.ASCII)
 _MACHINE = re.compile(r"\A[a-z0-9][a-z0-9._-]{0,39}\Z")
+# A run set for later, as the handoff runner reads one: local time.
+_RUN_AT = re.compile(r"\A[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}\Z")
 # The pull request links a review run posts on: GitHub's and Azure DevOps'.
 _PR_LINK = re.compile(
     r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+"
@@ -453,14 +470,27 @@ def runs_by_itself(meta: dict[str, str]) -> bool:
     return bool(meta.get("run", "").strip())
 
 
+def launchable(meta: dict[str, str], text: str) -> bool:
+    """A note whose computer and run may still change: a plain one, or one set to run later
+    that has not started; never one sent to the assistant's job, which is the job's."""
+    if not (meta and has_front_matter(text)) or _field(meta, ASSISTANT_JOB):
+        return False
+    if not runs_by_itself(meta):
+        return True
+    run = _field(meta, "run") or ""
+    return _RUN_AT.fullmatch(run) is not None and not _field(meta, "status")
+
+
 def handoff_item(
-    cached: CachedFile, reader: str, space: SpaceRule, done: bool = False
+    cached: CachedFile, reader: str, space: SpaceRule, done: bool = False, signs: bool = False
 ) -> dict[str, Any]:
     """``reader`` is the requesting device as ``who`` names it: a plain note waits for it
-    when another computer (or the phone) wrote it, a run note when it came back."""
+    when another computer (or the phone) wrote it, a run note when it came back. ``signs``:
+    this hub signs run notes (``HUB_SIGNING``)."""
     meta, body = cached.note
     fields = {key: _field(meta, key) for key in HANDOFF_KEYS}
     runs = runs_by_itself(meta)
+    hub_signed = signs and _field(meta, "signed_by") == SIGNER
     if not done:
         state = "open"
     elif meta.get("canceled", "").strip().lower() == "yes":
@@ -488,20 +518,26 @@ def handoff_item(
         # A note that runs by itself is signed where it was written: a change made here
         # would only stop it from running.
         "editable": editable_note,
-        # This server signs no note, so none is launched on a computer here.
-        "launchable": False,
-        # Carries a computer's signature; whether the computer it is for trusts it is
-        # checked there, never here.
+        # Its computer, and when it runs by itself, may still be chosen here (launch): only
+        # on a hub that signs.
+        "launchable": state == "open" and signs and launchable(meta, cached.text),
+        # Carries a signature; whether the computer it is for trusts it is checked there.
         "signed": bool(_field(meta, "signed_by") and _field(meta, "signature")),
-        # Its coding job came back asking or failed: it may run again with another scope,
-        # repo or branch (POST /handoffs/{id}/scope, hub_assistant).
+        # Its coding job came back asking or failed, or the run the hub signed came back
+        # asking or failed: it may run again with another scope, repo or branch
+        # (POST /handoffs/{id}/scope, which checks the hub's signature itself).
         "rescopable": state == "open"
-        and editable_note
-        and bool(_field(meta, ASSISTANT_JOB))
-        and fields["status"] in JOB_WAITS,
-        # A plain note may be copied for another repo; a run note would need a signature,
-        # and a review belongs to its pull request.
-        "copyable": state == "open" and editable_note and fields["scope"] != "review",
+        and (
+            (editable_note and bool(_field(meta, ASSISTANT_JOB)) and fields["status"] in JOB_WAITS)
+            or (runs and hub_signed and fields["status"] in RESCOPABLE)
+        ),
+        # A plain note, or a run the hub signed, may be copied for another repo; a review
+        # belongs to its pull request.
+        "copyable": state == "open"
+        and bool(meta)
+        and has_front_matter(cached.text)
+        and (not runs or hub_signed)
+        and fields["scope"] != "review",
         "waits_for_you": state == "open" and waits,
         ASSISTANT_JOB: _field(meta, ASSISTANT_JOB),
         "body": body,
@@ -509,13 +545,19 @@ def handoff_item(
 
 
 def handoffs_of(
-    cache: HubCache, reader: str, now: datetime, space: SpaceRule, *, include_done: bool = False
+    cache: HubCache,
+    reader: str,
+    now: datetime,
+    space: SpaceRule,
+    *,
+    include_done: bool = False,
+    signs: bool = False,
 ) -> list[dict[str, Any]]:
     """Newest ``date`` first; with ``include_done``, the notes closed in the last 60 days."""
-    shown = [handoff_item(f, reader, space) for f in _notes(cache, cache.handoffs)]
+    shown = [handoff_item(f, reader, space, signs=signs) for f in _notes(cache, cache.handoffs)]
     if include_done:
         shown += [
-            handoff_item(f, reader, space, done=True)
+            handoff_item(f, reader, space, done=True, signs=signs)
             for f in _notes(cache, f"{cache.handoffs}/{DONE}")
             if _recent(f.note[0], f.id, now.date())
         ]
@@ -1153,10 +1195,49 @@ async def delete_reminder(note_id: str, request: Request, me: AppDevice) -> Resp
 # --- Handoff routes ----------------------------------------------------------------------
 
 
+def signing(request: Request) -> HandoffKey | None:
+    """The hub's handoff key (``hub_signing``), None when it signs nothing (HUB_SIGNING)."""
+    return getattr(request.app.state, "handoff_key", None)
+
+
+def handoff_key(request: Request) -> HandoffKey:
+    key = signing(request)
+    if key is None:
+        raise not_found("This server signs no handoff (HUB_SIGNING is off).")
+    return key
+
+
+def _language(request: Request) -> str:
+    return getattr(getattr(request.app.state, "settings", None), "language", "en")
+
+
+async def _publish_key(request: Request, key: HandoffKey) -> None:
+    """The public key next to the computers' (``machines/lineup.pub``), where
+    ``handoff.sh trust`` finds it; once per process unless it changes."""
+    if getattr(request.app.state, "handoff_key_published", None) == key.public_line:
+        return
+    cache = cache_of(request)
+    try:
+        await publish_key(cache.writer, key, cache.handoffs)
+    except ToolError as exc:
+        raise upstream(exc) from exc
+    request.app.state.handoff_key_published = key.public_line
+
+
+async def _signed_run(request: Request, note: str) -> str:
+    """``note`` signed by the hub, as a computer signs one with ``handoff.sh sign``."""
+    key = handoff_key(request)
+    await _publish_key(request, key)
+    return signed_note(key, note)
+
+
 def handoff_shape(request: Request, reader: str) -> Shape:
     cache, space = cache_of(request), _space(request)
     done = f"{cache.handoffs}/{DONE}/"
-    return lambda cached: handoff_item(cached, reader, space, done=cached.path.startswith(done))
+    signs = signing(request) is not None
+    return lambda cached: handoff_item(
+        cached, reader, space, done=cached.path.startswith(done), signs=signs
+    )
 
 
 def open_handoff(cache: HubCache, note_id: str) -> str:
@@ -1170,7 +1251,14 @@ def open_handoff(cache: HubCache, note_id: str) -> str:
 async def list_handoffs(request: Request, me: AppDevice, scope: SpaceScope) -> Response:
     cache = cache_of(request)
     include_done = _include(request, "done")
-    every = handoffs_of(cache, who(me), _now(request), _space(request), include_done=include_done)
+    every = handoffs_of(
+        cache,
+        who(me),
+        _now(request),
+        _space(request),
+        include_done=include_done,
+        signs=signing(request) is not None,
+    )
     content = {
         "handoffs": [h for h in every if in_scope(h["space"], scope)],
         "repos": repos_of(cache),
@@ -1183,18 +1271,44 @@ async def list_handoffs(request: Request, me: AppDevice, scope: SpaceScope) -> R
 async def get_handoff(note_id: str, request: Request, me: AppDevice) -> Response:
     cache = cache_of(request)
     _checked_id(note_id, "handoff")
-    space = _space(request)
-    for folder, done in ((cache.handoffs, False), (f"{cache.handoffs}/{DONE}", True)):
+    shape = handoff_shape(request, who(me))
+    for folder in (cache.handoffs, f"{cache.handoffs}/{DONE}"):
         cached = cache.file(f"{folder}/{note_id}.md")
         if cached is not None:
-            return respond(request, {"handoff": handoff_item(cached, who(me), space, done)})
+            return respond(request, {"handoff": shape(cached)})
     raise not_found("No such handoff.")
+
+
+@router.get("/handoff-key")
+async def get_signer(request: Request, me: AppDevice) -> Response:
+    """The key each computer trusts once (``handoff.sh trust lineup <fingerprint>``),
+    published where the runner finds it."""
+    key = handoff_key(request)
+    await _publish_key(request, key)
+    content = {"signer": SIGNER, "fingerprint": key.fingerprint, "trust": key.trust_command}
+    return respond(request, content)
+
+
+def run_field(body: dict[str, Any], now: datetime) -> str | None:
+    """``run``: "now", a local "YYYY-MM-DD HH:MM" still to come, or absent (never runs)."""
+    run = body.get("run")
+    if run is None or run == "":
+        return None
+    if run == "now":
+        return run
+    if not isinstance(run, str) or not _RUN_AT.fullmatch(run):
+        raise invalid("run", 'run is "now", "YYYY-MM-DD HH:MM" or absent.')
+    _real_moment(run, "run")
+    if datetime.strptime(run, STAMP) <= now.replace(tzinfo=None):
+        raise invalid("run", "run is a time still to come.")
+    return run
 
 
 @router.post("/handoffs")
 async def add_handoff(request: Request, me: AppDevice) -> Response:
-    """Written from this device, unsigned: it never runs by itself on a computer, so
-    ``run`` is refused."""
+    """Written from this device. With ``run`` and ``for`` on a hub that signs, the hub signs
+    it, and the computer it is for runs it by itself once that computer trusts the hub's
+    key; without ``run`` it never runs by itself. A hub that signs nothing refuses ``run``."""
     cache = cache_of(request)
     body = await read_json(request)
 
@@ -1219,12 +1333,15 @@ async def add_handoff(request: Request, me: AppDevice) -> Response:
                 raise invalid("pr", "pr is a GitHub or Azure DevOps pull request's link.")
         if scope == "review" and pr is None:
             raise invalid("pr", "scope review needs the pull request's link (pr).")
-        if body.get("run") not in (None, ""):
+        if signing(request) is None and body.get("run") not in (None, ""):
             raise invalid(
                 "run",
                 "This server signs no handoff, so none runs by itself: leave run out and "
                 "start it on the computer.",
             )
+        run = run_field(body, _now(request))
+        if run and not target:
+            raise invalid("for", "A handoff that runs by itself names its computer (for).")
         named = {"title": title, "repo": repo, "branch": branch, "for": target or ""}
         for key, value in {**named, **given}.items():
             _no_secret(key, value)
@@ -1242,6 +1359,8 @@ async def add_handoff(request: Request, me: AppDevice) -> Response:
             note = with_field(note, "pr", pr)
         if space:
             note = with_field(note, "space", space)
+        if run:
+            note = await _signed_run(request, with_field(note, "run", run))
         try:
             path = await cache.writer.create(
                 cache.handoffs,
@@ -1252,7 +1371,7 @@ async def add_handoff(request: Request, me: AppDevice) -> Response:
             )
         except ToolError as exc:
             raise upstream(exc) from exc
-        item = handoff_item(_written(cache, path, note), who(me), _space(request))
+        item = handoff_shape(request, who(me))(_written(cache, path, note))
         return 201, {"handoff": item}
 
     return await idempotent(request, me.id, create, body)
@@ -1279,6 +1398,53 @@ async def update_handoff(note_id: str, request: Request, me: AppDevice) -> Respo
             )
         note = with_body(with_field(current.text, "title", title), text)
         await cache.writer.replace(current, note, "update")
+        return path, note
+
+    written = await write_note(request, path, "handoff", handoff_shape(request, who(me)), change)
+    return respond(request, {"handoff": written})
+
+
+@router.post("/handoffs/{note_id}/launch")
+async def launch_handoff(note_id: str, request: Request, me: AppDevice) -> Response:
+    """The computer an open note is for, and whether it runs there by itself: ``run`` "now"
+    or at a later time, signed by the hub as a note written with ``run``; without ``run`` it
+    no longer runs by itself (its signature goes). Only on a plain note or one set for later
+    that has not started: a run under way is changed on its computer."""
+    handoff_key(request)
+    cache = cache_of(request)
+    path = open_handoff(cache, note_id)
+    body = await read_json(request)
+    target = _machine_field(body, "for")
+    run = run_field(body, _now(request))
+    scope = None if body.get("scope") is None else choice_field(body, "scope", SCOPES)
+    if run and not target:
+        raise invalid("for", "A handoff that runs by itself names its computer (for).")
+
+    async def change(current: RepoFile) -> tuple[str, str]:
+        editable(current.text, "handoff")
+        meta, _ = parse(current.text)
+        if not launchable(meta, current.text):
+            raise HubError(
+                409,
+                "runs_by_itself",
+                "This handoff runs by itself or was sent to a coding job: change it there.",
+            )
+        if scope == "review" and not _field(meta, "pr"):
+            raise invalid("scope", "scope review needs the note's pull request (pr).")
+        note = (
+            with_field(current.text, "for", target)
+            if target
+            else without_field(current.text, "for")
+        )
+        # The runner reads a note without scope as edit: one that runs names its own.
+        if scope or (run and not _field(meta, "scope")):
+            note = with_field(note, "scope", scope or "read")
+        note = without_field(without_field(note, "signed_by"), "signature")
+        if run:
+            note = await _signed_run(request, with_field(note, "run", run))
+        else:
+            note = without_field(note, "run")
+        await cache.writer.replace(current, note, "launch" if run else "update")
         return path, note
 
     written = await write_note(request, path, "handoff", handoff_shape(request, who(me)), change)
@@ -1356,11 +1522,13 @@ def reply_line(request: Request, device: Device, text: str) -> str:
 async def reply_handoff(note_id: str, request: Request, me: AppDevice) -> Response:
     """The reply goes under the note's Replies, on one line, what looks like a key masked.
 
-    The server holds no computer's key, so a run note keeps its status: the reply changes
-    the text a signature covers, so its stale ``signed_by`` / ``signature`` is dropped
-    (``signed: false``), and the run starts again once a trusted computer signs and answers
-    it. A run note that has not come back yet takes no reply here, since breaking its
-    signature would stop it from running.
+    A run note the hub signed (and whose signature still holds) is signed again with the
+    reply, and one that waits for an answer or failed is queued again, as the runner does
+    on a computer. The server holds no computer's key, so a note a computer signed keeps its
+    status: the reply changes the text a signature covers, so its stale ``signed_by`` /
+    ``signature`` is dropped (``signed: false``), and the run starts again once a trusted
+    computer signs and answers it. A run note that has not come back yet takes no reply
+    here, since breaking its signature would stop it from running.
 
     A reply adds a line, so it takes ``Idempotency-Key`` like a creating ``POST``: sent
     again after its answer was lost, it is not added twice."""
@@ -1393,7 +1561,14 @@ async def reply_handoff(note_id: str, request: Request, me: AppDevice) -> Respon
                         "This handoff runs by itself and has not come back yet: answer it on "
                         "a computer.",
                     )
-                note = without_field(without_field(note, "signed_by"), "signature")
+                key = signing(request)
+                if key is not None and key.signs(current.text):
+                    # The hub signed it as it is: it signs the reply too, and the run goes on.
+                    note = await _signed_run(request, note)
+                    if _field(meta, "status") in RESCOPABLE:
+                        note = with_field(note, "status", "queued")
+                else:
+                    note = without_field(without_field(note, "signed_by"), "signature")
             await cache.writer.replace(current, note, "reply to")
             return path, note
 
@@ -1452,12 +1627,13 @@ def copied_note(
 @router.post("/handoffs/{note_id}/copy")
 async def copy_handoff(note_id: str, request: Request, me: AppDevice) -> Response:
     """A copy of the open note for another repo, for work that spans two (one note, one
-    pull request each). Only a plain note: a run note's copy would have to be signed, which
-    this server never does (``409 not_copyable``), and a review belongs to its pull
+    pull request each). A run note's copy runs anew on the same computer, signed by the
+    hub, so only a run the hub signed is copied, on a hub that signs (``409
+    not_copyable``); a plain note's copy stays unsigned. A review belongs to its pull
     request. Takes ``Idempotency-Key`` like a creating ``POST``."""
     cache = cache_of(request)
     body = await read_json(request)
-    language = getattr(getattr(request.app.state, "settings", None), "language", "en")
+    language = _language(request)
 
     async def create() -> tuple[int, Any]:
         path = open_handoff(cache, note_id)
@@ -1471,12 +1647,14 @@ async def copy_handoff(note_id: str, request: Request, me: AppDevice) -> Respons
         current = await current_file(cache, path, "handoff")
         editable(current.text, "handoff")
         meta, _ = parse(current.text)
-        if runs_by_itself(meta):
+        runs = runs_by_itself(meta)
+        key = signing(request)
+        if runs and (key is None or not key.signs(current.text)):
             raise HubError(
                 409,
                 "not_copyable",
-                "This handoff runs by itself on a computer: its copy would have to be signed, "
-                "so copy it on that computer.",
+                "This handoff runs by itself and was not signed by this hub: its copy would "
+                "have to be signed, so copy it on a computer.",
             )
         if _field(meta, "scope") == "review" and scope is None:
             raise invalid("scope", "A review belongs to its pull request: it is not copied.")
@@ -1486,6 +1664,8 @@ async def copy_handoff(note_id: str, request: Request, me: AppDevice) -> Respons
             request, me, strings(language).handoff_copied.format(id=note_id, repo=repo)
         )
         note = copied_note(current.text, note_id, entry, repo=repo, branch=branch, scope=scope)
+        if runs:
+            note = await _signed_run(request, note)
         title = parse(note)[0].get("title") or note_id
         now = _now(request)
         try:
@@ -1498,10 +1678,93 @@ async def copy_handoff(note_id: str, request: Request, me: AppDevice) -> Respons
             )
         except ToolError as exc:
             raise upstream(exc) from exc
-        item = handoff_item(_written(cache, new_path, note), who(me), _space(request))
+        item = handoff_shape(request, who(me))(_written(cache, new_path, note))
         return 201, {"handoff": item}
 
     return await idempotent(request, me.id, create, body)
+
+
+async def rescope_run(
+    request: Request,
+    me: Device,
+    note_id: str,
+    scope: str | None,
+    repo: str | None,
+    branch: str | None,
+    typed: str,
+) -> Response:
+    """The user's go on a run the hub signed that came back asking for wider rights or
+    another checkout (``POST /handoffs/{id}/scope`` on a run note): the note is signed again
+    with ``scope``, ``repo`` and ``branch`` and queued, with a line under its Replies (and
+    ``typed`` when given), so its computer runs it once more. A reply alone never changes
+    what a run may do nor where. Made against the version shown (``If-Match``).
+
+    The runner keeps a note's worktree and session by its id, so a note given another repo or
+    branch goes on under a new id, from a fresh checkout, and the old one is closed with a
+    line naming the new one (``replaces``)."""
+    cache = cache_of(request)
+    path = open_handoff(cache, note_id)
+    key = signing(request)
+    if key is None:
+        raise HubError(
+            409,
+            "not_rescopable",
+            "This server signs no handoff: a run note runs again with other settings once a "
+            "computer signs it again.",
+        )
+    now, author, language = _now(request), who(me), _language(request)
+
+    async def change(current: RepoFile) -> tuple[str, str]:
+        editable(current.text, "handoff")
+        try:
+            note = rescoped_note(
+                key,
+                current.text,
+                scope,
+                now,
+                author,
+                typed,
+                repo=repo,
+                branch=branch,
+                language=language,
+            )
+        except NotRescopable as exc:
+            if exc.field:
+                raise invalid(exc.field, str(exc)) from exc
+            raise HubError(409, "not_rescopable", str(exc)) from exc
+        await _publish_key(request, key)
+        if not starts_over(current.text, note):
+            await cache.writer.replace(current, note, "rescope")
+            return path, note
+        title = _field(parse(note)[0], "title") or note_id
+        new_path = await cache.writer.create(
+            cache.handoffs,
+            title,
+            note,
+            f"{now:%Y-%m-%d}",
+            taken_in(cache, f"{cache.handoffs}/{DONE}"),
+        )
+        new_id = new_path.rpartition("/")[2].removesuffix(".md")
+        closed = continued_note(current.text, new_id, now, author, language)
+        try:
+            await cache.writer.move(
+                current,
+                f"{cache.handoffs}/{DONE}",
+                closed,
+                "continue",
+                taken_in(cache, cache.handoffs, but=path),
+            )
+        except ToolError:
+            # The new note is written: the old one, changed meanwhile or not closed, stays
+            # open beside it rather than the run being written twice.
+            log.warning("%s could not be closed: it stays open next to %s", path, new_path)
+        return new_path, note
+
+    written = await write_note(request, path, "handoff", handoff_shape(request, who(me)), change)
+    content: dict[str, Any] = {"handoff": written}
+    if written is not None and written["id"] != note_id:
+        content["replaces"] = note_id
+    return respond(request, content)
 
 
 # The user's GitHub repos are read again at most this often.

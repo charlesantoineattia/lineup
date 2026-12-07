@@ -99,6 +99,7 @@ def test_every_name_the_server_can_list_is_in_the_list():
         "tasks",
         "requests",
         "jobs",
+        "handoff_signing",
         "kb",
         "knowledge",
         "guides",
@@ -179,7 +180,7 @@ def test_the_app_switches_the_boolean_settings_and_hides_the_others():
         (hub_autonomy, {"autonomy"}),
         (hub_followups, {"followups"}),
         (hub_sentinel, {"sentinel"}),
-        (hub_notes, {"reminders", "handoffs", "tasks"}),
+        (hub_notes, {"reminders", "handoffs", "tasks", "handoff_signing"}),
         (hub_assistant, {"requests", "jobs"}),
     ],
 )
@@ -350,6 +351,20 @@ def test_a_feature_not_set_up_cannot_be_turned_on(app):
 
 def test_push_is_set_on_each_device(app):
     assert_error(app.put(f"{BASE}/features/push", json={"on": False}), 400, "bad_request")
+
+
+def test_handoff_signing_is_set_on_the_server_only(app, env):
+    body = assert_error(
+        app.put(f"{BASE}/features/handoff_signing", json={"on": True}), 400, "bad_request"
+    )
+    assert "HUB_SIGNING" in body["detail"]
+    state = features(app)["handoff_signing"]
+    assert state["switchable"] is False and state["on"] is False
+    assert feature_of("/handoffs/h1/launch").name == "handoff_signing"
+    assert feature_of("/handoff-key").name == "handoff_signing"
+    # Even written by hand, features.json neither turns it on nor hides it.
+    (env / "hub" / "features.json").write_text(json.dumps({"handoff_signing": True}))
+    assert with_choices(Settings()).hub_signing is False
 
 
 def test_a_switch_checks_its_name_and_body(app):

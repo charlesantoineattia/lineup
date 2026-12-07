@@ -271,7 +271,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `car.json` | The car's renewed login. |
 | `trade-republic.session` | With `TRADE_REPUBLIC_SESSION_KEY`: the Trade Republic session, encrypted with that key. |
 | `withings.json` | Withings' current refresh token (it rotates on each use), and the `.env` one it descends from. |
-| `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `features.json` (the features turned off or on in the app, which win over their settings), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret); with `LOCATION_ENABLED`, `location.json` (the last position and zone crossings), `places.json` (the places added in the app), `location-history.sqlite` (the positions of the days kept) and `location-settings.json` (how many days). |
+| `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `features.json` (the features turned off or on in the app, which win over their settings), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret); with `HUB_SIGNING`, `handoff-key` (the hub's private signing key); with `LOCATION_ENABLED`, `location.json` (the last position and zone crossings), `places.json` (the places added in the app), `location-history.sqlite` (the positions of the days kept) and `location-settings.json` (how many days). |
 | `guides/` | The guides (unless `GUIDES_DIR`): `guides.json`, `logs.json` (the sessions logged), `trash.json` (guides deleted in the last 30 days), `images/`. |
 | `meals/` | The food journal (unless `MEALS_DIR`): `meals.json`, `advice.json` (each day's advice), `photos/`. |
 | `icloud-web/`, `whisper/`, `claude/`, `drive-trash/` | The iCloud session, the speech model, Claude Code's transcripts, copies of files deleted from a drive. |
@@ -309,6 +309,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `HUB_APNS_BUNDLE_ID` | unset | The app's bundle id, the APNs topic: needed for `direct`, optional for `relay`. |
 | `HUB_APNS_KEY`, `HUB_APNS_KEY_ID`, `HUB_APNS_TEAM_ID` | unset | `direct`: your `.p8` key (PEM, or its base64 on one line), its key id and your Apple team id. |
 | `HUB_PUSH_RELAY_URL` | unset | `relay`: the relay's `https://` address. |
+| `HUB_SIGNING` | `false` | Handoff notes that run by themselves on one of your computers: the hub signs them with its own key (`HUB_DIR/handoff-key`), which each computer trusts once ([hub.md](hub.md#handoffs-that-run-by-themselves)). Off: no note the hub writes runs by itself. |
 
 ### Where you are
 

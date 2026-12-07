@@ -818,6 +818,11 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
             agent = p.ask("A User-Agent that identifies you to it, e.g. my-home/1.0 (you@...)")
             if agent:
                 env["NOMINATIM_USER_AGENT"] = agent
+    p.say("  Handoffs that run by themselves: a note written in the app runs on one of your")
+    p.say("  computers with no one there, through claude-code-kit's handoff runner, once that")
+    p.say("  computer trusts the hub's key (docs/hub.md#handoffs-that-run-by-themselves).")
+    if p.yes("Let the hub sign such notes?", False):
+        env["HUB_SIGNING"] = "true"
 
 
 def ask_night(p: Prompter, env: dict[str, str]) -> None:
@@ -1410,6 +1415,7 @@ GROUPS = [
             "HUB_APNS_KEY_ID",
             "HUB_APNS_TEAM_ID",
             "HUB_APNS_BUNDLE_ID",
+            "HUB_SIGNING",
         ],
     ),
     (

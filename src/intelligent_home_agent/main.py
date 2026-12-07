@@ -102,6 +102,7 @@ from intelligent_home_agent.hub_push import PushCenter
 from intelligent_home_agent.hub_push import router as hub_push_router
 from intelligent_home_agent.hub_relay import build_relay
 from intelligent_home_agent.hub_sentinel import router as hub_sentinel_router
+from intelligent_home_agent.hub_signing import load_key
 from intelligent_home_agent.hub_space import open_space_settings
 from intelligent_home_agent.hub_space import router as hub_space_router
 from intelligent_home_agent.hub_store import HubStore
@@ -2266,6 +2267,14 @@ def start_hub(
         features |= {"reminders", "handoffs", "tasks"}
     if getattr(app.state, "hub_location", None) is not None:
         features.add("location")
+    # The hub's own handoff key: the run notes it writes run by themselves on the user's
+    # computers that trust it (hub_signing.py).
+    app.state.handoff_key = None
+    if settings.hub_signing and app.state.hub_cache is not None:
+        key = load_key(settings.hub_path)
+        app.state.handoff_key = key
+        features.add("handoff_signing")
+        log.info("hub handoff signing: on; each computer trusts it once: %s", key.trust_command)
     # The knowledge map: a proxy to the kb container (hub_kb.py, compose/kb.yml).
     token = settings.kb_token.get_secret_value() if settings.kb_token else None
     if open_kb(app, http, settings.kb_url, token, settings.hub_path) is not None:

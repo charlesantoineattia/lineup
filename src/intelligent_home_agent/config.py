@@ -630,6 +630,11 @@ class Settings(BaseSettings):
     hub_apns_team_id: str | None = None
     # relay: the relay's https address (docs/hub.md says where to get one).
     hub_push_relay_url: str | None = None
+    # Handoff notes that run by themselves on one of the user's computers: the hub signs the
+    # run notes the app (or the assistant, on the user's own message) writes, with its own
+    # key in HUB_DIR, for the handoff runner of claude-code-kit, which runs them once each
+    # computer trusts that key. Off: no note the hub writes runs by itself.
+    hub_signing: bool = False
 
     # --- Where the user is, sent by Lineup on their phone (docs/location.md) ------------
     # The last position and the latest zone crossings, kept in HUB_DIR, for get_my_location

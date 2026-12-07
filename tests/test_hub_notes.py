@@ -709,7 +709,7 @@ async def test_handoffs_wait_for_the_device_that_reads_them(hub):
         True,
     )
     assert plain["waits_for_you"] is True
-    # This server signs nothing: no note is launched here; a plain one may be copied.
+    # Without HUB_SIGNING no note is launched here; a plain one may be copied.
     assert (plain["launchable"], plain["rescopable"], plain["copyable"]) == (False, False, True)
     assert plain["assistant_job"] is None
     run = on_phone["2026-11-25-run"]
@@ -817,7 +817,7 @@ async def test_a_new_handoff_keeps_the_scope_and_the_pr_chosen(hub):
         ({"title": "t", "goal": "g", "next_steps": "n", "scope": "deploy"}, "scope"),
         ({"title": "t", "goal": "g", "next_steps": "n", "scope": "review"}, "pr"),
         ({"title": "t", "goal": "g", "next_steps": "n", "pr": "https://example.com/x"}, "pr"),
-        # No note runs by itself from here: this server holds no signing key.
+        # No note runs by itself from here without HUB_SIGNING.
         ({"title": "t", "goal": "g", "next_steps": "n", "for": "mac", "run": "now"}, "run"),
     ],
 )
@@ -983,12 +983,7 @@ async def test_any_handoff_can_be_deleted(hub):
 
 
 async def test_the_routes_this_server_does_not_serve_answer_404(hub):
-    for method, path in (
-        ("POST", "/handoffs/2026-11-26-plain/launch"),
-        ("GET", "/handoff-key"),
-        ("POST", "/handoffs/draft"),
-    ):
-        assert (await hub.call(method, path, {})).status_code in (404, 405)
+    assert (await hub.call("POST", "/handoffs/draft", {})).status_code in (404, 405)
 
 
 async def test_a_plain_note_is_copied_for_a_second_repo(hub):
