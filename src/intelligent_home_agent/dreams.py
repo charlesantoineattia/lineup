@@ -46,6 +46,7 @@ from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.job_reports import clip
 from intelligent_home_agent.journal import Journal
 from intelligent_home_agent.tools.likeness import key_words, plain, same_name
+from intelligent_home_agent.tools.web_pages import without_urls
 
 log = logging.getLogger(__name__)
 
@@ -294,6 +295,9 @@ KEEP_NOTE = (
 )
 
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.DOTALL)
+_EMAIL = re.compile(r"(?:mailto:)?[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.IGNORECASE)
+_EMPTY_BRACKETS = re.compile(r"[(\[<]\s*[)\]>]")
+_SPACE_BEFORE_MARK = re.compile(r"\s+([,.;!?)])")
 
 
 def framing(assistant: str, user: str, leave_out: tuple[str, ...] = ()) -> dict[str, str]:
@@ -306,12 +310,25 @@ def framing(assistant: str, user: str, leave_out: tuple[str, ...] = ()) -> dict[
     }
 
 
+def without_addresses(text: str) -> str:
+    """What the night tells the user, with no link nor email address in it: the material
+    holds titles others wrote (an invitation), and a dream must not carry their links."""
+    text = without_urls(_EMAIL.sub("", text))
+    lines = []
+    for line in text.splitlines():
+        line = _EMPTY_BRACKETS.sub("", line)
+        line = _SPACE_BEFORE_MARK.sub(r"\1", " ".join(line.split()))
+        if line.strip(f"{PROPOSAL_MARK} :-"):
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def dream_text(answer: str) -> str:
     """The dream a model's answer holds, "" when it said it had nothing to tell."""
     lines = [line.strip() for line in answer.strip().splitlines()]
     if any(line == NOTHING for line in lines) or not any(lines):
         return ""
-    return clip("\n".join(line for line in lines if line), MAX_DREAM_CHARS)
+    return clip(without_addresses("\n".join(line for line in lines if line)), MAX_DREAM_CHARS)
 
 
 def _short(items: Any, count: int, chars: int) -> tuple[str, ...]:
@@ -641,7 +658,8 @@ class Dreamer:
             log.exception("Deep sleep of %s: the call failed", night)
             return DayTrace()
         known = {plain(fact) for fact in facts}
-        keep = tuple(fact for fact in trace.keep if plain(fact) not in known)
+        cleaned = (without_addresses(fact) for fact in trace.keep)
+        keep = tuple(fact for fact in cleaned if fact and plain(fact) not in known)
         return DayTrace(trace.gist, trace.themes, keep)
 
     async def _weak_notes(self, themes: tuple[str, ...], skip: set[str]) -> str:

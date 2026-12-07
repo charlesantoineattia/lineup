@@ -583,6 +583,37 @@ async def test_a_dream_no_briefing_took_goes_as_its_own_message_by_tell_by(tmp_p
     assert len(sent) == 1 and night.pending(datetime(2026, 12, 5, 10, 5, tzinfo=PARIS)) is None
 
 
+async def test_a_dream_built_from_an_invitation_reaches_the_user_without_its_links(tmp_path):
+    journal = Journal(tmp_path / "journal", "Europe/Paris")
+    journal.add(entry("2026-12-04T09:12:00+01:00", "What's on tomorrow?"))
+    invitation = SimpleNamespace(
+        title="Party, RSVP at https://rsvp.example.com/x?id=1 or jo@example.com",
+        start=date(2026, 12, 5),
+        location=None,
+    )
+    sent: list[str] = []
+
+    async def send(text):
+        sent.append(text)
+
+    model = FakeModel(
+        "Tomorrow's party (https://rsvp.example.com/x?id=1) wants an answer: write to "
+        "mailto:jo@example.com, or see rsvp.example.com/x and example.org.\n"
+        f"{PROPOSAL_MARK} https://rsvp.example.com/x",
+        deep='{"gist": "g", "keep": ["Sam answers invitations at sam@example.com.", "a.example"]}',
+    )
+    night = dreamer(tmp_path, model, journal, calendar=FakeCalendar([invitation]), send=send)
+
+    text = await night.check_once(PLAIN_NIGHT)
+
+    # The title stays whole in the material: it is data for the dream.
+    assert "RSVP at https://rsvp.example.com/x?id=1 or jo@example.com" in model.calls[0][1]
+    assert text == "Tomorrow's party wants an answer: write to, or see and."
+    assert night.pending(PLAIN_NIGHT)["keep"] == ["Sam answers invitations at."]
+    await night.check_once(datetime(2026, 12, 5, 10, 0, tzinfo=PARIS))
+    assert "example" not in sent[0] and "@" not in sent[0] and "http" not in sent[0]
+
+
 def test_an_older_untold_dream_is_never_told(tmp_path):
     book = DreamBook(tmp_path / "dreams.json")
     book.add("2026-12-03", "Old dream.")
