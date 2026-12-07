@@ -287,10 +287,15 @@ when it truly doesn't apply, and say so in the pull request.
    get the credentials and what the agent may and may not do. "Verified" says plainly
    what was run against the real service and what was only tested against a fake. Add a
    row for it in docs/setup.md under "Then add what you want", in its group.
-9. **`README.md`**: a bullet under "What it does", in its group; a row in the security
-   model's table when the feature writes, sends data out or reads content written by
-   others; a line under "Not verified yet" for what was never run for real. Settings do
-   not go in the README: only the essentials are listed there.
+9. **`docs/features.md`** and **`docs/features.fr.md`**: a line in its category, in the
+   fixed form the others have, its tool module or hub feature named in the line's
+   `<!-- tools: … ; hub: … -->` (`tests/test_site_docs.py` fails for a module of `tools/`
+   or a feature of `hub_features.FEATURES` that no line names); then
+   `python3 site/docsite.py readme`, which writes the README's "What it does" from it.
+   **`README.md`**: a row in the security model's table when the feature writes, sends
+   data out or reads content written by others; a line under "Not verified yet" for what
+   was never run for real. Settings do not go in the README: only the essentials are
+   listed there.
 10. **`scripts/setup.py`**, when a new user needs it: an `ask_<feature>(p, env)` function,
     an entry in `FEATURES` (the one menu of optional features) and in the `steps` of
     `ask_features`, the keys in `GROUPS` (and in `SECRET_KEYS` when secret). A sidecar is

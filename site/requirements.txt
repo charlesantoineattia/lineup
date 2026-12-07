@@ -1,0 +1,9 @@
+# What site/build.py needs to write the docs (site/Dockerfile installs it with --require-hashes):
+# Markdown with raw HTML off, and code coloured on the server. Bump a version with its hash:
+#   pip download --no-deps <name>==<version> && pip hash <wheel>
+markdown-it-py==4.3.0 \
+    --hash=sha256:7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa
+mdurl==0.1.2 \
+    --hash=sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8
+Pygments==2.21.0 \
+    --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9

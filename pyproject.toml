@@ -107,6 +107,10 @@ curation = [
 video = ["av>=11"]
 dev = [
     "cryptography>=42",
+    # The site's docs (site/docsite.py, tests/test_site_docs.py); site/requirements.txt pins
+    # the versions its image installs.
+    "markdown-it-py>=3",
+    "pygments>=2.17",
     "h2>=4.1",
     # The tests of the iCloud apps use its exception types.
     "pyicloud==2026.10.1",
@@ -183,6 +187,7 @@ extend-immutable-calls = ["fastapi.Depends"]
 "tests/test_browser_viewer.py" = ["S105", "S106", "S603"]
 # Runs the site's own Node tests (site/tests/h.test.js).
 "tests/test_site.py" = ["S105", "S106", "S603"]
+"tests/test_site_docs.py" = ["S105", "S106", "S603"]
 # Runs the session uploader as its hook does, with the test's own Python.
 "tests/test_session_upload.py" = ["S105", "S106", "S603", "S607"]
 # The coder container runs fixed commands (git, gh, claude) and calls the agent's fixed URL.

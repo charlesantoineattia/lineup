@@ -1,0 +1,93 @@
+{
+  "topics": [
+    {
+      "title": "Get started",
+      "pages": [
+        ["README", "Overview"],
+        ["faq", "Questions and answers"],
+        ["setup", "Setup, step by step"],
+        ["clean-install", "Tested on a clean machine"],
+        ["settings", "Settings"],
+        ["deployment", "Deployment"],
+        ["secrets", "Secrets"],
+        ["subscription", "Claude subscription"]
+      ]
+    },
+    {
+      "title": "Talk to it",
+      "pages": [
+        ["chat", "WhatsApp and Telegram"],
+        ["siri-shortcut", "Siri"],
+        ["integrations", "API and integrations"]
+      ]
+    },
+    {
+      "title": "The Lineup app",
+      "pages": [
+        ["hub", "The hub"],
+        ["lineup-web", "Lineup on the web"],
+        ["guides", "Workouts and recipes"],
+        ["meals", "Food journal"],
+        ["location", "Where you are"],
+        ["sessions", "Coding sessions"],
+        ["dev-activity", "Dev activity"],
+        ["hub-api", "Hub API"]
+      ]
+    },
+    {
+      "title": "Home and outdoors",
+      "pages": [
+        ["home-devices", "Home devices"],
+        ["health", "Health"],
+        ["outdoor", "Outdoor"]
+      ]
+    },
+    {
+      "title": "Mail, files and the web",
+      "pages": [
+        ["mail-calendar", "Mail and calendar"],
+        ["drives", "File drives"],
+        ["documents", "Documents"],
+        ["web", "The web"],
+        ["browser", "Remote browser"],
+        ["private-bridge", "Private bridge"],
+        ["apple", "Apple apps"]
+      ]
+    },
+    {
+      "title": "Memory and knowledge",
+      "pages": [
+        ["memory", "Memory"],
+        ["knowledge", "Knowledge base"],
+        ["memory-notes", "Memory on the map"],
+        ["dreams", "Night dreams"],
+        ["foresight", "Foresight"]
+      ]
+    },
+    {
+      "title": "Tasks and automation",
+      "pages": [
+        ["tasks", "Tasks"],
+        ["standing-approvals", "Standing approvals"],
+        ["connectors", "Connectors"],
+        ["hosting", "Your servers"],
+        ["investments", "Investments"]
+      ]
+    },
+    {
+      "title": "For people who code",
+      "pages": [
+        ["jobs", "Coding jobs"],
+        ["review", "Nightly review"]
+      ]
+    },
+    {
+      "title": "The project",
+      "pages": [
+        ["contributing", "Contributing"],
+        ["security", "Reporting a flaw"],
+        ["site", "This site"]
+      ]
+    }
+  ]
+}

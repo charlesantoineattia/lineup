@@ -19,6 +19,7 @@
 <header class="bar">
   <a class="brand" href="/{{lang}}/" aria-label="Lineup">[[mark]]<span>Lineup</span></a>
   <nav aria-label="{{nav_label}}">
+    <a href="/{{lang}}/features/">{{nav_features}}</a>
     <a href="{{docs_url}}">{{nav_docs}}</a>
     <a href="{{repo_url}}">{{nav_github}}</a>
     [[lang_switch]]
@@ -32,23 +33,68 @@
       <p class="lead">{{hero_lead}}</p>
       <p class="actions">
         [[app_store]]
-        <a class="button secondary" href="{{setup_url}}">{{cta_host}}</a>
+        <a class="button secondary" href="#get-it">{{cta_host}}</a>
       </p>
     </div>
 
     <figure class="demo" aria-label="{{demo_label}}">
-      <p class="msg you">{{demo_you}}</p>
+      <p class="trigger">{{demo_trigger}}</p>
       <div class="msg agent">
         <p>{{demo_reply}}</p>
         <p class="wait">{{demo_wait}}</p>
         <ol>
           <li>{{demo_item1}}</li>
           <li>{{demo_item2}}</li>
-          <li class="injected">{{demo_item3}}</li>
+          <li class="injected">{{demo_item3}} <span class="from">{{demo_from_mail}}</span></li>
         </ol>
       </div>
+      <p class="msg you">{{demo_you}}</p>
       <figcaption>{{demo_note}}</figcaption>
     </figure>
+  </section>
+
+  <section class="proactive" aria-labelledby="proactive-title">
+    <h2 id="proactive-title">{{proactive_title}}</h2>
+    <p>{{proactive_lead}}</p>
+    <dl>
+      <div><dt>{{proactive1_title}}</dt><dd>{{proactive1_text}}</dd></div>
+      <div><dt>{{proactive2_title}}</dt><dd>{{proactive2_text}}</dd></div>
+      <div><dt>{{proactive3_title}}</dt><dd>{{proactive3_text}}</dd></div>
+      <div><dt>{{proactive4_title}}</dt><dd>{{proactive4_text}}</dd></div>
+      <div><dt>{{proactive5_title}}</dt><dd>{{proactive5_text}}</dd></div>
+      <div><dt>{{proactive6_title}}</dt><dd>{{proactive6_text}}</dd></div>
+      <div><dt>{{proactive7_title}}</dt><dd>{{proactive7_text}}</dd></div>
+      <div><dt>{{proactive8_title}}</dt><dd>{{proactive8_text}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="learn" aria-labelledby="learn-title">
+    <p class="eyebrow">{{different}}</p>
+    <h2 id="learn-title">{{learn_title}}</h2>
+    <p>{{learn_lead}}</p>
+    <dl>
+      <div><dt>{{learn1_title}}</dt><dd>{{learn1_text}}</dd></div>
+      <div><dt>{{learn2_title}}</dt><dd>{{learn2_text}}</dd></div>
+      <div><dt>{{learn3_title}}</dt><dd>{{learn3_text}}</dd></div>
+      <div><dt>{{learn5_title}}</dt><dd>{{learn5_text}}</dd></div>
+      <div><dt>{{learn4_title}}</dt><dd>{{learn4_text}}</dd></div>
+    </dl>
+    <p class="promise">{{learn_privacy}}</p>
+    <p class="more-line"><a class="more" href="/{{lang}}/features/#learns">{{learn_more}}</a></p>
+  </section>
+
+  <section class="learn" aria-labelledby="memory-title">
+    <p class="eyebrow">{{different}}</p>
+    <h2 id="memory-title">{{memory_title}}</h2>
+    <p>{{memory_lead}}</p>
+    <dl>
+      <div><dt>{{memory1_title}}</dt><dd>{{memory1_text}}</dd></div>
+      <div><dt>{{memory2_title}}</dt><dd>{{memory2_text}}</dd></div>
+      <div><dt>{{memory3_title}}</dt><dd>{{memory3_text}}</dd></div>
+      <div><dt>{{memory4_title}}</dt><dd>{{memory4_text}}</dd></div>
+    </dl>
+    <p class="promise">{{memory_privacy}}</p>
+    <p class="more-line"><a class="more" href="/{{lang}}/features/#memory">{{memory_more}}</a></p>
   </section>
 
   <section class="rules" aria-labelledby="rules-title">
@@ -59,6 +105,14 @@
       <div><dt>{{rule3_title}}</dt><dd>{{rule3_text}}</dd></div>
       <div><dt>{{rule4_title}}</dt><dd>{{rule4_text}}</dd></div>
     </dl>
+    <p class="more-line"><a class="more" href="#tech">{{rules_more}}</a></p>
+  </section>
+
+  <section class="what" aria-labelledby="what-title">
+    <h2 id="what-title">{{features_title}}</h2>
+    <p>{{features_lead}}</p>
+    [[feature_categories]]
+    <p class="actions"><a class="button secondary" href="/{{lang}}/features/">{{features_all}}</a></p>
   </section>
 
   <section class="pair" aria-label="{{app_title}} / {{host_title}}">
@@ -66,11 +120,22 @@
       <h2>{{app_title}}</h2>
       <p>{{app_text}}</p>
     </div>
-    <div>
+    <div id="get-it">
       <h2>{{host_title}}</h2>
       <p>{{host_text}}</p>
       <p><a class="more" href="{{setup_url}}">{{host_link}}</a></p>
     </div>
+  </section>
+
+  <section class="tech" id="tech" aria-labelledby="tech-title">
+    <h2 id="tech-title">{{tech_title}}</h2>
+    <p>{{tech_text}}</p>
+    <p class="links">
+      <a class="more" href="{{setup_url}}">{{host_link}}</a>
+      <a class="more" href="/docs/#security-model">{{tech_security}}</a>
+      <a class="more" href="/docs/">{{tech_docs}}</a>
+      <a class="more" href="{{repo_url}}">{{footer_source}}</a>
+    </p>
   </section>
 
   <section class="support" aria-labelledby="support-title">
