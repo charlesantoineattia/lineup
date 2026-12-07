@@ -23,8 +23,10 @@ every few seconds and dropped when the answer is sent or fails, so a stopped age
 as such on the phone instead of leaving the user waiting.
 
 Only the conversation's chat is polled, so nothing else from the account reaches the
-agent. Messages the agent sends start with a marker and come back from WAHA with
-``source: "api"``: in the user's own chat either keeps it from answering itself. Files
+agent. In the user's own chat, messages the agent sends start with a marker and come back
+from WAHA with ``source: "api"``: either keeps it from answering itself. On its own number
+the account already says who wrote, so no marker; a quoted message the agent no longer
+remembers sending is looked up to see whose it is. Files
 the user sends there (PDFs, images, text, office files) are downloaded on demand, for
 that chat only, and passed to the agent with the message. A voice message is transcribed
 on the server, when transcription is set up, and reaches the agent as what the user said;
@@ -137,6 +139,20 @@ class Waha:
         )
         resp.raise_for_status()
         return resp.json()
+
+    async def message(self, chat_id: str, message_id: str) -> dict[str, Any] | None:
+        """One message of a chat by its id (short or serialized), or None when WAHA has none."""
+        resp = await self._http.get(
+            f"{self._url}/api/{self._session}/chats/{quote(chat_id)}/messages/"
+            f"{quote(message_id, safe='')}",
+            params={"downloadMedia": "false"},
+            headers=self._headers,
+        )
+        if resp.status_code in (400, 404):
+            return None
+        resp.raise_for_status()
+        data = resp.json()
+        return data if isinstance(data, dict) and data.get("id") else None
 
     async def groups(self) -> list[dict[str, Any]]:
         """The groups and communities of the account, as WAHA's engine describes them."""
@@ -358,8 +374,12 @@ class WhatsAppChannel:
     def tasks(self) -> list[Coroutine[Any, Any, None]]:
         return [self.run(), self.listen_votes()]
 
+    def _marked(self, text: str) -> str:
+        """On its own number the account already says who wrote: no marker there."""
+        return text if self._own_number else f"{self._marker} {text}"
+
     async def send(self, text: str, reply_to: str | None = None) -> str | None:
-        message_id = await self._waha.send_text(self._chat_id, f"{self._marker} {text}", reply_to)
+        message_id = await self._waha.send_text(self._chat_id, self._marked(text), reply_to)
         self._sent_one(message_id, text)
         return message_id
 
@@ -417,7 +437,7 @@ class WhatsAppChannel:
     ) -> str | None:
         """A poll the user ticks; with ``multiple`` off, one tap on an option is the answer."""
         message_id = await self._waha.send_poll(
-            self._chat_id, f"{self._marker} {question}", options, multiple
+            self._chat_id, self._marked(question), options, multiple
         )
         if message_id:
             self._sent.append(message_id)
@@ -536,9 +556,7 @@ class WhatsAppChannel:
             await asyncio.sleep(self._vote_retry_seconds)
 
     async def send_file(self, file: Attachment) -> None:
-        message_id = await self._waha.send_file(
-            self._chat_id, file, f"{self._marker} {file.filename}"
-        )
+        message_id = await self._waha.send_file(self._chat_id, file, self._marked(file.filename))
         if message_id:
             self._sent.append(message_id)
 
@@ -548,21 +566,25 @@ class WhatsAppChannel:
             (bool(body) or bool(message.get("hasMedia")))
             and self._by_user(message.get("fromMe"))
             and message.get("source") != "api"
-            and not body.startswith(self._marker)
+            and (self._own_number or not body.startswith(self._marker))
             and message.get("id") not in self._sent
         )
 
-    def _quoted(self, message: dict[str, Any]) -> tuple[str, str]:
+    async def _quoted(self, message: dict[str, Any]) -> tuple[str, str]:
         """What a reply points at, for the agent, and whose message it is ("own" for one of
-        the agent's replies, "other" for any other, "" when nothing is quoted)."""
+        the agent's replies, "other" for any other, "" when nothing is quoted). On its own
+        number no message carries the marker: a quote is the agent's when it sent it, or,
+        forgotten since (a restart), when the account wrote it."""
         quoted = message.get("replyTo") or {}
         if not isinstance(quoted, dict) or not (quoted.get("id") or quoted.get("body")):
             return "", ""
         body = " ".join(str(quoted.get("body") or "").split())
         short = _short(str(quoted.get("id") or ""))
-        mine = body.startswith(self._marker) or any(
-            short and _short(sent) == short for sent in self._sent
-        )
+        mine = any(short and _short(sent) == short for sent in self._sent)
+        if not self._own_number:
+            mine = mine or body.startswith(self._marker)
+        elif not mine and short:
+            mine = await self._sent_by_agent(short)
         body = body.removeprefix(self._marker)
         # A voice note has no body: what it said was kept when it was sent.
         shown = (
@@ -570,6 +592,16 @@ class WhatsAppChannel:
         )
         whose = "own" if mine else "other"
         return quote_note(whose, shown), whose
+
+    async def _sent_by_agent(self, short: str) -> bool:
+        """On its own number, the agent's messages are the account's own. Unknown or
+        unreachable counts as the user's: their quotes are the stricter case."""
+        try:
+            found = await self._waha.message(self._chat_id, short)
+        except httpx.HTTPError as exc:
+            log.warning("Could not look up the quoted message: %s", exc)
+            return False
+        return bool(found) and found.get("fromMe") is True
 
     async def _handle(self, message: dict[str, Any]) -> None:
         try:
@@ -596,7 +628,7 @@ class WhatsAppChannel:
         if self._handler is None:
             return
         text = (message.get("body") or "").strip()
-        quoted, whose = self._quoted(message)
+        quoted, whose = await self._quoted(message)
         files = None
         aloud = False
         if message.get("hasMedia"):

@@ -140,7 +140,10 @@ Two ways to link it:
   notify. Any number that can receive WhatsApp's code will do. Use it as a person would
   for a few days before linking it. Set `AGENT_WAHA_SESSION` to the session linked to
   that number: the agent then answers only what comes from `WHATSAPP_CHAT_ID`, your
-  number; votes and reactions from anyone else who writes to it are ignored.
+  number; votes and reactions from anyone else who writes to it are ignored. Its
+  messages carry no marker there: the account already tells them from yours. A message
+  you quote that the agent no longer remembers sending (before a restart) is looked up in
+  WAHA; only one the agent's account wrote counts as its own, anything else as yours.
 
 ### Setup
 
