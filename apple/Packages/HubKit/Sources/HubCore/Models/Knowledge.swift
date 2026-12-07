@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 // The knowledge base behind Savoir (`docs/hub-api.md` §14.4).
 
@@ -17,6 +18,33 @@ public enum KBRoot: String, LenientEnum {
     case unknown
 
     public static let unknownValue = KBRoot.unknown
+
+    /// A hub may name the assistant's root after the assistant: a root equal to its
+    /// `assistant_name` (`GET /about`, case ignored) is read as `.assistant`. The app sets it
+    /// from the saved `/about` before any cached graph is decoded, and again on each `/about`.
+    public static var assistantName: String? {
+        get { alias.withLock { $0 } }
+        set {
+            let name = newValue?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            alias.withLock { $0 = name?.isEmpty == false ? name : nil }
+        }
+    }
+
+    private static let alias = Mutex<String?>(nil)
+
+    public init(root raw: String) {
+        if let known = KBRoot(rawValue: raw), known != .unknown {
+            self = known
+        } else if let name = Self.assistantName, raw.lowercased() == name {
+            self = .assistant
+        } else {
+            self = .unknown
+        }
+    }
+
+    public init(from decoder: any Decoder) throws {
+        self.init(root: try decoder.singleValueContainer().decode(String.self))
+    }
 }
 
 public struct KBPoint: Codable, Sendable, Hashable {
