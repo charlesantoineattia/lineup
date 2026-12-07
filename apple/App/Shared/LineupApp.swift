@@ -122,6 +122,8 @@ struct ShellRoot: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, !model.pairing.needsPairing else { return }
             Task { await model.refreshHub(nil, ifOlderThan: AppModel.freshFor) }
+            // A feature may have been turned off or on from another device (hub-api.md §2.5).
+            Task { await model.capabilities.refresh(using: model.repository.client) }
         }
         // What came from outside during onboarding opens once it closes.
         .onChange(of: isOnboarding) { _, onboarding in

@@ -35,8 +35,9 @@ public struct HubAbout: Codable, Hashable, Sendable {
     }
 }
 
-/// The groups of routes a hub may or may not serve. A hub built without one of them answers its
-/// routes `404 not_found`, and the app hides what depends on it.
+/// The groups of routes a hub may or may not serve. A hub built without one of them, or where
+/// the user turned it off (hub-api.md §2.5), answers its routes `404 not_found` and leaves it out
+/// of `/about`, and the app hides what depends on it.
 public enum HubFeature: String, CaseIterable, Codable, Hashable, Sendable {
     case dev
     case reminders
@@ -50,6 +51,10 @@ public enum HubFeature: String, CaseIterable, Codable, Hashable, Sendable {
     case followups
     case sentinel
     case autonomy
+    /// "Envoyer à l'assistant", "Demander à l'assistant": a request answered in the chat.
+    case requests
+    /// A handoff sent to a coding job.
+    case jobs
 
     /// The feature whose list or root a request path reads (`/dev`, `/kb/graph`), or `nil` for
     /// paths that are not a feature's root (an item, a write, the core routes).

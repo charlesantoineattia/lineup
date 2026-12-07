@@ -166,7 +166,7 @@ extension ReminderActions {
         // an edit or a move sent now would be refused. The checkbox is disabled for the same reason.
         if store.queued.contains(reminder.id) {
             offer.delegate = reminder.state != .past
-            offer.sendToAssistant = offer.delegate
+            offer.sendToAssistant = offer.delegate && HubCapabilities.offering(.requests)
             return offer
         }
         if reminder.state == .past {
@@ -180,7 +180,8 @@ extension ReminderActions {
         offer.edit = reminder.editable
         offer.move = reminder.editable
         offer.delegate = true
-        offer.sendToAssistant = true
+        // A request in the chat, only while the hub serves it (hub-api.md §2.5).
+        offer.sendToAssistant = HubCapabilities.offering(.requests)
         return offer
     }
 

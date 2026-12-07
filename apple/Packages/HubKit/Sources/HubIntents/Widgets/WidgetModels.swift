@@ -11,6 +11,8 @@ public enum WidgetAvailability: Sendable, Hashable {
     case unpaired
     /// Nothing cached and the hub out of reach.
     case unavailable
+    /// The widget's feature is turned off on the hub (hub-api.md §2.5).
+    case turnedOff
 }
 
 /// A widget model drawn at a given instant, so a later timeline entry can show what the clock

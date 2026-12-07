@@ -120,18 +120,23 @@ struct PaletteEngine: Sendable {
     var now: Date
     /// Rows per group before "Voir les n résultats".
     var limit = 5
+    /// The features the hub does not serve (turned off there): neither their items nor their
+    /// places are offered.
+    var missing: Set<HubFeature> = []
 
     init(
         items: [SearchItem], inbox: [SearchItem] = [], recents: [String] = [], scope: Scope = .all,
-        programmes: [GuideSummary] = [], now: Date = HubClock.now, limit: Int = 5
+        programmes: [GuideSummary] = [], now: Date = HubClock.now, limit: Int = 5, missing: Set<HubFeature> = []
     ) {
-        self.items = items
-        self.inbox = inbox
+        let offered: (SearchItem) -> Bool = { item in !item.route.features.contains(where: missing.contains) }
+        self.items = items.filter(offered)
+        self.inbox = inbox.filter(offered)
         self.recents = recents
         self.scope = scope
-        self.programmes = programmes
+        self.programmes = missing.contains(.guides) ? [] : programmes
         self.now = now
         self.limit = limit
+        self.missing = missing
     }
 
     /// Built from the stores, the index rebuilt only when what they hold changed.
@@ -140,7 +145,7 @@ struct PaletteEngine: Sendable {
         let index = SearchIndexCache.shared.index(for: SearchCorpus(model: model))
         self.init(
             items: index.items, inbox: index.inbox, recents: recents,
-            scope: model.scope, programmes: index.programmes, limit: limit
+            scope: model.scope, programmes: index.programmes, limit: limit, missing: model.capabilities.missing
         )
     }
 
@@ -402,7 +407,7 @@ struct PaletteEngine: Sendable {
                 aliases: ["espace", "passer"], command: .scope(target)
             ))
         }
-        for place in PalettePlace.all(scope: scope) {
+        for place in PalettePlace.all(scope: scope, missing: missing) {
             verbs.append(Verb(
                 id: "go.\(place.id)", title: SearchCopy.format("search.verb.go \(place.title)"), symbol: place.symbol,
                 aliases: [place.title, "aller"] + place.aliases, command: .open(place.route)
@@ -435,7 +440,11 @@ struct PalettePlace: Sendable {
     var aliases: [String] = []
     let route: Route
 
-    static func all(scope: Scope) -> [PalettePlace] {
+    static func all(scope: Scope, missing: Set<HubFeature> = []) -> [PalettePlace] {
+        every(scope: scope).filter { !$0.route.features.contains(where: missing.contains) }
+    }
+
+    private static func every(scope: Scope) -> [PalettePlace] {
         [
             PalettePlace(id: "today", title: SearchCopy.string("search.place.today"), symbol: "tray.full", aliases: ["inbox", "accueil"], route: .today(.inbox)),
             PalettePlace(id: "prs", title: SearchCopy.string("search.place.prs"), symbol: "arrow.triangle.pull", aliases: ["pr"], route: .dev(.pullRequests)),

@@ -170,7 +170,9 @@ struct NotificationSweepTests {
         let refresh = try #require(SilentRefresh(userInfo: userInfo))
         #expect(refresh.lists == [.dev, .knowledge, .reminders])
         #expect(refresh.cleared == ["n_1"])
-        #expect(Set(RefreshedList.allCases.map(\.rawValue)) == ["dev", "reminders", "handoffs", "tasks", "sessions", "guides", "logs", "meals", "kb"])
+        #expect(
+            Set(RefreshedList.allCases.map(\.rawValue))
+                == ["dev", "reminders", "handoffs", "tasks", "sessions", "guides", "logs", "meals", "kb", "features"])
         #expect(PushKind.runFailed.refreshedList == .dev && PushKind.handoffNeedsYou.refreshedList == .handoffs)
         #expect(PushKind.mealEstimated.refreshedList == nil)
     }

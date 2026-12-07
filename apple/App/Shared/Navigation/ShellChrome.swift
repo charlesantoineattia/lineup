@@ -87,7 +87,10 @@ struct ComposeMenu: View {
     }
 
     var entries: [Entry] {
-        Entry.allCases.filter { space == nil || $0.spaces.contains(space!) }
+        // An entry of a feature turned off on the hub is not offered (hub-api.md §2.5).
+        Entry.allCases.filter {
+            (space == nil || $0.spaces.contains(space!)) && model.capabilities.missingFeature(for: $0.route(in: space)) == nil
+        }
     }
 
     var body: some View {

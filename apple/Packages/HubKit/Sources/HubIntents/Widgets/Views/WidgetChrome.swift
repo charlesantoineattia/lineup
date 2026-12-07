@@ -167,11 +167,19 @@ struct WidgetUnavailableView: View {
     }
 
     private var title: String {
-        availability == .unpaired ? WidgetCopy.string("widgets.unpaired.title") : WidgetCopy.string("widgets.unavailable.title")
+        switch availability {
+        case .unpaired: WidgetCopy.string("widgets.unpaired.title")
+        case .turnedOff: WidgetCopy.string("widgets.turned_off.title")
+        case .ready, .unavailable: WidgetCopy.string("widgets.unavailable.title")
+        }
     }
 
     private var detail: String {
-        availability == .unpaired ? WidgetCopy.string("widgets.unpaired.detail") : WidgetCopy.string("widgets.unavailable.detail")
+        switch availability {
+        case .unpaired: WidgetCopy.string("widgets.unpaired.detail")
+        case .turnedOff: WidgetCopy.string("widgets.turned_off.detail")
+        case .ready, .unavailable: WidgetCopy.string("widgets.unavailable.detail")
+        }
     }
 }
 

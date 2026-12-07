@@ -6,6 +6,8 @@ import HubCore
 public enum RefreshedList: String, CaseIterable, Sendable {
     case dev, reminders, handoffs, tasks, sessions, guides, logs, meals
     case knowledge = "kb"
+    /// A feature was turned off or on from another device: `GET /about` again (hub-api.md §2.5).
+    case features
 }
 
 extension SilentRefresh {

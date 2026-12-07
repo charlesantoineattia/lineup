@@ -142,7 +142,7 @@ struct LineupCommands: Commands {
             Button(SearchCopy.string("search.place.today")) { SearchNavigation.go(to: .today(.inbox), model: model) }
                 .keyboardShortcut("t", modifiers: .command)
             Divider()
-            ForEach(PalettePlace.all(scope: model.scope).dropFirst(), id: \.id) { place in
+            ForEach(PalettePlace.all(scope: model.scope, missing: model.capabilities.missing).dropFirst(), id: \.id) { place in
                 Button {
                     SearchNavigation.go(to: place.route, model: model)
                 } label: {

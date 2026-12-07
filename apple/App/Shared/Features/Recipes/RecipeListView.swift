@@ -35,7 +35,7 @@ struct RecipeListView: View {
         #endif
         .navigationTitle(RecipesCopy.listTitle(kind))
         .toolbar {
-            if kind == .recipe {
+            if kind == .recipe, HubCapabilities.offering(.requests) {
                 ToolbarItem(placement: .primaryAction) {
                     Button(RecipesCopy.askAssistant, systemImage: "sparkles", action: askAssistant)
                 }
@@ -44,7 +44,7 @@ struct RecipeListView: View {
         .recipeDeleteConfirmation(kind, isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             if let deleting { actions(deleting).delete() }
         }
-        .menuBarActions(\.sectionActions, SectionActions(newItem: kind == .recipe ? askAssistant : nil, refresh: { await store.refresh() }))
+        .menuBarActions(\.sectionActions, SectionActions(newItem: kind == .recipe && HubCapabilities.offering(.requests) ? askAssistant : nil, refresh: { await store.refresh() }))
         .refreshable { await store.refresh() }
         .task { await store.refresh() }
     }

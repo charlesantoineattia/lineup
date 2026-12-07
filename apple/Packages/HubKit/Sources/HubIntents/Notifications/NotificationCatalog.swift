@@ -148,6 +148,25 @@ public enum NotificationCategory: String, CaseIterable, Sendable {
             ? NotificationCopy.string("notifications.hidden.pro")
             : NotificationCopy.string("notifications.hidden.perso")
     }
+
+    /// The hub feature its item belongs to; `nil` for the app's own (a kitchen timer).
+    public var feature: HubFeature? {
+        switch self {
+        case .prAttention, .prComment, .prReady, .prFinal, .reviewRequested, .runFailed, .issueUpdated: .dev
+        case .handoffNew, .handoffNeedsYou, .handoffDone: .handoffs
+        case .reminderDue, .reminderDueRepeating: .reminders
+        case .mealEstimated: .meals
+        case .workoutStep: .guides
+        case .timerDone: nil
+        }
+    }
+
+    /// Its buttons while `offers` says which features the hub serves: none for a feature turned
+    /// off there, whose routes would answer `404`.
+    public func actions(offering offers: (HubFeature) -> Bool) -> [NotificationAction] {
+        guard let feature, !offers(feature) else { return actions }
+        return []
+    }
 }
 
 extension PushPayload {

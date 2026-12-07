@@ -89,6 +89,30 @@ extension MockServer {
         }
     }
 
+    /// `GET /features`, `PUT /features/{name}` (hub-api.md §2.5). Demo mode shows everything:
+    /// every feature is on, and a switch answers as the hub would without hiding anything.
+    func featuresRoute(_ request: MockRequest, parts: [String]) throws(APIError) -> MockResponse {
+        let features = Self.demoFeatures
+        switch (request.method, parts.count) {
+        case ("GET", 1):
+            return .json(FeatureList(features: features))
+        case ("PUT", 2):
+            guard var feature = features.first(where: { $0.name == parts[1] }) else { throw .notFound }
+            feature.on = try request.decode(FeatureSwitch.self).on
+            feature.served = feature.on
+            return .json(FeatureAnswer(feature: feature))
+        default:
+            throw .notFound
+        }
+    }
+
+    static let demoFeatures: [FeatureState] = [
+        ("reminders", "Rappels"), ("handoffs", "Passations"), ("tasks", "Tâches de l’assistant"),
+        ("requests", "Demandes à l’assistant"), ("jobs", "Tâches de code"), ("kb", "Base de connaissances"),
+        ("guides", "Séances et recettes"), ("meals", "Repas"), ("autonomy", "Accords permanents"),
+        ("followups", "Relances d’e-mails"), ("sentinel", "Sentinelle de la maison"),
+    ].map { FeatureState(name: $0.0, label: $0.1, on: true, served: true, switchable: true) }
+
     func miscRoute(_ request: MockRequest, parts: [String]) throws(APIError) -> MockResponse {
         let clock = db.clock
         let id = parts.count > 1 ? parts[1] : ""

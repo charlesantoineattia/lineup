@@ -41,11 +41,14 @@ public enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
     case unavailable
     case notAProgramme(String)
     case noSession(String)
+    /// The feature is turned off on the hub (hub-api.md §2.5).
+    case turnedOff
 
     public var localizedStringResource: LocalizedStringResource {
         switch self {
         case .unpaired: "Lineup n'est pas appairée. Ouvre l'app pour la connecter à ton hub."
         case .unavailable: "Le hub ne répond pas. Réessaie dans un instant."
+        case .turnedOff: "Cette fonctionnalité est coupée sur ton hub. Rallume-la dans Lineup, Réglages › Fonctionnalités."
         case .notAProgramme(let title): "« \(title) » n'est pas un programme de sport."
         case .noSession(let title): "« \(title) » n'a pas de séance."
         }

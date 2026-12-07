@@ -200,23 +200,25 @@ extension AppModel {
     func refreshHub(_ space: Space?, ifOlderThan age: TimeInterval? = nil) async {
         guard !pairing.needsPairing else { return }
         let now = HubClock.now
-        func due(_ fetchedAt: Date?) -> Bool {
+        func due(_ fetchedAt: Date?, _ feature: HubFeature? = nil) -> Bool {
+            // A feature `/about` leaves out (turned off on the hub) is not asked for.
+            if let feature, capabilities.isTurnedOff(feature) { return false }
             guard let age, let fetchedAt else { return true }
             return now.timeIntervalSince(fetchedAt) >= age
         }
         await withTaskGroup(of: Void.self) { group in
             if due(overview.state.fetchedAt) { group.addTask { await self.overview.refresh(scope: self.scope) } }
             if scope != .all, due(placesOverview.state.fetchedAt) { group.addTask { await self.placesOverview.refresh(scope: .all) } }
-            if due(knowledge.state.fetchedAt) { group.addTask { await self.knowledge.refresh() } }
-            if due(reminders.state.fetchedAt) { group.addTask { await self.reminders.refresh() } }
+            if due(knowledge.state.fetchedAt, .knowledge) { group.addTask { await self.knowledge.refresh() } }
+            if due(reminders.state.fetchedAt, .reminders) { group.addTask { await self.reminders.refresh() } }
             if space != .perso {
-                if due(dev.state.fetchedAt) { group.addTask { await self.dev.refresh() } }
-                if due(handoffs.state.fetchedAt) { group.addTask { await self.handoffs.refresh() } }
-                if due(sessions.state.fetchedAt) { group.addTask { await self.sessions.refresh() } }
+                if due(dev.state.fetchedAt, .dev) { group.addTask { await self.dev.refresh() } }
+                if due(handoffs.state.fetchedAt, .handoffs) { group.addTask { await self.handoffs.refresh() } }
+                if due(sessions.state.fetchedAt, .sessions) { group.addTask { await self.sessions.refresh() } }
             }
             if space != .pro {
-                if due(guides.state.fetchedAt) { group.addTask { await self.guides.refresh() } }
-                if due(tasks.state.fetchedAt) { group.addTask { await self.tasks.refresh() } }
+                if due(guides.state.fetchedAt, .guides) { group.addTask { await self.guides.refresh() } }
+                if due(tasks.state.fetchedAt, .tasks) { group.addTask { await self.tasks.refresh() } }
             }
         }
         // A read that went through says the server is reachable again (ARCHITECTURE §5); the

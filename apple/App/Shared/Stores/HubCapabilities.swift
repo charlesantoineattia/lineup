@@ -1,6 +1,7 @@
 import Foundation
 import HubAPI
 import HubCore
+import HubIntents
 import Observation
 
 /// What the paired hub says about itself (`GET /about`) and which of its feature groups it
@@ -13,6 +14,8 @@ final class HubCapabilities {
     private(set) var missing: Set<HubFeature>
 
     @ObservationIgnored private let defaults: UserDefaults?
+    /// The missing features the App Group and `onChange` were last told about.
+    @ObservationIgnored private var announced: Set<HubFeature>?
     nonisolated private static let key = "lineup.hub-capabilities"
 
     /// The name last saved, for copy built outside the views (titles of places and sections).
@@ -31,11 +34,34 @@ final class HubCapabilities {
     /// The assistant's name as the hub gives it, else "Assistant".
     var assistantName: String { (about ?? HubAbout()).displayName }
 
+    /// Called when the features served change: the notification buttons and the widgets follow.
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
+
+    /// The live model's, for the action builders that hold no model (a row's menu).
+    static weak var current: HubCapabilities?
+
+    /// Whether the live model's hub serves a feature; everything before a model exists.
+    static func offering(_ feature: HubFeature) -> Bool {
+        current?.offers(feature) ?? true
+    }
+
     func offers(_ feature: HubFeature) -> Bool { !missing.contains(feature) }
 
     /// Whether a place has something to show on this hub.
     func offers(_ place: Place) -> Bool {
         place.features.isEmpty || place.features.contains(where: offers)
+    }
+
+    /// Left out by a hub that lists its features: not worth asking for. A hub that does not
+    /// list them is asked, so a feature found missing by a `404` shows again once it answers.
+    func isTurnedOff(_ feature: HubFeature) -> Bool {
+        about?.features != nil && !offers(feature)
+    }
+
+    /// The first feature a screen needs that the hub does not serve (turned off there, or
+    /// never set up), if any.
+    func missingFeature(for route: Route) -> HubFeature? {
+        route.features.first { !offers($0) }
     }
 
     func record(_ feature: HubFeature, served: Bool) {
@@ -52,7 +78,8 @@ final class HubCapabilities {
         save()
     }
 
-    /// Asks the hub for `/about`; a hub without the route keeps the defaults.
+    /// Asks the hub for `/about`: at launch, back in the foreground, after a switch and on a
+    /// push naming `features` (hub-api.md §2.5). A hub without the route keeps the defaults.
     func refresh(using client: any HubClientProtocol) async {
         guard let about = try? await client.send(Routes.Hub.about()) else { return }
         update(about)
@@ -62,6 +89,8 @@ final class HubCapabilities {
         about = nil
         missing = []
         defaults?.removeObject(forKey: Self.key)
+        announced = nil
+        if defaults != nil { FeatureAvailability.missing = [] }
     }
 
     private struct Saved: Codable, Sendable {
@@ -72,6 +101,12 @@ final class HubCapabilities {
     private func save() {
         guard let data = try? JSONEncoder().encode(Saved(about: about, missing: missing)) else { return }
         defaults?.set(data, forKey: Self.key)
+        guard missing != announced else { return }
+        announced = missing
+        // The widgets, controls and intents read it from the App Group; the mock and the
+        // previews (no defaults) never write it.
+        if defaults != nil { FeatureAvailability.missing = missing }
+        onChange?()
     }
 }
 
@@ -90,6 +125,56 @@ extension Place {
         case .tasks: [.tasks]
         case .assistant: [.followups, .sentinel, .autonomy]
         case .places: [.location]
+        }
+    }
+}
+
+extension Route {
+    /// The hub features a screen needs, all of them; empty for the screens every hub has. A
+    /// screen of a feature the hub does not serve shows "turned off on your hub" instead
+    /// (`RouteView`), whatever opened it: a tab, a deep link, a notification, an intent.
+    var features: [HubFeature] {
+        switch self {
+        case .today, .hub, .timers, .search, .onboarding: []
+        case .dev: [.dev]
+        case .reminders(.sendToAssistant): [.reminders, .requests]
+        case .reminders: [.reminders]
+        case .handoffs(.sendToAssistant): [.handoffs, .requests]
+        case .handoffs: [.handoffs]
+        case .tasks: [.tasks]
+        case .sessions: [.sessions]
+        case .sport, .runner, .guide: [.guides]
+        case .recipes(.addMeal): [.guides, .meals]
+        case .recipes(.askAssistant): [.guides, .requests]
+        case .recipes: [.guides]
+        case .meals: [.meals]
+        case .knowledge: [.knowledge]
+        case .settings(let route): route.features
+        }
+    }
+}
+
+extension SettingsRoute {
+    var features: [HubFeature] {
+        switch self {
+        case .followUps: [.followups]
+        case .sentinel: [.sentinel]
+        case .approvals: [.autonomy]
+        case .places, .placesHome: [.location]
+        case .section(let section): section.feature.map { [$0] } ?? []
+        default: []
+        }
+    }
+}
+
+extension SettingsRoute.Section {
+    /// The hub feature a section of Réglages is about; `nil` for this device's own.
+    var feature: HubFeature? {
+        switch self {
+        case .workout: .guides
+        case .meals: .meals
+        case .sessions: .sessions
+        default: nil
         }
     }
 }

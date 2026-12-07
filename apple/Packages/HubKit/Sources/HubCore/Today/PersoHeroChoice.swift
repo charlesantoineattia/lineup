@@ -14,6 +14,16 @@ public enum PersoHeroChoice: Hashable, Sendable {
     /// "Séance B · ~42 min", the session after the last one done.
     case nextSession(NextSession)
 
+    /// The hub feature the card leads to; `nil` for a kitchen timer, the app's own. A card of a
+    /// feature turned off on the hub is not shown.
+    public var feature: HubFeature? {
+        switch self {
+        case .resumeRun, .resumeCooking, .nextSession: .guides
+        case .meal: .meals
+        case .timer: nil
+        }
+    }
+
     public struct SavedRun: Hashable, Sendable {
         public var guideID: String
         public var session: Int

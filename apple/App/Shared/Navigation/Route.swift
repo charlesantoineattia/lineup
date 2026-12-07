@@ -256,6 +256,8 @@ enum OnboardingRoute: Hashable, Sendable {
 enum SettingsRoute: Hashable, Sendable {
     enum Section: String, Hashable, Sendable, CaseIterable {
         case spaces
+        /// The hub's optional features, turned off and on for every device (hub-api.md §2.5).
+        case features
         case notifications
         case workout
         case meals
