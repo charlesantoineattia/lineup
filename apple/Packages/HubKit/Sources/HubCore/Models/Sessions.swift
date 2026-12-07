@@ -51,6 +51,9 @@ public struct SessionSummary: Codable, Hashable, Sendable, Identifiable, SpaceSc
     public var prs: [SessionPR]
     /// Open now on its computer.
     public var open: Bool
+    /// Where it stands, as its computer reports it (the coder: `running`, `waiting`,
+    /// `silent`, `cut`); `nil` for a computer that reports none.
+    public var state: String?
     /// Sub-agents launched in it.
     public var agents: Int
 
@@ -58,7 +61,8 @@ public struct SessionSummary: Codable, Hashable, Sendable, Identifiable, SpaceSc
         id: String, space: Space = .pro, kind: SessionKind = .interactive, machine: String, repo: String? = nil,
         worktree: String? = nil, branch: String? = nil, title: String? = nil, lastPrompt: String? = nil,
         entrypoint: String? = nil, version: String? = nil, startedAt: Date? = nil, lastAt: Date? = nil,
-        messages: Int = 0, prompts: Int = 0, prs: [SessionPR] = [], open: Bool = false, agents: Int = 0
+        messages: Int = 0, prompts: Int = 0, prs: [SessionPR] = [], open: Bool = false, state: String? = nil,
+        agents: Int = 0
     ) {
         self.id = id
         self.space = space
@@ -77,12 +81,13 @@ public struct SessionSummary: Codable, Hashable, Sendable, Identifiable, SpaceSc
         self.prompts = prompts
         self.prs = prs
         self.open = open
+        self.state = state
         self.agents = agents
     }
 
     enum CodingKeys: String, CodingKey {
         case id, space, kind, machine, repo, worktree, branch, title, entrypoint, version
-        case messages, prompts, prs, open, agents
+        case messages, prompts, prs, open, state, agents
         case lastPrompt = "last_prompt"
         case startedAt = "started_at"
         case lastAt = "last_at"

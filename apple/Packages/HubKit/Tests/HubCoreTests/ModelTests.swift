@@ -456,6 +456,12 @@ import Testing
     #expect(try Fixtures.overview.recentSessions.contains { $0.title == nil })
     #expect(page.sessions.allSatisfy { $0.displayTitle != nil })
     #expect(SessionSummary(id: "x", machine: "mac").displayTitle == nil)
+    #expect(page.sessions.allSatisfy { $0.state == nil })
+    let reported = try HubJSON.decode(SessionSummary.self, from: Data(#"""
+        {"id": "x", "space": "pro", "kind": "automation", "machine": "coder", "messages": 0,
+         "prompts": 0, "prs": [], "open": false, "state": "cut", "agents": 0}
+        """#.utf8))
+    #expect(reported.state == "cut")
     let automation = try Fixtures.decode(SessionsPage.self, from: "sessions-automation")
     #expect(automation.sessions.allSatisfy { $0.kind == .automation } && !automation.sessions.isEmpty)
 

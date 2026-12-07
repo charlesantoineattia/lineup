@@ -28,6 +28,10 @@
     "sessions.row.open_now" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "ouverte en ce moment" } } } },
     "sessions.row.open_pr %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvrir la PR %@" } } } },
     "sessions.row.pr %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "pull request %lld" } } } },
+    "sessions.row.state.cut" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "coupée" } } } },
+    "sessions.row.state.running" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "en cours" } } } },
+    "sessions.row.state.silent" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "silencieuse" } } } },
+    "sessions.row.state.waiting" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "attend ta réponse" } } } },
     "sessions.search.hit.hint" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvre la session à ce message." } } } },
     "sessions.search.in_sessions %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : {
       "one" : { "stringUnit" : { "state" : "translated", "value" : "dans %lld session" } },
