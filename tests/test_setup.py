@@ -83,7 +83,7 @@ def test_the_essential_path_alone_asks_little_and_writes_a_working_env(tmp_path,
         "LANGUAGE",
         "TIMEZONE",
     }
-    assert "Still empty" not in output and "docker compose up -d --build" in output
+    assert "Still empty" not in output and "scripts/dc up -d --build" in output
     assert "http://127.0.0.1:8000" in output
     assert "keep them in a secrets manager (docs/secrets.md)" in output
     # What can't be set up here is said, with the reason.

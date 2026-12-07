@@ -105,6 +105,7 @@ HELPERS = frozenset(
         "tools.memory_notes",
         "tools.place_names",
         "tools.ridexp",
+        "tools.tunnel",
         "tools.unlock_codes",
         "tools.vpn",
     }

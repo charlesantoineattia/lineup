@@ -47,15 +47,20 @@ look up, read, file or prepare, and what you would like to be told without askin
 
 ## Quick start
 
-With Docker, ten minutes:
+With Docker, ten minutes. You need git, Python 3 (for the wizard) and
+[Docker](https://docs.docker.com/get-started/get-docker/) with the Compose plugin; on Linux,
+let your user run Docker first (`sudo usermod -aG docker $USER`, then log out and back in).
 
 ```bash
 git clone https://github.com/robinalexandre/lineup.git
 cd lineup
 python3 scripts/setup.py              # a few questions, writes .env
-scripts/dc up -d --build
-curl -s localhost:8000/health
+scripts/dc up -d --build              # the first build takes a few minutes
+curl -s --retry 10 --retry-all-errors --retry-delay 2 localhost:8000/health
 ```
+
+The last line waits for the agent to start and prints `{"status":"ok",...}`. This path
+was run from scratch on a clean Ubuntu 24.04: [the run, step by step](docs/clean-install.md).
 
 The wizard asks for the essentials (a name, a model, where you live, Home Assistant or
 not, how you reach it, how you talk to it), then offers the optional features in one menu

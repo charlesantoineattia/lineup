@@ -10,7 +10,7 @@ from lineup_agent.config import Settings
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 # Pages that are not a feature: the guided path and the reference pages.
-GUIDES = {"setup", "settings", "deployment", "hub-api", "faq"}
+GUIDES = {"setup", "settings", "deployment", "hub-api", "faq", "clean-install"}
 START = ["What it does", "What you need", "Settings", "Check it works", "Verified"]
 
 
