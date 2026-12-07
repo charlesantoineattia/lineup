@@ -45,6 +45,7 @@ from intelligent_home_agent.tools.procedures import build_procedure_tools
 from intelligent_home_agent.tools.proposals import build_proposal_tools
 from intelligent_home_agent.tools.reminders import ICloudReminders, build_reminder_tools
 from intelligent_home_agent.tools.surf import build_surf_tools
+from intelligent_home_agent.tools.trade_republic import TradeRepublic, build_trade_republic_tools
 from intelligent_home_agent.tools.travel import Router, build_travel_tools
 from intelligent_home_agent.tools.turned_down import TurnedDown, build_turned_down_tools
 from intelligent_home_agent.tools.unlock_codes import UnlockCodes
@@ -105,6 +106,7 @@ __all__ = [
     "ToolContext",
     "ToolError",
     "ToolRegistry",
+    "TradeRepublic",
     "TurnedDown",
     "WebPages",
     "build_assistant_reminder_tools",
@@ -143,6 +145,7 @@ __all__ = [
     "build_reminder_tools",
     "build_search_engine",
     "build_surf_tools",
+    "build_trade_republic_tools",
     "build_travel_tools",
     "build_turned_down_tools",
     "build_weather_tools",

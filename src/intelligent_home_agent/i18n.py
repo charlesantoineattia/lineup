@@ -876,6 +876,10 @@ LANGUAGES: dict[str, Strings] = {
                 "tasks at a set time, reminders and handoffs for your coding sessions",
             ),
             "hosting": ("Servers", "your servers at a hosting provider"),
+            "investments": (
+                "Investments (Trade Republic)",
+                "portfolio, positions, history, transactions; read-only",
+            ),
             "memory": (
                 "Memory",
                 "facts kept, procedures, past conversations, knowledge base, alerts turned "
@@ -1515,6 +1519,10 @@ LANGUAGES: dict[str, Strings] = {
                 "tâches à heure fixe, rappels et handoffs pour tes sessions de code",
             ),
             "hosting": ("Serveurs", "tes serveurs chez un hébergeur"),
+            "investments": (
+                "Placements (Trade Republic)",
+                "portefeuille, positions, historique, transactions ; en lecture seule",
+            ),
             "memory": (
                 "Mémoire",
                 "faits retenus, procédures, conversations passées, base de connaissances, "

@@ -168,6 +168,9 @@ Everything is off until you configure it, and the assistant only knows about wha
   freely and changed only on your yes ([docs/connectors.md](docs/connectors.md)).
 - Your servers at Hostinger or Hetzner Cloud: state, metrics, logs; a restart or a
   snapshot on your yes ([docs/hosting.md](docs/hosting.md)).
+- Your investments at Trade Republic, read-only: positions, gains, cash, the value's
+  history, transactions; never an order or a transfer. Through an unofficial API, as an
+  optional extra; off by default ([docs/investments.md](docs/investments.md)).
 
 **Apple apps** ([docs/apple.md](docs/apple.md))
 
@@ -272,6 +275,7 @@ Each feature adds its own rules on top, described on its page:
 | [Chat channels](docs/chat.md) | Only you reach the agent: one WhatsApp chat, or the Telegram private chats you listed. A forwarded or quoted message, a file, a group's messages are others' words. With voice replies on, the spoken part of a reply goes to ElevenLabs; a forwarded voice message is never answered aloud. |
 | [Connectors](docs/connectors.md#what-the-agent-may-do) | Reading taints; a write always waits, shown with its exact arguments; with `writes: off` the write tools don't exist. |
 | [Hosting](docs/hosting.md#what-the-agent-may-and-may-not-do) | A fixed list of API paths. A restart needs your own clear request; a deployment always waits, shown whole. No deleting. |
+| [Investments](docs/investments.md#what-the-agent-may-and-may-not-do) | Read-only in the code: only the read subscriptions and GETs pass, orders, payouts and savings plans are refused before they leave. The phone number and PIN are never logged nor written; the session is kept only encrypted. After a read no new site opens and a search waits; transactions taint. |
 | [Apple apps](docs/apple.md) | The agent keeps a session, never the password; a login redone from the chat takes the password on a one-time page of the agent's own, never in the chat, and never from a scheduled task. After a Find My read no new site opens and a search waits, so a position can't leave. |
 | [Remote browser](docs/browser.md#guards) | You type your passwords yourself, in a page only you reach. Clicks only run in a request that read nothing but that same site. Chrome can't reach private addresses. |
 | [Private bridge](docs/private-bridge.md#what-the-agent-may-and-may-not-do) | Listens on your computer's tailnet address only, to a token only. The browser may only request the sites you listed; only browser tools whose arguments can be checked pass (no scripts, no files), and every address is parsed strictly and refused off those sites. A connector: reading taints, every page opened and every click waits for your yes. |
@@ -384,6 +388,8 @@ was **not run against the real service** yet, collected from the feature pages:
 - **The car**: run on one Audi and one account; nothing was run against other models or
   markets, and no other make exists yet. Leaving the car (`/v1/car-left`) ran in a private
   deployment with one Audi and an iPhone; from this repository only against a simulated car.
+- **Investments (Trade Republic)**: ported from a private deployment; from this repository
+  it ran only against simulated answers, never against a real account.
 - **Standing approvals**: the code's question and its answer were tested against a
   simulated chat only.
 - **Follow-ups**: the watch over the Sent folder and the inboxes ran against simulated

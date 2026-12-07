@@ -109,6 +109,7 @@ _PRIVATE_SOURCES = {
     "get_server_project_logs": "your servers",
     "list_home_network_devices": "the home network's device names",
     "list_deliveries": "the parcels noted from emails",
+    "get_trade_republic_transactions": "Trade Republic transactions",
     "list_jobs": "the coding jobs' reports",
     "list_coder_sessions": "the coder's sessions",
     "read_drive_file": "files of a drive",
@@ -948,6 +949,18 @@ def _notes_and_tasks(t: set[str] | frozenset[str]) -> list[str]:
             "otherwise ask first; touch only the server and the project they named. If you "
             "run on that server yourself, say that restarting it (or your own project) "
             "restarts you."
+        )
+    if "get_trade_republic_portfolio" in t:
+        lines.append(
+            "- Trade Republic investments, read-only: get_trade_republic_portfolio (positions, "
+            "unrealized gains, cash, total), get_trade_republic_portfolio_history (the gain "
+            'and the value over 1d to max) and get_trade_republic_transactions ("my '
+            'investments", "how much did I make on this fund", "how much did I make this '
+            'month", "my latest buys"). Give a few rounded figures and the trend, never the '
+            "whole list. You can never buy, sell, move money or change anything there: say "
+            "so if asked. When a tool says the connection must be redone, tell the user in "
+            "one sentence and offer to start it; trade_republic_login then has them confirm "
+            "in the Trade Republic app."
         )
     if "check_dependencies" in t:
         search = (
