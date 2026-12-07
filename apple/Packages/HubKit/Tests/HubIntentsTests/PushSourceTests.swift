@@ -100,6 +100,27 @@ struct PushSourceTests {
         #expect(hidden.text?.id == "shop-api-77-4dfef293" && !hidden.showsText)
     }
 
+    /// A Pro push as the hub sends it now (`push-alert-work`): only the notification's id.
+    @Test func aWithheldPushIsOursAndItsTextIsFetched() async throws {
+        let object = try JSONSerialization.jsonObject(with: Fixtures.data("push-alert-work"))
+        let userInfo = try #require(object as? [String: Any]) as [AnyHashable: Any]
+        let source = PushSource(userInfo: userInfo, pairedRelayHub: "h_mine")
+        guard case .direct(let payload) = source else {
+            Issue.record("a withheld push from this server is its own")
+            return
+        }
+        #expect(payload.withheld && payload.notificationID == Self.known && payload.isWork)
+        let rewrite = await PushRewrite.make(for: source, client: client) { false }
+        #expect(rewrite.text?.id == "shop-api-77-4dfef293" && rewrite.showsText)
+        #expect(rewrite.payload?.kind == .prAttention && rewrite.payload?.id == "shop-api-77-4dfef293")
+        #expect(rewrite.payload?.withheld == false)
+
+        let unknown = PushSource(userInfo: ["hub": ["n": "n_000000000000000000000000"]], pairedRelayHub: nil)
+        let failed = await PushRewrite.make(for: unknown, client: client) { false }
+        #expect(failed.text == nil)
+        #expect(failed.payload?.userInfoObject == ["n": "n_000000000000000000000000"])
+    }
+
     @Test func aRelayedSilentPushRefreshesEverythingOnlyFromThePairedHub() {
         let silent: [AnyHashable: Any] = ["aps": ["content-available": 1], "relay_hub": "h_mine"]
         #expect(SilentRefresh(userInfo: silent, pairedRelayHub: "h_mine")?.lists == RefreshedList.allCases)

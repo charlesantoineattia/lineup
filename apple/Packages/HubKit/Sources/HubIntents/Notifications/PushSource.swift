@@ -120,7 +120,11 @@ public struct PushRewrite: Hashable, Sendable {
 extension PushPayload {
     /// The `hub` object of a notification's `userInfo`, as the server sends it.
     public var userInfoObject: [String: String] {
-        var object = ["n": notificationID, "kind": kind.rawValue, "space": space.rawValue]
+        var object = ["n": notificationID]
+        if !withheld {
+            object["kind"] = kind.rawValue
+            object["space"] = space.rawValue
+        }
         if let id { object["id"] = id }
         if let url = openURL { object["url"] = url.absoluteString }
         return object
