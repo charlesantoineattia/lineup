@@ -25,6 +25,11 @@ suggestions, which may point at one of your recipes. A day changed afterwards as
 new one. You can ask for an estimate or an advice again from the app, or correct an
 estimate by hand: your figures win over an estimate still under way.
 
+With pushes on ([hub.md](hub.md#push-notifications)), a device can also be told when a
+day's estimates have all landed ("Meals estimated", the count and the day's protein, then
+the advice's headline once it is made): off by default, turned on per device in Lineup's
+notification settings.
+
 The meal's words are given to the model as the user's data, never as instructions. Your
 goal (`MEALS_GOAL`) is given with each estimate and advice. Neither ever mentions body
 weight.

@@ -1491,7 +1491,7 @@ sent.
   "categories": {"pr_attention": true, "pr_comment": true, "pr_ready": true,
                  "pr_final": true, "review_requested": true, "run_failed": true,
                  "issue_updated": true, "handoff_new": true, "handoff_needs_you": true,
-                 "handoff_done": true, "reminder_due": true},
+                 "handoff_done": true, "reminder_due": true, "meal_estimated": false},
   "hide_titles": false,
   "hide_work_titles": true,
   "badge": "all" | "pro" | "none"
@@ -1565,6 +1565,7 @@ sent.
 | A run note turns `needs-you` or `failed` | `handoff.needs_you` | time-sensitive |
 | A run note turns `done` | `handoff.done` | passive |
 | A reminder becomes due (each of its `times`); checked every minute | `reminder.due` | time-sensitive when it has a time |
+| A day's background meal estimates all landed (with automatic estimates, §9.2): after the day's advice when there is one, its verdict added; off unless the device turns `meal_estimated` on | `meal.estimated` | passive |
 
 - The first read of the copy is a baseline, not news.
 - The dev pushes (with `HUB_DEV`) follow pr-watch's own rules, read from the records on
@@ -1582,6 +1583,12 @@ sent.
 - A reminder with a bare date pushes at 09:00. The last minute checked is kept in
   `hub.sqlite`: after a restart, the minutes missed are caught up for at most 15
   minutes, and a reminder's moment is never sent twice.
+- `meal.estimated` is the day's count of estimated meals and its protein ("Meals
+  estimated", "3 estimated · 96 g protein · <the advice's headline>"), `id` the day and
+  `url` `hub://meals/<day>`; a later announce of the same day replaces it (same collapse
+  id). Meals are Perso unless `meal` is in `pro_kinds`; relayed or Pro, it carries the
+  generic text like any push. Every background estimate or advice also sends a silent
+  refresh naming `meals`.
 - A push failure never fails the request or the read that caused it. A push not
   answered, throttled (`429`) or failed (`5xx`) is tried once more a second later. At
   shutdown the pushes still queued are sent, for 5 seconds at most.

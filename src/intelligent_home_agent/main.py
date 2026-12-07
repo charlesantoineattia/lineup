@@ -2400,19 +2400,11 @@ def serve_guides(app: FastAPI, store: GuideStore | None) -> None:
 
 
 def serve_meals(app: FastAPI, store: MealStore | None) -> None:
-    """The food journal the hub serves; so does an estimate or a day's advice made in the
-    background."""
+    """The food journal the hub serves; an estimate or a day's advice made in the background
+    refreshes the apps, and a day's estimates landing pushes meal.estimated."""
     app.state.meals = store
     if store is not None:
-        loop, push = asyncio.get_running_loop(), app.state.hub_push
-        store.on_estimated.append(
-            lambda meal: loop.call_soon_threadsafe(push.refresh_devices, {"meals"}, [])
-        )
-        store.on_advised.append(
-            lambda day, advice, landed: loop.call_soon_threadsafe(
-                push.refresh_devices, {"meals"}, []
-            )
-        )
+        app.state.hub_push.watch_meals(store)
 
 
 def live_switches(
