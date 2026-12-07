@@ -130,6 +130,14 @@ use the Release configuration, and Xcode Cloud signs with its cloud-managed dist
 certificate at export. The Mac archive needs `LINEUP_SIGNED = YES`, which
 `ci_post_clone.sh` sets.
 
+**Set the identity before the first run.** A workflow without `LINEUP_BUNDLE_ID` would build
+the generic `org.example.lineup`, archive it for minutes, then fail at export with
+"Automatic signing cannot register bundle identifier org.example.lineup".
+`ci_post_clone.sh` stops such a build at once and says what to set in the workflow's
+environment: `LINEUP_BUNDLE_ID`, `LINEUP_APP_GROUP`, `LINEUP_KEYCHAIN_SERVICE`,
+`LINEUP_ID_PREFIX` and, optionally, `LINEUP_LINK_HOST` (what each keeps:
+[ARCHITECTURE §0](../ARCHITECTURE.md#0-names)).
+
 ## Review readiness
 
 What App Review looks at, and where the code stands. Search `App/`, `Extensions/` and

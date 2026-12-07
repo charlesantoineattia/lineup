@@ -2,11 +2,33 @@
 # Xcode Cloud runs this right after the clone, before it looks for the project and its schemes.
 # Lineup.xcodeproj is never committed (XcodeGen makes it), so it is made here, signed with the
 # team, with the package pins HubKit already commits (Xcode Cloud resolves nothing by itself).
-# The workflow's environment variables give the team (LINEUP_TEAM_ID, required) and, when the
-# build is not the generic org.example one, LINEUP_BUNDLE_ID, LINEUP_APP_GROUP,
-# LINEUP_KEYCHAIN_SERVICE and LINEUP_ID_PREFIX (ARCHITECTURE §0). LINEUP_LINK_HOST, or
-# LINEUP_UNIVERSAL_LINKS=YES for the default host, turns universal links on.
+# The workflow's environment variables give the team (LINEUP_TEAM_ID) and the publisher's
+# identity: LINEUP_BUNDLE_ID, LINEUP_APP_GROUP, LINEUP_KEYCHAIN_SERVICE and LINEUP_ID_PREFIX
+# (ARCHITECTURE §0). LINEUP_LINK_HOST, or LINEUP_UNIVERSAL_LINKS=YES for the default host,
+# turns universal links on.
 set -eu
+
+# Every Xcode Cloud workflow archives, and signing at export cannot register the generic
+# org.example.lineup: without a bundle id the build would fail only after the whole archive.
+if [ -n "${CI_XCODE_CLOUD:-}${CI:-}" ] && [ -z "${LINEUP_BUNDLE_ID:-}" ]; then
+  cat >&2 <<'EOF'
+error: LINEUP_BUNDLE_ID is not set, so this build would be the generic org.example.lineup.
+Xcode Cloud would archive it, then fail at export with "Automatic signing cannot register
+bundle identifier org.example.lineup". Stopped before the archive.
+
+Set these in the workflow's environment (Xcode > Integrate > Manage Workflows > the
+workflow > Environment), with your own values:
+  LINEUP_BUNDLE_ID         your app's bundle id, e.g. com.yourname.lineup
+  LINEUP_APP_GROUP         its App Group, e.g. group.com.yourname.lineup
+  LINEUP_KEYCHAIN_SERVICE  the Keychain service of the pairing, e.g. the bundle id
+  LINEUP_ID_PREFIX         the prefix of the widget and control kinds, e.g. lineup
+  LINEUP_LINK_HOST         optional: the host of the universal links
+What each one keeps, and the values to reuse over an existing build:
+apple/ARCHITECTURE.md, section 0 "Names"
+(https://github.com/robinalexandre/lineup/blob/main/apple/ARCHITECTURE.md#0-names).
+EOF
+  exit 1
+fi
 
 team="${LINEUP_TEAM_ID:?set LINEUP_TEAM_ID in the Xcode Cloud workflow environment}"
 
