@@ -35,6 +35,15 @@ services:
       # repository the token reaches is kept cloned for it.
       CODER_RC_NAME: ${CODER_RC_NAME:-Home agent code}
       CODER_SYNC_REPOS: ${CODER_SYNC_REPOS:-false}
+      # Each job also shown in the Claude app, under Remote Control (needs its full login).
+      CODER_JOBS_REMOTE_CONTROL: ${CODER_JOBS_REMOTE_CONTROL:-false}
+      # Turns run at once; the next ones wait (each one is a Claude Code process and what
+      # it starts).
+      CODER_MAX_TURNS: ${CODER_MAX_TURNS:-6}
+      # The disk's cleanup (coder/cleanup.py): idle jobs and clones, the package caches.
+      CODER_IDLE_HOURS: ${CODER_IDLE_HOURS:-48}
+      CODER_CACHE_MAX_GB: ${CODER_CACHE_MAX_GB:-5}
+      CODER_RETENTION_DAYS: ${CODER_RETENTION_DAYS:-7}
       # Where its permission prompts are posted (the agent asks you).
       AGENT_URL: http://agent:8000
     volumes:

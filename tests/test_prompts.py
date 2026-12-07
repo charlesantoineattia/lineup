@@ -31,6 +31,7 @@ ALL_TOOLS = {
     "refuse_coder_permission",
     "list_coder_sessions",
     "ask_coder_session",
+    "coder_disk_usage",
     "call_service",
     "get_weather",
     "get_calendar_events",

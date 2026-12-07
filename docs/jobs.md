@@ -105,6 +105,28 @@ your own sessions.
   test to [`coder/Dockerfile`](../coder/Dockerfile).
 - Claude Code's transcripts live on the `coder_work` volume, so a session resumes after a
   restart; a turn cut by a restart is reported as such.
+- At most `CODER_MAX_TURNS` (6) turns run at once; the next ones wait their turn
+  (`queued`), so a burst of jobs can't fill the server's memory.
+- The coder cleans up after itself (`coder/cleanup.py`). A job the agent closes (done,
+  failed, stopped), or one idle for `CODER_IDLE_HOURS` (48), goes whole: its git
+  worktrees (`git worktree remove`, then `git worktree prune`), its clone with its local
+  branches, its temporary folders; a follow-up to it is refused, start a new job. When it
+  holds work found nowhere else (commits on no remote, uncommitted changes), or another
+  session still works there, only its dependencies, builds and tool caches
+  (`node_modules`, `dist`, `.venv`, `.next`...), its pushed worktrees and its `tmp`
+  folders go. The clones of `/work/repos` keep their code and local work, and lose those
+  artifacts once no session worked in them for 48 hours; their extra worktrees and local
+  branches untouched for `CODER_RETENTION_DAYS` (7) go too, once every commit of theirs is
+  on a remote (never the default or the checked-out branch, never a worktree with changes
+  or a lock). A session counts as at work while it wrote within 48 hours or its process is
+  alive (a Remote Control session left open), and nothing it works in is touched. The
+  coder's files in `/tmp` untouched for 48 hours go, Claude Code's own excepted. A folder
+  git tracks a file in is never removed. The package caches (npm, pnpm, pip, uv,
+  Playwright's browsers...) are emptied, largest first, once together they outgrow
+  `CODER_CACHE_MAX_GB` (5), never while a job runs. It sweeps every
+  `CODER_CLEANUP_SECONDS` (an hour) and touches nothing outside the coder's container and
+  volume: no `docker prune`. `coder_disk_usage` gives the agent the detail of what the
+  coder holds on the disk.
 
 ### Managed Agents (`managed`)
 
@@ -182,7 +204,9 @@ push channel is set. By hand:
 | `JOBS_GIT_NAME`, `JOBS_GIT_EMAIL` | unset | The identity of the coder's commits. |
 | `JOBS_MODEL_SIMPLE`, `JOBS_MODEL_NORMAL`, `JOBS_MODEL_COMPLEX` | Claude Sonnet, Opus, the strongest | `claude_code`: the coder's model by complexity. |
 | `CODER_MAX_BUDGET_USD` | `15` | `claude_code`: runaway guard per turn. |
-| `CODER_RC_NAME`, `CODER_SYNC_REPOS` | `Home agent code`, `false` | Remote Control, below. |
+| `CODER_RC_NAME`, `CODER_SYNC_REPOS`, `CODER_JOBS_REMOTE_CONTROL` | `Home agent code`, `false`, `false` | Remote Control, below. |
+| `CODER_MAX_TURNS` | `6` | `claude_code`: turns run at once. |
+| `CODER_IDLE_HOURS`, `CODER_CACHE_MAX_GB`, `CODER_RETENTION_DAYS` | `48`, `5`, `7` | `claude_code`: the coder's disk cleanup, above. |
 | `CODER_SESSIONS_WATCH`, `CODER_SESSIONS_POLL_SECONDS` | `true`, `60` | `claude_code`: the news of the coder's sessions, below; `false` keeps the tools only. |
 | `CODER_RELAY_MODEL` | Claude Sonnet | `claude_code`: the model of the short turn that passes your answer to a session. |
 | `JOBS_AGENT_ID`, `JOBS_ENVIRONMENT_ID`, `JOBS_VAULT_ID` | unset | `managed`: written by `scripts/jobs_setup.py`. |
@@ -210,6 +234,26 @@ It runs `claude auth login` (open the link, sign in, paste the code), then Remot
 once in the terminal to answer its first questions; stop it with Ctrl-C once it shows its
 link, and the coder keeps it running (`/work/remote-control.log`). The login expires:
 Claude Code warns days before, and the same script logs in again.
+
+**The jobs in the Claude app too** (`CODER_JOBS_REMOTE_CONTROL=true`, off by default). A
+job runs through the Agent SDK, not through the Remote Control server, so on its own it
+never shows in the app. With this on, each turn first asks its own Claude Code session to
+open Remote Control (the SDK's `remote_control` control request, what `/remote-control`
+does in a terminal), named `<CODER_RC_NAME> · <title>`; the next turns reattach to the same
+remote session (a fresh one if that fails), and `GET /jobs/{id}/events` gives its link as
+`remote_url`. The session is live in the app while a turn runs: you see the coder work,
+and what you type there reaches it as your own message. Between turns it stays listed but
+idle; follow-ups still go through the assistant.
+
+- It needs Remote Control's full login (above): the setup-token can't open it, so a job
+  shown this way runs on that login instead (`CLAUDE_CODE_OAUTH_TOKEN` is emptied for it).
+  Without the login, or when the request fails (logged as a warning), the job runs as
+  before, on the setup-token, out of the app. When the login expires, jobs fall back the
+  same way until it is renewed.
+- The Python SDK has no method for this request yet; the coder sends it through the SDK's
+  internal control channel, which is why `claude-agent-sdk` is pinned in
+  `coder/Dockerfile`. Check it still works after raising that pin: the tests use a
+  stand-in SDK.
 
 **Permission prompts.** A PermissionRequest hook (`coder/permission_hook.py`, set by
 `coder/setup.py` in the coder's Claude settings) posts each prompt of those sessions to
