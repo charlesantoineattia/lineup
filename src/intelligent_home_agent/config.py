@@ -834,6 +834,26 @@ class Settings(BaseSettings):
     review_lessons_repo: str | None = None
     review_lessons_path: str = "knowledge"
 
+    # --- Night dreams (docs/dreams.md) --------------------------------------------------
+    # Off by default. Each night after DREAMS_AT (local time), two model calls without
+    # tools: a deep sleep that keeps the day before's gist and facts worth remembering,
+    # then a dream on it. The morning briefing tells it; one no briefing took by
+    # DREAMS_TELL_BY goes as a short message of its own. Needs the journal and a chat or
+    # NTFY_URL.
+    dreams_enabled: bool = False
+    dreams_at: time = time(4, 45)
+    dreams_tell_by: time = time(10, 0)
+    # Empty: the agent's own model (SUBSCRIPTION_MODEL on the subscription, else LLM_MODEL).
+    dreams_model: str = ""
+    # One night in this many also reads two older days of the journal. 0: never.
+    dreams_far_every: int = Field(3, ge=0)
+    # Topics the night never brings up, beside health and body measurements.
+    dreams_leave_out: CsvList = []
+    # Optional: the notes repository ("owner/repo", read with GITHUB_TOKEN) and its folder,
+    # whose notes of the last days the dream reads. Empty: none.
+    dreams_notes_repo: str | None = None
+    dreams_notes_path: str = "knowledge"
+
     # --- Push notifications (ntfy, optional) -------------------------------------------
     # Full topic URL, e.g. https://ntfy.sh/some-long-random-topic or a self-hosted server.
     ntfy_url: str | None = None
@@ -947,6 +967,7 @@ class Settings(BaseSettings):
         "meals_protein_target_g",
         "meals_kcal_target",
         "router_presence_devices",
+        "dreams_leave_out",
         mode="before",
     )
     @classmethod
@@ -1043,7 +1064,7 @@ class Settings(BaseSettings):
             )
         return False
 
-    @field_validator("review_repo", "review_lessons_repo")
+    @field_validator("review_repo", "review_lessons_repo", "dreams_notes_repo")
     @classmethod
     def _owner_and_name(cls, value: str | None) -> str | None:
         value = (value or "").strip() or None

@@ -110,6 +110,7 @@ WATCHERS = (
     "pet_alerts",
     "tasks",
     "nightly_review",
+    "dreams",
     "standing_approvals",
     "follow_ups",
     "sentinel",

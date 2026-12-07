@@ -71,6 +71,8 @@ src/intelligent_home_agent/
                     their transcripts): listed, answered, their news told to the user
   review.py         the nightly review: a quiet coding job over the day's journal
                     (docs/review.md); curation.py turns its lessons into notes
+  dreams.py         the night's dream over the day's journal, the memory and the notes,
+                    told by the morning briefing (docs/dreams.md)
   leaks.py          keeps what a request holds out of text the model writes for the outside
   journal.py        one line per request, per day, in DATA_DIR/journal
   loop_watchdog.py  a stuck event loop logs every thread's stack after 30 s and ends the
@@ -289,7 +291,7 @@ Everything kept is under `Path(settings.data_dir)`: `journal/`, `conversations/`
 `tasks/` (unless `TASKS_STORE=github`), `tasks-done.json`, `tasks-reports.json` and
 `task-outbox.json` (which tasks ran, their last reports, what was sent).
 `jobs.json`, `progress-durations.json` and `review-done.json` (coding jobs, how long
-they took, the last night reviewed).
+they took, the last night reviewed), `dreams.json` (the night dreams).
 `coder-sessions.json` (what was already told of the coder's sessions).
 `standing-approvals.json`, `memory-copy/`, `followups.json`, `guides/` (unless `GUIDES_DIR`), `meals/` (unless
 `MEALS_DIR`). In the hub's folder, with `LOCATION_ENABLED`: `location.json`, `places.json`,

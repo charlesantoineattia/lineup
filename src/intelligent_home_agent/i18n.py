@@ -311,6 +311,10 @@ class Strings:
     # The nightly review (docs/review.md).
     review_title: str
     review_pull_request: str
+    # The night's dream (dreams.py), when no briefing told it: its title, and the title
+    # of the facts the night would keep.
+    dream_title: str
+    dream_keep_title: str
     # A permission prompt of Claude Code in the coder (coder_approvals.py).
     coder_permission_title: str
     coder_permission_where: str
@@ -778,6 +782,8 @@ LANGUAGES: dict[str, Strings] = {
         job_budget_reached="💸 The session's budget is reached: the job is paused.",
         review_title="Nightly review of {day}",
         review_pull_request="🌙 {title}: a pull request to read",
+        dream_title="Last night's dream",
+        dream_keep_title="Worth remembering, if you like:",
         coder_permission_title="Claude Code asks",
         coder_permission_where=", {folder}",
         coder_permission_question="🔐 Claude (code{where}) asks: {tool}",
@@ -907,6 +913,10 @@ LANGUAGES: dict[str, Strings] = {
             "nightly_review": (
                 "Nightly review",
                 "I read the day's conversations again and propose fixes",
+            ),
+            "dreams": (
+                "Night dreams",
+                "at night I go back over the day and may tell you a thought in the morning",
             ),
             "standing_approvals": (
                 "Standing approvals",
@@ -1388,6 +1398,8 @@ LANGUAGES: dict[str, Strings] = {
         job_budget_reached="💸 Budget de la session atteint : le job est en pause.",
         review_title="Revue de la nuit du {day}",
         review_pull_request="🌙 {title} : une PR à relire",
+        dream_title="Rêve de la nuit",
+        dream_keep_title="À retenir, si tu veux :",
         coder_permission_title="Claude Code demande",
         coder_permission_where=", {folder}",
         coder_permission_question="🔐 Claude (code{where}) demande : {tool}",
@@ -1534,6 +1546,10 @@ LANGUAGES: dict[str, Strings] = {
             "nightly_review": (
                 "Revue de la nuit",
                 "je relis les conversations du jour et propose des corrections",
+            ),
+            "dreams": (
+                "Rêves de la nuit",
+                "la nuit, je repasse sur la journée et te dis parfois une pensée le matin",
             ),
             "standing_approvals": (
                 "Autorisations permanentes",

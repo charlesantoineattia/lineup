@@ -142,6 +142,16 @@ class Journal:
                 continue
         return entries
 
+    def days(self) -> list[date]:
+        """The days the journal holds, oldest first."""
+        found = []
+        for path in self._dir.glob("*.jsonl"):
+            try:
+                found.append(date.fromisoformat(path.stem))
+            except ValueError:
+                continue
+        return sorted(found)
+
     def _prune(self, today: date) -> None:
         cutoff = (today - timedelta(days=self._keep_days)).isoformat()
         for path in self._dir.glob("*.jsonl"):
