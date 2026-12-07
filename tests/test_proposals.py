@@ -108,6 +108,63 @@ async def test_only_the_users_own_message_runs_them_and_no_drops_them(ctx):
     assert [p.number for p in ctx.conversation.proposals] == [1]
 
 
+async def test_a_write_taken_back_in_its_own_request_is_not_listed_under_the_reply(ctx):
+    # A task parked opening a page, then dropped it: the reply still listed it, and the
+    # user's go on it found nothing waiting.
+    registry = registry_with_a_write([])
+    ctx.tainted = True
+    await registry.run("save", {"to_folder": "A"}, ctx)
+    await registry.run("save", {"to_folder": "B"}, ctx)
+
+    await registry.run("drop_proposals", {"numbers": [1]}, ctx)
+    text = with_waiting("Here.", ctx.actions, ctx.conversation)
+
+    assert [a["number"] for a in ctx.actions] == [2]
+    assert [p.number for p in ctx.conversation.proposals] == [2]
+    assert "Waiting for your go" in text
+
+
+async def test_a_scheduled_task_never_drops_what_waits_from_another_request(ctx):
+    registry = registry_with_a_write([])
+    ctx.tainted = True
+    await registry.run("save", {"to_folder": "A"}, ctx)
+    with_waiting("", ctx.actions, ctx.conversation)
+    ctx.conversation.turn += 1
+
+    task = ToolContext(conversation=ctx.conversation, scheduled=True, tainted=True)
+    await registry.run("save", {"to_folder": "B"}, task)
+    result = await registry.run("drop_proposals", {}, task)
+
+    assert result == {"dropped": [2]}
+    assert [p.number for p in ctx.conversation.proposals] == [1]
+    assert task.actions == []
+
+
+async def test_a_bare_yes_runs_only_what_the_reply_just_before_listed(ctx):
+    # A "yes" to something else ran every action still waiting, coding jobs among them.
+    done: list[dict] = []
+    registry = registry_with_a_write(done)
+    conv = ctx.conversation
+    ctx.tainted = True
+    await registry.run("save", {"to_folder": "Old"}, ctx)
+    with_waiting("", ctx.actions, conv)
+    conv.turn += 2  # the user moved on: another request, then their "yes" to something else
+
+    user = ToolContext(conversation=conv)
+    with pytest.raises(ToolError, match="listed nothing to approve"):
+        await registry.run("run_proposals", {}, user)
+
+    later = ToolContext(conversation=conv, tainted=True)
+    await registry.run("save", {"to_folder": "New"}, later)
+    with_waiting("", later.actions, conv)
+    conv.turn += 1
+    result = await registry.run("run_proposals", {}, ToolContext(conversation=conv))
+
+    assert done == [{"to_folder": "New"}] and [d["number"] for d in result["done"]] == [2]
+    await registry.run("run_proposals", {"numbers": [1]}, ToolContext(conversation=conv))
+    assert done[-1] == {"to_folder": "Old"}
+
+
 async def test_what_is_approved_is_exactly_what_runs(ctx):
     done: list[dict] = []
     registry = registry_with_a_write(done)
