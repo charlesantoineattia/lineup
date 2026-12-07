@@ -28,6 +28,7 @@ RUN pip install --only-binary=claude-agent-sdk "claude-agent-sdk==0.2.185" \
 
 COPY coder /app/coder
 COPY agents /app/agents
+COPY clients/session_upload/session_upload.py /app/clients/session_upload/session_upload.py
 WORKDIR /app
 RUN chmod +x /app/coder/entrypoint.sh
 USER coder
