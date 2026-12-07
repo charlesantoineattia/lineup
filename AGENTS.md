@@ -73,6 +73,8 @@ src/intelligent_home_agent/
                     (docs/review.md); curation.py turns its lessons into notes
   leaks.py          keeps what a request holds out of text the model writes for the outside
   journal.py        one line per request, per day, in DATA_DIR/journal
+  loop_watchdog.py  a stuck event loop logs every thread's stack after 30 s and ends the
+                    process after 180 s, for `restart: unless-stopped` to start it again
   drive_content.py  the text inside the files of the drives (tools/drives.py), indexed
                     for search; scanned PDFs read by the model where the provider can
   office.py         Word, Excel, PowerPoint, OpenDocument and iWork files as text or preview

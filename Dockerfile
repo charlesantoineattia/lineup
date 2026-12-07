@@ -46,4 +46,9 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
 
-CMD ["uvicorn", "intelligent_home_agent.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# --loop asyncio, not uvloop: uvloop spawns through libuv, which blocks the loop until the
+# child execs, and runs Python's after-fork code in the child, where a lock another thread
+# held at the fork can deadlock it, freezing the agent for good as a turn starts a
+# subprocess (the subscription engine's Claude Code run). asyncio's spawn
+# (_posixsubprocess) runs no Python between fork and exec.
+CMD ["uvicorn", "intelligent_home_agent.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--loop", "asyncio"]
