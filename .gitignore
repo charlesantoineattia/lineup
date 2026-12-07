@@ -17,5 +17,6 @@ shortcuts/
 apple/build/
 apple/Lineup.xcodeproj/
 apple/Config/Signing.xcconfig
+apple/AppStore/forbidden_words.local.txt
 apple/Packages/*/.build/
 apple/Packages/*/.swiftpm/

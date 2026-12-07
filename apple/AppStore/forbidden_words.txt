@@ -1,0 +1,16 @@
+# Words that must never reach the store texts, one regular expression per line (case is
+# ignored, whole words only). Third-party marks invite a guideline 5.2 question; draft words
+# say the app is not finished. Put the names you would rather not commit (yours, your
+# employer's, your own agent's) in forbidden_words.local.txt next to this file: it is
+# gitignored and read too.
+Claude
+Anthropic
+OpenAI
+ChatGPT
+WhatsApp
+Telegram
+TestFlight
+beta
+lorem
+TODO
+example\.com
