@@ -6,6 +6,7 @@
         ["README", "Overview"],
         ["faq", "Questions and answers"],
         ["setup", "Setup, step by step"],
+        ["clean-install", "Tested on a clean machine"],
         ["settings", "Settings"],
         ["deployment", "Deployment"],
         ["secrets", "Secrets"],

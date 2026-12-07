@@ -10,7 +10,7 @@ you see everything before it happens.
 
 <!-- category: learns -->
 
-Over time it learns how you live and work and does more before you ask: a thought each morning, habits it checks against what you really did, ideas, a portrait of you that you read and adopt or drop. All of it stays on your computer.
+Over time it learns how you live and work, does more before you ask and asks you less: a thought each morning, habits it checks against what you really did, ideas, small jobs it offers to do by itself once you keep saying yes, a portrait of you that you read and adopt or drop. All of it stays on your computer.
 
 - **A night to think it over**: each night it goes back over your day and keeps one thought for the morning: a link with an older day, a hunch, a question, a suggestion; sometimes a fact worth remembering, kept only if you say yes. _Optional: turned on in the settings._ [More](dreams.md) <!-- hub: dreams -->
 - **It learns your habits**: each night it guesses what you will ask the next day, then checks against what you really did; the kinds of guesses that come true are kept, the others dropped. _Optional: the night thoughts above._ [More](foresight.md#guesses-checked) <!-- hub: foresight -->
@@ -18,7 +18,31 @@ Over time it learns how you live and work and does more before you ask: a though
 - **An idea some mornings**: a task it could run for you, a habit it could take over, a link between two of your projects, asked as a question; nothing starts before you say so. _Optional: the habits above._ [More](foresight.md#ideas) <!-- tools: foresight -->
 - **Your portrait**: once a week it writes how it sees you (how you work, how you decide, what matters to you now, your rhythms); you read it whole, then adopt it or drop it, and it only uses it once adopted. _Optional: the habits above._ [More](foresight.md#the-portrait) <!-- tools: foresight -->
 - **"How well do you know me?"**: it tells you how many of its recent guesses came true. _Optional: the habits above._ [More](foresight.md#guesses-checked) <!-- tools: foresight -->
+- **It asks you less and less**: once you have approved the same small job a few times (an email filed in the same folder, a flag, a reminder ticked in the same list), it asks once whether to do it by itself from now on; you can also ask for that yourself. Only small jobs you can undo, that send nothing out. _Optional: turned on, mail or Apple Reminders, a chat._ [More](standing-approvals.md) <!-- tools: standing_approvals; hub: autonomy -->
+- **Taken back any time**: "what do you do without asking me?" lists them with how often each ran; one sentence, or a tap in the app, takes one back. _Optional: the above._ [More](standing-approvals.md#how-a-rule-is-made) <!-- hub: autonomy -->
+- **What it read still needs your yes**: such a permission covers its exact folder or list and nothing else; whatever an email or a page might push it to do still waits for you. _Built in._ [More](standing-approvals.md#where-a-rule-applies)
 - **What it learns stays yours**: kept in files on your own computer, never used to train an AI; the portrait is yours to read, adopt or drop, the memory a text file you can edit. _Built in._ [More](foresight.md)
+
+## It remembers, and you see it all
+
+<!-- category: memory -->
+
+It remembers what you tell it, keeps track of your past conversations and searches your own notes before it says it doesn't know. Everything it knows sits in files you can read and tidy, and in the app as a map.
+
+- **It remembers what you tell it**: "remember that my sister's birthday is in May", one dated line in a plain text file you can read, change or clear; "forget…" takes it out. _Built in._ [More](memory.md#facts-memorymd) <!-- tools: memory -->
+- **Things that hold for a while**: a guest this week, a trip, a temporary address: it stops using the fact after its last day. _Built in._ [More](memory.md#facts-memorymd) <!-- tools: memory -->
+- **Nothing planted behind your back**: an email or a web page can never make it remember or forget something; after reading one, it shows you the exact words and waits for your yes. Passwords and keys are refused. _Built in._ [More](memory.md#facts-memorymd) <!-- tools: memory -->
+- **How it did things that worked**: the steps of a job that went well, found again next time instead of searching again. _Built in._ [More](memory.md#procedures-proceduresmd) <!-- tools: procedures -->
+- **Past conversations**: a journal of what you asked and what it answered, searched and read back by day. _Built in._ [More](memory.md#past-conversations) <!-- tools: past_conversations -->
+- **Alerts you turned down**: an alert you don't want any more stays quiet until you bring it back. _Built in._ [More](memory.md#alerts-you-turned-down) <!-- tools: turned_down -->
+- **Your own notes**: your notes searched by words, by meaning and by the links between them before it says it doesn't know; the meaning is worked out on your own machine, nothing sent away. _Optional: a notes repository and the knowledge base._ [More](knowledge.md) <!-- tools: knowledge; hub: kb -->
+- **Everything it knows, as a map**: your notes and what it remembers about you drawn as a map in the app, with each note's links and look-alikes, a list and a search. _Optional: the knowledge base._ [More](hub.md#the-knowledge-base) <!-- hub: kb -->
+- **What it remembers, filed by subject**: each fact and each procedure becomes a note on the map, filed under one to three subjects beside your own notes. _Optional: the knowledge base and an encrypted folder._ [More](memory-notes.md) <!-- tools: memory_notes; hub: memory_notes -->
+- **Work and home kept apart**: notes placed in the Pro or Perso space by their subjects, so a computer that asks for one space never gets a note of the other. _Optional: the knowledge base and the app._ [More](hub.md#pro-and-perso)
+- **Lessons into your notes**: what the nightly review learnt becomes notes of your knowledge base. _Optional: the nightly review and the curation extra._ [More](review.md#lessons-for-your-knowledge-base-optional)
+- **Your documents too**: your drives and the files you send it are read and searched by what they say (see Files & drives). _Optional: a drive._ [More](drives.md#search-inside-the-files)
+- **Kept where you choose**: the memory in files on your computer or in a private GitHub repository of yours, one change at a time, a local copy when GitHub is down. _Optional: a GitHub token for the repository._ [More](memory.md#where-the-two-files-live-memory_store) <!-- tools: memory -->
+- **Encrypted repositories**: memory, notes and tasks read and written in a repository encrypted with git-crypt. _Optional: the repository's key._ [More](memory.md#optional-a-repository-encrypted-with-git-crypt)
 
 ## Talk to it
 
@@ -137,7 +161,7 @@ Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP camera
 - **Pet feeder and litter box**: their state, a meal now, a cleaning now, and a push when food or litter runs low. _Optional: PetKit devices._ [More](home-devices.md#petkit-feeder-and-litter-box) <!-- tools: petkit -->
 - **Who is home**: the devices on your network and whose phone is there, read-only. _Optional: a supported router (an Orange Livebox so far)._ [More](home-devices.md#router) <!-- tools: router, livebox; hub: router -->
 - **Home Assistant, as one more way**: whatever your Home Assistant already controls, found, read and driven through services; locks, alarms and covers need your yes in a later message. _Optional: Home Assistant._ [More](setup.md#3-the-home) <!-- tools: home_assistant -->
-- **The home reached from anywhere**: even when Lineup runs on a server far away, it reaches your devices at home through a private link. _Optional: Tailscale or a VPN._ [More](home-devices.md#reaching-the-home-network)
+- **The home reached from anywhere**: even when Lineup runs on a server far away, it reaches your devices at home through a private link. _Optional: Tailscale or a VPN._ [More](home-devices.md#reaching-the-home-network) <!-- tools: tunnel -->
 - **Leaving home**: what is still unlocked, on or playing when you leave, fixed on your yes. _Optional: a device above or Home Assistant, and a phone automation._ [More](home-devices.md#leaving-home)
 - **Leaving home, by itself**: the same check when the app leaves your home zone or your phone leaves the Wi-Fi. _Optional: the location feature or the router._ [More](home-devices.md#leaving-home) <!-- hub: leaving_home, leaving_home_wifi -->
 - **The sentinel**: a new device on the network, motion while you are away with the picture and a line describing it, low batteries, devices offline; it alerts and never acts. _Optional: turned on, a router, Netatmo or Nuki, and a chat or push._ [More](home-devices.md#the-sentinel) <!-- hub: sentinel -->
@@ -205,28 +229,11 @@ A food journal from a photo, workout programmes and their runner, recipes with t
 - **Heart and other measures**: heart rate, blood pressure, oxygen, temperature, VO2 max, ECG and AFib results, vascular age. _Optional: Withings devices that measure them._ [More](health.md) <!-- tools: withings_health -->
 - **Withings reconnected from the phone**: a one-time link to Withings' login, no computer needed. _Optional: Withings and the agent reachable over HTTPS._ [More](health.md#reconnect-from-the-phone) <!-- tools: withings -->
 
-## Memory & knowledge
-
-<!-- category: memory -->
-
-Facts and procedures it remembers, past conversations, your own notes searched and shown as a map.
-
-- **Memory**: what you ask it to remember ("my sister's birthday is in May"), in a plain text file you can read and edit; a fact that holds for a while leaves after its last day. _Built in._ [More](memory.md) <!-- tools: memory -->
-- **Memory in your own repository**: the memory kept in a GitHub repository of yours, one commit per change, a local copy when GitHub is down. _Optional: a GitHub token._ [More](memory.md#a-github-repository) <!-- tools: memory -->
-- **Encrypted repositories**: memory, notes and tasks read and written in a repository encrypted with git-crypt. _Optional: the repository's key._ [More](memory.md#optional-a-repository-encrypted-with-git-crypt)
-- **Procedures that worked**: the steps of a job that went well, found again next time. _Built in._ [More](memory.md) <!-- tools: procedures -->
-- **Past conversations**: a journal of requests, searched and read by day. _Built in._ [More](memory.md) <!-- tools: past_conversations -->
-- **Alerts you turned down**: an alert you don't want any more stays quiet until you bring it back. _Built in._ [More](memory.md) <!-- tools: turned_down -->
-- **Your notes**: your own notes searched by words, by meaning and by the links between them before it says it doesn't know. _Optional: a notes repository and the knowledge base container._ [More](knowledge.md) <!-- tools: knowledge; hub: kb -->
-- **The knowledge map**: your notes as a map, a list and a search in the app. _Optional: the knowledge base._ [More](hub.md#the-knowledge-base) <!-- hub: kb -->
-- **Memory on the knowledge map**: each fact and each procedure as a note filed by subject beside your own. _Optional: the knowledge base and an encrypted folder._ [More](memory-notes.md) <!-- tools: memory_notes; hub: memory_notes -->
-- **Lessons into your notes**: what the nightly review learnt becomes notes of your knowledge base. _Optional: the nightly review and the curation extra._ [More](review.md#lessons-for-your-knowledge-base-optional)
-
 ## Reminders & tasks
 
 <!-- category: tasks -->
 
-Scheduled tasks that stay quiet when there is nothing new, reminders on your phone, in a repository or in Apple Reminders, and standing approvals.
+Scheduled tasks that stay quiet when there is nothing new, reminders on your phone, in a repository or in Apple Reminders.
 
 - **Reminders on your phone**: "remind me at six" from Siri becomes a reminder on the device. _Built in._ [More](integrations.md) <!-- tools: general -->
 - **Scheduled tasks**: "remind me tomorrow at ten", "every Monday tell me…", until a date, silent when there is nothing new. _Optional: a chat or push._ [More](tasks.md) <!-- tools: scheduled_tasks -->
@@ -235,7 +242,6 @@ Scheduled tasks that stay quiet when there is nothing new, reminders on your pho
 - **Task reports for a client**: the last reports fetched by Home Assistant or a script, to read them aloud. _Optional: tasks on._ [More](tasks.md#what-it-needs)
 - **Reminders and handoff notes**: reminders and notes for your coding sessions in a repository of yours, read and written by the assistant. _Optional: a notes repository on GitHub._ [More](tasks.md#the-notes-repository) <!-- tools: assistant_notes, assistant_reminders -->
 - **Apple Reminders**: read, added, changed and ticked. _Optional: an iCloud login._ [More](apple.md) <!-- tools: reminders -->
-- **Standing approvals**: the email you file in the same folder every month, the reminder list you tick, done without asking once you said so. _Optional: turned on, mail or Apple Reminders, a chat._ [More](standing-approvals.md) <!-- tools: standing_approvals; hub: autonomy -->
 
 ## Web & browser
 
@@ -326,6 +332,7 @@ Enforced in the code, whatever the model is told: what it reads can't make it ac
 A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
 
 - **Setup wizard**: a few questions, then one menu of optional features; run it again to add one. _Built in._ [More](setup.md)
+- **Tested on a clean machine**: the quick start followed word for word on a fresh computer, as a newcomer would, with what stopped it fixed and written down. _Built in._ [More](clean-install.md)
 - **Any model**: Claude, OpenAI, Mistral, Gemini, Groq, OpenRouter, a local model with Ollama or LM Studio, any OpenAI-compatible server. _Built in._ [More](setup.md#2-the-model)
 - **A local model next to it**: Ollama in a container beside the agent, nothing leaving the machine. _Optional: Docker and enough memory._ [More](setup.md#2-the-model)
 - **Your Claude subscription**: Claude answers on your own plan through Claude Code instead of the API. _Optional: a Claude plan._ [More](subscription.md)

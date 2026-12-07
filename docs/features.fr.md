@@ -11,7 +11,7 @@ qu'il lit dans un mail ou une page web sans vous le demander, et vous voyez tout
 
 <!-- category: learns -->
 
-Avec le temps, il apprend comment vous vivez et travaillez, et en fait plus avant que vous demandiez : une pensée chaque matin, des habitudes qu'il vérifie face à ce que vous avez vraiment fait, des idées, un portrait de vous que vous lisez puis adoptez ou écartez. Tout reste sur votre ordinateur.
+Avec le temps, il apprend comment vous vivez et travaillez, en fait plus avant que vous demandiez et vous demande moins : une pensée chaque matin, des habitudes qu'il vérifie face à ce que vous avez vraiment fait, des idées, de petites tâches qu'il propose de faire seul quand vous dites toujours oui, un portrait de vous que vous lisez puis adoptez ou écartez. Tout reste sur votre ordinateur.
 
 - **Une nuit pour y repenser** : chaque nuit, il repasse votre journée et garde une pensée pour le matin : un lien avec un jour plus ancien, une intuition, une question, une suggestion ; parfois un fait à retenir, gardé seulement si vous dites oui. _En option : allumé dans les réglages._ [En savoir plus](dreams.md) <!-- hub: dreams -->
 - **Il apprend vos habitudes** : chaque nuit, il devine ce que vous lui demanderez le lendemain, puis vérifie avec ce que vous avez vraiment fait ; les sortes de pronostics qui se réalisent sont gardées, les autres abandonnées. _En option : les pensées de la nuit ci-dessus._ [En savoir plus](foresight.md#guesses-checked) <!-- hub: foresight -->
@@ -19,7 +19,31 @@ Avec le temps, il apprend comment vous vivez et travaillez, et en fait plus avan
 - **Une idée certains matins** : une tâche qu'il pourrait faire pour vous, une habitude qu'il pourrait prendre en charge, un lien entre deux de vos projets, posée en question ; rien ne démarre sans votre accord. _En option : les habitudes ci-dessus._ [En savoir plus](foresight.md#ideas) <!-- tools: foresight -->
 - **Votre portrait** : une fois par semaine, il écrit comment il vous voit (comment vous travaillez, comment vous décidez, ce qui compte pour vous en ce moment, vos rythmes) ; vous le lisez en entier, puis l'adoptez ou l'écartez, et il ne s'en sert qu'une fois adopté. _En option : les habitudes ci-dessus._ [En savoir plus](foresight.md#the-portrait) <!-- tools: foresight -->
 - **« Tu me connais bien ? »** : il vous dit combien de ses derniers pronostics se sont réalisés. _En option : les habitudes ci-dessus._ [En savoir plus](foresight.md#guesses-checked) <!-- tools: foresight -->
+- **Il vous demande de moins en moins** : une fois que vous avez approuvé quelques fois la même petite tâche (un mail rangé dans le même dossier, un drapeau, un rappel coché dans la même liste), il vous demande une fois s'il peut la faire seul désormais ; vous pouvez aussi le lui demander vous-même. Seulement de petites tâches que l'on peut défaire et qui n'envoient rien. _En option : allumé, des mails ou des Rappels Apple, une discussion._ [En savoir plus](standing-approvals.md) <!-- tools: standing_approvals; hub: autonomy -->
+- **Repris quand vous voulez** : « qu'est-ce que tu fais sans me demander ? » les liste avec le nombre de fois où chacun a servi ; une phrase, ou un geste dans l'app, en reprend un. _En option : ce qui précède._ [En savoir plus](standing-approvals.md#how-a-rule-is-made) <!-- hub: autonomy -->
+- **Ce qu'il a lu demande toujours votre oui** : une telle permission couvre exactement son dossier ou sa liste, rien d'autre ; ce qu'un mail ou une page pourrait le pousser à faire vous attend toujours. _Intégré._ [En savoir plus](standing-approvals.md#where-a-rule-applies)
 - **Ce qu'il apprend reste à vous** : gardé dans des fichiers sur votre propre ordinateur, jamais utilisé pour entraîner une IA ; le portrait est à vous de lire, d'adopter ou d'écarter, la mémoire un fichier texte que vous pouvez modifier. _Intégré._ [En savoir plus](foresight.md)
+
+## Il se souvient, et vous voyez tout
+
+<!-- category: memory -->
+
+Il retient ce que vous lui dites, garde la trace de vos conversations passées et cherche dans vos propres notes avant de dire qu'il ne sait pas. Tout ce qu'il sait tient dans des fichiers que vous pouvez lire et ranger, et dans l'app sous forme de carte.
+
+- **Il retient ce que vous lui dites** : « retiens que l'anniversaire de ma sœur est en mai », une ligne datée dans un simple fichier texte que vous pouvez lire, modifier ou vider ; « oublie… » l'enlève. _Intégré._ [En savoir plus](memory.md#facts-memorymd) <!-- tools: memory -->
+- **Ce qui vaut un temps** : un invité cette semaine, un voyage, une adresse provisoire : il cesse de s'en servir après le dernier jour. _Intégré._ [En savoir plus](memory.md#facts-memorymd) <!-- tools: memory -->
+- **Rien d'ajouté dans votre dos** : un mail ou une page web ne peut jamais lui faire retenir ou oublier quelque chose ; après en avoir lu un, il vous montre les mots exacts et attend votre oui. Les mots de passe et les clés sont refusés. _Intégré._ [En savoir plus](memory.md#facts-memorymd) <!-- tools: memory -->
+- **Comment il a réussi** : les étapes d'un travail qui s'est bien passé, retrouvées la fois suivante au lieu de chercher à nouveau. _Intégré._ [En savoir plus](memory.md#procedures-proceduresmd) <!-- tools: procedures -->
+- **Les conversations passées** : un journal de ce que vous avez demandé et de ce qu'il a répondu, cherché et relu par jour. _Intégré._ [En savoir plus](memory.md#past-conversations) <!-- tools: past_conversations -->
+- **Les alertes refusées** : une alerte dont vous ne voulez plus se tait jusqu'à ce que vous la rappeliez. _Intégré._ [En savoir plus](memory.md#alerts-you-turned-down) <!-- tools: turned_down -->
+- **Vos propres notes** : vos notes cherchées par mots, par sens et par les liens entre elles avant qu'il dise ne pas savoir ; le sens est calculé sur votre propre machine, rien n'est envoyé ailleurs. _En option : un dépôt de notes et la base de connaissances._ [En savoir plus](knowledge.md) <!-- tools: knowledge; hub: kb -->
+- **Tout ce qu'il sait, en carte** : vos notes et ce qu'il retient de vous dessinés en carte dans l'app, avec les liens et les notes voisines de chacune, une liste et une recherche. _En option : la base de connaissances._ [En savoir plus](hub.md#the-knowledge-base) <!-- hub: kb -->
+- **Ce qu'il retient, rangé par sujet** : chaque fait et chaque procédure devient une note sur la carte, rangée sous un à trois sujets à côté de vos propres notes. _En option : la base de connaissances et un dossier chiffré._ [En savoir plus](memory-notes.md) <!-- tools: memory_notes; hub: memory_notes -->
+- **Travail et maison séparés** : les notes placées dans l'espace Pro ou Perso selon leurs sujets, pour qu'un ordinateur qui demande un espace ne reçoive jamais une note de l'autre. _En option : la base de connaissances et l'app._ [En savoir plus](hub.md#pro-and-perso)
+- **Des leçons dans vos notes** : ce que la revue de nuit a appris devient des notes de votre base de connaissances. _En option : la revue de nuit et l'extra curation._ [En savoir plus](review.md#lessons-for-your-knowledge-base-optional)
+- **Vos documents aussi** : vos espaces de stockage et les fichiers que vous lui envoyez sont lus et cherchés par ce qu'ils disent (voir Fichiers et espaces de stockage). _En option : un espace de stockage._ [En savoir plus](drives.md#search-inside-the-files)
+- **Gardé où vous voulez** : la mémoire dans des fichiers sur votre ordinateur ou dans un dépôt GitHub privé à vous, un changement à la fois, une copie locale quand GitHub est en panne. _En option : un jeton GitHub pour le dépôt._ [En savoir plus](memory.md#where-the-two-files-live-memory_store) <!-- tools: memory -->
+- **Des dépôts chiffrés** : mémoire, notes et tâches lues et écrites dans un dépôt chiffré avec git-crypt. _En option : la clé du dépôt._ [En savoir plus](memory.md#optional-a-repository-encrypted-with-git-crypt)
 
 ## Lui parler
 
@@ -138,7 +162,7 @@ Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, caméras Aqara et RTS
 - **Distributeur et litière** : leur état, un repas maintenant, un nettoyage maintenant, et un push quand croquettes ou litière manquent. _En option : des appareils PetKit._ [En savoir plus](home-devices.md#petkit-feeder-and-litter-box) <!-- tools: petkit -->
 - **Qui est à la maison** : les appareils de votre réseau et quel téléphone est là, en lecture seule. _En option : une box prise en charge (une Livebox d'Orange pour l'instant)._ [En savoir plus](home-devices.md#router) <!-- tools: router, livebox; hub: router -->
 - **Home Assistant, une voie de plus** : tout ce que votre Home Assistant pilote déjà, trouvé, lu et commandé par ses services ; serrures, alarmes et volets demandent votre oui dans un message suivant. _En option : Home Assistant._ [En savoir plus](setup.md#3-the-home) <!-- tools: home_assistant -->
-- **La maison joignable de partout** : même quand Lineup tourne sur un serveur lointain, il joint vos appareils de la maison par un lien privé. _En option : Tailscale ou un VPN._ [En savoir plus](home-devices.md#reaching-the-home-network)
+- **La maison joignable de partout** : même quand Lineup tourne sur un serveur lointain, il joint vos appareils de la maison par un lien privé. _En option : Tailscale ou un VPN._ [En savoir plus](home-devices.md#reaching-the-home-network) <!-- tools: tunnel -->
 - **En partant de la maison** : ce qui reste déverrouillé, allumé ou en lecture quand vous partez, réglé sur votre oui. _En option : un appareil ci-dessus ou Home Assistant, et une automatisation du téléphone._ [En savoir plus](home-devices.md#leaving-home)
 - **En partant, tout seul** : la même vérification quand l'app quitte la zone de la maison ou que votre téléphone quitte le Wi-Fi. _En option : la position ou la box._ [En savoir plus](home-devices.md#leaving-home) <!-- hub: leaving_home, leaving_home_wifi -->
 - **La sentinelle** : un nouvel appareil sur le réseau, du mouvement pendant votre absence avec la photo et une ligne qui la décrit, des piles faibles, des appareils hors ligne ; elle alerte et n'agit jamais. _En option : allumée, une box, Netatmo ou Nuki, et une discussion ou un push._ [En savoir plus](home-devices.md#the-sentinel) <!-- hub: sentinel -->
@@ -206,28 +230,11 @@ Un journal alimentaire à partir d'une photo, des programmes d'entraînement et 
 - **Le cœur et d'autres mesures** : fréquence cardiaque, tension, oxygène, température, VO2 max, ECG et fibrillation, âge vasculaire. _En option : des appareils Withings qui les mesurent._ [En savoir plus](health.md) <!-- tools: withings_health -->
 - **Withings reconnecté depuis le téléphone** : un lien à usage unique vers la connexion Withings, sans ordinateur. _En option : Withings et l'agent joignable en HTTPS._ [En savoir plus](health.md#reconnect-from-the-phone) <!-- tools: withings -->
 
-## Mémoire et savoir
-
-<!-- category: memory -->
-
-Les faits et procédures qu'il retient, les conversations passées, vos propres notes cherchées et montrées en carte.
-
-- **Mémoire** : ce que vous lui demandez de retenir (« l'anniversaire de ma sœur est en mai »), dans un simple fichier texte que vous pouvez lire et modifier ; un fait valable un temps s'en va après son dernier jour. _Intégré._ [En savoir plus](memory.md) <!-- tools: memory -->
-- **La mémoire dans votre propre dépôt** : la mémoire gardée dans un dépôt GitHub à vous, un commit par changement, une copie locale quand GitHub est en panne. _En option : un jeton GitHub._ [En savoir plus](memory.md#a-github-repository) <!-- tools: memory -->
-- **Des dépôts chiffrés** : mémoire, notes et tâches lues et écrites dans un dépôt chiffré avec git-crypt. _En option : la clé du dépôt._ [En savoir plus](memory.md#optional-a-repository-encrypted-with-git-crypt)
-- **Les procédures qui ont marché** : les étapes d'un travail réussi, retrouvées la fois suivante. _Intégré._ [En savoir plus](memory.md) <!-- tools: procedures -->
-- **Les conversations passées** : un journal des demandes, cherché et relu par jour. _Intégré._ [En savoir plus](memory.md) <!-- tools: past_conversations -->
-- **Les alertes refusées** : une alerte dont vous ne voulez plus se tait jusqu'à ce que vous la rappeliez. _Intégré._ [En savoir plus](memory.md) <!-- tools: turned_down -->
-- **Vos notes** : vos propres notes cherchées par mots, par sens et par les liens entre elles avant qu'il dise ne pas savoir. _En option : un dépôt de notes et le conteneur de la base de connaissances._ [En savoir plus](knowledge.md) <!-- tools: knowledge; hub: kb -->
-- **La carte du savoir** : vos notes en carte, en liste et en recherche dans l'app. _En option : la base de connaissances._ [En savoir plus](hub.md#the-knowledge-base) <!-- hub: kb -->
-- **La mémoire sur la carte du savoir** : chaque fait et chaque procédure en note rangée par sujet à côté des vôtres. _En option : la base de connaissances et un dossier chiffré._ [En savoir plus](memory-notes.md) <!-- tools: memory_notes; hub: memory_notes -->
-- **Des leçons dans vos notes** : ce que la revue de nuit a appris devient des notes de votre base de connaissances. _En option : la revue de nuit et l'extra curation._ [En savoir plus](review.md#lessons-for-your-knowledge-base-optional)
-
 ## Rappels et tâches
 
 <!-- category: tasks -->
 
-Des tâches programmées qui se taisent quand il n'y a rien de neuf, des rappels sur votre téléphone, dans un dépôt ou dans Rappels d'Apple, et des accords permanents.
+Des tâches programmées qui se taisent quand il n'y a rien de neuf, des rappels sur votre téléphone, dans un dépôt ou dans Rappels d'Apple.
 
 - **Des rappels sur votre téléphone** : « rappelle-moi à six heures » dit à Siri devient un rappel sur l'appareil. _Intégré._ [En savoir plus](integrations.md) <!-- tools: general -->
 - **Tâches programmées** : « rappelle-moi demain à dix heures », « chaque lundi dis-moi… », jusqu'à une date, silencieuses quand il n'y a rien de neuf. _En option : une discussion ou un push._ [En savoir plus](tasks.md) <!-- tools: scheduled_tasks -->
@@ -236,7 +243,6 @@ Des tâches programmées qui se taisent quand il n'y a rien de neuf, des rappels
 - **Les comptes rendus pour un client** : les derniers comptes rendus récupérés par Home Assistant ou un script, pour les lire à voix haute. _En option : les tâches allumées._ [En savoir plus](tasks.md#what-it-needs)
 - **Rappels et passations** : des rappels et des notes pour vos sessions de code dans un dépôt à vous, lus et écrits par l'assistant. _En option : un dépôt de notes sur GitHub._ [En savoir plus](tasks.md#the-notes-repository) <!-- tools: assistant_notes, assistant_reminders -->
 - **Rappels Apple** : lus, ajoutés, modifiés et cochés. _En option : une connexion iCloud._ [En savoir plus](apple.md) <!-- tools: reminders -->
-- **Accords permanents** : le mail que vous rangez dans le même dossier chaque mois, la liste de rappels que vous cochez, faits sans demander une fois que vous l'avez dit. _En option : allumés, des mails ou des Rappels Apple, une discussion._ [En savoir plus](standing-approvals.md) <!-- tools: standing_approvals; hub: autonomy -->
 
 ## Web et navigateur
 
@@ -327,6 +333,7 @@ Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire
 Un assistant d'installation, n'importe quel modèle ou votre abonnement Claude, Docker partout, Tailscale ou votre propre domaine, les secrets dans Doppler, mises à jour et sauvegardes en une commande.
 
 - **Assistant d'installation** : quelques questions, puis un seul menu de fonctions en option ; relancez-le pour en ajouter une. _Intégré._ [En savoir plus](setup.md)
+- **Testé sur une machine neuve** : le démarrage rapide suivi mot pour mot sur un ordinateur vierge, comme le ferait un débutant, et ce qui l'a bloqué corrigé et noté. _Intégré._ [En savoir plus](clean-install.md)
 - **N'importe quel modèle** : Claude, OpenAI, Mistral, Gemini, Groq, OpenRouter, un modèle local avec Ollama ou LM Studio, tout serveur compatible OpenAI. _Intégré._ [En savoir plus](setup.md#2-the-model)
 - **Un modèle local à côté** : Ollama dans un conteneur près de l'agent, rien ne quitte la machine. _En option : Docker et assez de mémoire._ [En savoir plus](setup.md#2-the-model)
 - **Votre abonnement Claude** : Claude répond sur votre propre abonnement via Claude Code au lieu de l'API. _En option : un abonnement Claude._ [En savoir plus](subscription.md)
