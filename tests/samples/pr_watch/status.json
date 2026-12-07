@@ -1,0 +1,590 @@
+{
+ "live": false,
+ "fetched": [],
+ "sections": {
+  "github": {
+   "at": "2026-11-26T14:28:10Z",
+   "by": "mac"
+  },
+  "ado": {
+   "at": "2026-11-26T12:00:00Z",
+   "by": "windows"
+  }
+ },
+ "prs": [
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/77",
+   "repo": "shop-api",
+   "number": "77",
+   "title": "Feature/77 orders",
+   "description": "",
+   "status": "active",
+   "target": "develop",
+   "source": "feature/orders",
+   "conflicts": false,
+   "ci": "CI failed (optional failed: sonar)",
+   "checks": [
+    {
+     "name": "build-validation",
+     "state": "expired",
+     "required": true,
+     "link": "https://dev.azure.com/contoso/Shop/_build/results?buildId=9",
+     "build": 9,
+     "evaluation": "e9"
+    },
+    {
+     "name": "sonar",
+     "state": "failed",
+     "required": false,
+     "link": null
+    }
+   ],
+   "votes": {
+    "Jane Doe": "approved"
+   },
+   "waiting": "CI to be queued again",
+   "note": "opened by you",
+   "reviewed": false,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": null,
+   "changes": [],
+   "updated": "2026-11-26T09:25Z",
+   "checked": "2026-11-26T11:00Z",
+   "after": ""
+  },
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/78",
+   "repo": "shop-api",
+   "number": "78",
+   "title": "Feature/78 basket",
+   "description": "",
+   "status": "active",
+   "target": "develop",
+   "source": "feature/basket",
+   "conflicts": false,
+   "ci": "CI running",
+   "checks": [
+    {
+     "name": "build-validation",
+     "state": "running",
+     "required": true,
+     "link": null
+    }
+   ],
+   "votes": {},
+   "waiting": "CI",
+   "note": "",
+   "reviewed": false,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": null,
+   "changes": [],
+   "updated": "2026-11-26T09:25Z",
+   "checked": "2026-11-26T11:00Z",
+   "after": ""
+  },
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/79",
+   "repo": "shop-api",
+   "number": "79",
+   "title": "Feature/79 search",
+   "description": "",
+   "status": "active",
+   "target": "develop",
+   "source": "feature/search",
+   "conflicts": false,
+   "ci": "CI failed",
+   "checks": [
+    {
+     "name": "build-validation",
+     "state": "expired",
+     "required": true,
+     "link": null
+    }
+   ],
+   "votes": {},
+   "waiting": "a review, then CI queued again",
+   "note": "",
+   "reviewed": false,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": null,
+   "changes": [
+    "new comment by Jane Doe on /src/search.ts: One more thing"
+   ],
+   "updated": "2026-11-26T09:25Z",
+   "checked": "2026-11-26T12:00Z",
+   "after": ""
+  },
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/80",
+   "repo": "shop-api",
+   "number": "80",
+   "title": "Feature/80 export",
+   "description": "",
+   "status": "active",
+   "target": "develop",
+   "source": "feature/export",
+   "conflicts": false,
+   "ci": "CI failed",
+   "checks": [
+    {
+     "name": "build-validation",
+     "state": "failed",
+     "required": true,
+     "link": null
+    }
+   ],
+   "votes": {
+    "Jane Doe": "waiting for author"
+   },
+   "waiting": "a CI fix",
+   "note": "",
+   "reviewed": false,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": null,
+   "changes": [],
+   "updated": "2026-11-26T09:25Z",
+   "checked": "2026-11-26T11:00Z",
+   "after": ""
+  },
+  {
+   "url": "https://github.com/acme/widgets/pull/412",
+   "repo": "widgets",
+   "number": "412",
+   "title": "fix(deps): bump foo",
+   "description": "",
+   "status": "open",
+   "target": "main",
+   "source": "fix/deps/bump-foo",
+   "conflicts": false,
+   "ci": "CI failed",
+   "checks": [
+    {
+     "name": "build",
+     "state": "failed",
+     "required": null,
+     "link": "https://github.com/acme/widgets/actions/runs/1/job/11",
+     "run": 11
+    },
+    {
+     "name": "lint",
+     "state": "passed",
+     "required": null,
+     "link": "https://github.com/acme/widgets/actions/runs/2/job/22",
+     "run": 22
+    }
+   ],
+   "votes": {
+    "bob": "approved"
+   },
+   "waiting": "a CI fix",
+   "note": "opened by you",
+   "reviewed": false,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": null,
+   "changes": [
+    "new comment by jane on src/a.py: please rename this",
+    "bob voted approved",
+    "new comment by renovate (bot): Rebased",
+    "new comment by bob: LGTM nice",
+    "build passed -> failed https://github.com/acme/widgets/actions/runs/1/job/11",
+    "lint running -> passed",
+    "CI failed"
+   ],
+   "updated": "2026-11-26T14:20Z",
+   "checked": "2026-11-26T14:28Z",
+   "after": ""
+  },
+  {
+   "url": "https://github.com/acme/widgets/pull/413",
+   "repo": "widgets",
+   "number": "413",
+   "title": "feat: use foo",
+   "description": "",
+   "status": "open",
+   "target": "fix/deps/bump-foo",
+   "source": "feat/use-foo",
+   "conflicts": false,
+   "ci": "no CI",
+   "checks": [],
+   "votes": {},
+   "waiting": "#412 to merge first",
+   "note": "",
+   "reviewed": false,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": null,
+   "changes": [],
+   "updated": "2026-11-26T09:25Z",
+   "checked": "2026-11-26T14:00Z",
+   "after": "412"
+  },
+  {
+   "url": "https://github.com/acme/widgets/pull/420",
+   "repo": "widgets",
+   "number": "420",
+   "title": "docs: readme",
+   "description": "",
+   "status": "open",
+   "target": "main",
+   "source": "docs/readme",
+   "conflicts": false,
+   "ci": "CI green",
+   "checks": [
+    {
+     "name": "build",
+     "state": "passed",
+     "required": null,
+     "link": "https://github.com/acme/widgets/actions/runs/3/job/33",
+     "run": 33
+    }
+   ],
+   "votes": {
+    "bob": "approved"
+   },
+   "waiting": "the merge",
+   "note": "",
+   "reviewed": false,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": {
+    "until": "",
+    "note": "after the release",
+    "at": "2026-11-26T09:00Z"
+   },
+   "changes": [],
+   "updated": "2026-11-26T09:25Z",
+   "checked": "2026-11-26T14:00Z",
+   "after": ""
+  },
+  {
+   "url": "https://github.com/acme/widgets/pull/421",
+   "repo": "widgets",
+   "number": "421",
+   "title": "refactor: split",
+   "description": "",
+   "status": "open",
+   "target": "main",
+   "source": "refactor/split",
+   "conflicts": true,
+   "ci": "CI green",
+   "checks": [
+    {
+     "name": "build",
+     "state": "passed",
+     "required": null,
+     "link": null
+    }
+   ],
+   "votes": {},
+   "waiting": "a conflict fix",
+   "note": "",
+   "reviewed": false,
+   "parked": true,
+   "parkedWhy": "waiting for a decision",
+   "ack": null,
+   "changes": [],
+   "updated": "2026-11-26T09:25Z",
+   "checked": "2026-11-26T10:00Z",
+   "after": ""
+  },
+  {
+   "url": "https://github.com/acme/widgets/pull/430",
+   "repo": "widgets",
+   "number": "430",
+   "title": "feat: big one",
+   "description": "",
+   "status": "open",
+   "target": "main",
+   "source": "feat/big",
+   "conflicts": false,
+   "ci": "CI green",
+   "checks": [
+    {
+     "name": "build",
+     "state": "passed",
+     "required": null,
+     "link": null
+    }
+   ],
+   "votes": {
+    "carol": "changes requested"
+   },
+   "waiting": "changes from us",
+   "note": "approved by you",
+   "reviewed": true,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": null,
+   "changes": [],
+   "updated": "2026-11-26T09:25Z",
+   "checked": "2026-11-26T14:00Z",
+   "after": ""
+  },
+  {
+   "url": "https://github.com/acme/widgets/pull/431",
+   "repo": "widgets",
+   "number": "431",
+   "title": "chore: tidy",
+   "description": "",
+   "status": "open",
+   "target": "main",
+   "source": "chore/tidy",
+   "conflicts": false,
+   "ci": "CI green",
+   "checks": [
+    {
+     "name": "build",
+     "state": "passed",
+     "required": null,
+     "link": null
+    }
+   ],
+   "votes": {},
+   "waiting": "a review",
+   "note": "",
+   "reviewed": false,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": null,
+   "changes": [],
+   "updated": "2026-11-26T09:25Z",
+   "checked": "2026-11-26T14:00Z",
+   "after": ""
+  },
+  {
+   "url": "https://github.com/acme/widgets/pull/432",
+   "repo": "widgets",
+   "number": "432",
+   "title": "fix: typo",
+   "description": "",
+   "status": "merged",
+   "target": "main",
+   "source": "fix/typo",
+   "conflicts": false,
+   "ci": "CI green",
+   "checks": [
+    {
+     "name": "build",
+     "state": "passed",
+     "required": null,
+     "link": null
+    }
+   ],
+   "votes": {},
+   "waiting": "merged",
+   "note": "",
+   "reviewed": false,
+   "parked": false,
+   "parkedWhy": "",
+   "ack": null,
+   "changes": [
+    "open -> merged"
+   ],
+   "updated": "2026-11-26T13:00Z",
+   "checked": "2026-11-26T14:28Z",
+   "after": ""
+  }
+ ],
+ "reviews": [
+  {
+   "url": "https://github.com/acme/gadgets/pull/78",
+   "repo": "gadgets",
+   "number": "78",
+   "title": "feat: gizmo",
+   "author": "dan",
+   "updated": "2026-11-26T12:00Z"
+  },
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/81",
+   "repo": "shop-api",
+   "number": "81",
+   "title": "Feature/81 cart",
+   "author": "Jane Doe",
+   "updated": "2026-11-26T09:00Z"
+  }
+ ],
+ "builds": [
+  {
+   "url": "https://github.com/acme/widgets/actions/runs/501",
+   "repo": "widgets",
+   "pipeline": "Release",
+   "number": "501",
+   "branch": "main",
+   "status": "queued",
+   "requestedBy": "Ana",
+   "trigger": "manual",
+   "commit": "fix: something",
+   "queued": "2026-11-26T14:27Z",
+   "started": "",
+   "ended": "",
+   "ack": null
+  },
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_build/results?buildId=101",
+   "repo": "Shop",
+   "pipeline": "deploy",
+   "number": "101",
+   "branch": "main",
+   "status": "running",
+   "requestedBy": "Ana",
+   "trigger": "manual",
+   "commit": "fix: something",
+   "queued": "2026-11-26T12:55Z",
+   "started": "2026-11-26T12:56Z",
+   "ended": "",
+   "ack": null
+  },
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_build/results?buildId=100",
+   "repo": "Shop",
+   "pipeline": "deploy",
+   "number": "20261126.1",
+   "branch": "main",
+   "status": "failed",
+   "requestedBy": "Ana",
+   "trigger": "manual",
+   "commit": "fix: something",
+   "queued": "2026-11-26T11:00Z",
+   "started": "2026-11-26T11:01Z",
+   "ended": "2026-11-26T11:20Z",
+   "ack": {
+    "until": "2026-12-02",
+    "note": "known",
+    "at": "2026-11-26T12:00Z"
+   },
+   "stepsFile": "29e80fbb77a368b0.json"
+  },
+  {
+   "url": "https://github.com/acme/widgets/actions/runs/500",
+   "repo": "widgets",
+   "pipeline": "CI",
+   "number": "500",
+   "branch": "main",
+   "status": "failed",
+   "requestedBy": "Ana",
+   "trigger": "push",
+   "commit": "fix: something",
+   "queued": "2026-11-26T10:00Z",
+   "started": "2026-11-26T10:00Z",
+   "ended": "2026-11-26T10:05Z",
+   "ack": null
+  },
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_build/results?buildId=99",
+   "repo": "Shop",
+   "pipeline": "deploy",
+   "number": "99",
+   "branch": "main",
+   "status": "succeeded",
+   "requestedBy": "Ana",
+   "trigger": "push",
+   "commit": "fix: something",
+   "queued": "2026-11-26T09:00Z",
+   "started": "2026-11-26T09:01Z",
+   "ended": "2026-11-26T09:10Z",
+   "ack": null
+  },
+  {
+   "url": "https://github.com/acme/widgets/actions/runs/499",
+   "repo": "widgets",
+   "pipeline": "CI",
+   "number": "499",
+   "branch": "main",
+   "status": "canceled",
+   "requestedBy": "Ana",
+   "trigger": "push",
+   "commit": "fix: something",
+   "queued": "2026-11-26T09:00Z",
+   "started": "2026-11-26T09:00Z",
+   "ended": "2026-11-26T09:02Z",
+   "ack": null
+  },
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_build/results?buildId=98",
+   "repo": "Shop",
+   "pipeline": "deploy",
+   "number": "98",
+   "branch": "main",
+   "status": "partially succeeded",
+   "requestedBy": "Ana",
+   "trigger": "manual",
+   "commit": "fix: something",
+   "queued": "2026-11-26T08:00Z",
+   "started": "2026-11-26T08:01Z",
+   "ended": "2026-11-26T08:30Z",
+   "stale": true,
+   "ack": null
+  }
+ ],
+ "issues": [
+  {
+   "url": "https://github.com/acme/widgets/issues/9",
+   "repo": "widgets",
+   "number": "9",
+   "title": "Crash on start",
+   "author": "erin",
+   "state": "closed",
+   "reason": "not planned",
+   "labels": [
+    "bug",
+    "wontfix"
+   ],
+   "comments": 4,
+   "updated": "2026-11-26T12:00Z",
+   "closed": "2026-11-26T12:00Z",
+   "changes": [
+    "closed (not planned)",
+    "labeled wontfix",
+    "new comment by erin: still broken",
+    "new comment by renovate (bot): bump"
+   ]
+  },
+  {
+   "url": "https://github.com/acme/widgets/issues/10",
+   "repo": "widgets",
+   "number": "10",
+   "title": "Docs",
+   "author": "ana",
+   "state": "open",
+   "reason": "",
+   "labels": [
+    "question"
+   ],
+   "comments": 0,
+   "updated": "2026-11-21T10:00Z",
+   "closed": "",
+   "changes": [
+    "labeled question"
+   ]
+  }
+ ],
+ "recent": [
+  {
+   "url": "https://dev.azure.com/contoso/Shop/_git/shop-api/pullrequest/70",
+   "repo": "shop-api",
+   "number": "70",
+   "title": "Feature/70 old",
+   "status": "abandoned",
+   "target": "develop",
+   "reviewed": false,
+   "ended": "2026-11-26T07:00Z"
+  },
+  {
+   "url": "https://github.com/acme/widgets/pull/398",
+   "repo": "widgets",
+   "number": "398",
+   "title": "feat: first",
+   "status": "merged",
+   "target": "main",
+   "reviewed": true,
+   "ended": "2026-11-25T18:00Z"
+  }
+ ],
+ "lowPower": false,
+ "errors": []
+}

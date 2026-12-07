@@ -37,6 +37,8 @@ SUFFIXES = (".md", ".json", ".txt")
 # Where the handoff skill looks for the assistants and their tasks folders: this file in
 # the handoffs folder, else in the reminders folder.
 AGENTS_FILE = "agents.json"
+# The folder the pr-watch skill of claude-code-kit keeps its PR records and lists in.
+PR_WATCH = "pr-watch"
 POLL_SECONDS = 600.0
 STALE_AFTER = timedelta(hours=2)
 # A pull to refresh right after a good read is answered from the copy.
@@ -143,11 +145,15 @@ class HubCache:
         handoffs: str = "handoffs",
         tasks_path: str | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        *,
+        pr_watch: bool = False,
     ) -> None:
         self._writer = writer
         self._file = file
         self.reminders = reminders.strip("/")
         self.handoffs = handoffs.strip("/")
+        # pr-watch's folder, for the dev activity (hub_dev.py): copied only when it is on.
+        self.pr_watch = PR_WATCH if pr_watch else None
         self._own_tasks = tasks_path.strip("/") if tasks_path else None
         self._clock = clock
         self._files: dict[str, CachedFile] = {}
@@ -202,7 +208,8 @@ class HubCache:
         return folders
 
     def _folders(self, agents_files: dict[str, CachedFile | None] | None = None) -> tuple[str, ...]:
-        return (self.reminders, self.handoffs, *self.task_folders(agents_files))
+        watch = (self.pr_watch,) if self.pr_watch else ()
+        return (*watch, self.reminders, self.handoffs, *self.task_folders(agents_files))
 
     @staticmethod
     def _in(path: str, folders: Iterable[str]) -> bool:

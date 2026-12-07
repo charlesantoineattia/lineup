@@ -11,8 +11,10 @@ from fastapi.testclient import TestClient
 from intelligent_home_agent import (
     hub_assistant,
     hub_autonomy,
+    hub_dev,
     hub_features,
     hub_followups,
+    hub_github,
     hub_guides,
     hub_kb,
     hub_location,
@@ -20,6 +22,7 @@ from intelligent_home_agent import (
     hub_notes,
     hub_sentinel,
     hub_sessions,
+    hub_webhook,
     main,
 )
 from intelligent_home_agent.config import Settings, get_settings
@@ -107,6 +110,7 @@ def test_every_name_the_server_can_list_is_in_the_list():
         "meals",
         "location",
         "sessions",
+        "dev",
         "autonomy",
         "followups",
         "sentinel",
@@ -170,6 +174,7 @@ def test_the_app_switches_the_boolean_settings_and_hides_the_others():
     assert fields["sentinel"] == "sentinel"
     assert fields["location"] == "location_enabled"
     assert fields["sessions"] == "hub_sessions"
+    assert fields["dev"] == "hub_dev"
     assert fields["reminders"] is None and fields["kb"] is None and fields["push"] is None
 
 
@@ -179,6 +184,9 @@ def test_the_app_switches_the_boolean_settings_and_hides_the_others():
         (hub_meals, {"meals"}),
         (hub_location, {"location"}),
         (hub_sessions, {"sessions"}),
+        (hub_dev, {"dev"}),
+        (hub_github, {"dev"}),
+        (hub_webhook, {"dev"}),
         (hub_guides, {"guides"}),
         (hub_kb, {"kb"}),
         (hub_autonomy, {"autonomy"}),

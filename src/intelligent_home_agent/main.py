@@ -89,9 +89,14 @@ from intelligent_home_agent.hub_assistant import router as hub_assistant_router
 from intelligent_home_agent.hub_autonomy import router as hub_autonomy_router
 from intelligent_home_agent.hub_cache import HubCache
 from intelligent_home_agent.hub_cache import router as hub_cache_router
+from intelligent_home_agent.hub_dev import open_dev
+from intelligent_home_agent.hub_dev import router as hub_dev_router
 from intelligent_home_agent.hub_features import open_features, switches, with_choices
 from intelligent_home_agent.hub_features import router as hub_features_router
 from intelligent_home_agent.hub_followups import router as hub_followups_router
+from intelligent_home_agent.hub_github import open_github
+from intelligent_home_agent.hub_github import router as hub_github_router
+from intelligent_home_agent.hub_github_sync import open_github_sync
 from intelligent_home_agent.hub_guides import router as hub_guides_router
 from intelligent_home_agent.hub_kb import open_kb
 from intelligent_home_agent.hub_kb import router as hub_kb_router
@@ -109,6 +114,8 @@ from intelligent_home_agent.hub_signing import load_key, note_signer
 from intelligent_home_agent.hub_space import open_space_settings
 from intelligent_home_agent.hub_space import router as hub_space_router
 from intelligent_home_agent.hub_store import HubStore
+from intelligent_home_agent.hub_webhook import HubWebhook
+from intelligent_home_agent.hub_webhook import router as hub_webhook_router
 from intelligent_home_agent.i18n import Strings, strings
 from intelligent_home_agent.icloud_web import (
     ICloudLogin,
@@ -679,7 +686,10 @@ def build_registry(
     registry.extend(build_trade_republic_tools(trade_republic(settings), settings.timezone))
     if settings.github_token:
         token = settings.github_token.get_secret_value()
-        registry.extend(build_github_tools(GitHub(http, token)))
+        github = GitHub(http, token)
+        # One count of the token's rate limits for the tools and the hub's GitHub sync.
+        registry.github_limits = github.limits
+        registry.extend(build_github_tools(github))
         add_notes(registry, settings, http, token)
     if reaches := reports_reach(settings):
         registry.extend(
@@ -2267,12 +2277,14 @@ def start_hub(
                 settings.assistant_reminders_path,
                 settings.handoffs_path,
                 own_tasks,
+                pr_watch=settings.hub_dev,
             )
             cache.load()
             app.state.hub_cache = cache
             tasks.append(asyncio.create_task(cache.run()))
     app.state.hub_push = build_hub_push(settings, app)
     app.state.hub_push.start()
+    tasks.extend(start_dev(app, settings, http, registry))
     # The agent's own stores the app shows and changes (hub_autonomy.py, hub_followups.py,
     # hub_sentinel.py): each is there when its feature is on.
     app.state.autonomy = getattr(registry, "autonomy", None)
@@ -2305,6 +2317,8 @@ def start_hub(
         log.info("hub handoff signing: on; each computer trusts it once: %s", key.trust_command)
     if app.state.hub_sessions is not None:
         features |= {"sessions"}
+    if app.state.hub_pr_snapshot is not None:
+        features |= {"dev"}
     # The knowledge map: a proxy to the kb container (hub_kb.py, compose/kb.yml).
     token = settings.kb_token.get_secret_value() if settings.kb_token else None
     if open_kb(app, http, settings.kb_url, token, settings.hub_path) is not None:
@@ -2374,10 +2388,51 @@ def live_switches(
     return {"guides": guides, "meals": meals, "autonomy": autonomy}
 
 
+def start_dev(
+    app: FastAPI, settings: Settings, http: httpx.AsyncClient, registry: object
+) -> list[asyncio.Task]:
+    """The dev activity (docs/dev-activity.md): pr-watch's files from the hub's copy, the
+    server's own GitHub (host actions, live refresh, the poll) and GitHub's webhook; the
+    background tasks they run. All stay off without HUB_DEV and a copy of NOTES_REPO."""
+    cache = app.state.hub_cache if settings.hub_dev else None
+    app.state.hub_webhook = HubWebhook(cache) if cache is not None else None
+    if cache is not None:
+        # Azure DevOps is refreshed by the computers that reach it (their pr-watch).
+        app.state.hub_refresh_skips = {**app.state.hub_refresh_skips, "ado": "pc_only"}
+    open_dev(app, cache, settings.hub_path)
+    token = settings.github_token.get_secret_value() if settings.github_token else None
+    github = open_github(
+        app,
+        http,
+        token,
+        cache,
+        cache.writer if cache is not None else None,
+        settings.hub_path,
+        settings.hub_github_actions,
+    )
+    sync = open_github_sync(
+        app,
+        http,
+        token,
+        github,
+        settings.hub_path,
+        settings.hub_github_poll_seconds,
+        limits=getattr(registry, "github_limits", None),
+        resync=settings.hub_github_resync_seconds,
+    )
+    return [asyncio.create_task(sync.run_forever())] if sync is not None else []
+
+
 async def stop_hub(app: FastAPI, tasks: list[asyncio.Task]) -> None:
     for task in tasks:
         task.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
+    if (webhook := getattr(app.state, "hub_webhook", None)) is not None:
+        await webhook.aclose()
+    if (snapshot := getattr(app.state, "hub_pr_snapshot", None)) is not None:
+        await snapshot.aclose()
+    if (github := getattr(app.state, "hub_github", None)) is not None:
+        await github.aclose()
     if (push := getattr(app.state, "hub_push", None)) is not None:
         await push.aclose()
     if (cache := getattr(app.state, "hub_cache", None)) is not None:
@@ -3039,6 +3094,9 @@ app.include_router(hub_guides_router)
 app.include_router(hub_meals_router)
 app.include_router(hub_location_router)
 app.include_router(hub_sessions_router)
+app.include_router(hub_github_router)
+app.include_router(hub_dev_router)
+app.include_router(hub_webhook_router)
 
 
 def require_api_docs(request: Request) -> None:

@@ -332,6 +332,18 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 |---|---|---|
 | `HUB_SESSIONS` | `false` | Take the Claude Code sessions each computer's uploader sends, and serve them to Lineup (`HUB_ENABLED`): list, transcript, search, which are open. |
 
+### Dev activity
+
+[dev-activity.md](dev-activity.md).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `HUB_DEV` | `false` | The app's PRs, review requests, CI runs and issues, from the `pr-watch` folder of `NOTES_REPO` and from GitHub with `GITHUB_TOKEN`. Needs `HUB_ENABLED`. |
+| `HUB_GITHUB_ACTIONS` | `false` | Lets the app approve, merge and rerun on GitHub. |
+| `HUB_GITHUB_POLL_SECONDS` | `180` | How often the server pulls GitHub itself; `0` leaves GitHub to the computers' pr-watch. |
+| `HUB_GITHUB_RESYNC_SECONDS` | `1800` | How often a repo whose webhook speaks is read again anyway. |
+| `HUB_WEBHOOK_SECRET` | unset | The secret of GitHub's webhook to `PUBLIC_URL/hub/v1/github/webhook`; unset, the route answers `404`. |
+
 ### Guides
 
 [guides.md](guides.md).

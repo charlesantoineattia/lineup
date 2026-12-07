@@ -3,10 +3,12 @@ payloads of §11.2, the reminder-due minute check, silent refreshes and
 ``GET /notifications/{n}``.
 
 Events come from diffs of the notes repository's copy (``HubCache.subscribe``: a poll, a
-pull to refresh or one of the server's own writes) and from the server itself (a
-reminder's minute). Each side of a diff is read as a ``World``: the handoffs and reminders
-the files describe. Comparing the two worlds gives the events to send and the items handled
-since, whose notifications a silent push clears on every device.
+webhook, a pull to refresh or one of the server's own writes) and from the server itself
+(a reminder's minute, the day an ack ends). Each side of a diff is read as a ``World``: the
+PRs, review requests, runs and issues of pr-watch's folder (with its rules applied:
+``waiting``, attention, acks), the handoffs and the reminders the files describe. Comparing
+the two worlds gives the events to send and the items handled since, whose notifications a
+silent push clears on every device.
 
 Pushes leave through one of two transports (``HUB_PUSH``): ``direct``, to Apple with the
 operator's own APNs key (``hub_apns.py``), or ``relay``, through the relay of the published
@@ -26,7 +28,7 @@ import logging
 import re
 import time
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 from zoneinfo import ZoneInfo
@@ -49,7 +51,16 @@ from intelligent_home_agent.hub import (
     text_field,
 )
 from intelligent_home_agent.hub_apns import MAX_PAYLOAD_BYTES, ApnsResult, Push
-from intelligent_home_agent.hub_cache import CachedFile, Change, HubCache
+from intelligent_home_agent.hub_cache import PR_WATCH, CachedFile, Change, HubCache
+from intelligent_home_agent.hub_prs import (
+    ADO_URL,
+    GITHUB_ISSUE_URL,
+    GITHUB_URL,
+    attention_codes,
+    authored,
+    build_id,
+    place_id,
+)
 from intelligent_home_agent.hub_relay import RelayClient, relay_payload
 from intelligent_home_agent.hub_store import HubStore, PushTarget
 from intelligent_home_agent.i18n import Strings, strings
@@ -61,12 +72,26 @@ log = logging.getLogger(__name__)
 
 # The category each kind of push belongs to, and its default when a device leaves it out.
 CATEGORIES: dict[str, bool] = {
+    "pr_attention": True,
+    "pr_comment": True,
+    "pr_ready": True,
+    "pr_final": True,
+    "review_requested": True,
+    "run_failed": True,
+    "issue_updated": True,
     "handoff_new": True,
     "handoff_needs_you": True,
     "handoff_done": True,
     "reminder_due": True,
 }
 LEVELS = {
+    "pr.attention": "active",
+    "pr.comment": "active",
+    "pr.ready": "passive",
+    "pr.final": "passive",
+    "review.requested": "active",
+    "run.failed": "active",
+    "issue.updated": "passive",
     "handoff.new": "active",
     "handoff.needs_you": "time-sensitive",
     "handoff.done": "passive",
@@ -95,7 +120,178 @@ def _plain(value: Any, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
+def _str(value: Any) -> str:
+    return value if isinstance(value, str) else ""
+
+
+def _dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+# --- pr-watch's rules (its pr_watch.py, as `status` applies them) --------------------------
+
+FINAL = frozenset({"merged", "completed", "abandoned", "closed"})
+MAIN_BRANCHES = frozenset({"main", "master", "develop", "development", "trunk"})
+# Runs ended longer ago than this are no longer listed (PR_WATCH_BUILD_HOURS' default).
+BUILD_HOURS = 24
+FAILED_STATES = frozenset({"failed", "broken"})
+APPROVED_VOTES = frozenset({"approved", "approved with suggestions"})
+CHANGES_VOTES = frozenset({"rejected", "waiting for author", "changes requested"})
+# The shared files of pr-watch/, beside one record per tracked PR.
+WATCH_FILES = frozenset(
+    {"config.json", "reviews.json", "builds.json", "acks.json", "issues.json", "snapshot.json"}
+)
+# "new comment by Jane Doe (bot) on /src/a.py: the text", as pr-watch writes its lines.
+_COMMENT_LINE = re.compile(
+    r"\Anew comment by (?P<author>.+?)(?P<bot> \(bot\))?(?: on (?P<file>[^:]+?))?: (?P<text>.*)\Z",
+    re.DOTALL,
+)
+# The acks that end with a day turn a PR to attention or ready again, no file changing.
+DAY_EVENTS = frozenset({"pr.attention", "pr.ready"})
+
+
+def _ci(checks: dict[str, Any]) -> str:
+    """``none``, ``failed``, ``running`` or ``green``, from the required checks (all of them
+    when the host does not say which are)."""
+    if not checks:
+        return "none"
+    states = {
+        _str(_dict(c).get("state"))
+        for c in checks.values()
+        if _dict(c).get("required") is not False
+    }
+    if states & {"failed", "broken", "expired"}:
+        return "failed"
+    if states - {"passed", "skipped"}:
+        return "running"
+    return "green"
+
+
+def waiting(seen: dict[str, Any]) -> tuple[str, str]:
+    """What the PR waits for next: pr-watch's English text (acks compare it) and its code
+    (API §7.1)."""
+    status = _str(seen.get("status"))
+    if status in FINAL:
+        return status, status
+    checks = _dict(seen.get("checks"))
+    votes = {v for v in _dict(seen.get("votes")).values() if isinstance(v, str)}
+    target = _str(seen.get("target"))
+    required = [_dict(c) for c in checks.values() if _dict(c).get("required") is not False]
+    approved = bool(votes & APPROVED_VOTES)
+    expired = any(c.get("state") == "expired" for c in required)
+    ci = _ci(checks)
+    if seen.get("conflicts"):
+        return "a conflict fix", "conflict_fix"
+    if expired and approved:
+        return "CI to be queued again", "ci_requeue"
+    if any(c.get("state") in FAILED_STATES for c in required):
+        return "a CI fix", "ci_fix"
+    if votes & CHANGES_VOTES:
+        return "changes from us", "changes_from_us"
+    if ci == "none" and target and target not in MAIN_BRANCHES:
+        return f"the PR into {target} to merge first", "merge_first"
+    if ci == "running":
+        return "CI", "ci"
+    if not approved:
+        if expired:
+            return "a review, then CI queued again", "review_then_ci_requeue"
+        return "a review", "review"
+    return "the merge", "merge"
+
+
+def _comment(line: str) -> re.Match[str] | None:
+    return _COMMENT_LINE.match(line)
+
+
+def _human_comments(lines: Iterable[str]) -> list[str]:
+    return [line for line in lines if (m := _comment(line)) is not None and not m["bot"]]
+
+
+def _ack_holds(ack: Any, today: str) -> bool:
+    return isinstance(ack, dict) and not (
+        isinstance(ack.get("until"), str) and ack["until"] and today > ack["until"]
+    )
+
+
+def pr_acked(ack: Any, waiting_text: str, conflicts: bool, unread: list[str], today: str) -> bool:
+    """The user's ack still holds: same waiting and conflicts, no comment unread since it
+    was given, its day not passed (pr-watch's ``ack_of``)."""
+    if not _ack_holds(ack, today):
+        return False
+    was = _dict(ack.get("alert"))
+    comments = {line for line in unread if line.startswith("new comment")}
+    known = {line for line in _list(was.get("comments")) if isinstance(line, str)}
+    return (was.get("waiting"), bool(was.get("conflicts"))) == (
+        waiting_text,
+        conflicts,
+    ) and comments <= known
+
+
 # --- Reading one side of a diff ----------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PrView:
+    id: str
+    url: str
+    repo: str
+    number: str
+    title: str
+    status: str
+    code: str
+    conflicts: bool
+    failed_checks: tuple[str, ...]
+    asked_changes: tuple[str, ...]
+    unread: tuple[str, ...]
+    parked: bool
+    acked: bool
+    attention: bool
+    space: str
+    # False for a PR followed for its review: its failed CI is its author's to fix.
+    authored: bool = True
+
+    @property
+    def ref(self) -> str:
+        return f"{self.repo} #{self.number}"
+
+    @property
+    def ready(self) -> bool:
+        return self.code == "merge" and not self.conflicts and not self.parked and not self.acked
+
+    @property
+    def comments(self) -> list[str]:
+        return _human_comments(self.unread)
+
+
+@dataclass(frozen=True)
+class RunView:
+    id: str
+    url: str
+    repo: str
+    pipeline: str
+    branch: str
+    failed: bool
+    ended: str
+    recent: bool
+    acked: bool
+
+    @property
+    def alerting(self) -> bool:
+        return self.failed and self.recent and not self.acked
+
+
+@dataclass(frozen=True)
+class IssueView:
+    id: str
+    url: str
+    repo: str
+    number: str
+    title: str
+    unread: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -121,13 +317,133 @@ class ReminderView:
 
 @dataclass
 class World:
-    """What one copy of the notes repository says, as the events need it."""
+    """What one copy of the notes repository says, as the events need it. ``reviews``,
+    ``runs`` and ``issues`` are None while their pr-watch file does not exist: its first
+    version is a baseline, not news."""
 
+    prs: dict[str, PrView] = field(default_factory=dict)
+    done: dict[str, PrView] = field(default_factory=dict)
+    reviews: dict[str, dict[str, Any]] | None = None
+    runs: dict[str, RunView] | None = None
+    issues: dict[str, IssueView] | None = None
     handoffs: dict[str, HandoffView] = field(default_factory=dict)
     reminders: dict[str, ReminderView] = field(default_factory=dict)
+    # The space of review requests, runs and issues, by kind (``review``, ``build``,
+    # ``issue``): the rule set gives one per kind.
+    spaces: dict[str, str] = field(default_factory=dict)
+
+    def space(self, kind: str) -> str:
+        return self.spaces.get(kind, "perso")
 
 
 SpaceRule = Callable[[str, Mapping[str, Any]], str]
+
+
+def _url_parts(url: str) -> tuple[str, str]:
+    match = GITHUB_URL.match(url) or ADO_URL.match(url)
+    return (match["repo"], match["id"]) if match else ("", "")
+
+
+def _pr(cached: CachedFile, acks: dict[str, Any], today: str, space: SpaceRule) -> PrView | None:
+    entry = cached.data
+    if not isinstance(entry, dict) or not isinstance(entry.get("url"), str):
+        return None
+    seen = _dict(entry.get("seen"))
+    url = entry["url"]
+    repo, number = _url_parts(url)
+    text, code = waiting(seen)
+    conflicts = bool(seen.get("conflicts"))
+    unread = tuple(line for line in _list(entry.get("unread")) if isinstance(line, str))
+    parked = bool(entry.get("parked"))
+    checks = _dict(seen.get("checks"))
+    failed = tuple(
+        sorted(
+            name
+            for name, check in checks.items()
+            if _dict(check).get("required") is not False
+            and _dict(check).get("state") in FAILED_STATES
+        )
+    )
+    asked = tuple(sorted(r for r, v in _dict(seen.get("votes")).items() if v in CHANGES_VOTES))
+    acked = pr_acked(acks.get(url), text, conflicts, list(unread), today)
+    needs = code in attention_codes(entry) or conflicts or bool(_human_comments(unread))
+    attention = needs and not parked and not acked and not entry.get("reviewed")
+    return PrView(
+        id=cached.id,
+        url=url,
+        repo=repo,
+        number=number,
+        title=_plain(seen.get("title"), 200),
+        status=_str(seen.get("status")),
+        code=code,
+        conflicts=conflicts,
+        failed_checks=failed,
+        asked_changes=asked,
+        unread=unread,
+        parked=parked,
+        acked=acked,
+        attention=attention,
+        space=space("pr", entry),
+        authored=authored(entry),
+    )
+
+
+def ended_lately(ended: str, now: datetime) -> bool:
+    """The run ended in the last ``BUILD_HOURS``, as pr-watch lists it (``_recent_enough``):
+    ``builds.json`` is written only when a computer checks, so its rows can be days old."""
+    try:
+        moment = datetime.strptime(ended, "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)
+    except ValueError:
+        return False
+    return (now - moment).total_seconds() <= BUILD_HOURS * 3600
+
+
+def _runs(data: Any, acks: dict[str, Any], today: str, now: datetime) -> dict[str, RunView]:
+    runs: dict[str, RunView] = {}
+    for row in _list(_dict(data).get("builds")):
+        row = _dict(row)
+        url = _str(row.get("url"))
+        if not url:
+            continue
+        status, ended = _str(row.get("status")), _str(row.get("ended"))
+        ack = acks.get(url)
+        acked = _ack_holds(ack, today) and _dict(_dict(ack).get("alert")) == {
+            "status": status,
+            "ended": ended,
+        }
+        runs[url] = RunView(
+            id=build_id(url),
+            url=url,
+            repo=_plain(row.get("repo"), 80),
+            pipeline=_plain(row.get("pipeline"), 80),
+            branch=_plain(row.get("branch"), 120),
+            failed=status == "failed",
+            ended=ended,
+            recent=ended_lately(ended, now),
+            acked=acked,
+        )
+    return runs
+
+
+def _issues(data: Any) -> dict[str, IssueView]:
+    stored = _dict(data)
+    gone = {u for u in _list(stored.get("dismissed")) if isinstance(u, str)}
+    rows = {_str(_dict(r).get("url")): _dict(r) for r in _list(stored.get("issues"))}
+    issues: dict[str, IssueView] = {}
+    for url, lines in _dict(stored.get("unread")).items():
+        if not url or url in gone:
+            continue
+        row = rows.get(url, {})
+        match = GITHUB_ISSUE_URL.match(url)
+        issues[url] = IssueView(
+            id=place_id(url),
+            url=url,
+            repo=_plain(row.get("repo") or (match["repo"] if match else ""), 80),
+            number=_str(row.get("number")) or (match["id"] if match else ""),
+            title=_plain(row.get("title"), 200),
+            unread=tuple(line for line in _list(lines) if isinstance(line, str)),
+        )
+    return issues
 
 
 def _handoff(cached: CachedFile, done: bool, space: SpaceRule) -> HandoffView:
@@ -163,12 +479,24 @@ def read_world(
     reminders: str = "reminders",
     handoffs: str = "handoffs",
 ) -> World:
-    """``at`` is an aware time in the server's zone: reminders fall due on its local days."""
+    """``at`` is an aware time in the server's zone: acks end and reminders fall due on its
+    local days, runs age by its instant."""
     now = at.replace(tzinfo=None)
-    world = World()
+    today = f"{now:%Y-%m-%d}"
+    acks_file = files.get(f"{PR_WATCH}/acks.json")
+    acks = _dict(acks_file.data) if acks_file else {}
+    world = World(spaces={kind: space(kind, {}) for kind in ("review", "build", "issue")})
     for path, cached in files.items():
         try:
-            if path.startswith(f"{handoffs}/") and path.endswith(".md"):
+            if path.startswith(f"{PR_WATCH}/") and path.endswith(".json"):
+                rest = path.removeprefix(f"{PR_WATCH}/")
+                if "/" not in rest and rest not in WATCH_FILES:
+                    if (pr := _pr(cached, acks, today, space)) is not None:
+                        world.prs[pr.id] = pr
+                elif rest.startswith("done/") and rest.count("/") == 1:
+                    if (pr := _pr(cached, acks, today, space)) is not None:
+                        world.done[pr.id] = pr
+            elif path.startswith(f"{handoffs}/") and path.endswith(".md"):
                 rest = path.removeprefix(f"{handoffs}/")
                 folder, _, _ = rest.rpartition("/")
                 if folder == "" or folder in CLOSED_FOLDERS:
@@ -182,6 +510,13 @@ def read_world(
                     world.reminders[reminder.id] = reminder
         except (KeyError, TypeError, AttributeError, ValueError):
             log.warning("the hub's push events skipped %s: unexpected content", path)
+    if (reviews := files.get(f"{PR_WATCH}/reviews.json")) is not None:
+        rows = _list(_dict(reviews.data).get("reviews"))
+        world.reviews = {_str(_dict(r).get("url")): _dict(r) for r in rows if _dict(r).get("url")}
+    if (builds := files.get(f"{PR_WATCH}/builds.json")) is not None:
+        world.runs = _runs(builds.data, acks, today, at)
+    if (issues := files.get(f"{PR_WATCH}/issues.json")) is not None:
+        world.issues = _issues(issues.data)
     return world
 
 
@@ -216,6 +551,177 @@ class Event:
     @property
     def interruption(self) -> str:
         return self.level or LEVELS.get(self.kind, "active")
+
+
+def _checks_failed(names: tuple[str, ...], s: Strings) -> str:
+    if not names:
+        return s.hub_push_ci_fix
+    shown = ", ".join(names[:2])
+    if len(names) > 2:
+        shown = s.hub_push_and_others.format(shown=shown, n=len(names) - 2)
+    return s.hub_push_ci_failed.format(checks=shown)
+
+
+def _comment_text(line: str, s: Strings) -> str:
+    match = _comment(line)
+    if match is None:
+        return _plain(line, BODY_LIMIT)
+    author, text = _plain(match["author"], 60), _plain(match["text"], EXCERPT_LIMIT)
+    return s.hub_push_comment.format(author=author, text=text)
+
+
+def _attention_reason(pr: PrView, new_comments: list[str], s: Strings) -> str:
+    if pr.conflicts or pr.code == "conflict_fix":
+        return s.hub_push_conflict
+    if pr.code == "ci_fix" and pr.authored:
+        return _checks_failed(pr.failed_checks, s)
+    if pr.code == "ci_requeue":
+        return s.hub_push_ci_requeue
+    if pr.code == "changes_from_us":
+        who = ", ".join(_plain(r, 40) for r in pr.asked_changes[:2])
+        return s.hub_push_changes_by.format(who=who) if who else s.hub_push_changes
+    comments = new_comments or pr.comments
+    return _comment_text(comments[-1], s) if comments else s.hub_push_needs_attention
+
+
+def _pr_event(
+    kind: str,
+    pr: PrView,
+    title: str,
+    body: str,
+    subtitle: str = "",
+    occurrence: str | None = None,
+) -> Event:
+    return Event(
+        kind=kind,
+        item_id=pr.id,
+        space=pr.space,
+        title=title,
+        body=body,
+        subtitle=subtitle,
+        thread=f"repo:{pr.repo}",
+        url=f"hub://pr/{pr.id}",
+        occurrence=occurrence,
+    )
+
+
+def _pr_events(before: World, after: World, s: Strings) -> list[Event]:
+    events: list[Event] = []
+    for pr_id, pr in after.prs.items():
+        old = before.prs.get(pr_id)
+        new_comments = [c for c in pr.comments if old is None or c not in old.unread]
+        if pr.attention and (old is None or not old.attention):
+            reason = _attention_reason(pr, new_comments, s)
+            events.append(_pr_event("pr.attention", pr, pr.ref, reason, pr.title))
+        elif new_comments and not pr.parked and not pr.acked:
+            body = _comment_text(new_comments[-1], s)
+            if len(new_comments) > 1:
+                body += f" · +{len(new_comments) - 1}"
+            events.append(_pr_event("pr.comment", pr, pr.ref, body, pr.title))
+        elif pr.ready and (old is None or not old.ready):
+            title = s.hub_push_pr_ready.format(ref=pr.ref)
+            events.append(_pr_event("pr.ready", pr, title, pr.title))
+    for pr_id, pr in after.done.items():
+        if pr_id in before.done or pr.status not in FINAL:
+            continue
+        title = s.hub_push_pr_final[pr.status].format(ref=pr.ref)
+        events.append(_pr_event("pr.final", pr, title, pr.title, occurrence=""))
+    return events
+
+
+def _review_events(before: World, after: World, s: Strings) -> list[Event]:
+    if before.reviews is None or after.reviews is None:
+        return []
+    events = []
+    for url, row in after.reviews.items():
+        if url in before.reviews:
+            continue
+        repo = _plain(row.get("repo"), 80)
+        ref = f"{repo} #{_plain(row.get('number'), 12)}"
+        author = _plain(row.get("author"), 60)
+        events.append(
+            Event(
+                kind="review.requested",
+                item_id=place_id(url),
+                space=after.space("review"),
+                title=s.hub_push_review_requested,
+                body=f"{author} · {ref}" if author else ref,
+                subtitle=_plain(row.get("title"), TITLE_LIMIT),
+                thread=f"repo:{repo}",
+                url=f"hub://review/{place_id(url)}",
+                occurrence="",
+            )
+        )
+    return events
+
+
+def _run_events(before: World, after: World, s: Strings) -> list[Event]:
+    if before.runs is None or after.runs is None:
+        return []
+    events = []
+    for url, run in after.runs.items():
+        old = before.runs.get(url)
+        if not run.alerting or (old is not None and old.failed):
+            continue
+        events.append(
+            Event(
+                kind="run.failed",
+                item_id=run.id,
+                space=after.space("build"),
+                title=s.hub_push_run_failed,
+                body=" · ".join(p for p in (run.repo, run.pipeline, run.branch) if p),
+                thread=f"repo:{run.repo}",
+                url=f"hub://run/{run.id}",
+                # A run run again ends again: a new failure, not the same one listed anew.
+                occurrence=run.ended,
+            )
+        )
+    return events
+
+
+def issue_line(line: str, s: Strings) -> str:
+    """One of pr-watch's English change lines, in the user's language."""
+    if match := re.match(r"\Anew comment by (?P<author>.+?)(?P<bot> \(bot\))?: ", line):
+        bot = " (bot)" if match["bot"] else ""
+        return s.hub_push_issue_comment.format(author=_plain(match["author"], 60) + bot)
+    if line == "reopened":
+        return s.hub_push_issue_reopened
+    if match := re.match(r"\Aclosed \((?P<reason>.*)\)\Z", line):
+        reason = s.hub_push_issue_reasons.get(match["reason"], _plain(match["reason"], 40))
+        return s.hub_push_issue_closed.format(reason=reason)
+    if line.startswith("unlabeled "):
+        label = _plain(line.removeprefix("unlabeled "), 50)
+        return s.hub_push_issue_unlabeled.format(label=label)
+    if line.startswith("labeled "):
+        return s.hub_push_issue_labeled.format(label=_plain(line.removeprefix("labeled "), 50))
+    if line.startswith("now followed"):
+        return s.hub_push_issue_followed
+    return _plain(line, BODY_LIMIT)
+
+
+def _issue_events(before: World, after: World, s: Strings) -> list[Event]:
+    if before.issues is None or after.issues is None:
+        return []
+    events = []
+    for url, issue in after.issues.items():
+        old = before.issues.get(url)
+        fresh = [line for line in issue.unread if old is None or line not in old.unread]
+        if not fresh:
+            continue
+        body = issue_line(fresh[-1], s) + (f" · +{len(fresh) - 1}" if len(fresh) > 1 else "")
+        events.append(
+            Event(
+                kind="issue.updated",
+                item_id=issue.id,
+                space=after.space("issue"),
+                title=f"{issue.repo} #{issue.number}",
+                body=body,
+                subtitle=issue.title,
+                thread=f"repo:{issue.repo}",
+                url=f"hub://issue/{issue.id}",
+            )
+        )
+    return events
 
 
 def machine_name(machine: str, s: Strings) -> str:
@@ -261,13 +767,41 @@ def _handoff_events(before: World, after: World, s: Strings) -> list[Event]:
 
 
 def events_between(before: World, after: World, s: Strings) -> list[Event]:
-    return _handoff_events(before, after, s)
+    return [
+        *_pr_events(before, after, s),
+        *_review_events(before, after, s),
+        *_run_events(before, after, s),
+        *_issue_events(before, after, s),
+        *_handoff_events(before, after, s),
+    ]
 
 
 def handled_between(before: World, after: World) -> set[tuple[str, str]]:
-    """The items whose notifications are stale now: done or gone, here or on another
-    device. As ``(family, item id)``."""
+    """The items whose notifications are stale now: read, acknowledged, parked, done or
+    gone, here or on another device. As ``(family, item id)``."""
     handled: set[tuple[str, str]] = set()
+
+    def pr_alerting(pr: PrView | None) -> bool:
+        return (
+            pr is not None
+            and (pr.attention or pr.ready or bool(pr.comments))
+            and not (pr.parked or pr.acked)
+        )
+
+    for pr_id, pr in before.prs.items():
+        if pr_alerting(pr) and not pr_alerting(after.prs.get(pr_id)):
+            handled.add(("pr", pr_id))
+    for url in (before.reviews or {}).keys() - (after.reviews or {}).keys():
+        if after.reviews is not None:
+            handled.add(("review", place_id(url)))
+    for url, run in (before.runs or {}).items():
+        new = (after.runs or {}).get(url)
+        if run.alerting and (new is None or not new.alerting) and after.runs is not None:
+            handled.add(("run", run.id))
+    for url, issue in (before.issues or {}).items():
+        new = (after.issues or {}).get(url)
+        if issue.unread and (new is None or not new.unread) and after.issues is not None:
+            handled.add(("issue", issue.id))
     for handoff_id, note in before.handoffs.items():
         new = after.handoffs.get(handoff_id)
         waiting_on_you = note.status in ("needs-you", "failed")
@@ -289,7 +823,9 @@ def changed_resources(
     folders = tuple(f"{f}/" for f in task_folders)
     changed: set[str] = set()
     for path in paths:
-        if path.endswith("agents.json"):
+        if path.startswith(f"{PR_WATCH}/"):
+            changed.add("dev")
+        elif path.endswith("agents.json"):
             changed.add("tasks")
         elif path.startswith(f"{reminders}/"):
             changed.add("reminders")
@@ -301,13 +837,19 @@ def changed_resources(
 
 
 def attention_count(world: World, scope: str, machine: str | None) -> int:
-    """The count of a device's badge (API §5): due reminders, run notes waiting or failed
-    and handoffs open from another machine, in ``scope`` (``pro`` or ``all``)."""
+    """The count of a device's badge (API §5): PRs needing attention, runs failed in the
+    last day, review requests, due reminders, run notes waiting or failed and handoffs open
+    from another machine, in ``scope`` (``pro`` or ``all``)."""
 
     def counted(space: str) -> bool:
         return scope == "all" or space == "pro"
 
-    count = sum(1 for r in world.reminders.values() if r.due and counted(r.space))
+    count = sum(1 for pr in world.prs.values() if pr.attention and counted(pr.space))
+    if counted(world.space("build")):
+        count += sum(1 for run in (world.runs or {}).values() if run.alerting)
+    if counted(world.space("review")):
+        count += len(world.reviews or {})
+    count += sum(1 for r in world.reminders.values() if r.due and counted(r.space))
     for note in world.handoffs.values():
         if not note.open or not counted(note.space):
             continue
@@ -681,12 +1223,32 @@ class PushCenter:
             return now
         return checked
 
+    def check_day(self, start: datetime, end: datetime) -> int:
+        """When the server's day changes in ``(start, end]``, the PRs an ack ending with
+        the day turns to attention or ready again, no file changing: once per PR and day.
+        Answers how many were sent."""
+        if self.cache is None:
+            return 0
+        before_at, after_at = start.astimezone(self.zone), end.astimezone(self.zone)
+        if before_at.date() == after_at.date():
+            return 0
+        files = self._files()
+        before, after = self._read(files, before_at), self._read(files, after_at)
+        day = after_at.date().isoformat()
+        sent = 0
+        for event in events_between(before, after, self.strings):
+            if event.kind in DAY_EVENTS:
+                sent += self.notify(replace(event, occurrence=day), after) is not None
+        return sent
+
     def check_minute(self) -> None:
-        """Sends what fell due since the last check (15 minutes back at most), and
-        remembers the check in hub.sqlite so a restart catches up what it missed."""
+        """Sends what fell due since the last check (reminders 15 minutes back at most, the
+        acks that ended with a day), and remembers the check in hub.sqlite so a restart
+        catches up what it missed."""
         now = self._clock()
         last = self._reminders_checked
         self.check_reminders(max(last, now - REMINDER_CATCH_UP), now)
+        self.check_day(last, now)
         self._reminders_checked = now
         self.store.set_state(REMINDERS_CHECKED, now.isoformat())
 

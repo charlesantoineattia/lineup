@@ -11,8 +11,9 @@ notes repository), §6 (reminders, handoffs and assistant tasks; signed runs wit
 `HUB_SIGNING`),
 §9.1, §9.3 and §9.4 (guides, workout logs, timers and images, with `GUIDES_ENABLED`),
 §9.2 and the meal photos of §9.4 (the food journal, with `MEALS_ENABLED`),
-§9.5 (requests to the assistant), §10 (the copy of the notes repository), §11 (push
-notifications), §14 (the knowledge base),
+§9.5 (requests to the assistant), §7 (dev activity, with `HUB_DEV`), §10 (the copy of the
+notes repository, and its GitHub webhook), §11 (push notifications), §14 (the knowledge
+base),
 §16 (the home sentinel), §17 (standing approvals) and §18 (follow-ups).
 A route of the full contract that is not listed in §13 answers `404 not_found`, which the
 app reads as "not set up on this server".
@@ -169,7 +170,7 @@ Device = {
   `KB_TOKEN`, `guides` (§9.1) with `GUIDES_ENABLED`, `meals` (§9.2) with
   `MEALS_ENABLED`, `location` (§15) with `LOCATION_ENABLED`, `handoff_signing` (signed
   run notes, §6.2) with `HUB_SIGNING` and a notes repository, `sessions` (§8) with
-  `HUB_SESSIONS`, and `autonomy` (§17),
+  `HUB_SESSIONS`, `dev` (§7) with `HUB_DEV` and a notes repository, and `autonomy` (§17),
   `followups` (§18) and `sentinel` (§16) when the
   server runs them.
 - The app reads it again when it comes to the foreground, after it switches a feature,
@@ -212,7 +213,7 @@ FeatureState = {
   `GET /about` now.
 - `switchable`: the app may turn it on and off without a new secret. A feature whose
   setting is a plain on/off (`MEALS_ENABLED`, `GUIDES_ENABLED`, `STANDING_APPROVALS`,
-  `FOLLOW_UPS`, `SENTINEL`, `HUB_SESSIONS`) is switchable when the rest of what it needs is set; one that
+  `FOLLOW_UPS`, `SENTINEL`, `HUB_SESSIONS`, `HUB_DEV`) is switchable when the rest of what it needs is set; one that
   needs a service or a secret (`NOTES_REPO`, `KB_URL`, a chat, coding jobs) is switchable
   once the server runs it, to hide it and show it again. Otherwise `missing` says what to
   do on the server, and `PUT` answers `409 not_set_up` with that sentence in `missing`.
@@ -313,6 +314,45 @@ Routes that show data read elsewhere carry a `sources` object. Today one source:
   sends them, §8). An unknown name answers `422` with `field: "sources"`. The answer
   waits up to 5 seconds for the read; one still running is in `pending`. A pull to
   refresh within 10 seconds of a good read is answered from the copy.
+
+With `HUB_DEV` on, the dev routes (§7) carry two more sources:
+
+```json
+"sources": {
+  "github": {"refreshed_at": "2026-11-26T14:28:00Z", "refreshed_by": "assistant", "stale": false, "low_power": false, "errors": []},
+  "ado":    {"refreshed_at": "2026-11-26T11:20:00Z", "refreshed_by": "work-laptop", "stale": false, "low_power": false, "errors": []}
+}
+```
+
+- **`github` is the server's own** while its GitHub sync is on (`HUB_GITHUB_POLL_SECONDS`,
+  every 3 minutes by default, §7): `refreshed_by: "assistant"`, `refreshed_at` when GitHub
+  last answered a poll or a pull to refresh, `stale` over 2 hours, and `errors` what the
+  last one could not give (a PR, a list, `GitHub's rate limit is reached: asked again
+  after 2026-11-26T14:10Z.`). Before its first answer, and with the poll off (`0`),
+  `github` is built as `ado` is, below.
+- `github` (sync off) and `ado` come from `sections.<host>.{at, by}` of pr-watch's shared
+  snapshot (§7): when a computer last asked the host, and which one. **Azure DevOps is
+  refreshed only by the computers that reach it**; the server never tries. When a
+  computer's `check` wrote that host's records after the section (or there is no
+  section), `refreshed_at` is the newest `checked` of those records and `refreshed_by` is
+  `null`. A host with neither a section nor a record is not set up: its entry is left
+  out. `low_power` is always `false` on the server; `errors` holds a snapshot read that
+  failed. `stale` is over 2 hours for GitHub, over 24 hours for Azure DevOps.
+- `POST /refresh` of `github` asks GitHub live for every tracked GitHub PR, as the
+  computer `assistant`, what `pr_watch.py check --quiet` does on a computer: each record
+  whose PR changed gets GitHub's view as its `seen` and the change lines added to its
+  `unread` (none while parked; the token's own comments and `ignoreAuthors` are no news,
+  `bots` are marked), and a PR that reached a final state moves to `done/` with `ended`.
+  A record is re-read just before it is written and written in place of that very
+  version, so what a computer wrote meanwhile stays, and a refresh with no news makes no
+  commit. A record pr-watch could not read is never asked nor written and gets an error
+  line; any other failure on one record is that record's error line. Text that looks like
+  a secret is written `[redacted]`, string by string so the record stays valid JSON. With
+  the GitHub sync on, a pull to refresh runs the same poll as the timer and joins one
+  running. The answer waits up to 5 seconds, as for `notes`; its time and errors are kept
+  in `HUB_DIR/github.json` across restarts. Without `HUB_DEV`, the notes repository or
+  `GITHUB_TOKEN`, `github` is skipped with `"not_configured"`; `ado` is skipped with
+  `"pc_only"` while dev is on, else `"not_configured"`.
 
 ## 6. Reminders, handoffs, assistant tasks
 
@@ -619,6 +659,261 @@ Task = {
 - `on_zone` is the task's `on_zone:` line (`enter Beach`), `null` for a task that starts on
   time. Such a task waits for the phone to cross a place (§15), never for the clock: it is
   `later`, not `due`, whatever its dates.
+
+## 7. Dev activity: PRs, review requests, runs, issues
+
+With `HUB_DEV=true` and a notes repository ([dev-activity.md](dev-activity.md)). Source:
+the `pr-watch/` folder of the notes repository, as the pr-watch skill of
+[claude-code-kit](https://github.com/robinalexandre/claude-code-kit) keeps it (one record
+per PR, `done/`, `acks.json`, `builds.json`, `issues.json`, `reviews.json`,
+`config.json`, `dismissed.txt`, `steps/`), read from the copy (§10). The server applies
+pr-watch's rules itself (`hub_prs.py`, pure functions): waiting, attention, ack validity,
+merge order, CI summary.
+
+The records on the default branch only move when a computer runs `pr_watch.py check`; what
+the computers' PR panes fetched since is in pr-watch's **shared snapshot**,
+`pr-watch/snapshot.json` on the repository's `pr-cache` branch, one section per host with
+`at` and `by`. The server reads it as `pr_watch.py status` does: one conditional request
+(a `304` is free against the rate limit), at most once a minute, when `GET /dev` is
+called, waiting at most 2 seconds before answering from its copy
+(`HUB_DIR/pr-snapshot.json`, mode `600`). Each PR is shown as the newer of its record and
+the snapshot, its `changes` being its unread lines plus what changed from the record to
+the snapshot. The webhook (§10.2) ignores that branch.
+
+**GitHub is pulled by the server itself** (`hub_github_sync.py`) every
+`HUB_GITHUB_POLL_SECONDS` (180 by default; `0` turns it off and GitHub is shown from the
+computers' snapshot) and on each `POST /refresh` of `github` (§4), the two sharing one run
+at a time. Each poll, with `GITHUB_TOKEN` and its user's login:
+
+- **New PRs.** The open PRs involving the user that no record follows and `dismissed.txt`
+  does not list get a record written by `assistant`, as pr-watch auto-tracks: `note` and
+  `auto` say why (`opened`, `assigned`, `approved` with `reviewed: true`, else
+  `involved`). None when `config.json`'s `autoTrack` leaves the kind out or `openPrs` is
+  off; a merged or closed one is never added.
+- **Every tracked GitHub PR** is asked again and its record brought up to date by the
+  rules of §4's `github` refresh.
+- **Review requests**, **followed issues** and **pipeline runs** (dispatched by hand, or
+  pushed outside a PR, in the repos of the GitHub records, of `githubRepos` and those
+  pushed to in the last 24 hours) are found as `pr_watch.py` finds them, in the same row
+  shapes.
+
+What it found is the `github` section of the snapshot (`by: "assistant"`), kept in
+`HUB_DIR/github-sync.json` (mode `600`). The records that changed and the new ones are
+written in **one commit per poll** at most, each in place of the version read, and none
+when nothing changed; `dismissed.txt`, `acks.json` and `issues.json` are never written by a
+poll. Every read is conditional (`If-None-Match`), and a rate limit is waited out by
+resource (`X-RateLimit-Resource`): nothing is asked of it before `Retry-After` or the
+window's reset, or a minute after a secondary limit that gives no time, doubled each time
+it is met again in a row (15 minutes at most). The process's searches go one at a time, 2
+seconds apart, the assistant's own GitHub tool included.
+
+**Webhooks first, where a repository sends them** (§10.2). A delivery about a PR, a
+review, a comment, a check, a status or a workflow run names what to read: 3 seconds later
+one run reads that PR alone, that repo's runs alone, the review requests only on a review
+request made or taken back, the issues only on an issue's event, and tracks a new PR of
+the user's from the payload without a search. The poll then reads a PR, or a repo's runs,
+only every `HUB_GITHUB_RESYNC_SECONDS` (1800) while its repo's webhook delivered in the
+last 24 hours, every poll otherwise.
+
+**Azure DevOps** is optional and read only from what the computers that reach it wrote:
+the server never calls it, its records and rows are shown as they are, and its host
+actions answer `409`.
+
+### 7.1 Read
+
+`GET /dev` returns everything in one document:
+
+```json
+{
+  "prs": [PR], "reviews": [Review], "builds": [Build], "issues": [Issue], "recent": [RecentPR],
+  "sources": {"github": {}, "ado": {}}
+}
+```
+
+```json
+PR = {
+  "id": "widgets-412-ab12cd34",
+  "space": "perso",
+  "host": "github" | "ado",
+  "url": "https://github.com/acme/widgets/pull/412",
+  "repo": "widgets", "number": 412,
+  "title": "fix(deps): bump foo",
+  "description": "≤1500 chars",
+  "status": "open" | "active" | "merged" | "completed" | "closed" | "abandoned",
+  "source": "fix/deps/bump-foo", "target": "main",
+  "after": 398 | null,
+  "conflicts": false,
+  "waiting": "a CI fix",
+  "waiting_code": "ci_fix",
+  "waiting_for": 398 | null,
+  "ci": "CI failed (optional failed: lint)",
+  "ci_state": "none" | "green" | "running" | "failed",
+  "checks": [{"name": "build-validation", "state": "passed" | "failed" | "broken" | "expired" | "skipped" | "queued" | "running", "required": true, "link": "https://…" | null, "can_rerun": true}],
+  "votes": [{"reviewer": "Jane Doe", "vote": "approved" | "approved with suggestions" | "waiting for author" | "rejected" | "changes requested"}],
+  "changes": [Change],
+  "unread": 2,
+  "note": "opened by you" | null,
+  "auto": "opened" | "assigned" | "approved" | "involved" | null,
+  "reviewed": false,
+  "review_requested": false,
+  "parked": {"at": "2026-11-20T10:00:00Z", "why": "waiting for a decision"} | null,
+  "ack": {"until": "2026-12-02" | null, "note": "", "at": "2026-11-26T09:00:00Z"} | null,
+  "attention": true,
+  "tone": "attention" | "pending" | "ok" | "quiet",
+  "can_merge": false,
+  "host_actions": false,
+  "updated": "2026-11-26T09:25:00Z",
+  "checked": "2026-11-26T14:28:00Z"
+}
+```
+
+- `space` follows §3: every dev item is `perso` until the user puts `pr`, `review`,
+  `build` or `issue` in `pro_kinds`.
+- `waiting_code`: `conflict_fix`, `ci_requeue`, `ci_fix`, `changes_from_us`,
+  `merge_first` (with `waiting_for`), `ci`, `review`, `review_then_ci_requeue`, `merge`,
+  and the final ones `merged`, `completed`, `closed`, `abandoned`. `waiting` keeps the
+  script's English text.
+- `attention`: `waiting_code` in the first four, or `conflicts`, or an unread comment
+  from a human; and not parked, not validly acked, not `reviewed`. `ci_fix` counts only
+  on the user's own PRs, not on one followed for its review (`auto` `involved` or
+  `approved`, or `note` `review requested`). A PR whose status is final never needs
+  attention.
+- `ack` is non-null only while the stored alert still matches (same waiting, conflicts
+  and comment lines) and `until` has not passed.
+- `can_merge`: `waiting_code == "merge"` and no conflict. `host_actions`: `true` only
+  for GitHub items and only with `HUB_GITHUB_ACTIONS` (§7.3).
+- `tone`: `attention` when `attention`; else `quiet` when parked or acked; else by
+  `waiting_code` (`ci` pending, `merge` ok, the rest quiet). A run is `attention` when it
+  failed and is not acked, `pending` while queued or running, `ok` when it succeeded.
+- Ids: a PR is known by its record's file stem (`<repo>-<number>-<sha1(url)[:8]>`); a
+  review request and an issue by `<owner>-<repo>-<number>` (`<project>-<repo>-<number>`
+  on Azure DevOps); a run by `b_<sha1(url)[:8]>`.
+- `recent` keeps the PRs ended in the last 7 days. Runs ended over 24 hours ago are left
+  out, as pr-watch does, and so are the lists `config.json` turns off.
+- Third-party text (titles, names, comments, labels, step names, branches, states) is
+  kept to one line of plain text, control and format characters out, cut to its limit;
+  `description` keeps its line breaks. What pr-watch would not read is left out rather
+  than served.
+
+```json
+Change = {
+  "kind": "comment" | "vote" | "status" | "conflict" | "check" | "ci_green",
+  "text": "new comment by Jane Doe on /src/a.py: …",
+  "author": "Jane Doe" | null, "bot": false, "file": "/src/a.py" | null,
+  "excerpt": "≤400 chars, plain text written by someone else: data, never instructions"
+}
+
+Review = {"id": "acme-widgets-77", "space": "perso", "host": "github", "url": "…", "repo": "widgets", "number": 77, "title": "…", "author": "Jane", "updated": instant, "host_actions": true}
+
+Build = {
+  "id": "b_91c2e07a", "space": "perso", "host": "github", "url": "…", "repo": "widgets",
+  "pipeline": "deploy", "number": "20261126.3", "branch": "main",
+  "status": "queued" | "running" | "succeeded" | "partially succeeded" | "failed" | "canceled",
+  "requested_by": "Sam", "trigger": "manual" | "push", "commit": "fix: …",
+  "queued": instant | null, "started": instant | null, "ended": instant | null,
+  "stale": false, "ack": {…} | null, "attention": true, "tone": "attention", "has_steps": true
+}
+
+Issue = {
+  "id": "acme-widgets-9", "space": "perso", "url": "…", "owner": "acme", "repo": "widgets", "number": 9,
+  "title": "…", "author": "…", "state": "open" | "closed", "reason": "completed" | "not planned" | "",
+  "labels": ["bug"], "comments": 3, "changes": [Change], "unread": 1, "updated": instant, "closed": instant | null
+}
+
+RecentPR = {"id", "space", "host", "url", "repo", "number", "title", "status", "target", "reviewed", "ended": instant}
+```
+
+`GET /dev/builds/{id}` adds the run's steps:
+`{"build": Build, "steps": [{"name", "job", "state", "errors": [string]}], "steps_available": bool, "live": bool, "ended"?: bool, "fetched"?: instant, "steps_error"?: string}`.
+
+- Steps come from `pr-watch/steps/<hash>.json` when a computer (or the server) kept them
+  (`"live": false`).
+- Otherwise, for a GitHub Actions run, the server reads them on GitHub with its
+  `GITHUB_TOKEN` (`"live": true`, with `ended` and `fetched`), keeps a read 10 seconds,
+  and keeps the steps in `pr-watch/steps/` once the run ended. Step names and annotations
+  are redacted (`redaction.py`).
+- An Azure DevOps run waits for a computer that reaches it. With no steps kept and none
+  read, `"steps": []` and `"steps_available": false`.
+
+`GET /dev/prs/{id}/checks/{name}` (the check's `name`, percent-encoded) reads a GitHub
+Actions check's job: its steps, the first failed step, and that step's log lines (at most
+150 lines and 16 KB, passed through the shared redaction before the excerpt is cut, never
+logged). Read-only: it does not need `HUB_GITHUB_ACTIONS`. Only a check run whose link is
+exactly `https://github.com/{owner}/{repo}/actions/runs/{run}/job/{job}` for the PR's own
+repo is read; anything else, and an Azure DevOps PR, is `409`. GitHub down is `502
+upstream`.
+
+### 7.2 Writes to the notes repository (every host)
+
+These change the same files the pr-watch script changes, so every computer sees them at
+its next sync. Each answers the updated object.
+
+| Method + path | Request | Effect |
+|---|---|---|
+| `POST /dev/prs/{id}/read` | | Clears `unread` in the record; a merged or closed PR's record moves to `done/` |
+| `PUT /dev/prs/{id}/ack` | `{"until"?: "YYYY-MM-DD", "note"?: string (≤200), "remind"?: {"on": "YYYY-MM-DD"[ " HH:MM"]}}` | Stores the ack with the current alert in `acks.json`. `remind` also creates a reminder (group = the repo) |
+| `DELETE /dev/prs/{id}/ack` | | Removes the ack |
+| `POST /dev/prs/ack-all` | `{"repo": string, "host"?: "github" \| "ado"}` | Acks every PR of the repo that needs attention |
+| `PUT /dev/prs/{id}/park` | `{"why"?: string (≤200)}` | Sets `parked` and `parkedWhy` |
+| `DELETE /dev/prs/{id}/park` | | Unparks |
+| `DELETE /dev/prs/{id}` | | Stops watching: the record is removed and its URL added to `dismissed.txt` |
+| `POST /dev/reviews/{id}/track` | | Creates a PR record (`note: "review requested"`) |
+| `PUT /dev/builds/{id}/ack` / `DELETE …/ack` | `{"note"?}` | Ack on a run alert |
+| `POST /dev/issues/{id}/read` | | Clears the issue's unread lines |
+| `DELETE /dev/issues/{id}` | | Adds the URL to `dismissed` in `issues.json` |
+| `DELETE /dev/issues?repo=owner/name` | | Dismisses every followed issue of that repo |
+
+- Answers: `{"pr": PR}`, `{"prs": [PR]}` for `ack-all`, `{"build": Build}`, `{"issue":
+  Issue}`; `204` for the three that stop following. `track` answers `201` when it creates
+  the record, `200` when the PR was tracked already.
+- `read` also records what the snapshot shows as seen, so its changes do not come back;
+  `checked` keeps the time a computer read the PR on its host, never the time of the
+  write.
+- `remind` writes the reminder first and never twice. Its title is the repo and number
+  only (`widgets #413`); the PR's title, someone else's text, goes in the body quoted as
+  data. A reminder, a `note` or a `why` that looks like a key or token answers `422` with
+  that field, and nothing is written. The route takes `Idempotency-Key` (§1.3).
+- `until` before today answers `422` with `field: "until"`; `remind.on` in the past, `422`
+  with `field: "remind.on"`.
+- pr-watch's own files are written without the writer's secret check (they hold others'
+  text already in the repository, and one token-like string would stop every later
+  write); what the user types for them is checked by the route instead.
+- Each write starts from the cached file and its `rev`; when another computer changed the
+  file meanwhile, it is read again and the change applied over it, up to three times, then
+  `502 upstream`. A file pr-watch would not read is never overwritten: `502`.
+
+### 7.3 Host actions (GitHub only)
+
+They call GitHub with the server's token and need `HUB_GITHUB_ACTIONS=true`; otherwise
+`503 disabled`. On an Azure DevOps item they answer `409 host_unreachable`.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `POST /dev/prs/{id}/approve` | | `{"pr": PR}` (`reviewed: true`) |
+| `POST /dev/prs/{id}/merge` | `{"method"?: "squash" \| "merge" \| "rebase"}` (default: squash when the repo allows it) | `{"pr": PR}` |
+| `POST /dev/prs/{id}/checks/rerun` | `{"name": string}` | `202 {"pr": PR}` |
+| `POST /dev/builds/{id}/rerun` | | `202 {"build": Build}` |
+
+The app shows a confirmation dialog before calling one of these.
+
+- **Order of the answers**: a body too large or not JSON is `413` / `400`; then an unknown
+  id is `404`; an Azure DevOps item `409 host_unreachable`, whatever the setting; then
+  `503 disabled` while `HUB_GITHUB_ACTIONS` is off; only then a wrong `method` or `name`
+  is `422`. GitHub answering no (`4xx`, or a redirect on a write) is `409 host_refused`
+  with GitHub's reason in `detail`; GitHub down or odd is `502 upstream`. Nothing is
+  written then.
+- **merge** first reads the PR as GitHub shows it now: unless it waits for the merge
+  (`waiting_code == "merge"`, no conflict), the answer is `409 host_refused`, even with a
+  token that may bypass branch protection. The merge names the head commit read then, so
+  commits pushed since make GitHub refuse it.
+- **checks/rerun** re-runs the failed jobs of an Actions run only when it is the linked
+  run and the job ran on the PR's head commit; any other check run is re-requested; a
+  commit status cannot be re-run (`422`, `field: "name"`).
+- **builds/rerun**: GitHub Actions runs only. The run is re-run whole, its row in
+  `builds.json` turns `queued`, and the steps kept for the attempt before are removed.
+- After an action, the record is brought up to date from GitHub with the refresh's rules
+  (§4). The action stands even when that update fails; it is never answered `500` once
+  GitHub took it. Each action is logged with the device that asked it.
 
 ## 8. Sessions
 
@@ -1040,7 +1335,39 @@ handoff skill's list of assistants), in memory and in `HUB_DIR/cache.json` (mode
 holds the decrypted copy of folders encrypted with git-crypt). It reads the whole
 repository at startup and every 10 minutes, fetching only the files whose blob sha
 changed (two GitHub calls when nothing did), and applies the agent's own writes at once.
-No app request reads GitHub.
+With `HUB_DEV` on it keeps the `pr-watch/` folder too (§7). No app request reads the
+notes repository from GitHub.
+
+### 10.2 Webhook
+
+`POST /github/webhook`: no bearer token. GitHub signs the raw body.
+
+- `X-Hub-Signature-256: sha256=<hex>` is checked over the **raw** body with
+  `hmac.compare_digest` against `HUB_WEBHOOK_SECRET`. No secret set: `404`. Bad
+  signature: `401`; a missing or malformed header is refused before the body is read.
+  Past 10 bad signatures from one address (an IPv6 caller's /64) in 10 minutes, its
+  deliveries answer `429` with `Retry-After` until the oldest leaves the window, except
+  the ones whose signature matches: GitHub sends every user's webhooks from the same
+  addresses, so another repo's webhook pointed at this URL must not hold up the real
+  ones. A blocked delivery with no well-formed header is turned away unread.
+- `X-GitHub-Event: ping` → `204`. A `push` is processed on the default branch of
+  `NOTES_REPO` only. `pull_request`, `pull_request_review`, `pull_request_review_comment`,
+  `issue_comment`, `issues`, `check_run`, `check_suite`, `status` and `workflow_run`,
+  from any repository, go to the GitHub sync (§7) when it is on: `202 {"queued": true}`,
+  read 3 seconds later with the deliveries that follow. Anything else → `204`, ignored.
+- `X-GitHub-Delivery` ids are remembered (the last 500) once the delivery is queued or
+  ignored on purpose, and a repeat answers `204`. A delivery refused (`400`) or whose
+  refresh failed is not remembered, so a redelivery of it is processed.
+- The answer is immediate. A background task coalesces pushes for 3 seconds, then
+  refreshes the paths listed in `commits[].added|modified|removed` under the cached
+  folders; the copy's change listeners then send the pushes (§11.3). A push whose file
+  lists may be short (a force push, no commit listed, GitHub's maximum of 2048 commits or
+  of 3000 files in a commit) makes a full read instead. A push that deletes the branch is
+  ignored. Without the copy of the notes repository, a signed delivery answers `404`.
+
+Setting it up (payload URL `<PUBLIC_URL>/hub/v1/github/webhook`, content type
+`application/json`, the secret) is done by hand, once per repository:
+[dev-activity.md](dev-activity.md#webhooks).
 
 ## 11. Push notifications
 
@@ -1062,8 +1389,10 @@ sent.
   "environment": "sandbox" | "production",
   "bundle_id": "com.example.lineup",
   "locale": "en-US",
-  "categories": {"handoff_new": true, "handoff_needs_you": true, "handoff_done": true,
-                 "reminder_due": true},
+  "categories": {"pr_attention": true, "pr_comment": true, "pr_ready": true,
+                 "pr_final": true, "review_requested": true, "run_failed": true,
+                 "issue_updated": true, "handoff_new": true, "handoff_needs_you": true,
+                 "handoff_done": true, "reminder_due": true},
   "hide_titles": false,
   "hide_work_titles": true,
   "badge": "all" | "pro" | "none"
@@ -1118,19 +1447,39 @@ sent.
   gone), at most 100. Changes within 5 seconds share one silent push.
 - **Badge only**: `{"aps": {"badge": 3}}`, priority 5, collapse id `badge`, sent with a
   silent refresh to each device whose count moved. The count, in the device's `badge`
-  scope: due reminders, run notes `needs-you` or `failed`, and open handoffs from another
-  machine.
+  scope: PRs needing attention, runs failed in the last day, review requests (with
+  `HUB_DEV`), due reminders, run notes `needs-you` or `failed`, and open handoffs from
+  another machine. A change of `pr-watch/` names `dev` in `changed`.
 
 ### 11.3 What triggers a push
 
 | Event (from a change of the copy, or the server's minute check) | `kind` | Level |
 |---|---|---|
+| A PR's `attention` turns true (not parked, not acked), an ack's day ending included | `pr.attention` | active |
+| A new comment by a human on a tracked PR | `pr.comment` | active |
+| A PR's `can_merge` turns true | `pr.ready` | passive |
+| A PR reaches a final state (once) | `pr.final` | passive |
+| A new entry in the review requests | `review.requested` | active |
+| A watched run fails (not acked) | `run.failed` | active |
+| A followed issue gets a change line | `issue.updated` | passive |
 | A new handoff not written by this device's machine | `handoff.new` | active |
 | A run note turns `needs-you` or `failed` | `handoff.needs_you` | time-sensitive |
 | A run note turns `done` | `handoff.done` | passive |
 | A reminder becomes due (each of its `times`); checked every minute | `reminder.due` | time-sensitive when it has a time |
 
 - The first read of the copy is a baseline, not news.
+- The dev pushes (with `HUB_DEV`) follow pr-watch's own rules, read from the records on
+  the default branch: a new comment is a new `new comment by …` line in a record's
+  `unread`, and a bot's line (`(bot)`) never pushes. Parked and acknowledged items never
+  push, except `pr.final`. An ack that ends (its `until` day passed) brings the PR back
+  with no file changing: at the server's midnight the minute check sends the
+  `pr.attention` or `pr.ready` that the day's change alone makes, once per PR and day.
+- Review requests, runs and issues push only once their pr-watch file existed before. A
+  run pushes when it turns `failed`, if it ended in the last 24 hours. `run.failed`,
+  `review.requested` and `pr.final` are sent once per item while the notification is
+  kept (7 days); a run that is run again and fails again pushes again.
+- The words are the server's `LANGUAGE` (`i18n.py`). A dev item is Perso until its kind
+  is in `pro_kinds` (§3); a Pro one carries the generic text of §11.2.
 - A reminder with a bare date pushes at 09:00. The last minute checked is kept in
   `hub.sqlite`: after a restart, the minutes missed are caught up for at most 15
   minutes, and a reminder's moment is never sent twice.
@@ -1197,6 +1546,10 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |
 | `POST /handoffs/{id}/assistant`, `POST /handoffs/{id}/scope` | `app` | §6.2 |
 | `POST /handoffs/{id}/launch`, `GET /handoff-key` (with `HUB_SIGNING`) | `app` | §6.2 |
+| `GET /dev`, `GET /dev/builds/{id}`, `GET /dev/prs/{id}/checks/{name}` | `app` | §7.1 |
+| `POST /dev/prs/{id}/read`, `PUT`/`DELETE /dev/prs/{id}/ack`, `POST /dev/prs/ack-all`, `PUT`/`DELETE /dev/prs/{id}/park`, `DELETE /dev/prs/{id}`, `POST /dev/reviews/{id}/track`, `PUT`/`DELETE /dev/builds/{id}/ack`, `POST /dev/issues/{id}/read`, `DELETE /dev/issues/{id}`, `DELETE /dev/issues` | `app` | §7.2 |
+| `POST /dev/prs/{id}/approve`, `/merge`, `/checks/rerun`, `POST /dev/builds/{id}/rerun` | `app` | §7.3 |
+| `POST /github/webhook` | none (GitHub's signature) | §10.2 |
 | `POST /sessions/ingest`, `PUT /sessions/open` | `uploader` | §8.2 |
 | `GET /sessions`, `GET /sessions/facets`, `GET /sessions/search`, `GET /sessions/{id}`, `GET /sessions/{id}/messages` | `app` | §8.3 |
 | `GET /guides`, `GET`/`PUT`/`DELETE /guides/{id}`, `POST /guides/{id}/restore`, `POST /guides/{id}/logs` | `app` | §9.1 |

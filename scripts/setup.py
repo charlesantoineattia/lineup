@@ -828,6 +828,10 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
     p.say("  in the app; each computer pairs a small uploader (docs/sessions.md).")
     if p.yes("Turn the coding sessions on?", False):
         env["HUB_SESSIONS"] = "true"
+    p.say("  Dev activity: your pull requests, review requests, runs and issues in the app,")
+    p.say("  from the pr-watch skill's files in the notes repository (docs/dev-activity.md).")
+    if p.yes("Turn the dev activity on?", False):
+        env["HUB_DEV"] = "true"
 
 
 def ask_night(p: Prompter, env: dict[str, str]) -> None:
@@ -1434,6 +1438,16 @@ GROUPS = [
         ["LOCATION_ENABLED", "LOCATION_PLACE_NAMES", "NOMINATIM_USER_AGENT"],
     ),
     ("Coding sessions (docs/sessions.md)", ["HUB_SESSIONS"]),
+    (
+        "Dev activity (docs/dev-activity.md)",
+        [
+            "HUB_DEV",
+            "HUB_GITHUB_ACTIONS",
+            "HUB_GITHUB_POLL_SECONDS",
+            "HUB_GITHUB_RESYNC_SECONDS",
+            "HUB_WEBHOOK_SECRET",
+        ],
+    ),
     ("Servers at a hosting provider (docs/hosting.md)", ["HOSTING_PROVIDER", "HOSTING_API_TOKEN"]),
     (
         "Investments, read-only (docs/investments.md)",

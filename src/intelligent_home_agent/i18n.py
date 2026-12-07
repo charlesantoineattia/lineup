@@ -448,6 +448,28 @@ class Strings:
     hub_push_handoff_done: str  # {where}
     hub_push_hidden_title: str
     hub_push_hidden_body: str
+    # Pushes of the dev activity (hub_push.py, docs/dev-activity.md): a PR, a review
+    # request, a failed run, an issue that moved.
+    hub_push_ci_fix: str
+    hub_push_ci_failed: str  # {checks}: one or two check names, or hub_push_and_others
+    hub_push_and_others: str  # {shown}, {n}
+    hub_push_conflict: str
+    hub_push_ci_requeue: str
+    hub_push_changes_by: str  # {who}
+    hub_push_changes: str
+    hub_push_needs_attention: str
+    hub_push_comment: str  # {author}, {text}
+    hub_push_pr_ready: str  # {ref}
+    hub_push_pr_final: dict[str, str]  # merged, completed, closed, abandoned: {ref}
+    hub_push_review_requested: str
+    hub_push_run_failed: str
+    hub_push_issue_comment: str  # {author}
+    hub_push_issue_reopened: str
+    hub_push_issue_closed: str  # {reason}
+    hub_push_issue_reasons: dict[str, str]  # completed, not planned
+    hub_push_issue_unlabeled: str  # {label}
+    hub_push_issue_labeled: str  # {label}
+    hub_push_issue_followed: str
     # The guides (guides.py, tools/guides.py): the name of a session or circuit left
     # unnamed, and how saving one reads when it waits for the user's go.
     guide_session_name: str  # {n}
@@ -1199,6 +1221,31 @@ LANGUAGES: dict[str, Strings] = {
         hub_push_handoff_done="Done on {where}",
         hub_push_hidden_title="Lineup",
         hub_push_hidden_body="Something new for you",
+        hub_push_ci_fix="CI to fix",
+        hub_push_ci_failed="CI to fix: {checks} failed",
+        hub_push_and_others="{shown} and {n} more",
+        hub_push_conflict="Conflict to resolve",
+        hub_push_ci_requeue="CI to run again",
+        hub_push_changes_by="Changes requested by {who}",
+        hub_push_changes="Changes requested",
+        hub_push_needs_attention="Needs your attention",
+        hub_push_comment="{author}: “{text}”",
+        hub_push_pr_ready="{ref} is ready to merge",
+        hub_push_pr_final={
+            "merged": "{ref} merged",
+            "completed": "{ref} merged",
+            "closed": "{ref} closed without merging",
+            "abandoned": "{ref} abandoned",
+        },
+        hub_push_review_requested="Review requested",
+        hub_push_run_failed="Pipeline failed",
+        hub_push_issue_comment="New comment from {author}",
+        hub_push_issue_reopened="Reopened",
+        hub_push_issue_closed="Closed ({reason})",
+        hub_push_issue_reasons={"completed": "completed", "not planned": "not planned"},
+        hub_push_issue_unlabeled="Label removed: {label}",
+        hub_push_issue_labeled="Labeled {label}",
+        hub_push_issue_followed="Now followed",
         guide_session_name="Session {n}",
         guide_circuit_name="Circuit {n}",
         guide_kinds={"workout": "workout", "recipe": "recipe", "guide": "guide"},
@@ -2009,6 +2056,31 @@ LANGUAGES: dict[str, Strings] = {
         hub_push_handoff_done="Terminé sur {where}",
         hub_push_hidden_title="Lineup",
         hub_push_hidden_body="Du nouveau pour toi",
+        hub_push_ci_fix="CI à réparer",
+        hub_push_ci_failed="CI à réparer : {checks} en échec",
+        hub_push_and_others="{shown} et {n} autres",
+        hub_push_conflict="Conflit à résoudre",
+        hub_push_ci_requeue="CI à relancer",
+        hub_push_changes_by="Changements demandés par {who}",
+        hub_push_changes="Changements demandés",
+        hub_push_needs_attention="Demande ton attention",
+        hub_push_comment="{author} : « {text} »",
+        hub_push_pr_ready="{ref} est prête à fusionner",
+        hub_push_pr_final={
+            "merged": "{ref} fusionnée",
+            "completed": "{ref} fusionnée",
+            "closed": "{ref} fermée sans fusion",
+            "abandoned": "{ref} abandonnée",
+        },
+        hub_push_review_requested="Revue demandée",
+        hub_push_run_failed="Pipeline échoué",
+        hub_push_issue_comment="Nouveau commentaire de {author}",
+        hub_push_issue_reopened="Rouverte",
+        hub_push_issue_closed="Fermée ({reason})",
+        hub_push_issue_reasons={"completed": "terminée", "not planned": "non planifiée"},
+        hub_push_issue_unlabeled="Étiquette retirée : {label}",
+        hub_push_issue_labeled="Étiquette {label}",
+        hub_push_issue_followed="Maintenant suivie",
         guide_session_name="Séance {n}",
         guide_circuit_name="Circuit {n}",
         guide_kinds={"workout": "programme", "recipe": "recette", "guide": "guide"},
