@@ -709,10 +709,11 @@ async def test_handoffs_wait_for_the_device_that_reads_them(hub):
         True,
     )
     assert plain["waits_for_you"] is True
-    # This server signs nothing: no note is launched, rescoped or copied here.
-    assert (plain["launchable"], plain["rescopable"], plain["copyable"]) == (False, False, False)
+    # This server signs nothing: no note is launched here; a plain one may be copied.
+    assert (plain["launchable"], plain["rescopable"], plain["copyable"]) == (False, False, True)
     assert plain["assistant_job"] is None
     run = on_phone["2026-11-25-run"]
+    assert (run["launchable"], run["rescopable"], run["copyable"]) == (False, False, False)
     assert (run["repo"], run["branch"], run["editable"], run["waits_for_you"], run["signed"]) == (
         None,
         None,
@@ -984,12 +985,98 @@ async def test_any_handoff_can_be_deleted(hub):
 async def test_the_routes_this_server_does_not_serve_answer_404(hub):
     for method, path in (
         ("POST", "/handoffs/2026-11-26-plain/launch"),
-        ("POST", "/handoffs/2026-11-26-plain/scope"),
-        ("POST", "/handoffs/2026-11-26-plain/copy"),
         ("GET", "/handoff-key"),
-        ("GET", "/repos"),
+        ("POST", "/handoffs/draft"),
     ):
         assert (await hub.call(method, path, {})).status_code in (404, 405)
+
+
+async def test_a_plain_note_is_copied_for_a_second_repo(hub):
+    body = {"repo": "acme/gadgets", "scope": "push"}
+    key = {"Idempotency-Key": "c1"}
+    answer = await hub.call("POST", "/handoffs/2026-11-26-plain/copy", body, **key)
+    assert answer.status_code == 201, answer.text
+    copy = answer.json()["handoff"]
+    assert copy["id"] != "2026-11-26-plain" and copy["title"] == "Continue the importer (gadgets)"
+    assert (copy["repo"], copy["branch"], copy["scope"], copy["signed"], copy["run"]) == (
+        "acme/gadgets",
+        None,
+        "push",
+        False,
+        None,
+    )
+    text = hub.github.text(f"{H}{copy['id']}.md")
+    assert "## Goal\n\nFinish it." in text
+    assert text.endswith(
+        "- 2026-11-26 10:00 · iphone: Copy of 2026-11-26-plain for the repo acme/gadgets (one "
+        "note per repo): handle only this repo here.\n"
+    )
+    # Sent again after its answer was lost: one copy only.
+    twice = await hub.call("POST", "/handoffs/2026-11-26-plain/copy", body, **key)
+    assert twice.json()["handoff"]["id"] == copy["id"]
+    # The original is left as it was.
+    assert parse(hub.github.text(f"{H}2026-11-26-plain.md"))[0]["repo"] == "acme/widgets"
+
+
+async def test_a_copy_leaves_the_job_and_the_pull_request_behind(hub):
+    path = f"{H}2026-11-26-plain.md"
+    meta, body = parse(hub.github.text(path))
+    fields = {"for": "nova", "assistant_job": "j001", "status": "failed"}
+    fields["pr"] = "https://github.com/acme/widgets/pull/7"
+    hub.github.set(path, note({**meta, **fields}, body))
+    await hub.cache.refresh_paths([path])
+    answer = await hub.call(
+        "POST", "/handoffs/2026-11-26-plain/copy", {"repo": "acme/gadgets", "branch": "main"}
+    )
+    assert answer.status_code == 201, answer.text
+    copy = answer.json()["handoff"]
+    assert (copy["branch"], copy["for"], copy["status"], copy["assistant_job"]) == (
+        "main",
+        None,
+        None,
+        None,
+    )
+    assert "pr" not in parse(hub.github.text(f"{H}{copy['id']}.md"))[0]
+
+
+async def test_what_is_never_copied(hub):
+    url = "/handoffs/2026-11-26-plain/copy"
+    assert_error(await hub.call("POST", url, {}), 422, "invalid", "repo")
+    assert_error(await hub.call("POST", url, {"repo": "none"}), 422, "invalid", "repo")
+    same = await hub.call("POST", url, {"repo": "acme/widgets", "branch": "feat/import/csv"})
+    assert_error(same, 422, "invalid", "repo")
+    review = {"repo": "a/b", "scope": "review"}
+    assert_error(await hub.call("POST", url, review), 422, "invalid", "scope")
+    dotted = await hub.call("POST", url, {"repo": "a/b", "branch": "a..b"})
+    assert_error(dotted, 422, "invalid", "branch")
+    run = await hub.call("POST", "/handoffs/2026-11-25-run/copy", {"repo": "acme/gadgets"})
+    assert_error(run, 409, "not_copyable")
+    gone = await hub.call("POST", "/handoffs/2026-11-20-old/copy", {"repo": "acme/gadgets"})
+    assert_error(gone, 404, "not_found")
+    assert hub.github.writes() == []
+
+
+async def test_the_repos_list_puts_the_users_github_repos_first(hub):
+    assert (await hub.get("/repos")).json()["repos"] == ["acme/widgets"]
+    calls = []
+
+    async def reachable():
+        calls.append(1)
+        return [{"repo": "sam/site"}, {"repo": "Acme/Widgets"}, {"repo": "bad"}]
+
+    hub.app.state.reachable_repos = reachable
+    answer = await hub.get("/repos")
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["repos"] == ["sam/site", "Acme/Widgets"]
+    await hub.get("/repos")
+    assert len(calls) == 1  # read again only after a while
+
+    async def down():
+        raise ToolError("GitHub unavailable")
+
+    hub.app.state.reachable_repos = down
+    hub.app.state.reachable_repos_read = None
+    assert (await hub.get("/repos")).json()["repos"] == ["acme/widgets"]
 
 
 def test_a_line_break_inside_a_value_never_makes_a_new_field():

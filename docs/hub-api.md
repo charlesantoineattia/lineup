@@ -333,7 +333,7 @@ Handoff = {
   "launchable": false,
   "signed": false,
   "rescopable": false,
-  "copyable": false,
+  "copyable": true,
   "waits_for_you": true,
   "assistant_job": null,
   "body": "## Goal\n…"
@@ -345,11 +345,18 @@ Handoff = {
   carries. `editable` is `false` for a run note and for a file without front matter.
 - `signed` is `true` when the note carries `signed_by` and `signature`. The server never
   checks a signature (the computer the note is for does).
-- **No signing here.** This server holds no signing key, so it never writes a run note,
-  and `launchable`, `rescopable` and `copyable` are always `false`: the routes that
-  launch a note on a computer, run it again with another scope or checkout, or copy it
-  for another repo (`/handoffs/{id}/launch`, `/scope`, `/copy`, `/handoff-key`) are not
-  served, nor are `GET /repos` and `POST /handoffs/draft`.
+- **No signing here.** This server holds no signing key, so it never writes a run note
+  and `launchable` is always `false`: the routes that launch a note on a computer
+  (`/handoffs/{id}/launch`, `/handoff-key`) are not served, nor is `POST /handoffs/draft`.
+  What needs no signature is served: copying a plain note for another repo, and running
+  a coding job again with another scope, repo or branch (below). A run note on a computer
+  is neither copied nor run again here: that is done on a computer that signs it.
+- `copyable`: an open plain note with front matter whose `scope` is not `review` (a review
+  belongs to its pull request): it may be copied for another repo
+  (`POST /handoffs/{id}/copy`).
+- `rescopable`: an open note sent to a coding job whose `status` is `needs-you` or
+  `failed`: its job may run again with another scope, repo or branch
+  (`POST /handoffs/{id}/scope`).
 - `waits_for_you`, for the requesting device (its `machine`, `iphone` on a phone): an
   open plain note whose `from` differs from that machine and whose `for` is empty or that
   machine; a run note whose `status` is `done`, `needs-you` or `failed`; a note sent to a
@@ -376,7 +383,27 @@ Handoff = {
   and the reply written in the app then goes to the job too and clears `status` (a job
   that no longer takes answers only gets the line). A job that ended closes the note into
   `done/`.
+- **Running a job again** (`POST /handoffs/{id}/scope`, `hub_assistant.py`): on a
+  `rescopable` note, the user's go with another `scope`, `repo` or `branch` (one at least;
+  a new repo without `branch` starts from its default branch) starts a new job on the note
+  as it stands, with `text` added first as the user's reply when given. The note keeps its
+  id: `repo`, `branch`, `scope` and `assistant_job` take the new values, `status` goes, a
+  reply line says `Sent to <assistant> again: job <id>, repo …, branch …, scope …
+  (before: …)`, and the old job is stopped. A job needs an `owner/name` repo and never
+  runs with `ops`; `review` needs the note's `pr`.
+- **Copies**: work that spans two repos is one note, and one pull request, per repo.
+  `POST /handoffs/{id}/copy` writes the open plain note again for `repo` (required, not
+  `none` nor the note's own checkout), `branch` (default `none`) and `scope` (default the
+  note's; never `review`): same goal and body, the title followed by the repo's name in
+  parentheses, one line under Replies (`Copy of <id> for the repo <repo> (one note per
+  repo): handle only this repo here.`), and nothing of what a run, a job or a pull request
+  wrote on the original (`status`, `pr`, `assistant_job`, and `for` when it named the
+  assistant). The copy is unsigned, as every note written here.
 - `repos` lists the `owner/name` repos the notes name, for the form's suggestions.
+  `GET /repos` lists the repos a handoff may work in, for the app's pickers: with
+  `GITHUB_REPOSITORIES` on, the repos the user reaches on GitHub (owned, shared with them,
+  their organisations'; archived ones left out) by last push, read at most every ten
+  minutes (the last list read when GitHub fails), then the other repos the notes name.
 - **Replies**: a reply goes at the end of the note's `## Replies` section (added at the
   end when missing) as `- <YYYY-MM-DD HH:MM> · <machine or iphone>: <text on one line>`,
   key and token shapes masked. Only an open note takes one (else `404`). On a run note
@@ -395,6 +422,9 @@ Handoff = {
 | `POST /handoffs/{id}/restore` | | `{"handoff": Handoff}` |
 | `POST /handoffs/{id}/reply` | `{"text": string (1-6000)}`, `Idempotency-Key` | `{"handoff": Handoff}` |
 | `POST /handoffs/{id}/assistant` | No body; `Idempotency-Key`, `If-Match` | `{"handoff": Handoff, "job": string, "started": bool}`. `started: false` when the note already had a job, which is answered and nothing is started. `409 runs_by_itself`, `409 needs_repo` (no `owner/name` repo), `409 ops_scope` (an `ops` note runs on a computer, never in a coding job), `422 too_long`, `503 jobs_off`, `502 upstream` when the job did not start |
+| `POST /handoffs/{id}/scope` | `{"scope"?: "read" \| "review" \| "edit" \| "push", "repo"?: "owner/name", "branch"?: string \| "none", "text"?: string (≤6000)}`, one of `scope`, `repo`, `branch` at least; `If-Match` | `{"handoff": Handoff}`. Runs a `rescopable` note's job again (see "Running a job again"). `422 invalid` (`scope`) when none is given, for `ops`, or `review` without the note's `pr`; (`repo`, `branch`) for a malformed one, `none`, or the settings it already has; `409 not_rescopable` on a note with no job, a job still at work, or a run note; `503 jobs_off`; `502 upstream` when the job did not start |
+| `POST /handoffs/{id}/copy` | `{"repo": "owner/name", "branch"?: string \| "none", "scope"?: "read" \| "edit" \| "push" \| "ops"}`, `Idempotency-Key` | `201 {"handoff": Handoff}`: the copy (see "Copies"). `422 invalid` (`repo`) when missing, `none` or the note's own checkout, (`scope`) for `review`; `409 not_copyable` on a run note |
+| `GET /repos` | | `{"repos": [string]}` |
 | `DELETE /handoffs/{id}` | `If-Match` names the open or the done one | `204`. Allowed on any handoff |
 
 ### 6.3 Assistant tasks
@@ -618,9 +648,9 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /settings`, `PUT /settings` | `app` | §3 |
 | `POST /refresh` | `app` | §4 |
 | `GET /reminders`, `POST /reminders`, `GET`/`PUT`/`DELETE /reminders/{id}`, `POST /reminders/{id}/done`, `/snooze`, `/restore` | `app` | §6.1 |
-| `GET /handoffs`, `POST /handoffs`, `GET`/`PUT`/`DELETE /handoffs/{id}`, `POST /handoffs/{id}/done`, `/cancel`, `/restore`, `/reply` | `app` | §6.2 |
+| `GET /handoffs`, `POST /handoffs`, `GET`/`PUT`/`DELETE /handoffs/{id}`, `POST /handoffs/{id}/done`, `/cancel`, `/restore`, `/reply`, `/copy`, `GET /repos` | `app` | §6.2 |
 | `GET /tasks`, `POST /tasks/{id}/skip`, `/cancel`, `PUT /tasks/{id}/space` | `app` | §6.3 |
-| `POST /handoffs/{id}/assistant` | `app` | §6.2 |
+| `POST /handoffs/{id}/assistant`, `POST /handoffs/{id}/scope` | `app` | §6.2 |
 | `POST /assistant/requests`, `GET /assistant/requests/{id}` | `app` | §9.5 |
 | `GET /kb/graph`, `GET /kb/notes/{id}`, `GET /kb/search` | `app` | §14 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |

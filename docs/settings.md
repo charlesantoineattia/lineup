@@ -263,7 +263,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `STANDING_APPROVALS` | `false` | After you approved the same filing, flag or tick a few times, ask once in the chat whether to do it without asking ([standing-approvals.md](standing-approvals.md)). |
 | `STANDING_APPROVALS_THRESHOLD` | `3` | How many approvals of the same one before asking (2 to 10). |
 | `GITHUB_TOKEN` | unset | Pull requests waiting for you; also what `MEMORY_STORE=github` and the notes repository use. |
-| `GITHUB_REPOSITORIES` | `false` | Read the files of your repositories and check their dependencies for known flaws; read-only. |
+| `GITHUB_REPOSITORIES` | `false` | Read the files of your repositories and check their dependencies for known flaws; read-only. Also lists your repositories in the Lineup app's handoff pickers (`GET /hub/v1/repos`). |
 | `NOTES_REPO` | unset | `owner/repo` with notes for your coding sessions (`ASSISTANT_REMINDERS_REPO` still works). |
 | `ASSISTANT_REMINDERS_PATH`, `HANDOFFS_PATH` | `reminders`, `handoffs` | Its two folders. |
 | `NOTES_WRITE` | `false` | Let the agent leave reminders and handoff notes there and close reminders. |
