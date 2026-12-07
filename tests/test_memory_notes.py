@@ -5,8 +5,9 @@ import base64
 import hashlib
 import json
 import re
-from datetime import date
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -527,14 +528,18 @@ async def test_saving_a_procedure_updates_its_note(ctx):
     async with http:
         await procedures.sync()
         (name,) = github.notes(f"{FACTS}/procedures")
-        tools = {tool.name: tool for tool in build_procedure_tools(book, "UTC")}
+        # The user's own day, whatever the server's clock says: UTC+14, a day ahead of UTC
+        # for ten hours of it.
+        zone = "Pacific/Kiritimati"
+        tools = {tool.name: tool for tool in build_procedure_tools(book, zone)}
         steps = {"site": "energy.example.com", "job": "download the bill", "steps": "1. Bills"}
         await tools["save_procedure"].handler(steps, ctx)
         await procedures._task
         notes = github.notes(f"{FACTS}/procedures")
         assert set(notes) == {name}
         meta, body = front(notes[name])
-        assert body.endswith("1. Bills") and meta["created"] == date.today().isoformat()
+        assert body.endswith("1. Bills")
+        assert meta["created"] == datetime.now(ZoneInfo(zone)).date().isoformat()
 
 
 async def test_a_local_memory_is_mirrored_to_the_notes_repository(tmp_path, ctx):
