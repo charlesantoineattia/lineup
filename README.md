@@ -6,6 +6,24 @@ are what it can reach; Siri, a chat in WhatsApp or Telegram, a voice satellite o
 notification is how you talk to it. It runs on a machine of yours, and the rules that keep
 it safe are enforced by code, not by the prompt.
 
+<p align="center">
+  <img src="docs/images/lineup-demo.gif" width="800" alt="A recipe page hides an order to email the user's contacts: the page is flagged hostile, both writes wait for the user's go, the user ticks only the shopping list, and the email is never sent.">
+</p>
+<p align="center"><sub>A page hides an order: the code flags it and holds every write until you pick what runs
+(<a href="docs/images/lineup-demo.mp4">MP4</a>). The chat's words come from the agent's own code on demo
+data, with a scripted model.</sub></p>
+
+<p align="center">
+  <img src="docs/images/iphone-01-today.webp" width="160" alt="Lineup on iPhone: Today">
+  <img src="docs/images/iphone-06-knowledge.webp" width="160" alt="Lineup on iPhone: the knowledge map">
+  <img src="docs/images/iphone-07-places.webp" width="160" alt="Lineup on iPhone: places">
+  <img src="docs/images/iphone-05-meals.webp" width="160" alt="Lineup on iPhone: the food journal">
+  <br>
+  <img src="docs/images/web-today-light.webp" width="400" alt="Lineup on the web: Today">
+  <img src="docs/images/web-knowledge-dark.webp" width="400" alt="Lineup on the web: the knowledge map, dark">
+</p>
+<p align="center"><sub>The Lineup companion app (iPhone, Mac, web) on its demo data.</sub></p>
+
 ```
  you                                    your server                          what it reaches
 ┌───────────────────────────┐         ┌──────────────────────────┐         ┌─────────────────────────────┐
