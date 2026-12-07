@@ -470,6 +470,8 @@ class Strings:
     withings_login_cancelled: str
     withings_login_done: str
     withings_login_failed: str
+    # The wizard's last line (scripts/setup.py): where to keep the secrets out of .env.
+    setup_secrets_hint: str
     decimal_separator: str
 
 
@@ -1225,6 +1227,10 @@ LANGUAGES: dict[str, Strings] = {
         withings_login_done="Withings is connected, you can close this page.",
         withings_login_failed=(
             "The Withings login did not go through: ask the assistant for a new link."
+        ),
+        setup_secrets_hint=(
+            "Secrets: rather than in clear in .env, keep them in a secrets manager "
+            "(docs/secrets.md)."
         ),
         decimal_separator=".",
     ),
@@ -2031,6 +2037,10 @@ LANGUAGES: dict[str, Strings] = {
         withings_login_done="Withings est connecté, tu peux fermer cette page.",
         withings_login_failed=(
             "La connexion Withings n'a pas abouti : redemande un lien à l'assistant."
+        ),
+        setup_secrets_hint=(
+            "Secrets : plutôt qu'en clair dans .env, garde-les dans un gestionnaire de "
+            "secrets (docs/secrets.md)."
         ),
         decimal_separator=",",
     ),

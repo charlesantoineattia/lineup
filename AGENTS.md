@@ -137,6 +137,8 @@ compose/                 one Compose file per optional container or way to reach
 coder/                   the coder container (its own image, compose/coder.yml): Claude
                          Code for the coding jobs; agents/coder.md holds its house rules,
                          environments/coder.yaml the Managed Agents sandbox
+scripts/dc               docker compose with the settings from .env, or from Doppler when
+                         there is no .env (docs/secrets.md); update.sh runs through it
 scripts/update.sh        git pull and rebuild on the server, the coder left running
                          unless it changed (docs/jobs.md)
 docs/setup.md            the guided path: six steps, then one line per optional feature

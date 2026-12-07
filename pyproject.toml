@@ -166,6 +166,8 @@ extend-immutable-calls = ["fastapi.Depends"]
 "tests/test_handoff_runs.py" = ["S105", "S106", "S603", "S607"]
 # Runs scripts/update.sh on git repositories made in tmp, with a stand-in for docker.
 "tests/test_update_script.py" = ["S105", "S106", "S603", "S607"]
+# Runs scripts/dc with stand-ins for docker and doppler.
+"tests/test_dc_script.py" = ["S105", "S106", "S603", "S607"]
 # Builds git repositories in tmp for the coder's cleanup to sweep.
 "tests/test_coder_cleanup.py" = ["S105", "S106", "S603", "S607"]
 # Run the remote browser's start scripts with stand-ins for ip and socat.

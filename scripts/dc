@@ -1,0 +1,31 @@
+#!/bin/sh
+# docker compose for this stack, wherever its settings live (docs/secrets.md): a .env file
+# next to docker-compose.yml, or Doppler, whose settings are mounted as an ephemeral .env
+# (a pipe gone when the command ends) and never written to disk.
+#   scripts/dc up -d --build
+#   scripts/dc logs -f agent
+set -eu
+cd "$(dirname "$0")/.."
+
+doppler_configured() {
+  command -v doppler >/dev/null 2>&1 || return 1
+  [ -n "${DOPPLER_TOKEN:-}" ] && return 0
+  [ -n "$(doppler configure get project --plain 2>/dev/null)" ] && return 0
+  # A service token scoped to this folder names its project by itself; a personal login
+  # token (dp.pt., dp.ct.) does not.
+  case "$(doppler configure get token --plain 2>/dev/null)" in
+    dp.st.*) return 0 ;;
+  esac
+  return 1
+}
+
+if [ -f .env ]; then
+  if doppler_configured; then
+    echo "scripts/dc: using .env, not Doppler. Remove .env once its values are in Doppler." >&2
+  fi
+  exec docker compose "$@"
+fi
+if doppler_configured; then
+  exec doppler run --mount .env --format env -- docker compose "$@"
+fi
+exec docker compose "$@"

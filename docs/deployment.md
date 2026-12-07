@@ -25,9 +25,13 @@ knowledge base's embedding model about 500 MB of disk each, Claude Code 400 MB.
 ```bash
 git clone https://github.com/robinalexandre/intelligent-home-agent.git && cd intelligent-home-agent
 python3 scripts/setup.py          # or: cp .env.example .env && chmod 600 .env, and edit it
-docker compose up -d --build
-docker compose logs -f agent      # the startup log lists the tools that are on
+scripts/dc up -d --build
+scripts/dc logs -f agent          # the startup log lists the tools that are on
 ```
+
+`scripts/dc` is `docker compose` with the settings from `.env`, or, once they are moved to
+a secrets manager and the `.env` removed, from Doppler ([secrets.md](secrets.md)): no
+secret in clear on the server's disk. Use it wherever a page says `docker compose`.
 
 `docker-compose.yml` publishes the agent on `127.0.0.1:8000` only. To expose it, add one of
 the files in `compose/` (Caddy, Traefik, Tailscale, Cloudflare Tunnel: see
@@ -50,7 +54,7 @@ curl -s https://agent.example.com/health
 curl -s https://agent.example.com/health/ha -H "Authorization: Bearer $AGENT_API_TOKEN"
 ```
 
-Update: `git pull && docker compose up -d --build`, or `scripts/update.sh` (the same,
+Update: `git pull && scripts/dc up -d --build`, or `scripts/update.sh` (the same,
 keeping the coder container of the [coding jobs](jobs.md#updating-without-ending-its-sessions)
 running unless it changed). What to back up:
 [setup.md, step 6](setup.md#6-check-update-back-up).

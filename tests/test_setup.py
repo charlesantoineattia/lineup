@@ -85,6 +85,7 @@ def test_the_essential_path_alone_asks_little_and_writes_a_working_env(tmp_path,
     }
     assert "Still empty" not in output and "docker compose up -d --build" in output
     assert "http://127.0.0.1:8000" in output
+    assert "keep them in a secrets manager (docs/secrets.md)" in output
     # What can't be set up here is said, with the reason.
     assert "Not offered here: browser (needs the agent reached through" in output
     assert "Not offered here: jobs (needs a chat or a push" in output
@@ -167,6 +168,7 @@ def test_setup_writes_env_without_printing_secrets(tmp_path):
     assert "HA_TOKEN" not in env and "NTFY_TOKEN" not in env
     assert len(env["AGENT_API_TOKEN"]) >= 40
     assert stat.S_IMODE((tmp_path / ".env").stat().st_mode) == 0o600
+    assert "gestionnaire de secrets (docs/secrets.md)" in output  # in the chosen language
     # Nothing is written that the file's groups don't know, and nothing internal.
     assert set(env) <= {k for _, keys in setup.GROUPS for k in keys}
 

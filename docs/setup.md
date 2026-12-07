@@ -234,14 +234,18 @@ TELEGRAM_CHAT_IDS=4242              # your chat's id; the wizard reads it for yo
 ## 6. Check, update, back up
 
 ```bash
-docker compose ps                         # every service "running" or "healthy"
-docker compose logs agent | grep tools:   # the tools that are on, from what you configured
+scripts/dc ps                             # every service "running" or "healthy"
+scripts/dc logs agent | grep tools:       # the tools that are on, from what you configured
 curl -s <address>/health                  # {"status":"ok",...}
 TOKEN=$(grep '^AGENT_API_TOKEN=' .env | cut -d= -f2)
 curl -s <address>/health/ha -H "Authorization: Bearer $TOKEN"     # {"home_assistant":true}
 curl -s <address>/v1/ask -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" -d '{"text": "What can you do?"}'
 ```
+
+`scripts/dc` is `docker compose` with the settings from `.env`, or from a secrets manager
+when there is no `.env` ([secrets.md](secrets.md)); plain `docker compose` works the same
+with a `.env`.
 
 If something is off:
 
@@ -254,14 +258,16 @@ If something is off:
 | `The model server answered 404` | `LLM_MODEL` isn't a model of that provider, or `LLM_BASE_URL` lacks its `/v1`. |
 | The Tailscale address has no certificate | Enable HTTPS certificates in the tailnet's DNS settings, then restart the sidecar. |
 
-**Update**: `git pull && docker compose up -d --build`, or `scripts/update.sh`, which does
+**Update**: `git pull && scripts/dc up -d --build`, or `scripts/update.sh`, which does
 both and leaves the coding jobs' coder container running unless it changed
 ([jobs.md](jobs.md#updating-without-ending-its-sessions)) (without Docker: `git pull`,
 `pip install ".[documents]"` with the extras you use, restart).
 
 **Back up** two things:
 
-- `.env`: every secret and every choice.
+- `.env`: every secret and every choice. Better: keep them in a secrets manager, with no
+  `.env` in clear on the server ([secrets.md](secrets.md)); then use `scripts/dc` where
+  this guide says `docker compose`.
 - The `agent_data` volume (`DATA_DIR`, `./data` without Docker): the memory, the journal,
   the tasks, the chats and their files, renewed logins
   ([what is in it](settings.md#what-the-agent-keeps-on-disk)).
@@ -398,5 +404,6 @@ For people who code; off by default.
 ### Reference
 
 [settings.md](settings.md) (every setting), [deployment.md](deployment.md) (running it,
-what leaves the server), [subscription.md](subscription.md) (Claude on your plan),
+what leaves the server), [secrets.md](secrets.md) (the secrets in a secrets manager
+instead of `.env`), [subscription.md](subscription.md) (Claude on your plan),
 [the security model](../README.md#security-model).
