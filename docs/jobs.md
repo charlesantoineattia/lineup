@@ -45,8 +45,20 @@ agent would be one more class with the methods of `jobs.Backend`.
 - **Reports leave the way the agent's own reports do** ([tasks](tasks.md)): in your chat
   when one is set up ([chat.md](chat.md)), where you answer them in the same
   conversation, else as an ntfy push. They are also kept for a client to fetch
-  (`GET /v1/tasks/reports`). While a job you just asked for runs, a short line says where
-  it stands about each quarter of its expected time.
+  (`GET /v1/tasks/reports`).
+- **Nothing comes in between**: while a job runs, you hear nothing of its steps, only its
+  estimate when it starts, then its report when it ends (done, failed, stopped) or when it
+  waits for your answer. `JOBS_PROGRESS_UPDATES=true` brings back a ⏳ line about each
+  quarter of its expected time, with what the coder last said.
+- A stop is told apart by what the coder said, and its line says so: ✅ done for the final
+  report (its words hold the pull request), 🛠️ waits for your answer only when they end
+  with a question, 💬 for the answer to your follow-up. A turn that ends with nothing
+  said, or with neither a report nor a question ("I'll wait for the CI"), is not reported:
+  the coder is sent back to work, twice at most, then the stop is reported as it is (⚠️).
+  The coder's session lives only while a turn runs, so with `claude_code` it is also kept
+  from waiting in the background: a Bash command asked for in the background is refused
+  with the reason, and the wakeup, monitor and cron tools are off; it waits in the
+  foreground, in a command with a time limit.
 - You answer through the agent, from any client: `ask_job` queues your message in the
   session, the coder takes it into account and its reply comes back the same way.
   `list_jobs` says where each job stands, with its last report; `stop_job` interrupts a

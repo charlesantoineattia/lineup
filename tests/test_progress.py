@@ -59,6 +59,22 @@ async def test_lines_are_spaced_out_and_none_come_once_all_ended(tmp_path):
     assert len(sent) == 2
 
 
+async def test_a_silent_run_is_timed_but_never_told(tmp_path):
+    clock, sent = Clock(), []
+    news = tracker(tmp_path, clock, sent, min_gap=0)
+    job = news.begin("job_normal", "Job 1a2b", 400, lambda: '"Pushing."', silent=True)
+    news.begin("analysis", "Comparison", 400)
+
+    clock.now = 100
+    await news.check()
+    assert len(sent) == 1 and sent[0].startswith("⏳ Comparison") and "Job 1a2b" not in sent[0]
+    clock.now = 500
+    await news.check()
+    assert "Job 1a2b" not in sent[-1]
+    job.end()
+    assert json.loads((tmp_path / "durations.json").read_text())["job_normal"] == [500]
+
+
 async def test_estimates_come_from_the_last_runs_of_their_kind(tmp_path):
     clock, sent = Clock(), []
     news = tracker(tmp_path, clock, sent)
