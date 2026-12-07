@@ -7,7 +7,9 @@ The code reads the devices through the agent's own tools, whichever are set up, 
 every word of the message itself; no model is involved. Directly driven devices come
 first (a Nuki lock, Hue lights, the speaker, the Android TV device, Apple TV and HomePods);
 where none covers a kind of device, Home Assistant's entities are read instead (locks,
-lights, media players). When all is shut, nothing is said. Otherwise each fix is parked
+lights, media players). A Hue light the user had the agent turn on in the last hours is
+left out: it is on on purpose, for a pet or to look lived in (tools/hue.py). When all is
+shut, nothing is said. Otherwise each fix is parked
 as a write waiting for the user's go, the one mechanism there is (tools/proposals.py): it
 is listed, numbered, under the message, and runs only on their yes in a later message of
 the same conversation. Nothing is locked or turned off without it.
@@ -82,7 +84,7 @@ class Departure:
         findings = await self.findings()
         if not any(f.fix or f.urgent for f in findings):
             return Report()
-        text = "\n".join([s.departure_header, *(f.line for f in findings)])
+        text = "\n".join([s.departure_header, *(f.line for f in findings if f.line)])
         fixes = [f for f in findings if f.fix]
         if not fixes:
             text += "\n" + s.departure_no_fix
@@ -150,14 +152,32 @@ class Departure:
         if not self._has("list_hue_lights"):
             return []
         on: dict[str, None] = {}
+        kept = False
         for room in (await self._run("list_hue_lights", {})).get("rooms", []):
             for light in room.get("lights", []):
-                if light.get("on") and light.get("reachable", True):
+                if not (light.get("on") and light.get("reachable", True)):
+                    continue
+                # One the user just had turned on (for a pet while they're out) is on on
+                # purpose: neither listed nor turned off with the others.
+                if light.get("user_asked_on"):
+                    kept = True
+                else:
                     on[str(light.get("name"))] = None
         if not on:
             return []
         s = self._s
         line = s.departure_lights_on.format(count=len(on), names=self._names(list(on)))
+        if kept:
+            # One line, and a fix per light: "all" would turn the kept one off too.
+            return [
+                Finding(
+                    line if index == 0 else "",
+                    s.departure_light_fix.format(name=name),
+                    "set_hue_lights",
+                    {"target": name, "on": False},
+                )
+                for index, name in enumerate(on)
+            ]
         fix = {"target": "all", "on": False}
         return [Finding(line, s.departure_lights_fix, "set_hue_lights", fix)]
 

@@ -392,7 +392,9 @@ What is checked:
 - directly driven devices: a Nuki lock (not locked; a door left open is said but not
   offered, as the bolt would close on nothing; a lock that can't be read is always said),
   Hue lights on, the Devialet speaker playing, the Android TV device on, an Apple TV on, a
-  HomePod playing;
+  HomePod playing. A Hue light you had the agent turn on in the last 12 hours (in your own
+  request, not a task's) is on on purpose, for a pet or to look lived in: it is neither
+  listed nor turned off, and the other lights are then offered one by one;
 - Home Assistant, for each kind no direct device covers: lights on (`light`), media
   players playing (`media_player`), locks unlocked (`lock`). A Home Assistant lock is said
   but not offered: locks are a sensitive domain there, so ask for it in your own words
