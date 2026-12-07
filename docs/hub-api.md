@@ -2086,21 +2086,23 @@ route answers `404 not_found` while it is off.
 | `GET /chat/proposals?thread=lineup\|whatsapp\|telegram\|all` | | `{"proposals": [Proposal]}`: what waits for the user's go, oldest first (`lineup` by default) |
 | `POST /chat/proposals/approve` | `{"thread": "lineup", "items": [{"number": 3, "rev": "…"}]}`, `Idempotency-Key` | `200 {"outcome": Outcome}` |
 | `POST /chat/proposals/decline` | the same | `200 {"outcome": Outcome}` |
-| `POST /chat/choices/{id}` | `{"selected": [string]}` | `202 {"turn": Turn \| null}` |
+| `POST /chat/choices/{id}` | `{"selected": [string]}` | `202 {"turn": Turn}` |
 | `GET /chat/files/{sha256}` | | The file, `Cache-Control: private, max-age=31536000, immutable` |
 
 ```json
 Thread = {"id": "lineup", "label": "Lineup", "working": false, "turn": "t_…" | null,
-          "since": instant | null, "progress": string | null, "pending": 2}
+          "since": instant | null, "progress": string | null, "pending": 2,
+          "voice": {"transcription": true, "replies": false, "max_seconds": 300}}  // lineup only
 
 Upload = {"name": "receipt.jpg", "mimetype": "image/jpeg", "data": "<base64>"}
 
 Message = {
   "id": "m_3f9a1c2b4d5e", "seq": 42,
   "role": "user" | "assistant",
-  "kind": "text" | "progress" | "report" | "proposals" | "choice" | "result" | "notice",
+  "kind": "text" | "voice" | "progress" | "report" | "proposals" | "choice" | "result" | "notice",
   "text": "markdown",                    // the assistant's words: render as markdown, never HTML
   "files": [File],
+  "transcript": string | null,           // a voice message: what it says (§20.3)
   "created_at": instant,
   "turn": "t_…" | null,                  // the turn it belongs to
   "device": "d_…" | null,                // a user message: the device that sent it
@@ -2110,8 +2112,9 @@ Message = {
   "choice": Choice | null                // kind "choice": a question to tap
 }
 File = {"name": "receipt.jpg", "mimetype": "image/jpeg", "size": 48213, "sha256": "…"}
-Item = {"number": 3, "summary": "…", "status": "pending" | "running" | "done" | "failed" |
-        "declined" | "expired", "note": string | null}
+Item = {"number": 3, "rev": "9f2c4e1a7b3d", "summary": "…", "read": "none" | "others" | "hostile",
+        "status": "pending" | "running" | "done" | "failed" | "declined" | "expired",
+        "note": string | null}
 Choice = {"id": "c_…", "question": "Which day?", "options": ["Monday", "Tuesday"],
           "multiple": false, "answered": [string] | null}
 
@@ -2135,7 +2138,8 @@ Outcome = {"thread": "lineup",
            "message": Message | null}       // the result as the lineup thread shows it
 ```
 
-- **Kinds.** `text`: a message of the user's or the assistant's reply. `progress`: a line
+- **Kinds.** `text`: a message of the user's or the assistant's reply. `voice`: a voice
+  message, the user's or the assistant's spoken reply (§20.3). `progress`: a line
   the assistant says while it works (shown small, folded once the reply is there).
   `report`: something it says by itself (a task's report). `proposals`: the actions that
   wait for the user's go, listed by the code under a reply (the card, §20.5). `choice`: a
@@ -2152,9 +2156,21 @@ Outcome = {"thread": "lineup",
 - **Files**: 4 at most, 10 MiB each once decoded, 15 MiB together (`413`); images, PDF,
   text and office files as on WhatsApp. A file is content written by others, like an
   email: in that turn the assistant does no home control nor web search, and its writes
-  wait for the user's go. A voice note (`audio/*`) is transcribed on the server with
-  `WHISPER_MODEL` and read as a voice message (the reply comes in writing); without it,
-  it is read as a file.
+  wait for the user's go.
+- **Voice messages**: one `audio/*` file (Ogg/Opus, WebM/Opus, MP4/AAC, MP3, WAV: what
+  a phone or a browser records), alone, with no text, 10 MiB at most. It goes through
+  the same path as a WhatsApp or Telegram voice message ([chat.md](chat.md)): transcribed
+  on the server with `WHISPER_MODEL` (the first 5 minutes), then read by the assistant as
+  the user's own words. The user's message keeps the audio (`files`) and shows what was
+  understood in `transcript` (`null` until then; the message comes again as
+  `message_changed` once transcribed). Not understood, or no `WHISPER_MODEL`: a `notice`
+  asks the user to write instead, and no turn runs (`turn.status` `failed`).
+- **Voice replies**: with `ELEVENLABS_API_KEY` as well, a voice message is answered as on
+  WhatsApp: a `voice` message (its Ogg/Opus note in `files`, what it says in
+  `transcript`), then what reads better than it sounds as a `text` message. Without a
+  voice, or when the voice note cannot be made, the whole answer comes in writing. Typed
+  messages are always answered in writing. `GET /chat` says what the server offers:
+  `"voice": {"transcription": bool, "replies": bool, "max_seconds": 300}`.
 - A message from an `app` device is the user's own words, like one typed on WhatsApp:
   clean, neither scheduled nor quoting another. There is no reply-to-message here.
 - **Turns** run one at a time, in the order sent: a message sent while the assistant
@@ -2252,7 +2268,8 @@ whole line of what it will do, and *Approve selected*, *Approve all* and *Declin
 A `choice` message is a question with a few answers. `POST /chat/choices/{id}` with the
 options picked is the user's answer, as a tap in WhatsApp's poll: for a question of the
 assistant's, a turn starts (`turn`); for one of the code's (a standing approval, a
-follow-up), the code acts and `turn` is `null`. One answer per choice (`409 answered`);
+follow-up), the code acts. Either way it runs as a turn in the thread's order, so `turn`
+is always there. One answer per choice (`409 answered`);
 `422` for an option it does not have. A proposals card is not a choice: `404`.
 
 ### 20.7 Pushes, limits and what is kept
