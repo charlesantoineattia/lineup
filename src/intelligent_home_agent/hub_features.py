@@ -64,6 +64,11 @@ class Feature:
     - ``requires``: for a boolean setting, whether the rest of what it needs is set, so the
       app may turn it on without a new secret.
     - ``switch``: false when the app has its own place for it (push, per device).
+    - ``runs``: for a feature of the assistant alone, with no screen in the app (dreams, the
+      car): whether it runs with these settings. It is never in ``GET /about``; a switch
+      applies at the server's next start.
+    - ``off``: for such a feature whose setting is not a plain on/off (``CAR_PROVIDER``), the
+      settings that turn it off at startup; turned on again, ``.env`` applies.
     """
 
     name: str
@@ -74,6 +79,13 @@ class Feature:
     also: tuple[str, ...] = ()
     requires: Callable[[Settings], bool] | None = None
     switch: bool = True
+    runs: Callable[[Settings], bool] | None = None
+    off: dict[str, Any] | None = None
+
+    @property
+    def in_app(self) -> bool:
+        """Shown by the app: listed in ``GET /about`` while it runs."""
+        return self.runs is None
 
     @property
     def field(self) -> str | None:
@@ -103,7 +115,11 @@ def _writable_mail(settings: Settings) -> bool:
 
 def _sentinel_ready(settings: Settings) -> bool:
     reach = settings.chat_enabled or bool(settings.ntfy_url)
-    watched = settings.nuki_api_token is not None or settings.netatmo_refresh_token is not None
+    watched = (
+        settings.nuki_api_token is not None
+        or settings.netatmo_refresh_token is not None
+        or settings.router_enabled
+    )
     return reach and watched
 
 
@@ -210,6 +226,83 @@ FEATURES: tuple[Feature, ...] = (
         paths=("/sentinel",),
         requires=_sentinel_ready,
     ),
+    # The assistant's own: no screen in the app, switched for the next start.
+    Feature(
+        "dreams",
+        "DREAMS_ENABLED",
+        {"en": "Night dreams", "fr": "Rêves de la nuit"},
+        _wizard("Needs DREAMS_ENABLED", "Il faut DREAMS_ENABLED"),
+        runs=lambda s: s.dreams_enabled,
+    ),
+    Feature(
+        "foresight",
+        "FORESIGHT_ENABLED",
+        {"en": "Foresight and ideas", "fr": "Prévisions et idées"},
+        _wizard("Needs the night dreams (DREAMS_ENABLED)", "Il faut les rêves (DREAMS_ENABLED)"),
+        requires=lambda s: s.dreams_enabled,
+        runs=lambda s: s.foresight_enabled and s.dreams_enabled,
+    ),
+    Feature(
+        "workouts",
+        "WITHINGS_CLIENT_ID",
+        {"en": "Sport sessions from Withings", "fr": "Séances de sport Withings"},
+        _wizard("Needs the Withings login", "Il faut la connexion Withings"),
+        runs=lambda s: bool(s.withings_client_id and s.withings_client_secret),
+        off={"withings_client_id": None},
+    ),
+    Feature(
+        "investments",
+        "TRADE_REPUBLIC_PHONE",
+        {"en": "Investments (Trade Republic)", "fr": "Placements (Trade Republic)"},
+        _wizard("Needs the Trade Republic login", "Il faut la connexion Trade Republic"),
+        runs=lambda s: bool(s.trade_republic_phone and s.trade_republic_pin),
+        off={"trade_republic_phone": None},
+    ),
+    Feature(
+        "car",
+        "CAR_PROVIDER",
+        {"en": "Car", "fr": "Voiture"},
+        _wizard("Needs CAR_PROVIDER and the car's login", "Il faut CAR_PROVIDER et la connexion"),
+        runs=lambda s: s.car_enabled,
+        off={"car_provider": ""},
+    ),
+    Feature(
+        "cameras",
+        "CAMERAS_RTSP",
+        {"en": "Camera snapshots", "fr": "Photos des caméras"},
+        _wizard("Needs CAMERAS_RTSP", "Il faut CAMERAS_RTSP"),
+        runs=lambda s: s.cameras_rtsp is not None,
+        off={"cameras_rtsp": None},
+    ),
+    Feature(
+        "router",
+        "ROUTER_PROVIDER",
+        {"en": "Home router (devices on the network)", "fr": "Box (appareils du réseau)"},
+        _wizard(
+            "Needs ROUTER_PROVIDER and its password", "Il faut ROUTER_PROVIDER et son mot de passe"
+        ),
+        runs=lambda s: s.router_enabled,
+        off={"router_provider": ""},
+    ),
+    Feature(
+        "voice_replies",
+        "ELEVENLABS_API_KEY",
+        {"en": "Spoken replies", "fr": "Réponses vocales"},
+        _wizard("Needs ELEVENLABS_API_KEY", "Il faut ELEVENLABS_API_KEY"),
+        runs=lambda s: s.elevenlabs_api_key is not None,
+        off={"elevenlabs_api_key": None},
+    ),
+    Feature(
+        "browser",
+        "BROWSER_CDP_HOST",
+        {"en": "Remote browser", "fr": "Navigateur à distance"},
+        _wizard(
+            "Needs the browser container (BROWSER_CDP_HOST)",
+            "Il faut le navigateur (BROWSER_CDP_HOST)",
+        ),
+        runs=lambda s: bool(s.browser_cdp_host),
+        off={"browser_cdp_host": None},
+    ),
 )
 
 BY_NAME: dict[str, Feature] = {feature.name: feature for feature in FEATURES}
@@ -249,16 +342,20 @@ def _read_choices(path: Path) -> dict[str, bool]:
 
 
 def with_choices(settings: Settings) -> Settings:
-    """``settings`` with the boolean settings the app switched replaced by its choice: what
-    the server starts with. Without the hub, nothing changes."""
+    """``settings`` with the boolean settings the app switched replaced by its choice, and
+    the ``off`` settings of an assistant's feature turned off: what the server starts with.
+    Without the hub, nothing changes."""
     if not settings.hub_enabled:
         return settings
     choices = _read_choices(Path(settings.hub_path) / FEATURES_FILE)
-    update = {
-        field: on
-        for name, on in choices.items()
-        if (field := BY_NAME[name].field) is not None and getattr(settings, field) != on
-    }
+    update: dict[str, Any] = {}
+    for name, on in choices.items():
+        feature = BY_NAME[name]
+        if feature.field is not None:
+            if getattr(settings, feature.field) != on:
+                update[feature.field] = on
+        elif not on and feature.off:
+            update.update(feature.off)
     if update:
         log.info("Hub features switched in the app: %s", ", ".join(sorted(update)))
     return settings.model_copy(update=update) if update else settings
@@ -296,7 +393,9 @@ class FeatureSwitches:
     def default(self, feature: Feature) -> bool:
         """On or off as ``.env`` says. A feature without a boolean setting is on once the
         server is set up for it."""
-        return getattr(self.env, feature.field) if feature.field else True
+        if feature.field:
+            return getattr(self.env, feature.field)
+        return feature.runs(self.env) if feature.runs else True
 
     def wanted(self, feature: Feature) -> bool:
         choice = self.choice(feature.name)
@@ -343,8 +442,11 @@ class _State:
     def __init__(self, app: FastAPI, feature: Feature) -> None:
         held = switches(app)
         settings: Settings | None = getattr(app.state, "settings", None)
-        running = feature.name in _running(app)
         self.wanted = held.wanted(feature) if held else True
+        if feature.runs is not None:
+            self._assistant_only(feature, held, settings)
+            return
+        running = feature.name in _running(app)
         if feature.field is None:
             # Only hidden by the app: ready once the server runs it.
             self.ready = running
@@ -359,6 +461,24 @@ class _State:
         self.restart_needed = feature.name in (held.pending if held else set()) or (
             self.on and not running
         )
+        self.switchable = feature.switch and self.ready
+
+    def _assistant_only(
+        self, feature: Feature, held: FeatureSwitches | None, settings: Settings | None
+    ) -> None:
+        """A feature of the assistant alone: it runs as the settings it started with say,
+        and a switch waits for the next start."""
+        assert feature.runs is not None
+        env = held.env if held else settings
+        running = settings is not None and feature.runs(settings)
+        if feature.field is not None:
+            self.ready = env is not None and (feature.requires(env) if feature.requires else True)
+        else:
+            # Only turned off from the app: on again is what .env sets up.
+            self.ready = env is not None and feature.runs(env)
+        self.on = self.wanted and self.ready
+        self.served = running
+        self.restart_needed = self.on != running
         self.switchable = feature.switch and self.ready
 
 

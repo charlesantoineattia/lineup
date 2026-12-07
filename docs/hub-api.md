@@ -220,6 +220,14 @@ FeatureState = {
   the next start), else at the next start. Turned off, it is hidden at once; standing
   approvals stop applying at once, and what the assistant does with the others (its
   tools, its watch) stops at the next start.
+- The assistant's own features, with no screen in the app, are listed too, never in
+  `GET /about`: `dreams`, `foresight` (`DREAMS_ENABLED`, `FORESIGHT_ENABLED`), `workouts`
+  (Withings), `investments` (Trade Republic), `car`, `cameras`, `router`, `voice_replies`
+  (ElevenLabs) and `browser`. For them `served` says whether the server runs it now, and
+  every switch applies at its next start (`restart_needed`). One with a plain on/off is
+  switchable when the rest is set; another is switchable once `.env` sets it up, and
+  turning it off blanks its setting at startup (`CAR_PROVIDER`, `ELEVENLABS_API_KEY`...)
+  until it is turned on again.
 - The choices are kept in `HUB_DIR/features.json` (mode 600) and win over `.env` at
   startup too: `.env` stays the default for a feature the app never switched.
 - `PUT` needs an `app` token; each change is logged with the device that made it, and
@@ -239,6 +247,10 @@ Feature(
     requires=None,                            # what else a boolean setting needs, if any
 ),
 ```
+
+A feature of the assistant alone sets `runs=lambda s: ...` (whether it runs with these
+settings) instead of `paths`, and, when its setting is not a plain on/off, `off={...}`
+(the settings that turn it off at startup).
 
 A name no `Feature` claims is still listed as it runs, but the user cannot turn it off:
 register it. `tests/test_hub_features.py` checks that every route of a feature's module

@@ -120,7 +120,9 @@ also be turned on from the app when nothing else is missing; one that needs a se
 a secret (`NOTES_REPO`, `KB_URL`, a chat, coding jobs, `HUB_PUSH`) shows what to set up
 on the server instead (the setup wizard). The app's choices are kept in
 `HUB_DIR/features.json` and win over `.env`, which stays the default; delete the file to
-go back to `.env`. Some changes finish at the server's next start (the assistant's own
+go back to `.env`. The same screen also switches what the assistant does with no screen
+of its own (the night dreams, the car, the cameras, spoken replies, the remote browser...):
+those changes apply at the server's next start. Some changes finish at the server's next start (the assistant's own
 tools for the meals or the guides): the app says so
 ([hub-api.md](hub-api.md#25-optional-features)).
 

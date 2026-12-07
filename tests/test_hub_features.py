@@ -110,6 +110,54 @@ def test_every_name_the_server_can_list_is_in_the_list():
     }
 
 
+def test_the_assistants_own_features_are_listed_for_their_switch():
+    own = {f.name for f in FEATURES if not f.in_app}
+    assert own >= {
+        "dreams",
+        "foresight",
+        "workouts",
+        "investments",
+        "car",
+        "cameras",
+        "router",
+        "voice_replies",
+        "browser",
+    }
+    for feature in FEATURES:
+        assert feature.in_app or not feature.paths
+        for key in feature.off or {}:
+            assert key in Settings.model_fields, key
+        if not feature.in_app and feature.field is None:
+            assert feature.off, feature.name
+
+
+def test_an_assistants_feature_turned_off_is_off_at_startup(env, monkeypatch):
+    monkeypatch.setenv("CAR_PROVIDER", "audi")
+    monkeypatch.setenv("CAR_VIN", "WAUZZZ0000000000")
+    monkeypatch.setenv("CAR_REFRESH_TOKEN", "token")
+    monkeypatch.setenv("DREAMS_ENABLED", "true")
+    hub = env / "hub"
+    hub.mkdir()
+    (hub / "features.json").write_text(json.dumps({"car": False, "dreams": False}))
+    started = with_choices(Settings())
+    assert not started.car_enabled and started.dreams_enabled is False
+    assert Settings().car_enabled
+    # Turned on again, .env applies.
+    (hub / "features.json").write_text(json.dumps({"car": True}))
+    assert with_choices(Settings()).car_enabled
+
+
+def test_an_assistants_feature_switches_for_the_next_start(app):
+    state = features(app)
+    assert state["dreams"]["on"] is False and state["dreams"]["switchable"] is True
+    assert state["car"]["switchable"] is False and "CAR_PROVIDER" in state["car"]["missing"]
+    on = switch(app, "dreams", True)
+    assert on["on"] is True and on["served"] is False and on["restart_needed"] is True
+    assert "dreams" not in about(app)
+    off = switch(app, "dreams", False)
+    assert off["restart_needed"] is False
+
+
 def test_the_app_switches_the_boolean_settings_and_hides_the_others():
     fields = {f.name: f.field for f in FEATURES}
     assert fields["meals"] == "meals_enabled"
@@ -311,8 +359,8 @@ def test_a_switch_checks_its_name_and_body(app):
 
 
 def test_a_name_no_feature_claims_is_listed_as_it_runs(app):
-    app.app.state.hub_features.add("dreams")
-    assert "dreams" in about(app)
+    app.app.state.hub_features.add("telescope")
+    assert "telescope" in about(app)
 
 
 def test_the_web_app_name_of_the_knowledge_map_follows_its_feature(app, monkeypatch):
