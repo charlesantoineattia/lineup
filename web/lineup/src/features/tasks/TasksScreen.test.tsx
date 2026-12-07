@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssistantTask } from '../../api/tasks';
@@ -101,11 +101,16 @@ describe('Tâches de Sam', () => {
     const title = "Commander le gâteau d'anniversaire";
     await userEvent.click(within(rowOf(title)).getByRole('button', { name: new RegExp('Commander') }));
     expect(screen.queryByRole('button', { name: 'Passer aujourd’hui' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler la tâche' }));
+    // The undo window runs on the test's clock: on a slow runner a real one could lapse before the
+    // checks below and send the cancel.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW });
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler la tâche' }));
     expect(toastText()).toContain('Tâche annulée');
     expect(titles(section(/Aujourd’hui/))).not.toContain(title);
     // Nothing is sent before the undo window ends.
     expect(writes(calls)).toEqual([]);
+    await act(() => vi.advanceTimersByTimeAsync(undoWindow.ms));
+    vi.useRealTimers();
     await waitFor(() =>
       expect(writes(calls).map((call) => `${call.method} ${call.path}`)).toEqual(['POST /hub/v1/tasks/2026-11-26-gateau/cancel']),
     );
