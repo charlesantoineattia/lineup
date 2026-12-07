@@ -1158,6 +1158,7 @@ def add_notes(
             )
     if settings.github_repositories:
         repos = Repositories(http, token, repo, crypt=crypt)
+        registry.reachable_repos = repos.reachable
         registry.extend(build_repository_tools(repos))
         registry.extend(build_vulnerability_tools(Vulnerabilities(http, repos)))
 
@@ -1876,6 +1877,7 @@ def start_hub(
     app.state.autonomy = getattr(registry, "autonomy", None)
     app.state.followups = getattr(registry, "followups", None)
     app.state.sentinel = getattr(registry, "sentinel", None)
+    app.state.reachable_repos = getattr(registry, "reachable_repos", None)
     # What GET /hub/v1/about lists, so the app offers only the screens served here.
     features = {"settings"} | ({"push"} if app.state.hub_push.enabled else set())
     features |= {

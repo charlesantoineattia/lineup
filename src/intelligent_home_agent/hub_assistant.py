@@ -7,7 +7,9 @@
 - **A handoff sent to a coding job** (``/handoffs/{id}/assistant``): the note's body
   becomes a job's request (``JobRunner.start``), its scope a constraint; the job is
   recorded on the note (``assistant_job`` and a line under its Replies), what the job says
-  when it stops comes back under the note, and the app's reply goes to the job.
+  when it stops comes back under the note, and the app's reply goes to the job. A job that
+  came back asking or failed runs again with another scope, repo or branch
+  (``/handoffs/{id}/scope``).
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from intelligent_home_agent.hub import (
     KeyLocks,
     RateLimiter,
     changed_elsewhere,
+    choice_field,
     idempotent,
     if_match,
     invalid,
@@ -46,12 +49,16 @@ from intelligent_home_agent.hub_notes import (
     JOB_WAITS,
     REPLY_LIMIT,
     REPO,
+    SCOPES,
     STAMP,
     WRITE_ATTEMPTS,
     RepoFile,
     as_cached,
+    checkout_fields,
+    checkout_of,
     current_file,
     editable,
+    free_text,
     handoff_shape,
     open_handoff,
     pr_link,
@@ -405,6 +412,122 @@ async def send_handoff_to_assistant(note_id: str, request: Request, me: AppDevic
             return 200, {"handoff": written, "job": job_id, "started": True}
 
     return await idempotent(request, me.id, send)
+
+
+@router.post("/handoffs/{note_id}/scope")
+async def rerun_handoff(note_id: str, request: Request, me: AppDevice) -> Response:
+    """The user's go on a note whose coding job came back asking or failed: a new job on the
+    note with another ``scope``, ``repo`` or ``branch`` (each optional, one at least; a new
+    repo without ``branch`` starts from its default branch), ``text`` added as the user's
+    reply first. The note keeps its id: the new job is recorded on it, the old one stopped.
+
+    A run note on a computer would have to be signed again: never here
+    (``409 not_rescopable``). Made against the version shown (``If-Match``)."""
+    cache = cache_of(request)
+    jobs = _jobs(request)
+    shape = handoff_shape(request, who(me))
+    settings = request.app.state.settings
+    body = await read_json(request)
+    scope = None if body.get("scope") is None else choice_field(body, "scope", SCOPES)
+    repo, branch = checkout_fields(body)
+    if scope is None and repo is None and branch is None:
+        raise invalid("scope", "Give the scope, the repo or the branch the job needs.")
+    typed = " ".join(redact(free_text(body, "text", REPLY_LIMIT)).split())
+    if holds_secret(typed):
+        raise invalid("text", "text looks like it holds a key or token: leave it out.")
+    path = open_handoff(cache, note_id)
+
+    async with _SENDING.hold(path):
+        current = await current_file(cache, path, "handoff")
+        expected = if_match(request)
+        if expected is not None and current.sha != expected:
+            await resync(cache, path)
+            raise changed_elsewhere(shape(as_cached(current)))
+        editable(current.text, "handoff")
+        meta, _ = parse(current.text)
+        old_job = _field(meta, ASSISTANT_JOB)
+        if runs_by_itself(meta) or not old_job or _field(meta, "status") not in JOB_WAITS:
+            raise HubError(
+                409,
+                "not_rescopable",
+                "Only a note whose coding job came back asking or failed runs again here; a "
+                "run note on a computer is signed again there.",
+            )
+        if jobs is None:
+            raise HubError(503, "jobs_off", "Coding jobs are off on this server.")
+        old_repo, old_branch = checkout_of(meta)
+        old = {"repo": old_repo, "branch": old_branch, "scope": _field(meta, "scope") or "edit"}
+        new = dict(old)
+        if scope is not None:
+            new["scope"] = scope
+        if repo is not None:
+            new["repo"] = repo
+            if repo.casefold() != old_repo.casefold():
+                new["branch"] = "none"
+        if branch is not None:
+            new["branch"] = branch
+        if new == old:
+            field = "scope" if repo is None and branch is None else "repo"
+            raise invalid(field, "The job already ran with these settings.")
+        if not REPO.fullmatch(new["repo"]):
+            raise invalid("repo", 'A coding job works in a repo: "owner/name".')
+        if new["scope"] == "ops":
+            raise invalid("scope", "A coding job never runs with scope ops.")
+        pr = pr_link(_field(meta, "pr"))
+        if new["scope"] == "review" and pr is None:
+            raise invalid("scope", "scope review needs the note's pull request (pr).")
+
+        note = current.text
+        if typed:
+            note = with_reply(note, reply_line(request, me, typed))
+        title = " ".join((meta.get("title") or note_id).split())[:JOB_TITLE_LIMIT]
+        job_scope = new["scope"] if new["scope"] in SCOPE_SENTENCES else "read"
+        text = job_request(path, title, parse(note)[1], job_scope, pr)
+        if holds_secret(text):
+            raise HubError(
+                422, "invalid", "This note looks like it holds a key or token: leave it out."
+            )
+        branch_name = new["branch"] if new["branch"] != "none" else ""
+        started = (id(jobs), path, tuple(new.values()))
+        job_id = _STARTED.get(started)
+        if job_id is None:
+            try:
+                job = await jobs.start(
+                    title,
+                    text,
+                    new["repo"],
+                    branch_name,
+                    NORMAL,
+                    announce=True,
+                    rubric=JOB_RUBRICS.get(job_scope),
+                )
+            except ToolError as exc:
+                raise HubError(502, "upstream", f"The job did not start: {exc}") from exc
+            job_id = _STARTED[started] = job.id
+        before = ", ".join((old["repo"], old["branch"], old["scope"]))
+        line = strings(settings.language).handoff_rerun.format(
+            assistant=settings.assistant_name, id=job_id, before=before, **new
+        )
+        note = with_reply(note, reply_line(request, me, line))
+        for key in ("repo", "branch", "scope"):
+            note = with_field(note, key, new[key])
+        note = without_field(with_field(note, ASSISTANT_JOB, job_id), "status")
+
+        async def change(latest: RepoFile) -> tuple[str, str]:
+            if latest.sha != current.sha:
+                raise HubError(
+                    409, "not_rescopable", "This handoff changed meanwhile: look at it again."
+                )
+            await cache.writer.replace(latest, note, "run again")
+            return path, note
+
+        written = await write_note(request, path, "handoff", shape, change)
+        _STARTED.pop(started, None)
+    try:
+        await jobs.stop(old_job)
+    except ToolError as exc:
+        log.info("job %s, replaced by %s, could not be stopped: %s", old_job, job_id, exc)
+    return respond(request, {"handoff": written})
 
 
 async def answer_job(request: Request, path: str, reply: str) -> bool:

@@ -201,6 +201,11 @@ class FakeJobs:
             raise ToolError(f"Job {job_id} is failed: start a new one.")
         self.asked.append((job_id, text, announce))
 
+    async def stop(self, job_id):
+        if job_id not in {f"j{n:03d}" for n in range(1, len(self.started) + 1)}:
+            raise ToolError(f"No job {job_id}.")
+        self.closed.add(job_id)
+
 
 def _stopped_job(job_id="j001", status="done", report="Done: no blocker.") -> Job:
     return Job(job_id, "t", "r", "s", status=status, report=report)
@@ -425,6 +430,97 @@ async def test_a_job_report_holding_a_secret_is_masked_on_the_note(assist):
     await job_stopped(assist.app, _stopped_job(report=f"Pushed with {token}"))
     text = assist.github.text(PLAIN_DONE)
     assert token not in text and "Pushed with [redacted]" in text
+
+
+# --- A job run again with other settings -------------------------------------------------
+
+
+async def _came_back(hub, status="needs-you") -> FakeJobs:  # noqa: F811
+    jobs = await _sent(hub)
+    await job_stopped(hub.app, _stopped_job(status="idle" if status == "needs-you" else status))
+    return jobs
+
+
+async def test_a_job_that_came_back_runs_again_in_another_repo(assist):
+    jobs = await _came_back(assist)
+    item = (await assist.get("/handoffs/2026-11-26-plain")).json()["handoff"]
+    assert (item["rescopable"], item["copyable"]) == (True, True)
+    asked = {"repo": "acme/gadgets", "scope": "push", "text": "The API lives there"}
+    answer = await assist.call(
+        "POST", "/handoffs/2026-11-26-plain/scope", asked, **{"If-Match": item["rev"]}
+    )
+    assert answer.status_code == 200, answer.text
+    rerun = answer.json()["handoff"]
+    assert "replaces" not in answer.json() and rerun["id"] == "2026-11-26-plain"
+    assert (rerun["repo"], rerun["branch"], rerun["scope"], rerun["assistant_job"]) == (
+        "acme/gadgets",
+        None,
+        "push",
+        "j002",
+    )
+    assert (rerun["status"], rerun["rescopable"], rerun["waits_for_you"]) == (None, False, False)
+    # A new repo starts from its default branch; the user's words reach the new job.
+    title, request, repo, branch, _, announce = jobs.started[1]
+    assert (repo, branch, announce) == ("acme/gadgets", "", True)
+    assert request.startswith(hub_assistant.SCOPE_SENTENCES["push"])
+    assert "iphone: The API lives there" in request and jobs.rubrics[1] is None
+    assert "j001" in jobs.closed
+    text = assist.github.text(PLAIN)
+    assert text.endswith(
+        "- 2026-11-26 10:00 · iphone: The API lives there\n"
+        "- 2026-11-26 10:00 · iphone: Sent to Nova again: job j002, repo acme/gadgets, branch "
+        "none, scope push (before: acme/widgets, feat/import/csv, edit).\n"
+    )
+    # What the old job says now changes nothing; the new one comes back to the note.
+    await job_stopped(assist.app, _stopped_job(job_id="j001", status="idle"))
+    assert "status" not in parse(assist.github.text(PLAIN))[0]
+    await job_stopped(assist.app, _stopped_job(job_id="j002", status="failed", report="No."))
+    assert parse(assist.github.text(PLAIN))[0]["status"] == "failed"
+
+
+async def test_a_failed_job_runs_again_with_a_narrower_scope_on_its_branch(assist):
+    jobs = await _came_back(assist, status="failed")
+    answer = await assist.call("POST", "/handoffs/2026-11-26-plain/scope", {"scope": "read"})
+    assert answer.status_code == 200, answer.text
+    _, request, repo, branch, _, _ = jobs.started[1]
+    assert (repo, branch) == ("acme/widgets", "feat/import/csv")
+    assert request.startswith(hub_assistant.SCOPE_SENTENCES["read"])
+    assert jobs.rubrics[1] == REPORT_RUBRIC
+
+
+async def test_what_never_runs_again_here(assist):
+    url = "/handoffs/2026-11-26-plain/scope"
+    _jobs(assist)
+    # Not sent to a job yet, and a run note on a computer: nothing to run again here.
+    assert_error(await assist.call("POST", url, {"scope": "push"}), 409, "not_rescopable")
+    run = await assist.call("POST", "/handoffs/2026-11-25-run/scope", {"scope": "push"})
+    assert_error(run, 409, "not_rescopable")
+    jobs = await _sent(assist)
+    # A job still at work is not run again.
+    assert_error(await assist.call("POST", url, {"scope": "push"}), 409, "not_rescopable")
+    await job_stopped(assist.app, _stopped_job(status="idle"))
+    for body, field in (
+        ({}, "scope"),
+        ({"scope": "edit"}, "scope"),
+        ({"repo": "acme/widgets"}, "repo"),
+        ({"repo": "none"}, "repo"),
+        ({"repo": "widgets"}, "repo"),
+        ({"branch": "-x"}, "branch"),
+        ({"scope": "ops"}, "scope"),
+        ({"scope": "review"}, "scope"),
+        ({"scope": "push", "text": 3}, "text"),
+    ):
+        assert_error(await assist.call("POST", url, body), 422, "invalid", field)
+    stale = await assist.call("POST", url, {"scope": "push"}, **{"If-Match": '"0000"'})
+    assert_error(stale, 412, "changed_elsewhere")
+    assert len(jobs.started) == 1
+
+
+async def test_a_rerun_needs_the_jobs_on(assist):
+    await _came_back(assist)
+    assist.app.state.jobs = None
+    answer = await assist.call("POST", "/handoffs/2026-11-26-plain/scope", {"scope": "push"})
+    assert_error(answer, 503, "jobs_off")
 
 
 # --- Wiring ------------------------------------------------------------------------------

@@ -20,6 +20,7 @@ from intelligent_home_agent.tools.github import API_URL
 MAX_FILE_CHARS = 150_000
 MAX_ENTRIES = 200
 MAX_REPOS = 50
+MAX_REACHABLE = 100
 MAX_SEARCH_RESULTS = 10
 _REPO = re.compile(r"[\w.-]+/[\w.-]+")
 
@@ -82,6 +83,23 @@ class Repositories:
                 "last_push": (r.get("pushed_at") or "")[:10],
             }
             for r in repos
+        ]
+
+    async def reachable(self) -> list[dict[str, Any]]:
+        """The repos the user owns, collaborates on or reaches through an organisation, by
+        last push, archived ones left out: where a handoff may work."""
+        repos = await self._get(
+            "/user/repos",
+            {
+                "sort": "pushed",
+                "per_page": MAX_REACHABLE,
+                "affiliation": "owner,collaborator,organization_member",
+            },
+        )
+        return [
+            {"repo": r["full_name"], "last_push": (r.get("pushed_at") or "")[:10]}
+            for r in repos
+            if not r.get("archived")
         ]
 
     async def contents(self, repo: str, path: str) -> dict[str, Any]:

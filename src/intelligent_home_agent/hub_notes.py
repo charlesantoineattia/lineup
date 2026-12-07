@@ -8,8 +8,9 @@ item as it is now. A write that loses a race on GitHub is tried once more from t
 version before it answers ``412``.
 
 This server holds no signing key: it never writes a note that runs by itself on a
-computer, and it does not launch, rescope or copy one (``launchable``, ``rescopable`` and
-``copyable`` are always false).
+computer, and it does not launch, rescope or copy one (``launchable`` is always false).
+A plain note may be copied for another repo, and a note whose coding job came back runs
+again with another scope, repo or branch (``hub_assistant``): neither needs a signature.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import re
+import time
 from collections.abc import Awaitable, Callable, Iterator, Mapping
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -52,6 +54,7 @@ from intelligent_home_agent.hub_space import (
     space_settings,
 )
 from intelligent_home_agent.hub_store import Device
+from intelligent_home_agent.i18n import strings
 from intelligent_home_agent.tools.assistant_notes import (
     HoldsSecret,
     NoFreeName,
@@ -123,6 +126,10 @@ EVERY = re.compile(
     re.ASCII,
 )
 REPO = re.compile(r"\A[\w.-]+/[\w.-]+\Z")
+# A branch git takes plainly: no option, no range, no space.
+BRANCH = re.compile(r"\A(?!-)(?!.*\.\.)[\w./-]{1,200}\Z")
+# What a run or a job wrote on a note; a copy carries none of it.
+RUN_FIELDS = ("status", "run_by", "started", "ended", "session", "closed", "canceled")
 _CLOCK = re.compile(r"\A([01][0-9]|2[0-3]):[0-5][0-9]\Z")
 _INTERVAL = re.compile(r"\A([0-9]+)\s*days?\Z", re.ASCII)
 _MACHINE = re.compile(r"\A[a-z0-9][a-z0-9._-]{0,39}\Z")
@@ -460,6 +467,7 @@ def handoff_item(
         state = "canceled"
     else:
         state = "done"
+    editable_note = bool(meta) and has_front_matter(cached.text) and not runs
     if runs:
         waits = fields["status"] in CAME_BACK
     elif _field(meta, ASSISTANT_JOB):
@@ -479,14 +487,21 @@ def handoff_item(
         **fields,
         # A note that runs by itself is signed where it was written: a change made here
         # would only stop it from running.
-        "editable": bool(meta) and has_front_matter(cached.text) and not runs,
-        # This server signs no note, so none is launched, rescoped or copied here.
+        "editable": editable_note,
+        # This server signs no note, so none is launched on a computer here.
         "launchable": False,
         # Carries a computer's signature; whether the computer it is for trusts it is
         # checked there, never here.
         "signed": bool(_field(meta, "signed_by") and _field(meta, "signature")),
-        "rescopable": False,
-        "copyable": False,
+        # Its coding job came back asking or failed: it may run again with another scope,
+        # repo or branch (POST /handoffs/{id}/scope, hub_assistant).
+        "rescopable": state == "open"
+        and editable_note
+        and bool(_field(meta, ASSISTANT_JOB))
+        and fields["status"] in JOB_WAITS,
+        # A plain note may be copied for another repo; a run note would need a signature,
+        # and a review belongs to its pull request.
+        "copyable": state == "open" and editable_note and fields["scope"] != "review",
         "waits_for_you": state == "open" and waits,
         ASSISTANT_JOB: _field(meta, ASSISTANT_JOB),
         "body": body,
@@ -1382,6 +1397,145 @@ async def reply_handoff(note_id: str, request: Request, me: AppDevice) -> Respon
         return 200, {"handoff": await write_note(request, path, "handoff", shape, change)}
 
     return await idempotent(request, me.id, add, body)
+
+
+def checkout_fields(body: dict[str, Any]) -> tuple[str | None, str | None]:
+    """``repo`` (``owner/name`` or ``none``) and ``branch`` (a plain git branch, ``none`` or
+    empty for the default one), each None when absent."""
+    repo = body.get("repo")
+    if repo is not None:
+        if not isinstance(repo, str) or not (repo == "none" or REPO.fullmatch(repo.strip())):
+            raise invalid("repo", 'repo is GitHub\'s "owner/name", or "none".')
+        repo = repo.strip()
+    branch = body.get("branch")
+    if branch is not None:
+        if not isinstance(branch, str) or len(branch) > BRANCH_LIMIT:
+            raise invalid("branch", "branch is a git branch name.")
+        branch = branch.strip() or "none"
+        if branch != "none" and not BRANCH.fullmatch(branch):
+            raise invalid("branch", "branch is a plain git branch name, or none.")
+    return repo, branch
+
+
+def checkout_of(meta: dict[str, str]) -> tuple[str, str]:
+    """The note's ``repo`` and ``branch``, ``none`` when missing."""
+    return _field(meta, "repo") or "none", _field(meta, "branch") or "none"
+
+
+def copied_note(
+    text: str, note_id: str, entry: str, *, repo: str, branch: str, scope: str | None
+) -> str:
+    """The open note ``note_id`` again for ``repo``: same goal and body, its own ``repo``,
+    ``branch`` and ``scope`` (when given), the repo's name after the title, ``entry`` under
+    its Replies, and nothing of what a run, a job or a pull request wrote on it."""
+    meta, _ = parse(text)
+    note = with_reply(text, entry)
+    name = repo.rpartition("/")[2]
+    title = (meta.get("title") or note_id).strip()
+    if name.casefold() not in title.casefold():
+        note = with_field(note, "title", f"{title} ({name})")
+    note = with_field(with_field(note, "repo", repo), "branch", branch)
+    if scope is not None:
+        note = with_field(note, "scope", scope)
+    if _field(meta, ASSISTANT_JOB):
+        # The job's note was for the assistant: the copy is nobody's yet.
+        note = without_field(note, "for")
+    for key in (*RUN_FIELDS, "pr", ASSISTANT_JOB, "signed_by", "signature"):
+        note = without_field(note, key)
+    return note
+
+
+@router.post("/handoffs/{note_id}/copy")
+async def copy_handoff(note_id: str, request: Request, me: AppDevice) -> Response:
+    """A copy of the open note for another repo, for work that spans two (one note, one
+    pull request each). Only a plain note: a run note's copy would have to be signed, which
+    this server never does (``409 not_copyable``), and a review belongs to its pull
+    request. Takes ``Idempotency-Key`` like a creating ``POST``."""
+    cache = cache_of(request)
+    body = await read_json(request)
+    language = getattr(getattr(request.app.state, "settings", None), "language", "en")
+
+    async def create() -> tuple[int, Any]:
+        path = open_handoff(cache, note_id)
+        repo, branch = checkout_fields(body)
+        if repo is None or repo == "none":
+            raise invalid("repo", 'repo is GitHub\'s "owner/name".')
+        branch = branch or "none"
+        scope = None if body.get("scope") is None else choice_field(body, "scope", SCOPES)
+        if scope == "review":
+            raise invalid("scope", "A review belongs to its pull request: it is not copied.")
+        current = await current_file(cache, path, "handoff")
+        editable(current.text, "handoff")
+        meta, _ = parse(current.text)
+        if runs_by_itself(meta):
+            raise HubError(
+                409,
+                "not_copyable",
+                "This handoff runs by itself on a computer: its copy would have to be signed, "
+                "so copy it on that computer.",
+            )
+        if _field(meta, "scope") == "review" and scope is None:
+            raise invalid("scope", "A review belongs to its pull request: it is not copied.")
+        if (repo.casefold(), branch) == tuple(v.casefold() for v in checkout_of(meta)):
+            raise invalid("repo", "This handoff already works in this repo.")
+        entry = reply_line(
+            request, me, strings(language).handoff_copied.format(id=note_id, repo=repo)
+        )
+        note = copied_note(current.text, note_id, entry, repo=repo, branch=branch, scope=scope)
+        title = parse(note)[0].get("title") or note_id
+        now = _now(request)
+        try:
+            new_path = await cache.writer.create(
+                cache.handoffs,
+                title,
+                note,
+                f"{now:%Y-%m-%d}",
+                taken_in(cache, f"{cache.handoffs}/{DONE}"),
+            )
+        except ToolError as exc:
+            raise upstream(exc) from exc
+        item = handoff_item(_written(cache, new_path, note), who(me), _space(request))
+        return 201, {"handoff": item}
+
+    return await idempotent(request, me.id, create, body)
+
+
+# The user's GitHub repos are read again at most this often.
+REPOS_TTL_SECONDS = 600
+
+
+async def reachable_repos(request: Request) -> list[str]:
+    """The ``owner/name`` repos the user reaches on GitHub (owned, shared with them, their
+    organisations'), by last push, when the agent may read them (GITHUB_REPOSITORIES); the
+    last list read when GitHub fails, [] without one."""
+    state = request.app.state
+    source = getattr(state, "reachable_repos", None)
+    if source is None:
+        return []
+    kept: tuple[float, list[str]] | None = getattr(state, "reachable_repos_read", None)
+    if kept is not None and time.monotonic() - kept[0] < REPOS_TTL_SECONDS:
+        return kept[1]
+    try:
+        listed = [
+            r["repo"]
+            for r in await source()
+            if isinstance(r.get("repo"), str) and REPO.fullmatch(r["repo"])
+        ]
+    except ToolError as exc:
+        log.warning("the hub could not list the GitHub repos: %s", exc)
+        return kept[1] if kept is not None else []
+    state.reachable_repos_read = (time.monotonic(), listed)
+    return listed
+
+
+@router.get("/repos")
+async def list_repos(request: Request, me: AppDevice) -> Response:
+    """The repos a handoff may work in, for the app's pickers: the user's GitHub repos by
+    last push, then the other ones the notes name."""
+    merged: dict[str, str] = {}
+    for repo in [*await reachable_repos(request), *repos_of(cache_of(request))]:
+        merged.setdefault(repo.casefold(), repo)
+    return respond(request, {"repos": list(merged.values())})
 
 
 @router.delete("/handoffs/{note_id}")

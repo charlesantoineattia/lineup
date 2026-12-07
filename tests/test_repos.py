@@ -120,6 +120,24 @@ async def test_without_a_notes_repository_the_repo_is_asked_for(ctx):
 
 
 @respx.mock
+async def test_the_reachable_repos_include_shared_ones_and_leave_archived_ones_out():
+    route = respx.get(f"{API_URL}/user/repos").mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {"full_name": "acme/widgets", "pushed_at": "2026-11-02T08:00"},
+                {"full_name": "sam/old", "archived": True, "pushed_at": "2025-01-01T08:00"},
+            ],
+        )
+    )
+    async with httpx.AsyncClient() as http:
+        found = await Repositories(http, "t").reachable()
+    assert found == [{"repo": "acme/widgets", "last_push": "2026-11-02"}]
+    asked = route.calls.last.request.url.params
+    assert asked["affiliation"] == "owner,collaborator,organization_member"
+
+
+@respx.mock
 async def test_an_encrypted_file_is_read_with_the_key_and_refused_without(ctx):
     from test_config_crypt import ENCRYPTED, KEY, PLAIN
 

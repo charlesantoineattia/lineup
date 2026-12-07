@@ -253,6 +253,9 @@ class Strings:
     # The Lineup app: a request typed there, shown in the chat; a handoff sent to a job.
     app_request_heading: str
     handoff_sent_to_job: str
+    # A handoff copied for another repo, and one whose job runs again with other settings.
+    handoff_copied: str
+    handoff_rerun: str
     job_said_nothing: str
     job_said_masked: str
     job_head: str
@@ -636,6 +639,13 @@ LANGUAGES: dict[str, Strings] = {
         job_news_title="Coding jobs",
         app_request_heading="📱 From Lineup",
         handoff_sent_to_job="Sent to {assistant}: job {id}",
+        handoff_copied=(
+            "Copy of {id} for the repo {repo} (one note per repo): handle only this repo here."
+        ),
+        handoff_rerun=(
+            "Sent to {assistant} again: job {id}, repo {repo}, branch {branch}, scope {scope} "
+            "(before: {before})."
+        ),
         job_said_nothing="(said nothing)",
         job_said_masked="(answer masked: it looked like a key or token)",
         job_head='🛠️ Job {id} "{title}"',
@@ -1132,6 +1142,14 @@ LANGUAGES: dict[str, Strings] = {
         job_news_title="Jobs de code",
         app_request_heading="📱 Depuis Lineup",
         handoff_sent_to_job="Envoyé à {assistant}\N{NARROW NO-BREAK SPACE}: job {id}",
+        handoff_copied=(
+            "Copie de {id} pour le dépôt {repo} (une note par dépôt)\N{NARROW NO-BREAK SPACE}: "
+            "ne traiter ici que ce dépôt."
+        ),
+        handoff_rerun=(
+            "Renvoyé à {assistant}\N{NARROW NO-BREAK SPACE}: job {id}, dépôt {repo}, branche "
+            "{branch}, portée {scope} (avant\N{NARROW NO-BREAK SPACE}: {before})."
+        ),
         job_said_nothing="(rien dit)",
         job_said_masked="(réponse masquée : elle ressemblait à une clé ou un jeton)",
         job_head="🛠️ Job {id} « {title} »",
