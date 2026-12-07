@@ -562,6 +562,9 @@ def test_the_features_follow_the_chat_and_the_jobs():
 
 
 def test_the_app_offers_requests_only_with_a_chat(env, monkeypatch):  # noqa: F811
+    # Not even the app's own chat.
+    monkeypatch.setenv("HUB_CHAT", "false")
+    main.get_settings.cache_clear()
     with TestClient(main.app) as client:
         assert client.app.state.assistant_requests.enabled is False
         features = client.get(f"{BASE}/about").json()["features"]

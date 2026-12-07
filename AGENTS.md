@@ -111,6 +111,10 @@ src/lineup_agent/
   hub_backup.py     python -m lineup_agent.hub_backup: a consistent tar of
                     HUB_DIR (docs/hub.md); a new file kept there goes in FILES, REBUILT
                     or LEFT_OUT
+  hub_chat.py       the chat inside the Lineup app: a chat channel of its own ("lineup",
+                    AppChat) run by ChatSession, its thread (chat.sqlite), turns, event
+                    stream and the routes; only an app's tap on a card approves there
+                    (docs/hub-api.md §20)
   hub_features.py   the optional features the Lineup app checks for (FEATURES, one list):
                     GET /about, GET/PUT /features, HUB_DIR/features.json; a new feature
                     the app shows registers there (docs/hub-api.md §2.5)

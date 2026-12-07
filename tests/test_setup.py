@@ -982,6 +982,22 @@ def test_whatsapp_in_ones_own_chat_brings_the_gateway_and_voice(tmp_path):
     assert "Not offered here: jobs" not in output
 
 
+def test_the_app_s_chat_alone_is_a_chat_without_any_messaging_app(tmp_path):
+    # The Lineup app's chat; no pushes, the hub's other questions left to their defaults;
+    # voice messages without a voice. Then the briefing.
+    env, output = chat_run(
+        tmp_path,
+        ["lineup", "off", "", "", "", "", "", "", "y"],
+        [""],
+        more=["weather", "short", "", ""],
+    )
+    assert env["HUB_ENABLED"] == "true" and env["HUB_PUSH"] == "off"
+    assert "WAHA_API_KEY" not in env and "TELEGRAM_BOT_TOKEN" not in env
+    assert env["WHISPER_MODEL"] == "small" and "ELEVENLABS_API_KEY" not in env
+    # Tasks and briefings can report there.
+    assert "sent in the chat" in output and "then open its Chat" in output
+
+
 def test_a_number_of_its_own_and_a_gateway_run_elsewhere(tmp_path):
     answers = ["whatsapp", "y", "none", "15550100", "http://192.168.1.60:3000", "y"]
     env, output = chat_run(tmp_path, answers, [""], docker=False)

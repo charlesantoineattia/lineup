@@ -334,7 +334,7 @@ a write in progress never leaves a broken copy.
 
 | In the archive | Left out, and why |
 |---|---|
-| `hub.sqlite`, `sessions.sqlite` (unless `--no-sessions`), `settings.json`, `features.json`, `github.json`, `push-relay.json`, `location.json`, `places.json`, `location-settings.json` | `cache.json`, `pr-snapshot.json`, `kb-graph.json`, `github-sync.json`: rebuilt by the server (from the notes repository, kb or GitHub), some of them decrypted. `location-history.sqlite`: a backup would keep your positions longer than the days you chose. `handoff-key`: whoever holds the archive could sign notes that run on your computers; a lost key is made again and trusted once more. |
+| `hub.sqlite`, `sessions.sqlite` (unless `--no-sessions`), `chat.sqlite`, `settings.json`, `features.json`, `github.json`, `push-relay.json`, `location.json`, `places.json`, `location-settings.json` | `cache.json`, `pr-snapshot.json`, `kb-graph.json`, `github-sync.json`: rebuilt by the server (from the notes repository, kb or GitHub), some of them decrypted. `location-history.sqlite`: a backup would keep your positions longer than the days you chose. `handoff-key`: whoever holds the archive could sign notes that run on your computers; a lost key is made again and trusted once more. `chat-files/`: the chat's files and voice notes, kept only `FILES_KEEP_DAYS`. |
 
 ```bash
 out=$HOME/backups/hub-$(date +%F).tar.gz

@@ -167,6 +167,8 @@ LIVE_SOURCES = {
 }
 
 CHANNELS = {
+    "lineup": "a chat in the Lineup app (iPhone, Mac, web): tap to approve, voice messages, no "
+    "messaging app needed (turns the hub on)",
     "siri": "Siri Shortcuts on iPhone, HomePod, Mac",
     "home_assistant": "Home Assistant Assist (voice satellites, phone app), and through it "
     "Google Home or Alexa routines",
@@ -336,7 +338,9 @@ def finish_compose(env: dict[str, str]) -> None:
 
 def reached(env: dict[str, str]) -> str:
     """Where what the agent says by itself arrives, or "" when nothing can carry it."""
-    if CHATS & set(env):
+    # The hub brings the app's chat (HUB_CHAT, on unless set off).
+    app_chat = env.get("HUB_ENABLED") == "true" and env.get("HUB_CHAT", "true") == "true"
+    if CHATS & set(env) or app_chat:
         return "in the chat"
     return "as a push" if "NTFY_URL" in env else ""
 
@@ -1173,12 +1177,15 @@ def ask_channels(
     p.say("  Several can be picked. In a chat you write to it, send files and voice messages")
     p.say("  and approve what it proposes with a tap; a chat or a push is also how it can")
     p.say("  speak first (a briefing, a reminder). Empty: none for now, the API alone.")
+    p.say("  The Lineup app's chat is enough on its own: WhatsApp and Telegram are optional.")
     channels = p.choose("Channels", CHANNELS, [])
+    if "lineup" in channels:
+        ask_hub(p, env)
     if "whatsapp" in channels:
         ask_whatsapp(p, env, docker=docker)
     if "telegram" in channels:
         ask_telegram(p, env, find_chat)
-    if {"whatsapp", "telegram"} & set(channels) and p.yes(
+    if {"lineup", "whatsapp", "telegram"} & set(channels) and p.yes(
         "Understand voice messages, with a speech model on this machine (about 500 MB, and "
         "a few seconds of CPU per message)?",
         False,
@@ -1659,7 +1666,8 @@ def ask_features(
         "github": lambda: ask_github(p, env),
         "briefing": briefing,
         "night": lambda: ask_night(p, env),
-        "hub": lambda: ask_hub(p, env),
+        # Asked already when the app's chat was picked as a way to talk to it.
+        "hub": lambda: None if env.get("HUB_ENABLED") == "true" else ask_hub(p, env),
         "hosting": lambda: ask_hosting(p, env),
         "investments": lambda: ask_investments(p, env),
         "apple": lambda: ask_apple(p, env),
@@ -1685,6 +1693,7 @@ def finish(env: dict[str, str], *, docker: bool) -> str:
 
 
 NEXT_STEPS = {
+    "lineup": "Lineup: pair the app (docs/hub.md, pairing the first device), then open its Chat.",
     "siri": "Siri: python scripts/build_shortcuts.py on a Mac (docs/siri-shortcut.md).",
     "home_assistant": "Home Assistant, Google Home, Alexa: docs/integrations.md.",
     "telegram": "Telegram: write to your bot once the agent runs (docs/chat.md).",

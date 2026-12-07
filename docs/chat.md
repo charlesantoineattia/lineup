@@ -10,8 +10,9 @@
 
 Talk to the assistant in writing from a messaging app: ask it things, send it files and
 voice messages, approve what it proposes with a tap, and get its briefings and the tasks
-it runs by itself there. Two apps are supported, both off until configured, and both can
-run at once:
+it runs by itself there. The Lineup app has a chat of its own ([below](#the-lineup-app)),
+which needs no messaging app at all. Two messaging apps are supported, both off until
+configured, and both can run at once:
 
 | | WhatsApp | Telegram |
 |---|---|---|
@@ -70,7 +71,8 @@ the settings.
 - **What the agent says by itself** goes to the chat first: the tasks it runs
   ([tasks.md](tasks.md)), the briefing and the recap at their hours, pet supplies
   and activity alerts, coding jobs' reports. There you can answer a report and approve what a task proposes. With several
-  channels, WhatsApp comes first, then Telegram, then ntfy if the chat can't be reached.
+  channels, WhatsApp comes first, then Telegram, then the Lineup app's chat, then ntfy if
+  the chat can't be reached.
 - **From elsewhere into the chat**: `POST /v1/ask`, `/v1/briefing` and `/v1/departure`
   take `"deliver": "chat"` (the first channel) or a channel's name (`"whatsapp"`,
   `"telegram"`): the reply is also sent in the chat and the conversation goes on there.
@@ -81,6 +83,33 @@ the settings.
   kept by name for a draft, not sent in the chat by itself.
 - Phone reminders can't be created from a chat (only a client on the phone can): the
   agent schedules a task instead when tasks are on, and the code says so otherwise.
+
+## The Lineup app
+
+With the hub on (`HUB_ENABLED`, [hub.md](hub.md)), the Lineup app (iPhone, Mac and the web
+app) has a chat of its own, `HUB_CHAT` (on by default): the same assistant, the same rules,
+the same voice messages and voice replies, and no messaging app to run. It is a channel
+like the two above, named `lineup`, shared by every paired app: a message sent from the
+iPhone shows on the Mac. Its contract is [hub-api.md §20](hub-api.md#20-chat).
+
+- **What waits for your go** comes as a card under the reply: one line per action, ticked
+  by default, with *Approve selected*, *Approve all* and *Decline*. Only that tap runs
+  them, and only on the exact version shown: a typed "yes" never does here (a pasted text
+  or a dictation could say anything). When the request had read someone else's content,
+  the card says so; when that content spoke to an assistant (hidden text on a page), it
+  warns in red.
+- **What waits in WhatsApp or Telegram** can be listed in the app and approved there too,
+  only when you open that chat's list: the result goes to that chat, as if you had ticked
+  its poll.
+- **Replies** arrive as whole messages over an event stream, with a working indicator and
+  the progress lines meanwhile; you can stop a running answer.
+- **Pushes** (`chat.reply`, `chat.proposal`) come only when no app has the chat open;
+  their text stays hidden for a Pro chat or through the relay, as every push's.
+- With WhatsApp or Telegram set up too, they stay first for what the assistant says by
+  itself; with the app alone, it all arrives in the app.
+
+Run against the real service: nothing yet; the routes, the turns and the end-to-end go
+were tested with a fake model (`tests/test_hub_chat.py`).
 
 ## Voice replies
 
