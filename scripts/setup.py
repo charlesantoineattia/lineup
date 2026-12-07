@@ -199,6 +199,7 @@ SECRET_KEYS = {
     "HUE_APP_KEY",
     "NUKI_API_TOKEN",
     "PETKIT_PASSWORD",
+    "ROUTER_PASSWORD",
     "HOSTING_API_TOKEN",
     "LLM_API_KEY",
     "CLAUDE_CODE_OAUTH_TOKEN",
@@ -823,6 +824,7 @@ DEVICES = {
     "android-tv": "a Google TV / Android TV device: a TV, a projector, a box",
     "apple": "an Apple TV, HomePods",
     "devialet": "a Devialet Phantom speaker",
+    "router": "the home's router, read-only: an Orange Livebox (its web interface's calls)",
 }
 # The providers tools/hosting.py speaks to; any other with an MCP server is a connector.
 HOSTING = {
@@ -887,6 +889,15 @@ def ask_devices(p: Prompter, env: dict[str, str]) -> None:
         region = p.ask("  Country code of the PetKit account", env.get("HOME_COUNTRY", ""))
         if region:
             env["PETKIT_REGION"] = region
+    if "router" in picked:
+        p.say("  The Livebox's address and user are its usual ones unless you set")
+        p.say("  ROUTER_URL and ROUTER_USERNAME in .env.")
+        if password := p.secret("  The Livebox's admin password (printed under the box)"):
+            env["ROUTER_PROVIDER"] = "livebox"
+            env["ROUTER_PASSWORD"] = password
+        phones = p.ask("  Your phones as the Livebox names them, comma-separated (optional)")
+        if phones:
+            env["ROUTER_PRESENCE_DEVICES"] = phones
     # The three unofficial libraries are optional parts of the image.
     for name in ("petkit", "android-tv", "apple"):
         if name in picked:
@@ -1258,6 +1269,9 @@ GROUPS = [
             "PETKIT_USERNAME",
             "PETKIT_PASSWORD",
             "PETKIT_REGION",
+            "ROUTER_PROVIDER",
+            "ROUTER_PASSWORD",
+            "ROUTER_PRESENCE_DEVICES",
         ],
     ),
     (

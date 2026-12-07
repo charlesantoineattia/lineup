@@ -150,6 +150,9 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `HOME_TIMEOUT_SECONDS` | `10` | How long a call to a device may take. |
 | `DEPARTURE_CHECK` | `true` | `POST /v1/departure`: what is still unlocked or on when you leave; with a car, `POST /v1/car-left` too ([leaving the car](home-devices.md#leaving-the-car)). |
 | `CAR_LEFT_WAIT_SECONDS` | `180` | How long the car is given to report it is parked and locked before `POST /v1/car-left` checks it. |
+| `ROUTER_PROVIDER`, `ROUTER_PASSWORD` | unset | The home's router, read-only: `livebox` (an Orange Livebox, unofficial) so far, and its admin password ([router](home-devices.md#router)). |
+| `ROUTER_URL`, `ROUTER_USERNAME` | the provider's | Where the router answers and its admin user (Livebox: `http://192.168.1.1`, `admin`). |
+| `ROUTER_PRESENCE_DEVICES` | unset | Your phones as the router names them, comma-separated: what `who_is_home` looks for by default. |
 | `SENTINEL` | `false` | The home sentinel: alerts for motion while you are away, batteries and devices offline; it never acts ([the sentinel](home-devices.md#the-sentinel)). |
 | `SENTINEL_PRESENCE_ENTITY` | unset | The Home Assistant entity that says whether you are home (`person.sam`, `device_tracker.phone`): needed for motion while away. |
 | `SENTINEL_DESCRIBE_MODEL` | `DRIVE_OCR_MODEL`'s | The model that describes an event's picture in one line; the picture goes to its provider. |

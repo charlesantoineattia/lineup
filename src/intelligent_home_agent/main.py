@@ -995,8 +995,8 @@ def build_sentinel(
     settings: Settings, ha: HomeAssistantClient | None, llm: LLMClient, devices: dict
 ) -> Sentinel | None:
     """The home sentinel (sentinel.py), when it is on, has a way to reach the user and
-    something to watch: the Netatmo cameras and the Nuki lock the home devices built, and
-    the user's presence from Home Assistant."""
+    something to watch: the router, the Netatmo cameras and the Nuki lock the home devices
+    built, and the user's presence from Home Assistant."""
     if not settings.sentinel:
         return None
     if not alerts_reach(settings):
@@ -1009,6 +1009,7 @@ def build_sentinel(
     sentinel = Sentinel(
         Path(settings.data_dir) / "sentinel.json",
         settings.timezone,
+        router=devices.get("router"),
         netatmo=devices.get("netatmo"),
         nuki=devices.get("nuki"),
         presence=presence,
@@ -1018,7 +1019,9 @@ def build_sentinel(
         language=settings.language,
     )
     if not sentinel.watches_something():
-        log_error_once("sentinel: off, nothing to watch (Netatmo with a presence, or Nuki)")
+        log_error_once(
+            "sentinel: off, nothing to watch (a router, Netatmo with a presence, or Nuki)"
+        )
         return None
     return sentinel
 

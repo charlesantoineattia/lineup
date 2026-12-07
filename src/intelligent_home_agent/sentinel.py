@@ -2,11 +2,11 @@
 
 Three rules, each with its own switch (set_sentinel_rule):
 
-- ``new_device``: every 5 minutes a router (``Router``) lists who is connected. A MAC
-  address never seen before gets one choice, "I know it" or "Unknown". The first look
-  records every device the router knows, silently. Phones use a private address per
-  network: each address is alerted once, never again. No router is built in yet: the rule
-  stays unavailable until one is given to the sentinel.
+- ``new_device``: every 5 minutes the home's router (tools/router.py, ROUTER_PROVIDER)
+  lists who is connected. A MAC address never seen before gets one choice, "I know it" or
+  "Unknown". The first look records every device the router knows, silently. Phones use a
+  private address per network: each address is alerted once, never again. Without a router
+  the rule stays unavailable.
 - ``motion_away``: every 2 minutes while the user is away (``Presence``: a Home Assistant
   entity that says whether they are home), the Netatmo cameras' new human or movement
   events, or an unknown face (animals left out), come with their picture and a one-line
@@ -32,7 +32,7 @@ import os
 import unicodedata
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
@@ -49,6 +49,9 @@ from intelligent_home_agent.llm import LLMClient
 from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError
 from intelligent_home_agent.tools.netatmo import CAMERA_TYPES, Netatmo, _text, has_picture
 from intelligent_home_agent.tools.nuki import Nuki, _shown_lock
+from intelligent_home_agent.tools.router import NetworkDevice, Router
+
+__all__ = ["NetworkDevice", "Outbox", "Presence", "Router", "Sentinel"]
 
 log = logging.getLogger(__name__)
 
@@ -89,25 +92,6 @@ class Outbox:
     text: SendText
     poll: SendPoll
     picture: SendPicture
-
-
-@dataclass(frozen=True)
-class NetworkDevice:
-    """A device a router lists. ``connection``: "wifi", "guest_wifi" or "ethernet"."""
-
-    mac: str
-    name: str
-    ip: str = ""
-    connection: str = ""
-
-
-class Router(Protocol):
-    """A router that lists the devices on the home network (``active_only``: those
-    connected now). ``admin_url``: where the user blocks one, "" when unknown."""
-
-    admin_url: str
-
-    async def devices(self, active_only: bool) -> list[NetworkDevice]: ...
 
 
 class Presence(Protocol):
@@ -756,7 +740,7 @@ class Sentinel:
 
 
 def _with_mac(device: NetworkDevice, mac: str) -> NetworkDevice:
-    return NetworkDevice(mac, device.name, device.ip, device.connection)
+    return replace(device, mac=mac)
 
 
 def _kind(event: dict[str, Any]) -> str:

@@ -357,6 +357,18 @@ class Settings(BaseSettings):
     # Leaving the car (POST /v1/car-left): how long the car is given to report it is
     # parked and locked before it is checked.
     car_left_wait_seconds: int = Field(180, ge=0, le=900)
+    # The home's router, read-only (tools/router.py, docs/home-devices.md#router): who is
+    # on the home network, and the sentinel's new-device rule. ROUTER_PROVIDER names it:
+    # "livebox" (an Orange Livebox, through its web interface's own calls: unofficial) is
+    # the only one so far. ROUTER_URL: its address (empty: the provider's usual one);
+    # ROUTER_USERNAME: its admin user (empty: the provider's usual one); ROUTER_PASSWORD:
+    # its admin password. ROUTER_PRESENCE_DEVICES: the phones who_is_home looks for by
+    # default, as the router names them. Reached through HOME_PROXY_URL from elsewhere.
+    router_provider: Literal["", "livebox"] = ""
+    router_url: str | None = None
+    router_username: str | None = None
+    router_password: SecretStr | None = None
+    router_presence_devices: CsvList = []
     # The home sentinel (sentinel.py, docs/home-devices.md#the-sentinel): rules in code
     # that alert the user, never act. Motion on the Netatmo cameras while the user is away
     # needs SENTINEL_PRESENCE_ENTITY, the Home Assistant entity that says whether they are
@@ -914,6 +926,7 @@ class Settings(BaseSettings):
         "hub_kb_perso_topics",
         "meals_protein_target_g",
         "meals_kcal_target",
+        "router_presence_devices",
         mode="before",
     )
     @classmethod
@@ -1094,6 +1107,10 @@ class Settings(BaseSettings):
     @property
     def car_enabled(self) -> bool:
         return bool(self.car_provider and self.car_vin and self.car_refresh_token)
+
+    @property
+    def router_enabled(self) -> bool:
+        return bool(self.router_provider and self.router_password)
 
     @model_validator(mode="after")
     def _hosting_is_usable(self) -> "Settings":
