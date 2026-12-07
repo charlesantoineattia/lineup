@@ -77,6 +77,7 @@ public struct ReminderQuery: EntityStringQuery {
     /// The open reminders, due first.
     static func load(runtime: IntentRuntime = .current()) async throws -> [ReminderEntity] {
         guard runtime.isConnected else { throw IntentFailure.unpaired }
+        try runtime.require(.reminders)
         guard let snapshot = await runtime.freshest(.reminders, Routes.Reminders.list(), budget: .seconds(6)) else {
             throw IntentFailure.unavailable
         }
@@ -180,6 +181,7 @@ public struct GuideQuery: EntityStringQuery {
 
     static func load(runtime: IntentRuntime = .current()) async throws -> [GuideEntity] {
         guard runtime.isConnected else { throw IntentFailure.unpaired }
+        try runtime.require(.guides)
         guard let snapshot = await runtime.freshest(.guides, Routes.Guides.list(), budget: .seconds(6)) else {
             throw IntentFailure.unavailable
         }
@@ -252,6 +254,7 @@ public struct PullRequestQuery: EntityStringQuery {
 
     static func load(runtime: IntentRuntime = .current()) async throws -> [PullRequestEntity] {
         guard runtime.isConnected else { throw IntentFailure.unpaired }
+        try runtime.require(.dev)
         guard let snapshot = await runtime.freshest(.dev, Routes.Dev.activity(), budget: .seconds(6)) else {
             throw IntentFailure.unavailable
         }
@@ -318,6 +321,7 @@ public struct SessionQuery: EntityStringQuery {
 
     static func recent(runtime: IntentRuntime = .current()) async throws -> [SessionEntity] {
         guard runtime.isConnected else { throw IntentFailure.unpaired }
+        try runtime.require(.sessions)
         guard let snapshot = await runtime.freshest(.sessionsList, Routes.Sessions.list(limit: 50), budget: .seconds(6)) else {
             throw IntentFailure.unavailable
         }
@@ -327,6 +331,7 @@ public struct SessionQuery: EntityStringQuery {
     /// Full-text search runs on the server (`GET /sessions/search`), never on a cache.
     static func search(_ text: String, runtime: IntentRuntime = .current()) async throws -> [SessionEntity] {
         guard runtime.isConnected else { throw IntentFailure.unpaired }
+        try runtime.require(.sessions)
         do {
             let result = try await runtime.repository.client.send(Routes.Sessions.search(text, limit: 10))
             return result.results.map { SessionEntity($0.session) }

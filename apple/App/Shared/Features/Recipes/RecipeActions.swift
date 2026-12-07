@@ -15,8 +15,9 @@ struct RecipeActions {
     let router: Router
 
     var canEdit: Bool { kind == .recipe || kind == .guide }
-    var canAddMeal: Bool { kind == .recipe }
-    var canAskAssistant: Bool { kind == .recipe }
+    /// Each only while the hub serves the meals, or the requests (hub-api.md §2.5).
+    var canAddMeal: Bool { kind == .recipe && HubCapabilities.offering(.meals) }
+    var canAskAssistant: Bool { kind == .recipe && HubCapabilities.offering(.requests) }
 
     func addMeal() { router.open(.recipes(.addMeal(guideID: id))) }
     func edit() { router.open(.recipes(.edit(guideID: id))) }

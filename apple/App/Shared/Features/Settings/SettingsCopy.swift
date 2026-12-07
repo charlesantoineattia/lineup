@@ -15,6 +15,7 @@ enum SettingsCopy {
     static func title(_ section: SettingsRoute.Section) -> String {
         switch section {
         case .spaces: string("settings.section.spaces")
+        case .features: string("settings.section.features")
         case .notifications: string("settings.section.notifications")
         case .workout: string("settings.section.workout")
         case .meals: string("settings.section.meals")

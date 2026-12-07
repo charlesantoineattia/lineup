@@ -7,9 +7,11 @@ import SwiftUI
 /// up), Sentinelle (the home's rules and the devices on the Wi-Fi) and Autorisations (the
 /// writes she makes without asking).
 struct AssistantSettings: View {
+    @Environment(HubCapabilities.self) private var capabilities
+
     var body: some View {
         Form {
-            ForEach(AssistantScreen.allCases, id: \.self) { screen in
+            ForEach(AssistantScreen.offered(by: capabilities), id: \.self) { screen in
                 Section {
                     NavigationLink(value: screen.route) { screen.label }
                 } footer: {
@@ -23,9 +25,11 @@ struct AssistantSettings: View {
 /// The assistant's tab (iPhone) and sidebar item (Mac): the same three screens as Réglages › Assistant,
 /// one tap from anywhere. Each opens in the detail pane beside the list when there is room.
 struct AssistantHome: View {
+    @Environment(HubCapabilities.self) private var capabilities
+
     var body: some View {
         Form {
-            ForEach(AssistantScreen.allCases, id: \.self) { screen in
+            ForEach(AssistantScreen.offered(by: capabilities), id: \.self) { screen in
                 Section {
                     PaneLink(value: Route.settings(screen.route)) { screen.label }
                 } footer: {
@@ -50,6 +54,11 @@ enum AssistantScreen: CaseIterable {
         case .sentinel: .sentinel
         case .approvals: .approvals
         }
+    }
+
+    /// The screens of the features the hub serves (one turned off there is not listed).
+    @MainActor static func offered(by capabilities: HubCapabilities) -> [Self] {
+        allCases.filter { capabilities.missingFeature(for: .settings($0.route)) == nil }
     }
 
     var label: some View { Label(title, systemImage: symbol) }

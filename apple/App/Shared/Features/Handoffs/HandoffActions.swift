@@ -32,8 +32,14 @@ struct HandoffActions {
     var canEdit: Bool { canWrite && !isLocal && handoff.state == .open && handoff.editable && !handoff.runsByItself }
     var canDelete: Bool { canWrite }
     var canCopyCommand: Bool { handoff.offersResumeCommand }
-    var canSendToAssistant: Bool { canWrite && !isLocal && handoff.canSendToAssistant && !store.sendingToAssistant.contains(handoff.id) }
-    var canMessageAssistant: Bool { router != nil && !isLocal && handoff.canMessageAssistant }
+    /// A coding job, and a request in the chat, each only while the hub serves it.
+    var canSendToAssistant: Bool {
+        canWrite && !isLocal && handoff.canSendToAssistant && !store.sendingToAssistant.contains(handoff.id)
+            && HubCapabilities.offering(.jobs)
+    }
+    var canMessageAssistant: Bool {
+        router != nil && !isLocal && handoff.canMessageAssistant && HubCapabilities.offering(.requests)
+    }
     var canLaunch: Bool { router != nil && canWrite && !isLocal && handoff.state == .open && handoff.launchable }
     /// "Relancer avec d'autres réglages…": a run the hub signed that came back asking or failed,
     /// given another scope, repo or branch.

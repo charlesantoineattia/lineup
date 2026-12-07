@@ -26,7 +26,7 @@ public struct WidgetLoader: Sendable {
         let hideWork = await runtime.preferences.hideWorkTitles
         await runtime.deliverPendingWrites()
         let done = runtime.completedReminders(at: now)
-        let overview = snapshot.value
+        let overview = snapshot.value.offered(runtime.offers)
         let attention = overview.attention.filter { !($0.kind == .reminder && done.contains($0.itemID)) }
         let removed = overview.attention.filter { $0.kind == .reminder && done.contains($0.itemID) }
         return AttentionModel(
@@ -100,6 +100,7 @@ public struct WidgetLoader: Sendable {
     public func reminders(scope: Scope) async -> RemindersModel {
         let now = runtime.now
         guard runtime.isConnected else { return RemindersModel(availability: .unpaired, scope: scope, now: now) }
+        guard runtime.offers(.reminders) else { return RemindersModel(availability: .turnedOff, scope: scope, now: now) }
         guard let snapshot = await runtime.freshest(.reminders, Routes.Reminders.list()) else {
             return RemindersModel(availability: .unavailable, scope: scope, now: now)
         }
@@ -143,6 +144,7 @@ public struct WidgetLoader: Sendable {
         let now = runtime.now
         let today = LocalDay(now, in: timeZone)
         guard runtime.isConnected else { return MealsModel(availability: .unpaired, day: today, now: now) }
+        guard runtime.offers(.meals) else { return MealsModel(availability: .turnedOff, day: today, now: now) }
         guard let snapshot = await runtime.freshest(.meals(day: today), Routes.Meals.day(today.description)) else {
             return MealsModel(availability: .unavailable, day: today, now: now)
         }
@@ -166,6 +168,9 @@ public struct WidgetLoader: Sendable {
         let today = LocalDay(now, in: timeZone)
         let start = today.weekStart
         guard runtime.isConnected else { return WorkoutModel(availability: .unpaired, todayIndex: today.weekdayFromMonday, now: now) }
+        guard runtime.offers(.guides) else {
+            return WorkoutModel(availability: .turnedOff, todayIndex: today.weekdayFromMonday, now: now)
+        }
         async let guidesFetch = runtime.freshest(.guides, Routes.Guides.list())
         async let logsFetch = runtime.freshest(
             .logs(weekStart: start), Routes.Guides.logs(from: start.description, to: start.adding(days: 6).description))

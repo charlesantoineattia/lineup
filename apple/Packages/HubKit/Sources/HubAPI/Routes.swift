@@ -62,6 +62,20 @@ public enum Routes {
         public static func unregisterPush() -> Endpoint<NoContent> { .send(.delete, "/devices/me/push") }
     }
 
+    // MARK: Optional features (§2.5)
+
+    public enum Features {
+        /// Every optional feature, its labels and notes in French (the app's language).
+        public static func list() -> Endpoint<FeatureList> {
+            .get("/features", query: [QueryItem("lang", "fr")])
+        }
+
+        /// Turns a feature on or off for every device; its data stays.
+        public static func turn(_ name: String, on: Bool) -> Endpoint<FeatureAnswer> {
+            .send(.put, "/features/\(segment(name))", body: FeatureSwitch(on: on), query: [QueryItem("lang", "fr")])
+        }
+    }
+
     // MARK: Settings, overview, freshness (§3 to §5)
 
     public static func settings() -> Endpoint<HubSettings> { .get("/settings") }

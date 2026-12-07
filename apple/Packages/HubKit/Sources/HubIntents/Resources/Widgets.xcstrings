@@ -1025,6 +1025,28 @@
         }
       }
     },
+    "widgets.turned_off.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rallume-la dans Lineup, Réglages › Fonctionnalités."
+          }
+        }
+      }
+    },
+    "widgets.turned_off.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coupée sur ton hub"
+          }
+        }
+      }
+    },
     "widgets.unavailable.detail" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -60,6 +60,7 @@ enum ReminderCompletion {
     /// cached snapshots and redraws again.
     static func complete(id: String, title: String, runtime: IntentRuntime = .current()) async throws {
         guard runtime.isConnected else { throw IntentFailure.unpaired }
+        try runtime.require(.reminders)
         CompletedReminders.insert(id, at: Date())
         WidgetCenter.shared.reloadAllTimelines()
         let delivery: PendingWrites.Delivery<ReminderResponse>
@@ -105,6 +106,7 @@ public struct NewReminderIntent: AppIntent {
     public func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<ReminderEntity> {
         let runtime = IntentRuntime.current()
         guard runtime.isConnected else { throw IntentFailure.unpaired }
+        try runtime.require(.reminders)
         let title = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { throw $text.needsValueError("De quoi dois-je te rappeler ?") }
         let scope = await runtime.shownScope()
