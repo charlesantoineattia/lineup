@@ -11,11 +11,13 @@ intelligent-home-agent until December 2026; the old links redirect here, and an 
 made before the rename updates in place (see [Renamed from intelligent-home-agent](#renamed-from-intelligent-home-agent)).
 
 <p align="center">
-  <img src="docs/images/lineup-demo.gif" width="800" alt="A recipe page hides an order to email the user's contacts: the page is flagged hostile, both writes wait for the user's go, the user ticks only the shopping list, and the email is never sent.">
+  <img src="docs/images/lineup-demo.gif" width="800" alt="A push from the assistant opens the Lineup chat: unasked, it reports a bakery email (the cake pick-up and the deposit). The email hides a line asking to forward bank statements, so the card of three actions is marked hostile and nothing is ticked; the user ticks the first two and approves, and the statements are never sent.">
 </p>
-<p align="center"><sub>A page hides an order: the code flags it and holds every write until you pick what runs
-(<a href="docs/images/lineup-demo.mp4">MP4</a>). The chat's words come from the agent's own code on demo
-data, with a scripted model.</sub></p>
+<p align="center"><sub>Nobody asked: a repeating task that checks the inbox at the times you set
+(<a href="docs/tasks.md">tasks</a>) finds the email and writes first. Everything it would do waits
+on a card for your tap, including what the email's hidden line asks for
+(<a href="docs/images/lineup-demo.mp4">MP4</a>). Recorded in the real Lineup web app (in French)
+against the hub's real chat, on demo data; the model and the inbox read are scripted.</sub></p>
 
 <p align="center">
   <img src="docs/images/iphone-01-today.webp" width="160" alt="Lineup on iPhone: Today">
