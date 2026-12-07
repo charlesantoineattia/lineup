@@ -47,8 +47,11 @@ hub = [
 # PDFs written, forms filled, drawings rendered (docs/documents.md). The Docker image
 # installs it; without it those tools are simply absent.
 documents = [
+    # The PDFs the agent writes, from HTML and CSS. Needs Pango on the system (the Docker
+    # image installs it; libpango-1.0-0 and libpangoft2-1.0-0 on Debian and Ubuntu).
+    "weasyprint>=66",
+    # Filling PDF forms: fpdf2 writes over the pages, pdfminer.six gives the text's positions.
     "fpdf2>=2.8.4",
-    # Filling PDF forms: pdfminer.six gives the text's positions.
     "pdfminer.six>=20250506",
     # Renders the drawings the agent writes in SVG (Rust, no system library, loads nothing
     # from the network).
@@ -110,7 +113,8 @@ dev = [
     "androidtvremote2==0.3.3",
     "pyatv==0.18.0",
     "srptools==1.0.1",
-    # The documents extra, so its tests run.
+    # The documents extra, so its tests run (the PDF ones skip without Pango).
+    "weasyprint>=66",
     "fpdf2>=2.8.4",
     "pdfminer.six>=20250506",
     "resvg-py>=0.5",

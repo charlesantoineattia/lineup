@@ -29,8 +29,11 @@ ARG FONT_PACKAGES=fonts-dejavu-core
 ARG SYSTEM_PACKAGES=
 
 WORKDIR /app
-RUN if [ -n "$FONT_PACKAGES$SYSTEM_PACKAGES" ]; then apt-get update \
-    && apt-get install -y --no-install-recommends $FONT_PACKAGES $SYSTEM_PACKAGES \
+# "documents" lays its PDFs out with WeasyPrint, which needs Pango (some 30 MB).
+RUN case ",$EXTRAS," in *,documents,*) \
+        PDF_PACKAGES="libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0";; esac \
+    && if [ -n "$FONT_PACKAGES$SYSTEM_PACKAGES$PDF_PACKAGES" ]; then apt-get update \
+    && apt-get install -y --no-install-recommends $FONT_PACKAGES $SYSTEM_PACKAGES $PDF_PACKAGES \
     && rm -rf /var/lib/apt/lists/*; fi
 COPY pyproject.toml README.md ./
 COPY src ./src
