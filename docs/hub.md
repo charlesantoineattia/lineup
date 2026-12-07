@@ -272,6 +272,21 @@ done, a reminder at its time and, with `HUB_DEV`, a PR that needs you, is commen
 ready to merge or ends, a review asked of you, a failed run and an issue that moved ([hub-api.md](hub-api.md#113-what-triggers-a-push)). Each
 device picks its categories and whether its icon counts everything, Pro only or nothing.
 
+## Universal links
+
+The links the assistant sends to a Lineup screen (a guide, a day of meals) are
+`PUBLIC_URL/lineup/<kind>/<rest>`, the twin of the app's `hub://<kind>/<rest>`: the web app
+opens them on any computer, and a Lineup you build and sign yourself opens them in place
+on the iPhone and the Mac when its build sets `LINEUP_LINK_HOST` to this server
+(`apple/Config/Signing.example.xcconfig`, [apple/ARCHITECTURE.md](../apple/ARCHITECTURE.md)
+§7.1). For that, the server serves `/.well-known/apple-app-site-association` (and
+`/apple-app-site-association`), with no token, naming the app `<HUB_APNS_TEAM_ID>.<HUB_APNS_BUNDLE_ID>`:
+set both to your build's team and bundle id, even with `HUB_PUSH=off`. Without both, those
+paths answer `404`. The file hands every `/lineup` path to the app except the web app's own
+files and its pairing page: a universal link never pairs, pairing stays a `hub://pair` link
+with its confirmation screen. Apple's CDN fetches the file from your public address, so it
+has to be reachable from the internet. Checked by the test suite only.
+
 ## What it keeps
 
 Everything is under `HUB_DIR` (`DATA_DIR/hub` by default), a folder the agent makes
