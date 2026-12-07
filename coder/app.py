@@ -13,6 +13,13 @@ gh and by the GitHub API). ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN must not b
 they outrank the login, and Claude Code would bill the API instead of the subscription.
 Claude Code's transcripts go to CLAUDE_CONFIG_DIR, on the /work volume, so a session can be
 resumed after a restart.
+
+With CODER_JOBS_REMOTE_CONTROL on, each job also shows in the Claude app, under the coder's
+Remote Control: the turn opens Remote Control on its own session (the SDK's "remote_control"
+control request, the one /remote-control sends in a terminal), and the next turns reattach
+to the same remote session. That needs the full Claude login of Remote Control
+(coder/setup-remote-control.sh): the setup-token can't open it, so such a job runs on the
+login instead. Without the login, or when the request fails, the job runs as before.
 """
 
 from __future__ import annotations
@@ -36,12 +43,18 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from coder import cleanup, remote_control
 from coder import sessions as claude_sessions
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("coder")
 
 RUNNING, IDLE, FAILED, STOPPED = "running", "idle", "failed", "stopped"
+QUEUED = "queued"
+# Turns that run at once; the next ones wait their turn. Each one is a Claude Code process
+# plus whatever it starts (an npm ci takes 1 GB or more): too many at once can fill a small
+# server's memory and stop the whole host.
+MAX_TURNS = max(1, int(os.environ.get("CODER_MAX_TURNS", "6")))
 # When this service started: a session mid-turn before it was cut by the restart.
 BOOTED = time.time()
 WORK = Path(os.environ.get("CODER_WORK", "/work"))
@@ -92,6 +105,14 @@ TEXTS = {
     },
 }
 SAYS = TEXTS.get(os.environ.get("CODER_LANGUAGE", "en")[:2].lower(), TEXTS["en"])
+# Each job also shown in the Claude app, through Remote Control (docs/jobs.md).
+JOBS_REMOTE_CONTROL = os.environ.get("CODER_JOBS_REMOTE_CONTROL", "").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+REMOTE_CONTROL_SECONDS = 60
 _REPO = re.compile(r"^[\w.-]+/[\w.-]+$")
 _BRANCH = re.compile(r"^[\w./-]+$")
 _ID = re.compile(r"^[a-z0-9]{1,16}$")
@@ -114,6 +135,9 @@ class JobState:
     model: str = ""
     # Claude Code's own session id, to resume the conversation turn after turn.
     session_id: str = ""
+    # The job's Remote Control session in the Claude app, reattached turn after turn.
+    remote_session: str = ""
+    remote_url: str = ""
     events: list[dict[str, Any]] = field(default_factory=list)
     # Messages the user sent while a turn ran: together, they become the next turn.
     pending: list[str] = field(default_factory=list)
@@ -135,6 +159,7 @@ class Jobs:
         self._tasks: dict[str, asyncio.Task] = {}
         # The Claude Code client of each running turn, to interrupt it cleanly.
         self._clients: dict[str, Any] = {}
+        self._slots = asyncio.Semaphore(MAX_TURNS)
         self._dir.mkdir(parents=True, exist_ok=True)
         for file in self._dir.glob("*.json"):
             try:
@@ -142,8 +167,9 @@ class Jobs:
             except (OSError, ValueError):
                 continue
             job = JobState(**data)
-            # A turn that was running when the service stopped is over, without a word.
-            if job.status == RUNNING:
+            # A turn that was running or waiting when the service stopped is over, without a
+            # word.
+            if job.status in (RUNNING, QUEUED):
                 job.status = IDLE
                 job.add("stopped", SAYS["restarted"], IDLE)
                 self.save(job)
@@ -169,7 +195,7 @@ class Jobs:
         return task is not None and not task.done()
 
     def start_turn(self, job: JobState, prompt: str) -> None:
-        job.status = RUNNING
+        job.status = QUEUED if self._slots.locked() else RUNNING
         self.save(job)
         self._tasks[job.id] = asyncio.create_task(self._turn(job, prompt))
 
@@ -193,17 +219,30 @@ class Jobs:
         def keep(client: Any) -> None:
             self._clients[job.id] = client
 
+        remote = None
+        if JOBS_REMOTE_CONTROL and remote_control.ready():
+            name = f"{remote_control.NAME} · {job.title}"[:80]
+            remote = Remote(name=name, session=job.remote_session)
         try:
-            async for item in run_turn(prompt, job.cwd, job.session_id, keep, model=job.model):
-                if item["kind"] == "session":
-                    job.session_id = item["text"]
-                elif item["kind"] in ("said", "tool"):
-                    job.add(item["kind"], item["text"])
-                elif item["kind"] == "result":
-                    job.status = FAILED if item.get("is_error") else IDLE
-                    if item.get("is_error") and item["text"]:
-                        job.add("said", f"⚠️ {item['text']}")
+            # Released before a follow-up turn starts, so a waiting job goes first.
+            async with self._slots:
+                job.status = RUNNING
                 self.save(job)
+                async for item in run_turn(
+                    prompt, job.cwd, job.session_id, keep, model=job.model, remote=remote
+                ):
+                    if item["kind"] == "session":
+                        job.session_id = item["text"]
+                    elif item["kind"] == "remote":
+                        job.remote_session = item["text"]
+                        job.remote_url = item.get("url", "")
+                    elif item["kind"] in ("said", "tool"):
+                        job.add(item["kind"], item["text"])
+                    elif item["kind"] == "result":
+                        job.status = FAILED if item.get("is_error") else IDLE
+                        if item.get("is_error") and item["text"]:
+                            job.add("said", f"⚠️ {item['text']}")
+                    self.save(job)
         except asyncio.CancelledError:
             self._clients.pop(job.id, None)
             job.status = IDLE
@@ -216,7 +255,7 @@ class Jobs:
             job.status = FAILED
             job.add("said", SAYS["failed"].format(error=exc))
         else:
-            if job.status == RUNNING:
+            if job.status in (RUNNING, QUEUED):
                 job.status = IDLE
         finally:
             self._clients.pop(job.id, None)
@@ -260,12 +299,58 @@ def house_rules(path: Path = RULES_FILE) -> str:
     return text.strip()
 
 
+@dataclass
+class Remote:
+    """A job shown in the Claude app: its name there, and the remote session to reattach."""
+
+    name: str
+    session: str = ""
+
+
+def login_environment() -> dict[str, str]:
+    """What a turn shown through Remote Control sets in Claude Code's environment: the
+    variables that would outrank the full login emptied (the SDK only adds to the
+    environment; Claude Code takes an empty one as unset)."""
+    return {name: "" for name in remote_control.DROPPED if os.environ.get(name)}
+
+
+async def open_remote_control(client: Any, remote: Remote) -> dict[str, str] | None:
+    """Opens Remote Control on the turn's session, reattached to ``remote.session`` when
+    there is one (a fresh one if that fails); the remote session's id and link, or None.
+    The Python SDK has no method for it yet: the request goes through its control channel,
+    as the TypeScript SDK sends it. Any failure leaves the turn to run without it."""
+    request = {"subtype": "remote_control", "enabled": True, "name": remote.name}
+    request["keep_session_on_exit"] = True
+    for reattach in [remote.session, ""] if remote.session else [""]:
+        attempt = dict(request, reattach_session_id=reattach) if reattach else request
+        try:
+            response = await client._query._send_control_request(
+                attempt, timeout=REMOTE_CONTROL_SECONDS
+            )
+        except Exception as exc:
+            log.warning("Remote Control not opened for %r: %s", remote.name, exc)
+            continue
+        session = response.get("bridge_session_id")
+        if isinstance(session, str) and session:
+            url = response.get("session_url")
+            return {"session": session, "url": url if isinstance(url, str) else ""}
+        log.warning("Remote Control answered without a session for %r", remote.name)
+    return None
+
+
 async def run_turn(
-    prompt: str, cwd: str, resume: str, keep: Any = None, *, model: str = ""
+    prompt: str,
+    cwd: str,
+    resume: str,
+    keep: Any = None,
+    *,
+    model: str = "",
+    remote: Remote | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """One Claude Code turn, as plain events: the session id, what it said, the tools it
-    used, and the result. ``keep`` receives the client, so an interrupt can reach it. The
-    SDK is imported here so the HTTP layer can be tested without it."""
+    used, and the result. ``keep`` receives the client, so an interrupt can reach it. With
+    ``remote``, the turn runs on the full login and shows in the Claude app first (a
+    "remote" event). The SDK is imported here so the HTTP layer can be tested without it."""
     from claude_agent_sdk import (
         AssistantMessage,
         ClaudeAgentOptions,
@@ -290,29 +375,40 @@ async def run_turn(
         max_buffer_size=MAX_MESSAGE_BYTES,
         model=model or None,
         resume=resume or None,
+        env=login_environment() if remote is not None else {},
     )
+    shown = remote is None
     async with ClaudeSDKClient(options) as client:
-        if keep is not None:
-            keep(client)
-        await client.query(prompt)
-        async for message in client.receive_response():
-            if isinstance(message, SystemMessage):
-                if message.subtype == "init" and (sid := message.data.get("session_id")):
-                    yield {"kind": "session", "text": sid}
-            elif isinstance(message, AssistantMessage):
-                for block in message.content:
-                    if isinstance(block, TextBlock) and block.text.strip():
-                        yield {"kind": "said", "text": block.text.strip()}
-                    elif isinstance(block, ToolUseBlock):
-                        yield {"kind": "tool", "text": block.name}
-            elif isinstance(message, ResultMessage):
-                if message.session_id:
-                    yield {"kind": "session", "text": message.session_id}
-                yield {
-                    "kind": "result",
-                    "text": message.result or "",
-                    "is_error": bool(message.is_error),
-                }
+        if remote is not None and (opened := await open_remote_control(client, remote)):
+            shown = True
+            yield {"kind": "remote", "text": opened["session"], "url": opened["url"]}
+        if shown:
+            if keep is not None:
+                keep(client)
+            await client.query(prompt)
+            async for message in client.receive_response():
+                if isinstance(message, SystemMessage):
+                    if message.subtype == "init" and (sid := message.data.get("session_id")):
+                        yield {"kind": "session", "text": sid}
+                elif isinstance(message, AssistantMessage):
+                    for block in message.content:
+                        if isinstance(block, TextBlock) and block.text.strip():
+                            yield {"kind": "said", "text": block.text.strip()}
+                        elif isinstance(block, ToolUseBlock):
+                            yield {"kind": "tool", "text": block.name}
+                elif isinstance(message, ResultMessage):
+                    if message.session_id:
+                        yield {"kind": "session", "text": message.session_id}
+                    yield {
+                        "kind": "result",
+                        "text": message.result or "",
+                        "is_error": bool(message.is_error),
+                    }
+    if not shown:
+        # Not shown in the app (an expired login, say): the turn runs as it would without
+        # it, on the setup-token, rather than on a login that may not answer.
+        async for item in run_turn(prompt, cwd, resume, keep, model=model):
+            yield item
 
 
 def _succeeded(content: Any) -> bool:
@@ -430,6 +526,7 @@ def view(job: JobState, after: int = 0) -> dict[str, Any]:
         "status": job.status,
         "session": job.session_id,
         "model": job.model,
+        "remote_url": job.remote_url,
         "events": [e for e in job.events if e["n"] > after],
     }
 
@@ -531,6 +628,12 @@ async def job_events(job_id: str, request: Request, after: int = 0) -> dict[str,
 async def send_message(job_id: str, body: MessageRequest, request: Request) -> dict[str, Any]:
     jobs = jobs_of(request)
     job = jobs.get(job_id)
+    if job.cwd and not await asyncio.to_thread(os.path.isdir, job.cwd):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This job's folder was removed once it was over (coder/cleanup.py): start a new "
+            "job, on its branch if it pushed one.",
+        )
     if jobs.running(job):
         job.pending.append(body.text)
         jobs.save(job)
@@ -546,3 +649,22 @@ async def interrupt_job(job_id: str, request: Request) -> dict[str, Any]:
     job.pending.clear()
     await jobs.interrupt(job)
     return {"status": job.status}
+
+
+@app.post("/jobs/{job_id}/cleanup", dependencies=[Depends(require_token)])
+async def cleanup_job(job_id: str, request: Request) -> dict[str, Any]:
+    """The agent closed the job (done, failed, stopped): its folder goes, or only its
+    dependencies, builds and caches when it holds unpushed work. A turn still running keeps
+    them; the idle sweep comes back later."""
+    jobs = jobs_of(request)
+    job = jobs.get(job_id)
+    if jobs.running(job):
+        return {"cleaned": False, "freed_bytes": 0}
+    freed = await asyncio.to_thread(cleanup.clean_job, job.id)
+    return {"cleaned": True, "freed_bytes": freed}
+
+
+@app.get("/disk", dependencies=[Depends(require_token)])
+async def disk() -> dict[str, Any]:
+    """What the coder holds on the server's disk (coder/cleanup.py, report)."""
+    return await asyncio.to_thread(cleanup.report)

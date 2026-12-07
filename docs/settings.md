@@ -375,6 +375,8 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `JOBS_PROGRESS_UPDATES` | `false` | You hear of a job only when it ends or waits for your answer; `true` adds a ⏳ line about each quarter of its estimate. |
 | `CODER_MAX_BUDGET_USD`, `CODER_RC_NAME`, `CODER_SYNC_REPOS` *(Compose)* | `15`, `Home agent code`, `false` | `claude_code`: runaway guard per job; Remote Control's name and whether repositories are kept cloned. |
 | `CODER_SESSIONS_WATCH`, `CODER_SESSIONS_POLL_SECONDS` | `true`, `60` | `claude_code`: news of every Claude Code session of the coder (one finished, one asks something), and how often they are looked at. |
+| `CODER_JOBS_REMOTE_CONTROL`, `CODER_MAX_TURNS` *(Compose)* | `false`, `6` | `claude_code`: each job also shown in the Claude app (needs Remote Control's full login); how many turns run at once, the next ones waiting. |
+| `CODER_IDLE_HOURS`, `CODER_CACHE_MAX_GB`, `CODER_RETENTION_DAYS` *(Compose)* | `48`, `5`, `7` | `claude_code`: the coder's disk cleanup: a job or clone idle this long loses what it can rebuild, the package caches past this size are emptied, the clones' pushed worktrees and branches go after this many days. |
 | `CODER_RELAY_MODEL` *(Compose)* | `claude-sonnet-5-5` | `claude_code`: the model of the short turn that passes your answer to a session. |
 | `JOBS_AGENT_ID`, `JOBS_ENVIRONMENT_ID`, `JOBS_VAULT_ID` | unset | `managed`: written by `scripts/jobs_setup.py`. |
 | `JOBS_BUDGET_USD`, `JOBS_MAX_ITERATIONS`, `JOBS_WORKSPACE` | `10`, `5`, `default` | `managed`: the spend cap per job, the grader's rounds, the Anthropic workspace. |

@@ -1,8 +1,8 @@
 #!/bin/sh
 # git pushes and clones authenticate through gh, which reads GH_TOKEN; commits carry the
-# user's identity. Then, in the background: Claude Code's Remote Control (once turned on)
-# and, with CODER_SYNC_REPOS=true, the repositories kept in sync for it; in front, the
-# jobs service.
+# user's identity. Then, in the background: Claude Code's Remote Control (once turned on),
+# with CODER_SYNC_REPOS=true the repositories kept in sync for it, and the disk kept clean
+# (coder/cleanup.py); in front, the jobs service.
 set -eu
 # The coder's own processes ignore the user site (~/.local): a package that a session put
 # there with `pip install --user` would otherwise shadow the image's own and could stop the
@@ -17,5 +17,6 @@ python -s -m coder.setup || echo "coder setup failed" >&2
 if [ -n "${GH_TOKEN:-}" ] && [ "${CODER_SYNC_REPOS:-false}" = "true" ]; then
   python -s -m coder.sync_repos --loop &
 fi
+python -s -m coder.cleanup --loop &
 python -s -m coder.remote_control &
 exec python -s -m uvicorn coder.app:app --host 0.0.0.0 --port 8100
