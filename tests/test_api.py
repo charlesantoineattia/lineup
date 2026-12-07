@@ -279,6 +279,7 @@ def test_registry_only_has_configured_tools(monkeypatch, tmp_path):
         "get_assistant_reminders",
         "create_assistant_reminder",
         "create_handoff",
+        "change_handoff_scope",
         "close_assistant_reminder",
         "list_repositories",
         "browse_repository",

@@ -163,6 +163,7 @@ extend-immutable-calls = ["fastapi.Depends"]
 "tests/test_config_crypt.py" = ["S105", "S106", "S603", "S607"]
 # Runs the installed ssh-keygen, when there is one, to check the hub's signatures against it.
 "tests/test_hub_signing.py" = ["S105", "S106", "S603", "S607"]
+"tests/test_handoff_runs.py" = ["S105", "S106", "S603", "S607"]
 # Runs scripts/update.sh on git repositories made in tmp, with a stand-in for docker.
 "tests/test_update_script.py" = ["S105", "S106", "S603", "S607"]
 # Builds git repositories in tmp for the coder's cleanup to sweep.

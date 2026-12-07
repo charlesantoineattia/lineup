@@ -188,6 +188,7 @@ from intelligent_home_agent.tools.car import (  # noqa: E402
     build_car,
     build_car_tools,
 )
+from intelligent_home_agent.tools.handoff_runs import build_handoff_run_tools  # noqa: E402
 from intelligent_home_agent.tools.hosting import (  # noqa: E402
     HostingApi,
     build_hosting_provider,
@@ -212,6 +213,7 @@ __all__ += [
     "Repositories",
     "Vulnerabilities",
     "build_assistant_note_tools",
+    "build_handoff_run_tools",
     "build_repository_tools",
     "build_task_tools",
     "build_vulnerability_tools",
