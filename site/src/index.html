@@ -19,6 +19,7 @@
 <header class="bar">
   <a class="brand" href="/{{lang}}/" aria-label="Lineup">[[mark]]<span>Lineup</span></a>
   <nav aria-label="{{nav_label}}">
+    <a href="/{{lang}}/features/">{{nav_features}}</a>
     <a href="{{docs_url}}">{{nav_docs}}</a>
     <a href="{{repo_url}}">{{nav_github}}</a>
     [[lang_switch]]
@@ -59,6 +60,13 @@
       <div><dt>{{rule3_title}}</dt><dd>{{rule3_text}}</dd></div>
       <div><dt>{{rule4_title}}</dt><dd>{{rule4_text}}</dd></div>
     </dl>
+  </section>
+
+  <section class="what" aria-labelledby="what-title">
+    <h2 id="what-title">{{features_title}}</h2>
+    <p>{{features_lead}}</p>
+    [[feature_categories]]
+    <p class="actions"><a class="button secondary" href="/{{lang}}/features/">{{features_all}}</a></p>
   </section>
 
   <section class="pair" aria-label="{{app_title}} / {{host_title}}">

@@ -516,6 +516,74 @@ h2 {
   display: none !important;
 }
 
+/* What it does, by category (the features page is styled by docs.css) */
+
+.what {
+  padding: clamp(48px, 7vw, 88px) 0;
+  border-top: 1px solid var(--separator);
+}
+
+.what > p:not(.actions) {
+  margin-top: 16px;
+  max-width: 40em;
+  color: var(--label-secondary);
+}
+
+.categories {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 12px;
+}
+
+.categories li {
+  position: relative;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-grouped);
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+
+.categories li:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+.categories a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--label);
+  text-decoration: none;
+  font-family: var(--font-rounded);
+}
+
+.categories a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.categories a span {
+  font: 600 13px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--tint-text);
+  background: var(--tint-wash);
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.categories p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--label-secondary);
+}
+
 /* Narrow screens */
 
 @media (max-width: 52rem) {
@@ -536,7 +604,12 @@ h2 {
     transition: none;
   }
 
-  .button:hover {
+  .button:hover,
+  .categories li:hover {
     transform: none;
+  }
+
+  .categories li {
+    transition: none;
   }
 }

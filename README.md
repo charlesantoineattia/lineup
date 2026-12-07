@@ -82,198 +82,32 @@ model costs, what leaves your server, the hardware and platforms it runs on.
 
 Everything is off until you configure it, and the assistant only knows about what is on.
 
-**The basics**, with nothing but a model:
+<!-- features:start -->
+204 features in 17 categories, each in a line here:
 
-- Answers questions, with a few minutes of memory per conversation so follow-ups work, and
-  hours in a chat. Replies are written to be spoken, shown as a notification or read in a
-  chat. English by default, French supported.
-- Reads files you send (PDF, photo, text, office documents).
-- Weather at home or anywhere (Open-Meteo, no key), web search, public web pages.
-- A morning briefing and an evening recap, from the sources you set up.
-- Remembers what you tell it to remember, in a Markdown file you can edit; a fact that
-  holds only for a while (a trip, a guest) leaves by itself after its last day.
-- Says what it can do, from the tools really set up, when you ask "what can you do?".
+- **Talk to it** (22): Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice notes understood and answered aloud, push notifications, a morning briefing, your own client.
+- **The Lineup app** (21): iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro and Perso spaces, widgets, Live Activities, Shortcuts, search, notifications, a demo with no server. Its words are in French for now.
+- **Mail & calendar** (9): Any IMAP mailbox read, searched, drafted and filed (never sent), CalDAV calendars, birthdays, follow-ups, parcels, when to leave.
+- **Files & drives** (18): Google Drive, iCloud Drive, OneDrive, Dropbox, your NAS, S3 and many more through rclone, searched by name and content; PDFs written, forms filled, drawings and generated pictures.
+- **Home & devices** (18): Home Assistant, Hue, Devialet, Google TV, Apple TV, Nuki, Netatmo, cameras, PetKit, your router, a check when you leave, and a sentinel that alerts and never acts.
+- **Car** (5): Its state and position, locked or warmed up on your yes, unlocked only with proof, and what you left open (an Audi so far).
+- **Places & travel** (6): Where you are and where you were, tasks when you arrive or leave, travel time, a home that moves, Find My.
+- **Weather & outdoors** (9): Weather anywhere, wind per spot, surf per beach, dry windows for a ride or a hike, the wind measured now, tides, and a message when a good window is coming.
+- **Food & health** (14): A food journal from a photo, workout programmes and their runner, recipes with timers, Withings weight, sleep, heart and sport, all kept on your server.
+- **Memory & knowledge** (12): Facts and procedures it remembers, past conversations, your Markdown notes searched and shown as a map, night dreams and foresight.
+- **Reminders & tasks** (8): Scheduled tasks that stay quiet when there is nothing new, reminders on your phone, in a repository or in Apple Reminders, and standing approvals.
+- **Web & browser** (14): Search with any model, pages read from site to site, hostile pages caught, investigations, and a real Chrome for the sites behind your login.
+- **Work & code** (16): For people who code: pull requests and repositories, coding jobs that end in a pull request, a security watch, your Claude Code sessions, handoffs that run by themselves.
+- **Money** (3): Your investments, read-only, and any bank or accounting tool that has an MCP server.
+- **Apps & services** (4): Apple Notes and the iCloud login, any service with an MCP server, your servers at Hostinger or Hetzner Cloud.
+- **Security** (10): Enforced in the code, whatever the model is told: what it reads can't make it act, every write is shown first, word for word, and locks, deletes and the outside world wait for your yes.
+- **Self-hosting** (15): A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
 
-**Talking to it** ([setup, step 5](docs/setup.md#5-talking-to-it)):
+**[All 204 features, one line each](docs/features.md)**, also on [lineup-agent.tech](https://lineup-agent.tech/en/features/).
+<!-- features:end -->
 
-- Siri Shortcuts ([docs/siri-shortcut.md](docs/siri-shortcut.md)), Home Assistant Assist,
-  Google Home and Alexa routines, ntfy push, a scheduler, your own client over HTTP
-  ([docs/integrations.md](docs/integrations.md)).
-- A chat in WhatsApp (through a WAHA gateway you run) or Telegram (a bot of your own):
-  write, send files and voice messages, approve what it proposes with a tap
-  ([docs/chat.md](docs/chat.md)). Optionally, a voice message is answered by a voice
-  note, spoken by ElevenLabs ([voice replies](docs/chat.md#voice-replies)).
-- A chat inside the Lineup app (iPhone, Mac, web), with no messaging app at all: the same
-  rules, voice messages, and what waits for your go as a card you tick, approved only by
-  your tap on that exact version ([docs/chat.md](docs/chat.md#the-lineup-app),
-  [hub-api.md §20](docs/hub-api.md#20-chat)).
-- The Lineup app on the iPhone and the Mac: paired from a link the agent sends, your
-  reminders, handoff notes and the assistant's tasks (read, added, edited, closed) in a
-  Pro and a Perso space you define, requests to the assistant answered in your chat, a
-  handoff note sent to a coding job, the knowledge base as a map, push notifications
-  through the app's relay or your own APNs key, and the links the assistant sends opening
-  in the app (universal links on your own domain for a build you sign, through
-  lineup-agent.tech for the published app); off by default
-  ([docs/hub.md](docs/hub.md), [universal links](docs/hub.md#universal-links)).
-- A backup of the hub in one command, taken while it runs: devices, settings, sessions
-  and places, without what the server rebuilds or what should not outlive it
-  ([docs/hub.md](docs/hub.md#backing-it-up)).
-- Handoff notes that run by themselves on one of your computers, written in Lineup and
-  signed by the hub's own key, which each computer trusts once (claude-code-kit's handoff
-  runner); off by default ([docs/hub.md](docs/hub.md#handoffs-that-run-by-themselves)).
-
-**Home devices**
-
-- Home Assistant: find devices, read states, call services.
-- Without Home Assistant: Philips Hue, a Devialet speaker, a Google TV / Android TV
-  device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a picture
-  now from the home's cameras (Netatmo, any RTSP camera, an Aqara woken for it and turned
-  through Aqara's unofficial cloud API), a PetKit
-  feeder and litter box, a connected car (an Audi so far, through the myAudi app's
-  unofficial API), who is on the home network from the router (an Orange Livebox so far,
-  read-only); what is still on or unlocked when you leave home (told by your phone's
-  automation, or, if you turn it on, by Lineup leaving the home zone or your phone
-  leaving the Wi-Fi), and what is left
-  unlocked or open on the car when your phone lets go of it
-  ([docs/home-devices.md](docs/home-devices.md)).
-- A sentinel that watches by itself and alerts you, never acting: a new device on the
-  home network, motion on the cameras while you are away, with the picture and a line describing it; low batteries and
-  devices offline ([docs/home-devices.md](docs/home-devices.md#the-sentinel)).
-- Weigh-ins, daily activity, sleep and other health measures from Withings devices, said
-  only when you ask ([docs/health.md](docs/health.md)).
-- The week's sport sessions, merged from Withings and the workout programmes logged in
-  Lineup into one list with totals by day and by sport, and a link to connect Withings
-  again from the phone ([docs/health.md](docs/health.md#workouts)).
-
-**Mail and calendar** ([docs/mail-calendar.md](docs/mail-calendar.md))
-
-- Mailboxes (IMAP), calendars (CalDAV), contacts' birthdays (CardDAV), with any provider
-  that offers them: read-only by default; when you allow it, email drafts, flags, filing,
-  and new events. It never sends or deletes an email.
-- When to leave for an appointment (OpenStreetMap), parcels noted from shipping emails.
-- Follow-ups: when nobody answered an email you sent, it asks in the chat and drafts the
-  reminder on your tap ([docs/mail-calendar.md](docs/mail-calendar.md#follow-ups)).
-- Before a write is proposed, what you already did is looked at: an appointment already
-  in any of your calendars, an email already sent or drafted, an open or ticked reminder,
-  a document already filed under another name, a parcel already noted. Found, nothing is
-  written or proposed.
-
-**Files and documents**
-
-- File drives through rclone: Google Drive, iCloud Drive, OneDrive, Dropbox, a NAS, S3...
-  browsed, searched by name and by content, read and filed, never overwritten
-  ([docs/drives.md](docs/drives.md)).
-- PDFs written, forms filled, pages extracted, diagrams drawn; with a key of your own,
-  pictures from an image model and calculations in a sandbox
-  ([docs/documents.md](docs/documents.md)).
-
-**The web** ([docs/web.md](docs/web.md))
-
-- Search with any model, public pages and documents read from site to site,
-  investigations of a photo, a link or a site from public registries.
-
-**Memory and knowledge**
-
-- Facts, procedures that worked, alerts you turned down, a searchable journal of past
-  conversations ([docs/memory.md](docs/memory.md)).
-- Your own Markdown notes, searched before it says it doesn't know
-  ([docs/knowledge.md](docs/knowledge.md)).
-- What it remembers about you on the knowledge map: one note per fact and per procedure,
-  filed by subject beside your own notes; off by default
-  ([docs/memory-notes.md](docs/memory-notes.md)).
-- Night dreams: at night it goes back over the day, and the morning briefing may tell a
-  thought, a link with older days or a fact worth remembering, as a proposal; off by
-  default ([docs/dreams.md](docs/dreams.md)).
-- Foresight, without retraining anything: guesses of your next day checked the night
-  after, an idea some mornings, a portrait of you it reads once you adopt it; off by
-  default ([docs/foresight.md](docs/foresight.md)).
-
-**Tasks and alerts** ([docs/tasks.md](docs/tasks.md))
-
-- Tasks it runs by itself: a reminder at a time, a check every week, the briefing each
-  morning; silent when there is nothing new.
-- GitHub: pull requests waiting for you, your repositories read, notes left for your
-  coding sessions.
-- Standing approvals: the email you file in the same folder every month, the reminder
-  list you tick, done without asking once you said so; off by default
-  ([docs/standing-approvals.md](docs/standing-approvals.md)).
-
-**Lineup, the app** ([docs/lineup-web.md](docs/lineup-web.md))
-
-- The hub's app in a browser, installable as a web app at `/lineup/`: today at a glance,
-  reminders, handoffs, pull requests and runs, recipes, meals and timers, in Pro and Perso
-  spaces; the parts the server doesn't offer stay hidden.
-- Workout programmes, recipes and step-by-step guides the assistant writes, followed in
-  Lineup with timers; the sessions you log there, read back to make the next ones
-  progress; off by default ([docs/guides.md](docs/guides.md)).
-- A food journal: meals noted in Lineup with a photo or a few words, or told in the chat,
-  estimated by the model, with the day's totals against your targets and a word on its
-  balance, and a push once a day's estimates have landed if a device asks for it; off by
-  default ([docs/meals.md](docs/meals.md)).
-- Where you are, from Lineup on your phone: "where am I?", "where is my phone?", where you
-  were (the days you choose, as stays), and tasks that run when you arrive somewhere or
-  leave; street names from an OpenStreetMap server if you want them; off by default
-  ([docs/location.md](docs/location.md)).
-- Your Claude Code sessions from every computer (and the coder's): listed, read and
-  searched in Lineup, with which ones are open; a small uploader on each computer sends
-  them, secrets masked before they leave; off by default ([docs/sessions.md](docs/sessions.md)).
-- Your pull requests, review requests, pipeline runs and followed issues in Lineup, from
-  the pr-watch skill's files and the server's own GitHub sync, with a push when one needs
-  you; approve, merge and re-run on GitHub only if you allow it; off by default
-  ([docs/dev-activity.md](docs/dev-activity.md)).
-- Features turned on and off from the app: Settings › Features (Réglages ›
-  Fonctionnalités) switches an optional feature for every device, its data kept; see
-  [Turning features on and off](#turning-features-on-and-off).
-- The native app on the iPhone and the Mac: [build it yourself](#the-native-lineup-app)
-  for now; a published build is planned. "Try without a hub" on its first screen runs it
-  on sample data, every feature shown, with no server, until you leave the demo in
-  Settings.
-
-**Connectors and hosting**
-
-- Any service with an MCP server (a bank, an accounting tool, a cloud provider), read
-  freely and changed only on your yes ([docs/connectors.md](docs/connectors.md)).
-- Your servers at Hostinger or Hetzner Cloud: state, metrics, logs; a restart or a
-  snapshot on your yes ([docs/hosting.md](docs/hosting.md)).
-- Your investments at Trade Republic, read-only: positions, gains, cash, the value's
-  history, transactions; never an order or a transfer. Through an unofficial API, as an
-  optional extra; off by default ([docs/investments.md](docs/investments.md)).
-
-**Apple apps** ([docs/apple.md](docs/apple.md))
-
-- Apple Reminders read and written, Notes read, devices found with Find My; the login
-  redone from the chat when Apple ends it, and Find My's own credential kept alive.
-
-**Remote browser** ([docs/browser.md](docs/browser.md))
-
-- Sites behind your login, in a real Chrome next to the agent: you log in yourself from a
-  link, it then opens pages, clicks and downloads (a statement, an invoice). It clicks and
-  types as a hand does, takes over a tab you left open on the site, and leaves every robot
-  check to you.
-- Sites whose bot protection refuses a server go out, from the same browser, through your
-  VPN or your home connection (a Tailscale exit node at home, or a proxy you name)
-  ([docs/browser.md](docs/browser.md#sites-that-refuse-a-server)).
-- For the few sites that refuse even that, a browser on your own computer, reached over
-  your tailnet, for the sites you list only ([docs/private-bridge.md](docs/private-bridge.md)).
-
-**Coding jobs and nightly review**, for people who code
-
-- A fix or a feature on one of your repositories, done by Claude Code, ending in a pull
-  request, and every Claude Code session of that container followed and answered
-  through the agent ([docs/jobs.md](docs/jobs.md)); a nightly review of the agent's own
-  requests
-  ([docs/review.md](docs/review.md)).
-- Scheduled tasks you allowed, yourself, to start coding jobs (`jobs:` in the task): on
-  the repositories you named, a few per run, for what the task asks, never for what it
-  read; a security watch upgrades a dependency with a critical, high or malicious flaw to
-  OSV.dev's fixed version this way, one pull request per repository, never merged on a
-  major version change ([docs/jobs.md](docs/jobs.md#tasks-allowed-to-start-jobs)).
-
-**Outdoor** ([docs/outdoor.md](docs/outdoor.md))
-
-- Wind per spot, surf per beach, a dry window for a ride, a run or a hike; the wind
-  measured now; a message when a good window is coming. Optionally, the spots' wind,
-  waves and harbour tides from RideXP instead of Open-Meteo.
+The native app on the iPhone and the Mac: [build it yourself](#the-native-lineup-app) for
+now; a published build is planned.
 
 ## Security model
 

@@ -1,6 +1,7 @@
-"""Builds lineup-agent.tech: the landing page in English and French, the page of a shared
-link (/h/…), a 404, and the apple-app-site-association that hands /h/ links to the
-published app. The sponsors come from site/src/sponsors.json. Standard library only.
+"""Builds lineup-agent.tech: the landing page and the features page in English and French,
+the docs (/docs/, site/docsite.py), the page of a shared link (/h/…), a 404, and the
+apple-app-site-association that hands /h/ links to the published app. The sponsors come
+from site/src/sponsors.json. Needs site/requirements.txt for the docs' Markdown.
 
     python3 site/build.py --out site/public [--env site/site.env]
 
@@ -11,6 +12,7 @@ site/site.env.example lists them. The Dockerfile next to this file runs it at bu
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import importlib.util
 import json
@@ -23,6 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 LINK_HOST_MODULE = HERE.parent / "src" / "lineup_agent" / "link_host.py"
+DOCSITE_MODULE = HERE / "docsite.py"
 LANGUAGES = ("en", "fr")
 PAGES = ("index.html", "h.html", "404.html")
 SPONSORS = SRC / "sponsors.json"
@@ -36,7 +39,6 @@ DEFAULTS = {
     "LINEUP_SITE_APP_IDS": "",
     "LINEUP_SITE_APP_STORE_ID": "",
     "LINEUP_SITE_REPO_URL": "https://github.com/robinalexandre/lineup",
-    "LINEUP_SITE_DOCS_URL": "",
     "LINEUP_SITE_GITHUB_SPONSORS": "robinalexandre",
     "LINEUP_SITE_BUY_ME_A_COFFEE": "robinalexandre",
 }
@@ -50,12 +52,19 @@ class SettingError(ValueError):
     pass
 
 
-def load_link_host():
-    spec = importlib.util.spec_from_file_location("link_host", LINK_HOST_MODULE)
+def load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
-    sys.modules["link_host"] = module
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def load_link_host():
+    return load_module("link_host", LINK_HOST_MODULE)
+
+
+docsite = load_module("docsite", DOCSITE_MODULE)
 
 
 def read_env_file(path: Path) -> dict[str, str]:
@@ -71,12 +80,10 @@ def read_env_file(path: Path) -> dict[str, str]:
 
 def settings(env: dict[str, str]) -> dict[str, str]:
     values = {name: (env.get(name) or default).strip() for name, default in DEFAULTS.items()}
-    for name in ("LINEUP_SITE_URL", "LINEUP_SITE_REPO_URL", "LINEUP_SITE_DOCS_URL"):
+    for name in ("LINEUP_SITE_URL", "LINEUP_SITE_REPO_URL"):
         values[name] = values[name].rstrip("/")
         if values[name] and not re.match(r"^https://[A-Za-z0-9.-]+(/[^\s\"'<>]*)?$", values[name]):
             raise SettingError(f"{name} must be an https:// address")
-    if not values["LINEUP_SITE_DOCS_URL"]:
-        values["LINEUP_SITE_DOCS_URL"] = f"{values['LINEUP_SITE_REPO_URL']}/blob/main/docs"
     if values["LINEUP_SITE_APP_STORE_ID"] and not values["LINEUP_SITE_APP_STORE_ID"].isdigit():
         raise SettingError("LINEUP_SITE_APP_STORE_ID is the app's number, digits only")
     for name in ("LINEUP_SITE_GITHUB_SPONSORS", "LINEUP_SITE_BUY_ME_A_COFFEE"):
@@ -205,6 +212,59 @@ def fragments(
     }
 
 
+def feature_fragments(lang: str, words: dict, values: dict[str, str], page, md, links) -> dict:
+    base = html.escape(values["LINEUP_SITE_URL"])
+    switch = " ".join(
+        f'<a href="/{other}/features/" hreflang="{other}" lang="{other}"'
+        + (' aria-current="page"' if other == lang else "")
+        + f">{html.escape(words[other]['lang_name'])}</a>"
+        for other in LANGUAGES
+    )
+    alternates = "\n".join(
+        f'<link rel="alternate" hreflang="{other}" href="{base}/{other}/features/">'
+        for other in LANGUAGES
+    )
+    return {
+        "feature_categories": docsite.categories_html(page),
+        "feature_lang_switch": f'<span class="langs">{switch}</span>',
+        "feature_alternates": alternates,
+        "features": docsite.features_html(md, page, links, words[lang]),
+    }
+
+
+def build_docs(out: Path, values: dict[str, str], mark: str) -> int:
+    """/docs/: every page of docsite.load_docs, its search index and the docs' images."""
+    docs = docsite.load_docs(values["LINEUP_SITE_REPO_URL"])
+    body = json.dumps(docsite.search_index(docs), ensure_ascii=True, separators=(",", ":"))
+    index = f"docs-index.{hashlib.sha256(body.encode()).hexdigest()[:12]}.js"
+    (out / "assets" / index).write_text(f"export default {body};\n")
+    template = (SRC / "doc.html").read_text()
+    for number, doc in enumerate(docs):
+        description = docsite.description(doc)
+        text = {
+            "page_title": doc.title,
+            "page_description": description,
+            "page_url": doc.url,
+            "page_topic": doc.topic,
+            "base_url": values["LINEUP_SITE_URL"],
+            "repo_url": values["LINEUP_SITE_REPO_URL"],
+            "edit_url": f"{values['LINEUP_SITE_REPO_URL']}/edit/main/{doc.source}",
+            "search_index": f"/assets/{index}",
+        }
+        raw = {
+            "mark": mark,
+            "docs_nav": docsite.nav_html(docs, doc),
+            "article": doc.rendered.html,
+            "toc": docsite.toc_html(doc),
+            "pager": docsite.pager_html(docs, number),
+        }
+        target = out / doc.url.strip("/") / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(render(template, text, raw))
+    docsite.copy_assets(out)
+    return len(docs)
+
+
 def build(
     out: Path,
     env: dict[str, str],
@@ -218,24 +278,38 @@ def build(
     shared_host = link_host.hostname(values["LINEUP_SITE_URL"].removeprefix("https://"))
     if shared_host is None:
         raise SettingError("LINEUP_SITE_URL must be https://<a DNS name>, with no path")
+    try:
+        feature_pages = {lang: docsite.load_features(lang) for lang in LANGUAGES}
+    except docsite.DocsError as error:
+        raise SettingError(f"docs/features: {error}") from error
+    md = docsite.markdown()
+    links = docsite.site_links(values["LINEUP_SITE_REPO_URL"])
     if out.exists():
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)
     for lang in LANGUAGES:
+        page = feature_pages[lang]
         text = {
             **words[lang],
             "lang": lang,
             "base_url": values["LINEUP_SITE_URL"],
             "repo_url": values["LINEUP_SITE_REPO_URL"],
-            "docs_url": values["LINEUP_SITE_DOCS_URL"],
-            "setup_url": f"{values['LINEUP_SITE_DOCS_URL']}/setup.md",
+            "docs_url": "/docs/",
+            "setup_url": "/docs/setup/",
             "shared_host": shared_host,
+            "features_all": words[lang]["features_all"].format(count=len(page.features)),
         }
-        raw = fragments(lang, words, values, sponsors)
-        (out / lang).mkdir()
-        for page in PAGES:
-            (out / lang / page).write_text(render((SRC / page).read_text(), text, raw))
-    for asset in ("site.css", "h.js"):
+        raw = {
+            **fragments(lang, words, values, sponsors),
+            **feature_fragments(lang, words, values, page, md, links),
+        }
+        (out / lang / "features").mkdir(parents=True)
+        for name in PAGES:
+            (out / lang / name).write_text(render((SRC / name).read_text(), text, raw))
+        features = render((SRC / "features.html").read_text(), text, raw)
+        (out / lang / "features" / "index.html").write_text(features)
+    build_docs(out, values, (SRC / "mark.svg").read_text().strip())
+    for asset in ("site.css", "docs.css", "h.js", "docs.js"):
         shutil.copyfile(SRC / "assets" / asset, out / "assets" / asset)
     shutil.copyfile(SRC / "mark.svg", out / "favicon.svg")
     used = sorted({s["logo"] for s in sponsors["sponsors"] if s["logo"]})

@@ -4,6 +4,6 @@
   "type": "module",
   "description": "lineup-agent.tech: no dependencies; this file only makes Node read the scripts as modules for the tests.",
   "scripts": {
-    "test": "node --test tests/h.test.js"
+    "test": "node --test tests/h.test.js tests/docs.test.js"
   }
 }

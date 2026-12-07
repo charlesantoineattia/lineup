@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{features_page_title}}</title>
+<meta name="description" content="{{features_description}}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#5856d6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="{{base_url}}/{{lang}}/features/">
+[[feature_alternates]]
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+<header class="bar">
+  <a class="brand" href="/{{lang}}/" aria-label="Lineup">[[mark]]<span>Lineup</span></a>
+  <nav aria-label="{{nav_label}}">
+    <a href="/{{lang}}/features/" aria-current="page">{{nav_features}}</a>
+    <a href="/docs/">{{nav_docs}}</a>
+    <a href="{{repo_url}}">{{nav_github}}</a>
+    [[feature_lang_switch]]
+  </nav>
+</header>
+
+<main id="main" class="features">
+[[features]]
+  <section class="features-end">
+    <p>{{features_end}}</p>
+    <p class="actions">
+      <a class="button" href="/docs/setup/">{{cta_host}}</a>
+      <a class="button secondary" href="/docs/">{{features_docs}}</a>
+    </p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>{{footer_privacy}}</p>
+  <p><a href="{{repo_url}}">{{footer_source}}</a> · AGPL-3.0</p>
+</footer>
+</body>
+</html>

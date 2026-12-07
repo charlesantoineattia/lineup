@@ -1,0 +1,12 @@
+# The site's build context (BuildKit reads this file instead of the root .dockerignore, which
+# leaves docs/ out of the agent's image): only what site/build.py reads.
+*
+!README.md
+!CONTRIBUTING.md
+!SECURITY.md
+!docs
+!site
+!src/lineup_agent/link_host.py
+site/public
+site/tests
+**/__pycache__

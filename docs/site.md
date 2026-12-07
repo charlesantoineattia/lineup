@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **What it does** | A static site in `site/`: the landing page in English and French (the browser's language at `/`, a switch to `/en/` and `/fr/`), the page of a shared link (`/h/<hub host>/<kind>/<rest>`), and the `apple-app-site-association` that hands those links to the published app ([hub.md](hub.md#universal-links)). No cookie, no tracker, nothing loaded from elsewhere. |
+| **What it does** | A static site in `site/`: the landing page and the page of every feature in English and French (the browser's language at `/` and `/features/`, a switch to `/en/` and `/fr/`), the docs at `/docs/` (README.md, every `docs/*.md`, CONTRIBUTING.md and SECURITY.md, with a search), the page of a shared link (`/h/<hub host>/<kind>/<rest>`), and the `apple-app-site-association` that hands those links to the published app ([hub.md](hub.md#universal-links)). No cookie, no tracker, nothing loaded from elsewhere. |
 | **What you need** | Only whoever publishes the app runs it: a domain whose `A` record points to a server, Docker Compose, and a Traefik already running there with the Docker provider and a certificate resolver. A hub does not run it. |
-| **Settings** | `site/site.env` (copied from `site/site.env.example`): `SITE_DOMAIN`, `LINEUP_SITE_APP_IDS`, `LINEUP_SITE_APP_STORE_ID`, `LINEUP_SITE_GITHUB_SPONSORS`, `LINEUP_SITE_BUY_ME_A_COFFEE`, optionally `LINEUP_SITE_REPO_URL`, `LINEUP_SITE_DOCS_URL` and the Traefik names. |
-| **Check it works** | `curl -sI https://lineup-agent.tech/.well-known/apple-app-site-association` answers `200` with `content-type: application/json` and no redirect; `https://lineup-agent.tech/h/hub.example.com/meals` shows "Open meals on your hub hub.example.com?"; `https://www.lineup-agent.tech/` redirects to the apex. |
-| **Verified** | Built and served by its container on a computer (pages, headers, the association file, the `/h/` page in a browser); `tests/test_site.py` and `site/tests/h.test.js`. Not yet checked by Apple's CDN: that happens once the domain is live and the app's build names it. |
+| **Settings** | `site/site.env` (copied from `site/site.env.example`): `SITE_DOMAIN`, `LINEUP_SITE_APP_IDS`, `LINEUP_SITE_APP_STORE_ID`, `LINEUP_SITE_GITHUB_SPONSORS`, `LINEUP_SITE_BUY_ME_A_COFFEE`, optionally `LINEUP_SITE_REPO_URL` and the Traefik names. |
+| **Check it works** | `curl -sI https://lineup-agent.tech/.well-known/apple-app-site-association` answers `200` with `content-type: application/json` and no redirect; `https://lineup-agent.tech/h/hub.example.com/meals` shows "Open meals on your hub hub.example.com?"; `https://lineup-agent.tech/docs/setup/` shows the setup guide and the search finds "Ollama"; `https://www.lineup-agent.tech/` redirects to the apex. |
+| **Verified** | Built and served by its container on a computer (pages, headers, the association file, the `/h/` page, the docs and their search and the features page in a browser, light, dark and on a phone's width); `tests/test_site.py`, `tests/test_site_docs.py`, `site/tests/h.test.js` and `site/tests/docs.test.js`. Not yet checked by Apple's CDN: that happens once the domain is live and the app's build names it. |
 
 ## What it serves
 
@@ -14,6 +14,8 @@
 |---|---|
 | `/` | The landing page in the browser's language (French when it comes first, else English), `Vary: Accept-Language`. |
 | `/en/`, `/fr/` | The landing page in one language; the language switch links there. |
+| `/features/`, `/en/features/`, `/fr/features/` | Every feature, by category, from [features.md](features.md) and [features.fr.md](features.fr.md); `/features/` in the browser's language. |
+| `/docs/`, `/docs/<page>/` | The docs: the README at `/docs/`, `docs/<page>.md` at `/docs/<page>/`, `/docs/contributing/` and `/docs/security/`; the docs' images under `/docs/images/`. English only. |
 | `/h/<hub host>/<kind>/<rest>` | The page of a shared link, when the app is not installed. It shows the hub's host and the address it would open, `https://<hub host>/lineup/<kind>/<rest>`, behind a button, and never moves on by itself. Not logged: the hub's host is in the path. |
 | `/.well-known/apple-app-site-association`, `/apple-app-site-association` | `application/json`, no redirect: every `/h/*` path for the app ids of `LINEUP_SITE_APP_IDS`, except `/h/*/pair` (a pairing link never opens the app from a link). Not served without an app id. |
 
@@ -25,10 +27,44 @@ kind that is not plain letters, `pair`, and any path segment with other characte
 hub's link builders write (`.` and `..` included). The query keeps only `m` and `new` with
 their expected values; everything else is dropped. The address it shows is always `https`.
 
-The pages load only their own stylesheet, script and icon. The server sends a strict
+The pages load only their own stylesheets, scripts and icon. The server sends a strict
 Content-Security-Policy (`default-src 'none'`, scripts, styles and images from the site
 itself, no frames, no forms), HSTS, `nosniff`, `Referrer-Policy: no-referrer` and a
 Permissions-Policy that turns the sensors off.
+
+## The docs and the features page
+
+`site/docsite.py` writes them at build time from the repository's Markdown, with
+markdown-it-py and Pygments (`site/requirements.txt`, pinned by hash; the image installs
+them, `pip install -e ".[dev]"` does on a computer):
+
+- **Every doc is a page.** `site/src/docs-nav.json` places each one in the sidebar under its
+  topic; a doc missing there still builds, under "More", and `tests/test_site_docs.py`
+  fails until it has its place. Each page has its contents (its `##` and `###` headings),
+  an "Edit on GitHub" link, the previous and next pages, and the same anchors as on GitHub.
+- **Links lead to the site.** A link to another doc becomes `/docs/<page>/#anchor`, one to
+  features.md the features page, one to an image of `docs/` the copy next to the pages, one
+  to any other file of the repository its page on GitHub. The tests follow every link of
+  the built pages to a page and a heading that exist.
+- **Raw HTML is not trusted.** The docs are ours, but pull requests from anyone change them.
+  HTML in a doc goes through an allow-list (`p`, `a`, `img`, `br`, `sub`, `sup`, `b`, `i`,
+  `em`, `strong`, `code`, `kbd`, `details`, `summary`), with only a link's `href` and an
+  image's `src`, `alt` and size, rewritten like every link; any other tag is dropped, a
+  script or a frame with what it holds, and every other attribute with it. An image from
+  elsewhere becomes a link (the pages load nothing from elsewhere), a `javascript:` or
+  `data:` address no link at all.
+- **Code is coloured on the server**, by Pygments' classes and the site's stylesheet: no
+  script for it.
+- **Search runs in the browser.** The build writes an index of every section
+  (`/assets/docs-index.<hash>.js`), which `site/src/assets/docs.js` loads the first time the
+  search field is used; results are built as text, never as HTML. `/` focuses the field.
+  The Content-Security-Policy stays `script-src 'self'`.
+- **The features page** reads [features.md](features.md) (and its French twin, line for
+  line): a title, an intro, then per category a heading, one summary line and one line per
+  feature, `- **Name**: what it does. _Built in._` or `_Optional: what it needs._` (or
+  `_Coming soon._`), a link to its doc, and a comment naming the tool modules and hub
+  features it covers. The README's "What it does" is written from it by
+  `python3 site/docsite.py readme`, and the landing page lists its categories.
 
 ## Settings
 
@@ -41,7 +77,7 @@ build.
 | `SITE_DOMAIN` | `lineup-agent.tech` | The domain; `www.<domain>` redirects to it. |
 | `LINEUP_SITE_APP_IDS` | empty | `<team id>.<bundle id>` of the published app, comma-separated. Empty: no association file. |
 | `LINEUP_SITE_APP_STORE_ID` | empty | The app's number on the App Store: the App Store button and Safari's app banner. Empty: "coming soon". |
-| `LINEUP_SITE_REPO_URL`, `LINEUP_SITE_DOCS_URL` | the project's repository, its `docs` folder | Where GitHub and Docs lead. |
+| `LINEUP_SITE_REPO_URL` | the project's repository | Where GitHub, "Edit on GitHub" and the docs' links to other files of the repository lead. |
 | `LINEUP_SITE_GITHUB_SPONSORS` | `robinalexandre` | The GitHub Sponsors account of the Support button. `off`: no button. |
 | `LINEUP_SITE_BUY_ME_A_COFFEE` | `robinalexandre` | The Buy Me a Coffee handle of the second button. `off`: no button. |
 | `TRAEFIK_ENTRYPOINT`, `TRAEFIK_CERTRESOLVER`, `TRAEFIK_NETWORK` | `websecure`, `letsencrypt`, `lineup-site_default` | The Traefik in front. The default network suits a Traefik on the host network. |
@@ -93,3 +129,21 @@ dropped and `no-new-privileges`; it opens no port, Traefik reaches it.
 To update: `git pull --ff-only` and the same `docker compose … up -d --build`. To try it on
 a computer: `python3 site/build.py --out site/public` writes the pages; serving them with
 `site/nginx.conf` needs the container (the language and `/h/` routes live there).
+
+### After a change to the docs
+
+The docs and the features page are written when the image is built, from the checkout on
+the server: **a change to README.md, `docs/` or `site/` shows on the site only after a
+redeploy** (the update above). Nothing does it by itself yet. Two ways to, neither built:
+
+- **A timer on the server (the simpler one).** A systemd timer, every 10 minutes, runs a
+  script that does `git fetch`, and only when `origin/main` moved, `git pull --ff-only` and
+  the `docker compose … up -d --build` above. Nothing reaches in: no secret in GitHub, no
+  port opened. A merge shows within the interval.
+- **A workflow on merge.** A GitHub Actions job on a push to `main` touching `README.md`,
+  `docs/**`, `site/**`, `CONTRIBUTING.md` or `SECURITY.md` connects over SSH with a key
+  that `authorized_keys` ties to a forced command (`command="…/redeploy-site.sh",restrict`),
+  so the key can only redeploy the site. Immediate, but the key lives in the repository's
+  secrets.
+
+The timer is the one to start with; a workflow can come later if minutes matter.
