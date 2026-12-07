@@ -285,7 +285,9 @@ public struct HandoffEdit: Codable, Hashable, Sendable {
 
 /// `POST /handoffs/{id}/launch`: the computer a note is for and when it runs there by itself,
 /// `now` or a local `YYYY-MM-DD HH:MM` to come (the hub signs it); without `run` it no longer
-/// runs by itself, and without `for` it names no computer. `scope` absent keeps the note's.
+/// runs by itself, and without `for` it names no computer. With `run`, the note runs with the
+/// `scope` sent, or `read` when absent, never one already in the note; without `run`, `scope`
+/// absent keeps the note's.
 public struct HandoffLaunch: Codable, Hashable, Sendable {
     public var `for`: String?
     public var run: String?
