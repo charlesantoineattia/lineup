@@ -7,12 +7,17 @@
 LINEUP_BUNDLE_ID = org.example.lineup
 LINEUP_APP_GROUP = group.org.example.lineup
 LINEUP_KEYCHAIN_SERVICE = $(LINEUP_BUNDLE_ID)
+// The prefix of the widget and control kinds and of the Spotlight index. The system keeps
+// placed widgets and controls by kind: a build installed over another keeps them only with
+// the same prefix (ARCHITECTURE §0).
+LINEUP_ID_PREFIX = lineup
 
 // Universal links, optional: the server whose https://<host>/lineup/… links open the app
 // (Associated Domains, and the host DeepLink accepts). It must serve
-// /.well-known/apple-app-site-association for this app. Off by default: pairing links use
-// lineup://pair?host=…&code=…, which works with any hub.
-LINEUP_LINK_HOST =
+// /.well-known/apple-app-site-association naming this build's team and bundle id, so the
+// entitlement is off by default: pairing links use lineup://pair?host=…&code=…, which works
+// with any hub. The host is the published app's.
+LINEUP_LINK_HOST = lineup-agent.tech
 LINEUP_UNIVERSAL_LINKS = NO
 
 MARKETING_VERSION = 1.0

@@ -3,8 +3,9 @@
 # Lineup.xcodeproj is never committed (XcodeGen makes it), so it is made here, signed with the
 # team, with the package pins HubKit already commits (Xcode Cloud resolves nothing by itself).
 # The workflow's environment variables give the team (LINEUP_TEAM_ID, required) and, when the
-# build is not the generic org.example one, LINEUP_BUNDLE_ID, LINEUP_APP_GROUP and
-# LINEUP_LINK_HOST (which turns universal links on).
+# build is not the generic org.example one, LINEUP_BUNDLE_ID, LINEUP_APP_GROUP,
+# LINEUP_KEYCHAIN_SERVICE and LINEUP_ID_PREFIX (ARCHITECTURE §0). LINEUP_LINK_HOST, or
+# LINEUP_UNIVERSAL_LINKS=YES for the default host, turns universal links on.
 set -eu
 
 team="${LINEUP_TEAM_ID:?set LINEUP_TEAM_ID in the Xcode Cloud workflow environment}"
@@ -21,8 +22,12 @@ command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
     'LINEUP_SIGNED = YES'
   if [ -n "${LINEUP_BUNDLE_ID:-}" ]; then printf 'LINEUP_BUNDLE_ID = %s\n' "$LINEUP_BUNDLE_ID"; fi
   if [ -n "${LINEUP_APP_GROUP:-}" ]; then printf 'LINEUP_APP_GROUP = %s\n' "$LINEUP_APP_GROUP"; fi
+  if [ -n "${LINEUP_KEYCHAIN_SERVICE:-}" ]; then printf 'LINEUP_KEYCHAIN_SERVICE = %s\n' "$LINEUP_KEYCHAIN_SERVICE"; fi
+  if [ -n "${LINEUP_ID_PREFIX:-}" ]; then printf 'LINEUP_ID_PREFIX = %s\n' "$LINEUP_ID_PREFIX"; fi
   if [ -n "${LINEUP_LINK_HOST:-}" ]; then
     printf 'LINEUP_LINK_HOST = %s\nLINEUP_UNIVERSAL_LINKS = YES\n' "$LINEUP_LINK_HOST"
+  elif [ "${LINEUP_UNIVERSAL_LINKS:-}" = YES ]; then
+    printf 'LINEUP_UNIVERSAL_LINKS = YES\n'
   fi
 } > Config/Signing.xcconfig
 

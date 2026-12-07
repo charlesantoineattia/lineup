@@ -3,12 +3,15 @@ import CoreSpotlight
 import Foundation
 import HubAPI
 import HubCore
+import HubStore
 
 /// Core Spotlight over programmes, recipes, guides, open reminders and session titles
 /// (DESIGN §11.4), as App Intents entities so a result opens through their `OpenIntent`.
 /// A Pro reminder or session is indexed like the rest: Spotlight is the device owner's.
 public struct SpotlightIndexer: Sendable {
-    public static let indexName = "lineup"
+    /// `LINEUP_ID_PREFIX`: an unpairing clears the index an earlier build of the same
+    /// identity filled.
+    public static var indexName: String { LineupIdentity.idPrefix }
 
     let runtime: IntentRuntime
 
