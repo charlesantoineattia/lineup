@@ -195,6 +195,7 @@ def build_proposal_tools(
                 "required": ["tool", "arguments"],
             },
             handler=propose_action,
+            keeps=True,
         ),
         Tool(
             name="propose_plan",
@@ -239,6 +240,7 @@ def build_proposal_tools(
             ),
             input_schema={"type": "object", "properties": {"numbers": numbers}},
             handler=drop_proposals,
+            keeps=True,
         ),
     ]
     if polls:

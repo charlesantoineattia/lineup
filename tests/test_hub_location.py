@@ -521,12 +521,14 @@ async def test_a_zone_task_runs_on_its_transition_only_and_never_on_the_clock(tm
         {"zone": "home", "name": "Home", "kind": "exit", "at": "2026-12-04T08:00Z"}
     )
     await runner.on_zone({"zone": "home", "name": "Home", "kind": "enter", "at": "2026-12-04T12Z"})
-    assert [(s[0], s[2], s[3]) for s in started] == [
-        ("Wind at the spot", False, {"fresh": True}),
-        ("Later", False, {"fresh": True}),
+    assert [(s[0], s[2], s[3]["fresh"]) for s in started] == [
+        ("Wind at the spot", False, True),
+        ("Later", False, True),
     ]
-    assert "entered the zone « Beach » at 2026-12-04T09:05:00Z" in started[0][1]
-    assert started[0][1].startswith("Give the measured wind.")
+    # Where the user went is a note for the model, apart from the task's own text that the
+    # journal keeps.
+    assert started[0][1] == "Give the measured wind."
+    assert "entered the zone « Beach » at 2026-12-04T09:05:00Z" in started[0][3]["note"]
 
 
 async def test_a_zone_task_runs_at_any_of_its_places_unless_paused(tmp_path):

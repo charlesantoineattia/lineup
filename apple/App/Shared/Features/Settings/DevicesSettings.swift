@@ -241,7 +241,8 @@ struct SettingsDeviceRow: View {
 
 #if os(iOS)
 /// Position: this iPhone tells the hub where it is, through iOS's significant changes and the
-/// hub's zones only; nothing leaves the hub, and off deletes what it kept. In Réglages ›
+/// hub's zones only; the hub alone gets it (with LOCATION_PLACE_NAMES, it asks a map
+/// service to name a spot outside the zones), and off deletes what it kept. In Réglages ›
 /// Appareils and atop the Lieux tab.
 struct LocationSharingSection: View {
     @Environment(AppModel.self) private var model

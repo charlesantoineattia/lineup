@@ -310,5 +310,6 @@ def build_pdf_form_tools(font_dir: Path = FONT_DIR, *, language: str = "en") -> 
             handler=fill_pdf,
             # The filled copy comes back whole, the form's own text included.
             taints=True,
+            keeps=True,
         ),
     ]

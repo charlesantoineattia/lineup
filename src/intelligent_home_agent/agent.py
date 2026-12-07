@@ -153,6 +153,7 @@ class Agent:
         answerable: bool = True,
         follow_up_to: str = "",
         job_grant: JobGrant | None = None,
+        journal_text: str | None = None,
     ) -> AgentReply:
         """Run one user turn to completion and return the reply.
 
@@ -179,9 +180,12 @@ class Agent:
         goes to that address only, any other waits for their go (followups.py).
         ``job_grant``: the scheduled task running may start coding jobs by itself; it
         records the ones started.
+        ``journal_text``: what the journal keeps of the request instead of ``text``, when
+        the text carries what must not last (where the user went, for a zone task).
         """
         conv.turn += 1
-        turn = Turn(display, text, scheduled, quoted, [f.filename for f in files or []])
+        kept = text if journal_text is None else journal_text
+        turn = Turn(display, kept, scheduled, quoted, [f.filename for f in files or []])
         started = time.monotonic()
         if progress is not None:
             send_progress = progress

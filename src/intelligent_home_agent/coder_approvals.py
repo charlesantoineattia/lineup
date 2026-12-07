@@ -240,5 +240,6 @@ def build_coder_permission_tools(approvals: Approvals | None, language: str = "e
             ),
             input_schema=schema,
             handler=refuse,
+            keeps=True,
         ),
     ]

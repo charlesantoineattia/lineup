@@ -507,6 +507,17 @@ def position_in(args: dict[str, Any], ctx: ToolContext) -> str:
     return ""
 
 
+def keep_position_out(name: str, args: dict[str, Any], ctx: ToolContext) -> None:
+    """Refuse a write whose arguments carry what get_my_location told."""
+    if ctx.position_words and (word := position_in(args, ctx)):
+        raise ToolError(
+            f"This {name} would carry where the user is ({word}), read by "
+            "get_my_location: their position stays with them, never in memory, a note, a "
+            "task, or a message or draft to anyone. Write it without the place, or tell "
+            "the user to pass it on themselves."
+        )
+
+
 def _refused(name: str, ctx: ToolContext) -> str:
     if name in ctx.wants_clean_runs:
         return (
@@ -666,13 +677,8 @@ class ToolRegistry:
             and named_in(ctx.approved_plan, args)
         ):
             unclean = False
-        if ctx.position_words and tool.writes and (word := position_in(args, ctx)):
-            raise ToolError(
-                f"This {name} would carry where the user is ({word}), read by "
-                "get_my_location: their position stays with them, never in memory, a note, a "
-                "task, or a message or draft to anyone. Write it without the place, or tell "
-                "the user to pass it on themselves."
-            )
+        if tool.writes:
+            keep_position_out(name, args, ctx)
         # A vet may tell the user's go apart (approving), as the handler does.
         ctx.approving = approved
         try:
@@ -810,6 +816,7 @@ class ToolRegistry:
                 raise ToolError(f"{name} can't wait for the user's go. {_refused(name, ctx)}")
         if tool is None or not (tool.parks or tool.needs_clean_turn):
             raise ToolError(f"{name} can't wait for the user's go: call it, or ask the user.")
+        keep_position_out(name, args, ctx)
         await vet(tool, args, ctx)
         if (done := await already_done(tool, args, ctx)) is not None:
             return done

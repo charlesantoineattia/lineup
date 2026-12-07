@@ -126,6 +126,7 @@ def build_code_tools(
                 "required": ["task"],
             },
             handler=run_code,
+            keeps=True,
         )
     ]
 

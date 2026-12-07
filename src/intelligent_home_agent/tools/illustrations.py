@@ -494,6 +494,7 @@ def build_illustration_tools(
                 },
             },
             handler=draw_image,
+            keeps=True,
         ),
         Tool(
             name="make_animation",
@@ -528,6 +529,7 @@ def build_illustration_tools(
                 "required": ["frames"],
             },
             handler=make_animation,
+            keeps=True,
         ),
     ]
     if bank is not None:
@@ -574,6 +576,7 @@ def build_illustration_tools(
                     "required": ["exercise_id"],
                 },
                 handler=save_exercise_photos,
+                keeps=True,
             ),
         ]
     return tools

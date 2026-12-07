@@ -53,6 +53,23 @@ async def test_a_turn_is_journaled_with_its_tools_errors_and_reply(tmp_path, ha,
     assert entry["reply_chars"] == len(entry["reply"]) and "tainted" not in entry
 
 
+async def test_the_journal_keeps_the_text_it_is_given_instead_of_the_request(tmp_path):
+    fake = FakeLLM([text_response("Wind 18 knots.")])
+    agent = make_agent(fake, ToolRegistry([]), Journal(tmp_path, "UTC"))
+
+    await agent.ask(
+        Conversation(id="c"),
+        "The wind.\n\n[Runs because the user entered the zone « Beach ».]",
+        display="chat",
+        scheduled=True,
+        journal_text="The wind.",
+    )
+
+    [entry] = only_day(tmp_path)
+    assert entry["request"] == "The wind."
+    assert "Beach" in json.dumps(fake.requests[0]["messages"][-1], ensure_ascii=False)
+
+
 async def test_a_turn_that_read_others_content_keeps_no_reply_nor_arguments(tmp_path):
     async def refuse(_args, _ctx):
         raise ToolError("Waits for the user's go.")

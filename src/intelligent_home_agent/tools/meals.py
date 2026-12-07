@@ -319,5 +319,6 @@ def build_meal_tools(
                 "required": ["id", "protein_g", "kcal"],
             },
             handler=estimate_meal,
+            keeps=True,
         ),
     ]

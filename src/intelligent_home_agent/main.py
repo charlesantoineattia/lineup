@@ -1947,8 +1947,8 @@ def build_task_runner(app: FastAPI, http: httpx.AsyncClient) -> TaskRunner | Non
         return None
     return TaskRunner(
         folder,
-        lambda title, body, repeating, fresh=False, jobs="": run_task(
-            app, title, body, repeating, fresh=fresh, jobs=jobs
+        lambda title, body, repeating, fresh=False, jobs="", note="": run_task(
+            app, title, body, repeating, fresh=fresh, jobs=jobs, note=note
         ),
         Path(settings.data_dir) / "tasks-done.json",
         settings.timezone,
@@ -1975,9 +1975,11 @@ async def answer_task(
     may_be_silent: bool = False,
     wants_clean: list[bool] | None = None,
     job_grant: JobGrant | None = None,
+    journal_text: str | None = None,
 ) -> str | None:
     """Answer a task the user left, as if they had just asked; the reply is written for
-    the channel it leaves through (deliver.py).
+    the channel it leaves through (deliver.py). ``journal_text``: what the journal keeps of
+    the request instead of ``text``.
 
     ``quiet`` (a repeating task) returns None, leaving no trace, when the agent answers
     SILENT_REPLY. Such a run only finds and proposes: it starts tainted, as it carries its
@@ -2017,6 +2019,7 @@ async def answer_task(
                 tainted=quiet,
                 answerable=conversation_id is not None,
                 job_grant=job_grant,
+                journal_text=journal_text,
             )
         except Exception:
             log.exception("A task's answer failed")
@@ -2069,19 +2072,24 @@ async def run_task(
     *,
     fresh: bool = False,
     jobs: str = "",
+    note: str = "",
 ) -> bool:
     """Run a task the user left, and send what it found.
 
     A repeating one gets its last report back, and says nothing when nothing is new. A
     fresh one runs clean, as a task left once, and says nothing when nothing is new either.
     ``jobs``: its ``jobs:`` line, the repositories it may start coding jobs on by itself.
+    ``note``: what started the run (a zone the user entered), for the model only: the
+    journal keeps the task's own text.
     True when a repeating run was refused a tool that clean runs would get.
     """
     delivery: Delivery = app.state.delivery
     request = f"{TASK_TAG} {title}]\n\n{body}"
     grant = JobGrant.parse(jobs, app.state.settings.language)
     if not repeating:
-        reply = await answer_task(app, request, may_be_silent=fresh, job_grant=grant)
+        reply = await answer_task(
+            app, request + note, may_be_silent=fresh, job_grant=grant, journal_text=request
+        )
         if reply is None:
             log.info("Task %s: nothing new", title)
         else:
