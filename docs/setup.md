@@ -357,6 +357,7 @@ wasn't verified against the real service.
 | Food journal | meals noted in Lineup or told in the chat, estimated by the model, with the day's totals against your targets and a word on its balance | `MEALS_ENABLED=true`, the hub (`HUB_ENABLED`), a model that reads pictures | [meals.md](meals.md) |
 | Where you are | "where am I?", "where is my phone?", where you were, as stays; tasks that run when you arrive somewhere or leave | `LOCATION_ENABLED=true`, the hub (`HUB_ENABLED`), Lineup on your phone | [location.md](location.md) |
 | Coding sessions | your Claude Code sessions from every computer listed, read and searched in Lineup, with which ones are open | `HUB_SESSIONS=true`, the hub (`HUB_ENABLED`), the uploader paired on each computer | [sessions.md](sessions.md) |
+| Dev activity | your pull requests, review requests, pipeline runs and followed issues in Lineup, with pushes when one needs you; approve and merge on GitHub if you allow it | `HUB_DEV=true`, the hub (`HUB_ENABLED`), a notes repository the pr-watch skill syncs to | [dev-activity.md](dev-activity.md) |
 
 ### Connectors and hosting
 

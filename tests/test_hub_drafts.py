@@ -6,6 +6,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
+import intelligent_home_agent
 from intelligent_home_agent import hub_notes
 from intelligent_home_agent.hub_cache import CachedFile
 from intelligent_home_agent.hub_notes import (
@@ -104,6 +105,9 @@ def with_dev(monkeypatch, rows: dict[str, list[dict]]) -> None:
     module = ModuleType("intelligent_home_agent.hub_dev")
     module.dev_view_now = lambda request: DevView(rows)
     monkeypatch.setitem(sys.modules, "intelligent_home_agent.hub_dev", module)
+    # Once the real hub_dev is imported, "from intelligent_home_agent import hub_dev" reads
+    # the package's attribute first.
+    monkeypatch.setattr(intelligent_home_agent, "hub_dev", module, raising=False)
 
 
 async def draft(hub, kind, item_id, mode="review", **extra):  # noqa: F811

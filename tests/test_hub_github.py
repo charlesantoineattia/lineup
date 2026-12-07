@@ -1221,8 +1221,10 @@ def make_app(wiring: Wiring | None, tmp_path: Path) -> tuple[FastAPI, str, str]:
     app.state.settings = SimpleNamespace(timezone="Europe/Paris")
     app.state.hub_cache = wiring.cache if wiring else None
     app.state.hub_github = wiring.github if wiring else None
-    # As open_github does: POST /refresh asks GitHub through it.
+    # As open_github and main.start_dev do: POST /refresh asks GitHub through it, and leaves
+    # Azure DevOps to the computers.
     app.state.hub_refreshers = {"github": wiring.github} if wiring else {}
+    app.state.hub_refresh_skips = {"ado": "pc_only"} if wiring else {}
     tokens = []
     for kind in ("app", "uploader"):
         minted = store.mint_code(kind, None, "agent")

@@ -111,6 +111,11 @@ src/intelligent_home_agent/
                     the app shows registers there (docs/hub-api.md §2.5)
   hub_sessions.py   the coding sessions the uploaders send (docs/sessions.md): ingest by
                     line offsets, list, transcript, full-text search (sessions.sqlite)
+  hub_prs.py        pr-watch's rules as pure functions (waiting, attention, acks, ids);
+                    hub_dev.py serves GET /dev and the writes to pr-watch's files,
+                    hub_github.py the GitHub refresh and host actions, hub_github_sync.py
+                    the server's own GitHub poll, hub_webhook.py GitHub's signed webhook
+                    (docs/dev-activity.md)
   redaction.py      the one secret redaction for free text kept or sent (sessions, notes);
                     clients/session_upload carries a byte-for-byte copy
                     (scripts/vendor_redaction.py keeps them in step)

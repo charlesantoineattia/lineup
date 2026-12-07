@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 
 from intelligent_home_agent import hub_dev, hub_prs
-from intelligent_home_agent.hub import install
+from intelligent_home_agent.hub import HubError, install
 from intelligent_home_agent.hub_cache import HubCache
 from intelligent_home_agent.hub_dev import PrSnapshot
 from intelligent_home_agent.hub_space import SpaceSettings
@@ -536,6 +536,20 @@ async def test_host_actions_answer_with_the_dev_view(hub):
     build = dev["builds"][0]
     row = hub_dev.dev_view_now(request).row("builds", build["id"])
     assert hub_dev.present_build(request, row) == build
+
+
+async def test_a_handoff_draft_reads_review_requests_and_runs_from_the_dev_view(hub):
+    # hub_notes._dev_row: dev_view_now(request).row(kind, id), 404 on an unknown id.
+    request = SimpleNamespace(app=hub.app)
+    dev = await hub.dev()
+    view = hub_dev.dev_view_now(request)
+    review = view.row("reviews", dev["reviews"][0]["id"])
+    build = view.row("builds", dev["builds"][0]["id"])
+    assert {"url", "title", "author"} <= set(review)
+    assert {"url", "number", "status", "pipeline"} <= set(build)
+    with pytest.raises(HubError) as missing:
+        view.row("reviews", "nope")
+    assert missing.value.status == 404
 
 
 # --- The shared snapshot -----------------------------------------------------------------
@@ -1278,6 +1292,7 @@ def test_the_app_serves_dev_with_its_snapshot_only_when_asked(env, tmp_path):
         assert client.app.state.hub_cache.covers("pr-watch/acks.json")
         assert client.app.state.hub_github is not None
         assert client.app.state.hub_refreshers["github"] is client.app.state.hub_github
+        assert client.app.state.hub_refresh_skips["ado"] == "pc_only"
         # The poll is off here (HUB_GITHUB_POLL_SECONDS=0): no sync runs.
         assert client.app.state.hub_github_sync is None
         assert "dev" in _features(client)

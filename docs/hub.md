@@ -187,6 +187,15 @@ With `HUB_SESSIONS=true` the app lists, reads and searches the Claude Code sessi
 computer's uploader sends, and marks the open ones ([sessions.md](sessions.md)). An
 uploader is a device of kind `uploader`, paired like the app with `{"kind": "uploader"}`.
 
+## Dev activity
+
+With `HUB_DEV=true` the app shows your pull requests, review requests, pipeline runs and
+followed issues from the `pr-watch/` folder the pr-watch skill syncs to the notes
+repository ([dev-activity.md](dev-activity.md)). The server polls GitHub itself (and
+listens to its webhooks with `HUB_WEBHOOK_SECRET`); approving, merging and re-running on
+GitHub need `HUB_GITHUB_ACTIONS=true`. Azure DevOps is shown from what the computers that
+reach it wrote, never called.
+
 ## Handing things to the assistant
 
 - **A request typed in the app** ("Ask the assistant") is answered in your chat, as if you
@@ -246,7 +255,8 @@ tools for the meals or the guides): the app says so
 - **`off`** (default): no pushes; the app refreshes when it opens.
 
 What pushes: a new handoff from another machine, a run note waiting for you, failed or
-done, and a reminder at its time ([hub-api.md](hub-api.md#113-what-triggers-a-push)). Each
+done, a reminder at its time and, with `HUB_DEV`, a PR that needs you, is commented on, is
+ready to merge or ends, a review asked of you, a failed run and an issue that moved ([hub-api.md](hub-api.md#113-what-triggers-a-push)). Each
 device picks its categories and whether its icon counts everything, Pro only or nothing.
 
 ## What it keeps
@@ -256,10 +266,11 @@ readable by its own user only: `hub.sqlite` (devices and token hashes, push
 registrations, the last 7 days of notification texts, idempotency keys), `settings.json`,
 `features.json` (the features turned off or on in the app), `cache.json` (the copy of the notes repository, decrypted when it is encrypted),
 `kb-graph.json` (the last map of the knowledge base, no note's text in it),
-`push-relay.json`, with `HUB_SIGNING`, `handoff-key` (the hub's private signing key) and,
-with `HUB_SESSIONS`, `sessions.sqlite` (the coding sessions). Back it up with `DATA_DIR`;
-losing it unpairs every device, and a new signing key has to be trusted again on each
-computer.
+`push-relay.json`, with `HUB_SIGNING`, `handoff-key` (the hub's private signing key),
+with `HUB_SESSIONS`, `sessions.sqlite` (the coding sessions) and, with `HUB_DEV`,
+`pr-snapshot.json` (pr-watch's shared snapshot), `github.json` and `github-sync.json`
+(what the GitHub sync last found). Back it up with `DATA_DIR`; losing it unpairs every
+device, and a new signing key has to be trusted again on each computer.
 
 ## What it may not do
 
