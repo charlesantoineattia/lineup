@@ -538,11 +538,23 @@ State/
   serves `Tests/Fixtures`. The app starts on the mock with the launch argument
   `-HubMock 1`, which is how UI tests, previews and screenshots run without a server.
 - **Mock mode and the fixtures ship in Release on purpose**: they are the demo mode for
-  TestFlight and App Review, which cannot pair with a private hub. `HubAPI` depends on
+  TestFlight, App Review and anyone without a hub. "Essayer sans hub" (Try without a hub) on
+  the welcome screen turns it on (`HubStore.DemoMode`, kept in the app's own defaults, so it
+  lasts across launches): `MockOptions.demo`, the fixtures moved to now, every feature shown
+  (the mock `/about` lists none to hide, the mock `/features` has them all on), a banner over
+  every list, and "Quitter la démo" (Leave the demo) in Réglages and in the banner, back to
+  the welcome screen. A pairing link received in the demo leaves it first. `mode.isDemo`
+  tells it from `-HubMock 1`, which stays unlabelled for screenshots. Its device settings
+  live in their own defaults domain, wiped when the demo starts and ends. `HubAPI` depends on
   `HubFixtures`, so the fixture JSON and images are in the app bundle. The component
   gallery is different: `HubDesignGallery` is linked in every configuration (XcodeGen has
   no per-configuration package product), but `LineupApp` imports it and honours the
-  `-Gallery…` arguments in Debug only.
+  `-Gallery…` arguments in Debug only; its `MacSnapshot` helper (and its `dlsym` lookup)
+  compiles in Debug only, so a store build does not carry it.
+- **Privacy manifests**: `App/Shared/Resources/PrivacyInfo.xcprivacy` and one in each
+  extension (`Extensions/Widgets`, `Extensions/NotificationService`) declare the required-
+  reason APIs used (UserDefaults `CA92.1`, `1C8F.1`; file timestamps `C617.1`) and, for the
+  app, the push token the relay keeps as a Device ID, not linked, not tracking.
 
 ## 7. Keychain and security
 

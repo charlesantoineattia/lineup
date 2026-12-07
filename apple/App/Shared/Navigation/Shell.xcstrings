@@ -2,6 +2,8 @@
   "sourceLanguage" : "fr",
   "strings" : {
     "shell.app.name" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lineup" } } } },
+    "shell.banner.demo" : { "comment" : "en: Demo: sample data, nothing is sent.", "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Démo : données d’exemple, rien n’est envoyé." } } } },
+    "shell.banner.demo.action" : { "comment" : "en: Leave the demo", "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Quitter la démo" } } } },
     "shell.banner.unpaired" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cet appareil n’est pas encore appairé." } } } },
     "shell.banner.unpaired.action" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appairer cet appareil" } } } },
     "shell.compose" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau" } } } },

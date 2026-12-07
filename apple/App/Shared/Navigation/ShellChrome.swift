@@ -122,13 +122,18 @@ extension AppModel {
 /// "Cet appareil n'est plus appairé." after a `401`, "Cet appareil n'est pas encore appairé."
 /// on a device that never was. Cached content stays readable under it.
 /// Once per window: beside a list, the detail pane leaves it to the list's.
+/// In the demo a person chose, the same place says it is a demo, with the way out.
 struct UnpairedBanner: ViewModifier {
     var isShown = true
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
         content.safeAreaBar(edge: .top) {
-            if isShown, model.pairing.needsPairing {
+            if isShown, model.mode.isDemo {
+                demoBanner
+                    .padding(.horizontal, Spacing.screenMargin)
+                    .padding(.bottom, Spacing.s)
+            } else if isShown, model.pairing.needsPairing {
                 banner
                     .padding(.horizontal, Spacing.screenMargin)
                     .padding(.bottom, Spacing.s)
@@ -136,6 +141,13 @@ struct UnpairedBanner: ViewModifier {
             }
         }
         .animation(HubMotion.spring, value: model.pairing.needsPairing)
+    }
+
+    private var demoBanner: SourceBanner {
+        let model = model
+        return SourceBanner(
+            ShellCopy.string("shell.banner.demo"), symbol: "play.rectangle.on.rectangle", tone: .caution,
+            action: SourceBanner.Action(ShellCopy.string("shell.banner.demo.action")) { model.leaveDemo() })
     }
 
     private var banner: SourceBanner {

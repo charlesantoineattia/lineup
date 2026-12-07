@@ -1,4 +1,6 @@
-#if os(macOS)
+// Debug only: the Release app links this package too, and the App Store build must not carry
+// the `dlsym` lookup below.
+#if os(macOS) && DEBUG
 import AppKit
 import HubDesign
 import SwiftUI
