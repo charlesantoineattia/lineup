@@ -497,6 +497,21 @@ class Settings(BaseSettings):
     browser_abroad_proxy: str | None = None
     vpn_control_url: str = "http://vpn:8000"
     vpn_control_key: SecretStr | None = None
+    # Sites that refuse a server's address (a shop blocking data centers): the filtering
+    # proxy hands their pages to the VPN from the shared window too (compose/vpn.yml), in
+    # that country (gluetun's English name), so the user's login and robot check there are
+    # kept for the agent's visits. Each with its subdomains.
+    browser_vpn_sites: CsvList = []
+    browser_vpn_country: str | None = None
+    # Sites that refuse a VPN's addresses too: the filtering proxy hands their pages to an
+    # HTTP proxy whose connections leave from the user's home (compose/browser-home.yml sets
+    # it, or a proxy the user runs at home), which the agent asks whether home answers.
+    # Each with its subdomains.
+    browser_home_sites: CsvList = []
+    browser_home_proxy: str | None = None
+    # The filtering proxy (host:port), where the agent wakes its home parent up once the
+    # home connection answers (tools/home_exit.py); set by compose/browser.yml.
+    browser_home_filter_proxy: str | None = None
 
     # --- Calendar (CalDAV) -------------------------------------------------------------
     caldav_url: str | None = None
@@ -991,6 +1006,8 @@ class Settings(BaseSettings):
         "meals_kcal_target",
         "router_presence_devices",
         "dreams_leave_out",
+        "browser_vpn_sites",
+        "browser_home_sites",
         mode="before",
     )
     @classmethod

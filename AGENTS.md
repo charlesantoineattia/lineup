@@ -129,7 +129,8 @@ scripts/                 build_shortcuts.py (Siri Shortcuts, macOS), mcp_login.p
 compose/                 one Compose file per optional container or way to reach the
                          agent, picked by COMPOSE_FILE (COMPOSE_ORDER in scripts/setup.py
                          is their order); browser*.yml, vpn.yml and browser/ are the
-                         remote browser (tools/browser.py, tools/vpn.py, docs/browser.md)
+                         remote browser (tools/browser.py, tools/vpn.py,
+                         tools/home_exit.py, docs/browser.md)
 coder/                   the coder container (its own image, compose/coder.yml): Claude
                          Code for the coding jobs; agents/coder.md holds its house rules,
                          environments/coder.yaml the Managed Agents sandbox

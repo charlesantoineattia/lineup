@@ -1402,3 +1402,190 @@ async def test_chromes_error_page_left_by_a_page_that_didnt_open_is_not_acted_on
             await tools(browser)[name].handler(args, ctx)
 
     assert browser.fake.clicked == [] and browser.fake.typed == []
+
+
+@pytest.fixture
+def blocking(abroad):
+    """A shop that blocks data centers, reached through the VPN from the shared window."""
+    abroad.vpn_sites = ["shop.example"]
+    abroad.vpn_country = "Spain"
+    return abroad
+
+
+async def test_a_site_reached_through_the_vpn_keeps_the_users_session_and_cookies(blocking, ctx):
+    login = tools(blocking)["request_login"].handler
+    result = await login({"url": "https://www.shop.example/login"}, ctx)
+
+    # The shared window, through the tunnel in Spain: no window abroad, no new profile.
+    assert blocking.vpn.connected == ["Spain"] and blocking.windows == []
+    assert blocking.fake.url == "https://www.shop.example/login"
+    assert result["seen_from"] == "Madrid, Spain" and "the VPN" in result["next"]
+    assert blocking.sites == ["www.shop.example"]
+
+    open_page = tools(blocking)["browser_open"].handler
+    snap = await open_page({"url": "https://store-12.shop.example/cart"}, ctx)
+    assert snap["seen_from"] == "Madrid, Spain"
+    assert blocking.fake.url == "https://store-12.shop.example/cart"
+    # Asked with its own country, the site still opens where the user's session is.
+    await open_page({"url": "https://www.shop.example/", "country": "Spain"}, ctx)
+    assert blocking.windows == [] and not ctx.abroad
+    await tools(blocking)["browser_click"].handler({"element": "1"}, ctx)
+    await tools(blocking)["browser_type"].handler({"element": "3", "text": "milk"}, ctx)
+    assert blocking.fake.clicked == ["1", "3"] and blocking.fake.typed == [("3", "milk")]
+    # One tunnel for the whole visit, and the user's time to log in is kept.
+    assert blocking.vpn.connected == ["Spain"]
+    assert blocking._hold.until - browser_module.time.monotonic() > browser_module.VPN_HOLD_SECONDS
+
+
+async def test_a_site_reached_through_the_vpn_says_so_in_the_tools(blocking):
+    description = tools(blocking)["browser_open"].description
+    assert "VPN in Spain (shop.example)" in description and "no country" in description
+
+
+async def test_the_tunnel_stays_while_the_user_logs_in_then_the_watch_stops_it(
+    blocking, ctx, monkeypatch
+):
+    await tools(blocking)["request_login"].handler({"url": "https://www.shop.example/"}, ctx)
+    await ctx.finish()
+    assert blocking.vpn.on  # the user has not opened the link yet
+
+    real_sleep = asyncio.sleep
+
+    async def sleep(seconds):
+        if seconds == 4242:
+            raise asyncio.CancelledError
+        await real_sleep(seconds)
+
+    monkeypatch.setattr(browser_module, "VPN_CHECK_SECONDS", 4242)
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    with pytest.raises(asyncio.CancelledError):
+        await blocking.keep_vpn_off()
+    assert blocking.vpn.on and blocking._hold is not None
+
+    blocking._hold.until -= browser_module.VPN_LOGIN_SECONDS + 1
+    with pytest.raises(asyncio.CancelledError):
+        await blocking.keep_vpn_off()
+    assert not blocking.vpn.on and blocking._hold is None
+
+
+async def test_the_tunnel_is_shared_with_a_window_abroad_in_the_same_country_only(blocking, ctx):
+    open_page = tools(blocking)["browser_open"].handler
+    await open_page({"url": "https://www.shop.example/"}, ctx)
+
+    with pytest.raises(ToolError, match="in use in Spain"):
+        await open_page({"url": "https://www.booking.com/", "country": "Italy"}, ctx)
+    snap = await open_page({"url": "https://www.booking.com/", "country": "Spain"}, ctx)
+    assert snap["seen_from"] == "Madrid, Spain" and len(blocking.windows) == 1
+    assert blocking.vpn.connected == ["Spain"]  # the tunnel already there
+    await ctx.finish()
+    assert blocking.windows[0].closed and blocking.vpn.on  # the site's hold outlives the window
+
+    await blocking.release_vpn()
+    assert not blocking.vpn.on
+    other = ToolContext(conversation=ctx.conversation)
+    await open_page({"url": "https://www.booking.com/", "country": "Italy"}, other)
+    with pytest.raises(ToolError, match="browsing from Italy"):
+        await open_page({"url": "https://www.shop.example/", "reload": True}, ctx)
+    await other.finish()
+    assert not blocking.vpn.on
+
+
+async def test_a_site_through_the_vpn_needs_one_and_its_country(browser, abroad, ctx):
+    browser.vpn_sites = ["shop.example"]
+    with pytest.raises(ToolError, match="no country is set"):
+        await tools(browser)["browser_open"].handler({"url": "https://www.shop.example/"}, ctx)
+
+    browser.vpn = None
+    with pytest.raises(ToolError, match="VPN, which is not set up"):
+        await tools(browser)["browser_open"].handler({"url": "https://www.shop.example/"}, ctx)
+    assert "shop.example" not in tools(browser)["browser_open"].description
+
+
+class FakeHome:
+    """The home connection, answering or not."""
+
+    def __init__(self):
+        self.up = True
+        self.checked = []
+
+    async def check(self, host):
+        self.checked.append(host)
+        if not self.up:
+            raise ToolError(f"The home connection doesn't answer: {host}")
+        return "the user's home connection (Springfield, US)"
+
+
+@pytest.fixture
+def at_home(blocking):
+    """The shop moved from the VPN to the user's home connection."""
+    blocking.home = FakeHome()
+    blocking.home_sites = ["shop.example"]
+    return blocking
+
+
+async def test_a_site_reached_at_home_keeps_the_users_session_without_the_vpn(at_home, ctx):
+    at_home.vpn.on = False
+    result = await tools(at_home)["request_login"].handler(
+        {"url": "https://www.shop.example/login"}, ctx
+    )
+
+    assert at_home.fake.url == "https://www.shop.example/login"
+    assert result["seen_from"] == "the user's home connection (Springfield, US)"
+    assert "home connection" in result["next"] and "robot check" in result["next"]
+    open_page = tools(at_home)["browser_open"].handler
+    snap = await open_page({"url": "https://store-12.shop.example/cart"}, ctx)
+    assert snap["seen_from"] == "the user's home connection (Springfield, US)"
+    # Asked with a country, the site still opens in the shared window, where the session is.
+    await open_page({"url": "https://www.shop.example/", "country": "Italy"}, ctx)
+    assert at_home.windows == [] and not ctx.abroad
+    await tools(at_home)["browser_click"].handler({"element": "1"}, ctx)
+    await tools(at_home)["browser_type"].handler({"element": "3", "text": "milk"}, ctx)
+    assert at_home.fake.clicked == ["1", "3"] and at_home.fake.typed == [("3", "milk")]
+    # Listed for both, the site goes out at home: the VPN never comes up.
+    assert at_home.vpn.connected == [] and not at_home.vpn.on and at_home._hold is None
+    assert len(at_home.home.checked) == 5
+
+
+async def test_a_home_connection_that_does_not_answer_is_said_plainly(at_home, ctx):
+    at_home.home.up = False
+
+    with pytest.raises(ToolError, match="doesn't answer"):
+        await tools(at_home)["request_login"].handler({"url": "https://www.shop.example/"}, ctx)
+    with pytest.raises(ToolError, match="doesn't answer"):
+        await tools(at_home)["browser_open"].handler({"url": "https://www.shop.example/"}, ctx)
+    # Nothing opened, and no other way out tried.
+    assert at_home.fake.url == "about:blank" and at_home.vpn.connected == []
+
+
+async def test_a_tab_taken_over_on_a_site_reached_at_home_checks_home_too(at_home, ctx):
+    at_home.fake.url = "https://www.shop.example/aisles"
+
+    snap = await tools(at_home)["browser_open"].handler({"url": "https://www.shop.example/"}, ctx)
+
+    assert "reused_tab" in snap and at_home.home.checked == ["www.shop.example"]
+    assert snap["seen_from"] == "the user's home connection (Springfield, US)"
+
+
+async def test_a_robot_check_at_home_is_still_left_to_the_user(at_home, ctx):
+    at_home.fake.frames = [CAPTCHA]
+
+    snap = await tools(at_home)["browser_open"].handler({"url": "https://www.shop.example/"}, ctx)
+
+    assert "DataDome" in snap["robot_check"] and "request_login" in snap["robot_check"]
+
+
+async def test_a_site_reached_at_home_says_so_in_the_tools(at_home):
+    description = tools(at_home)["browser_open"].description
+    assert "home connection (shop.example)" in description
+    assert "never try them from another country" in description
+
+
+async def test_a_site_reached_at_home_needs_the_home_connection(browser, ctx):
+    browser.home_sites = ["shop.example"]
+
+    with pytest.raises(ToolError, match="home connection, which is not set up"):
+        await tools(browser)["browser_open"].handler({"url": "https://www.shop.example/"}, ctx)
+    assert "shop.example" not in tools(browser)["browser_open"].description
+    # Other sites open as before.
+    await tools(browser)["browser_open"].handler({"url": "https://www.booking.com/"}, ctx)
+    assert browser.fake.url == "https://www.booking.com/"

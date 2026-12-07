@@ -93,6 +93,7 @@ HELPERS = frozenset(
         "tools.base",
         "tools.contacts",
         "tools.drive_trash",
+        "tools.home_exit",
         "tools.likeness",
         "tools.livebox",
         "tools.mcp_client",

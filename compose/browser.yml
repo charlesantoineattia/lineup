@@ -15,14 +15,19 @@
 # - Chrome's page (what you see and click) is served by browser-gate, which asks the login
 #   page first (BROWSER_GATE=login, the default: without compose/browser-login.yml running
 #   it serves nothing).
+# - Sites that refuse a server go through the VPN (BROWSER_VPN_SITES, compose/vpn.yml) or
+#   your home connection (BROWSER_HOME_SITES, BROWSER_HOME_PROXY, compose/browser-home.yml)
+#   from the same window; browser-proxy-sites writes those lists for the proxy at each start.
 # The fixed addresses below (10.89.42.x) also appear in compose/browser/squid.conf,
-# compose/browser/squid-vpn.conf and compose/vpn.yml: change them everywhere if that range
-# is taken on your machine.
+# compose/browser/squid-vpn.conf, compose/browser/browser-cdp.sh and compose/vpn.yml:
+# change them everywhere if that range is taken on your machine.
 services:
   agent:
     environment:
       BROWSER_CDP_HOST: browser
       BROWSER_DOWNLOADS_DIR: /app/browser-downloads
+      # Where the agent wakes the proxy's home parent up (tools/home_exit.py).
+      BROWSER_HOME_FILTER_PROXY: 10.89.42.30:3128
     volumes:
       - browser_downloads:/app/browser-downloads:ro
     networks:
@@ -98,13 +103,43 @@ services:
   # neither DNS rebinding, a redirect nor a page's own requests reach your networks.
   browser-proxy:
     image: ubuntu/squid:6.6-24.04_edge
+    environment:
+      # Squid reads the lists once, as it starts, and ignores these variables: they are here
+      # so that a change of a list changes this service too, and `up` recreates it.
+      BROWSER_VPN_SITES: ${BROWSER_VPN_SITES:-}
+      BROWSER_HOME_SITES: ${BROWSER_HOME_SITES:-}
+      BROWSER_HOME_PROXY: ${BROWSER_HOME_PROXY:-}
     volumes:
       - ./compose/browser/squid.conf:/etc/squid/squid.conf:ro
+      - browser_proxy_sites:/etc/squid/sites:ro
+    depends_on:
+      browser-proxy-sites:
+        condition: service_completed_successfully
     networks:
       browser:
         ipv4_address: 10.89.42.30
       browser_egress:
     restart: unless-stopped
+
+  # Writes the sites the shared window reaches through the VPN (BROWSER_VPN_SITES) and
+  # through your home connection (BROWSER_HOME_SITES, with BROWSER_HOME_PROXY as the way
+  # there) as the files the filtering proxy reads, before it starts: Squid's image has no
+  # shell of its own to do it. Runs once at each start, then exits (`Exited (0)`).
+  browser-proxy-sites:
+    image: busybox:1.37
+    environment:
+      BROWSER_VPN_SITES: ${BROWSER_VPN_SITES:-}
+      BROWSER_HOME_SITES: ${BROWSER_HOME_SITES:-}
+      BROWSER_HOME_PROXY: ${BROWSER_HOME_PROXY:-}
+      # The bot check's own domains, added to each list that isn't empty: DataDome blocks a
+      # visitor whose check is seen from another address than the site.
+      BOT_CHECK_SITES: captcha-delivery.com,datadome.co
+    command: ["sh", "/opt/agent/browser-proxy-sites.sh"]
+    volumes:
+      - ./compose/browser/browser-proxy-sites.sh:/opt/agent/browser-proxy-sites.sh:ro
+      - browser_proxy_sites:/sites
+    network_mode: none
+    restart: "no"
 
   # Relays Chrome's control port, which only listens on localhost, to the agent: bound to
   # the internal network's address, and only the agent's address may connect. In the
@@ -147,3 +182,4 @@ networks:
 volumes:
   browser_profile:
   browser_downloads:
+  browser_proxy_sites:

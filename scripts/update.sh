@@ -11,8 +11,8 @@
 # Which compose files make the stack is COMPOSE_FILE in .env, as for `docker compose`.
 # UPDATE_COMPOSE names another compose command ("podman compose", "docker-compose").
 # What the coder was last built from is kept in .coder-deployed (commit and compose hash).
-# With the remote browser (compose/browser.yml), the relay that runs in the browser's
-# network is put back in its current one, then the browser must answer the agent
+# With the remote browser (compose/browser.yml), the services that run in another
+# container's network are put back in its current one, then the browser must answer the agent
 # (scripts/browser-check.sh): an update that leaves it unreachable fails, saying why.
 set -eu
 cd "$(dirname "$0")/.."
@@ -31,13 +31,13 @@ has_service() {
   printf '%s\n' "$services" | grep -qx "$1"
 }
 
-# browser-cdp runs in the browser's network. When `up` recreates the browser and leaves
-# the relay running, it stays in the old network, where nothing reaches it (the agent's
-# "Connection refused" on Chrome's control port): it is recreated in the current one, as
-# it is when not running.
+# browser-cdp runs in the browser's network, browser-home-proxy in browser-home's. When
+# `up` recreates the owner and leaves them running, they stay in its old network, where
+# nothing reaches them (the agent's "Connection refused" on Chrome's control port): they
+# are recreated in the current one, as they are when not running.
 rejoin_networks() {
   command -v docker >/dev/null 2>&1 || return 0
-  for pair in browser-cdp:browser; do
+  for pair in browser-cdp:browser browser-home-proxy:browser-home; do
     service=${pair%%:*}
     owner=${pair#*:}
     has_service "$service" && has_service "$owner" || continue

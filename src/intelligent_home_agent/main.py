@@ -238,6 +238,7 @@ from intelligent_home_agent.tools.generation import (
     build_generation_tools,
 )
 from intelligent_home_agent.tools.github import API_URL
+from intelligent_home_agent.tools.home_exit import HomeExit
 from intelligent_home_agent.tools.hosting import build_hosting_provider, build_hosting_tools
 from intelligent_home_agent.tools.hub_pairing import build_hub_pairing_tools, pairing_lines
 from intelligent_home_agent.tools.illustrations import build_illustration_tools
@@ -1003,6 +1004,17 @@ def build_browser(settings: Settings, http: httpx.AsyncClient) -> RemoteBrowser 
         trusted_domains(settings.home_country, settings.web_trusted_domains),
         vpn=Vpn(http, settings.vpn_control_url, key.get_secret_value()) if key else None,
         abroad_proxy=settings.browser_abroad_proxy or "",
+        vpn_sites=settings.browser_vpn_sites,
+        vpn_country=settings.browser_vpn_country or "",
+        home=(
+            HomeExit(
+                settings.browser_home_proxy,
+                filter_proxy=settings.browser_home_filter_proxy or "",
+            )
+            if settings.browser_home_proxy
+            else None
+        ),
+        home_sites=settings.browser_home_sites,
     )
 
 

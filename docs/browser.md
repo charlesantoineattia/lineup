@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **What it does** | A real Chrome next to the agent: you log into a site in it from a link, the agent then opens pages, clicks and downloads there. Optionally, pages as seen from another country through a VPN subscription. |
-| **What you need** | Docker, some 700 MB of memory, and a way to reach the browser's page: Caddy or Traefik on your own domain (behind a login page), or Tailscale. A VPN subscription for the other-country part. |
-| **Settings** | `BROWSER_PUBLIC_URL`, `BROWSER_GATE`, `BROWSER_DOMAIN`, the `AUTH_` settings, `VPN_SERVICE_PROVIDER`; the wizard's `browser` item. All of them: [settings.md](settings.md#remote-browser). |
-| **Check it works** | `scripts/browser-check.sh` says Chrome answers the agent; `browser_open` is in the startup log's tools (the log says why not otherwise); ask it to open a page that needs JavaScript, then to log you into a site. |
-| **Verified** | Run against the real service: the agent's code (Google Chrome stable driven through Patchright, the human-paced clicks and typing, the tab take-over, the robot-check handling, the relay and profile scripts), behind Traefik on the host network, in an earlier setup. Not run: the Compose files of this page as they are here, none of which was started ([below](#if-it-doesnt-start)). |
+| **What it does** | A real Chrome next to the agent: you log into a site in it from a link, the agent then opens pages, clicks and downloads there. Optionally, pages as seen from another country through a VPN subscription, and sites that refuse a server reached through that VPN or your home connection. |
+| **What you need** | Docker, some 700 MB of memory, and a way to reach the browser's page: Caddy or Traefik on your own domain (behind a login page), or Tailscale. A VPN subscription for the other-country part; a Linux machine at home on your tailnet, or a proxy you run at home, for the home connection. |
+| **Settings** | `BROWSER_PUBLIC_URL`, `BROWSER_GATE`, `BROWSER_DOMAIN`, the `AUTH_` settings, `VPN_SERVICE_PROVIDER`, `BROWSER_VPN_SITES`, `BROWSER_HOME_SITES`; the wizard's `browser` item. All of them: [settings.md](settings.md#remote-browser). |
+| **Check it works** | `scripts/browser-check.sh` says Chrome answers the agent, and where the home sites go out; `browser_open` is in the startup log's tools (the log says why not otherwise); ask it to open a page that needs JavaScript, then to log you into a site. |
+| **Verified** | Run against the real service: the agent's code (Google Chrome stable driven through Patchright, the human-paced clicks and typing, the tab take-over, the robot-check handling, sites through the VPN and through a Tailscale exit node at home, the relay, profile and home scripts), behind Traefik on the host network, in an earlier setup. Here: the Compose files merged with `docker compose config`, the filtering proxy's files parsed by the real Squid image; none was started ([below](#if-it-doesnt-start)). A proxy of your own at home (`BROWSER_HOME_PROXY`) was never run. |
 
 Optional, Docker only. A real Chrome runs next to the agent. You log into a site in it from
 a link (your password never goes through the agent), the session stays in Chrome's profile,
@@ -266,9 +266,115 @@ whose servers gluetun can choose by country works here, not a single fixed serve
 ## Sites that refuse a server
 
 Some sites judge the address more than the browser: their bot protection refuses any data
-center, and the check comes back even once you passed it. For those, the
-[private bridge](private-bridge.md) runs a browser on your own computer, at home, reached
-over your tailnet, for the sites you list only.
+center, and the check comes back even once you passed it. Three ways, from the lightest:
+
+| | Through the VPN | Through your home connection | The private bridge |
+|---|---|---|---|
+| For | sites that refuse data centers but take a VPN | sites that refuse VPNs too | sites that refuse any browser not driven by a person on a personal computer |
+| Browser | this one, your sessions | this one, your sessions | Chrome on your own computer, its own profile |
+| Needs | a VPN subscription (`compose/vpn.yml`) | a Linux machine at home always on (a Raspberry Pi is enough), on your tailnet; or an HTTP proxy you run at home | your computer on, awake and on your tailnet |
+| Settings | `BROWSER_VPN_SITES`, `BROWSER_VPN_COUNTRY` | `BROWSER_HOME_SITES`, then `compose/browser-home.yml` or `BROWSER_HOME_PROXY` | [private-bridge.md](private-bridge.md) |
+| The agent | opens, clicks, types as on any site | opens, clicks, types as on any site | every page and click waits for your yes |
+
+Try the VPN first; move a site to the home connection when its check still comes back
+there. Keep the private bridge for sites that block even that, or when the server has no
+browser at all. A site listed for both the VPN and home goes out at home.
+
+### Through the VPN, from the normal window
+
+The sites in `BROWSER_VPN_SITES` (comma-separated, each with its subdomains) go through the
+VPN of [Seen from another country](#seen-from-another-country-optional) from the browser's
+normal window, the one with your sessions, in `BROWSER_VPN_COUNTRY` (gluetun's English
+name, e.g. `Germany`; the country you live in, usually):
+
+```
+Chrome (normal window) ──► browser-proxy ──► vpn (gluetun) ──► the listed sites
+                                       └──► other sites, directly
+```
+
+- `browser-proxy` (Squid) decides by destination: the listed sites are handed to gluetun
+  and never go out directly. Their list is written at each start from `BROWSER_VPN_SITES`
+  by `compose/browser/browser-proxy-sites.sh` (the `browser-proxy-sites` one-shot service,
+  `Exited (0)` in `docker compose ps`); the agent reads the same setting. Change it, then
+  `docker compose up -d`: the proxy is recreated.
+- `request_login` on such a site brings the tunnel up and keeps it 30 minutes: you open
+  the link, pass the robot check and log in, as on any site. The session and the check's
+  cookie stay in the profile.
+- `browser_open`, `browser_click` and `browser_type` on that site bring the tunnel up when
+  needed and keep it 10 minutes after each use; the pages say where they were seen from
+  (`seen_from`). A window abroad in another country waits until the site's hold ends.
+- DataDome's own domains (`captcha-delivery.com`, `datadome.co`) go out the same way,
+  added to each list that isn't empty: a check seen from another address than the site's
+  blocks the browser outright.
+
+### Through your home connection
+
+The sites in `BROWSER_HOME_SITES` go out through your home connection, with a residential
+address, from the same normal window. The filtering proxy hands them to an HTTP proxy whose
+connections leave from home (`BROWSER_HOME_PROXY`), never directly nor through the VPN:
+with home off, they fail ("unable to forward") rather than go out from the server.
+
+**A Tailscale exit node at home** (`compose/browser-home.yml`):
+
+```
+Chrome ──► browser-proxy ──► browser-home-proxy ──► browser-home (Tailscale, kernel mode) ──► Linux exit node at home ──► site
+```
+
+- `browser-home` is a Tailscale node of its own in your tailnet, in kernel mode, whose
+  traffic leaves through the exit node `BROWSER_HOME_EXIT_NODE`. Its proxy
+  (`browser-home-proxy`, tinyproxy) listens on the internal `browser_home` network only,
+  for the filtering proxy and the agent; nothing is published, and its connections leave
+  from the node's Tailscale address only.
+- Why kernel mode and a Linux exit node: through userspace Tailscale (whose own TCP stack
+  opens the connections) or an exit node that opens them again (an Apple TV, a Mac, a
+  phone), a DataDome check asked for a captcha; with Linux's TCP stack and a Linux exit
+  node, which forwards the packets, the page came straight up.
+- Setup:
+  1. On the Linux machine at home: install Tailscale
+     (`curl -fsSL https://tailscale.com/install.sh | sudo sh`), turn on IPv4 forwarding only
+     (`echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-tailscale.conf`, then
+     `sudo sysctl -p /etc/sysctl.d/99-tailscale.conf`; IPv6 forwarding would make it ignore
+     its router's announcements), then `sudo tailscale up --advertise-exit-node`.
+  2. In the Tailscale admin console, Machines, on its row: **Edit route settings**, tick
+     **Use as exit node**, and **Disable key expiry**. Note its `100.x.y.z` address (not
+     its name: Tailscale can't resolve an exit node's name as the node starts).
+  3. Settings > Keys: generate an auth key, reusable. With access rules of your own, the
+     key's user or tag needs `autogroup:internet` through exit nodes.
+  4. In `.env`: `BROWSER_HOME_SITES`, `BROWSER_HOME_EXIT_NODE=100.x.y.z`,
+     `BROWSER_HOME_TS_AUTHKEY=tskey-auth-...`, and `compose/browser-home.yml` at the end of
+     `COMPOSE_FILE`. `docker compose up -d --build`; the new node (`agent-browser`, or
+     `BROWSER_HOME_TS_HOSTNAME`) appears in Machines: approve it if device approval is on,
+     and disable its key expiry.
+- Without `BROWSER_HOME_EXIT_NODE`, or without an auth key before its first login,
+  `browser-home` stays idle and says why in its log; the rest of the stack runs as before.
+
+**Or a proxy you run at home**: any HTTP proxy whose connections leave from your home
+(tinyproxy or Squid on a machine there) and that this machine reaches directly, e.g. over
+a tailnet the host itself is on: `BROWSER_HOME_PROXY=http://100.x.y.z:8888` in `.env`,
+without `compose/browser-home.yml`. Let it accept this machine only, and ports 80 and 443.
+
+Either way:
+
+- Nothing to bring up: before `request_login`, `browser_open`, `browser_click` or
+  `browser_type` on such a site, the agent asks a page (`ipinfo.io`) through that proxy. When
+  it answers, the page says where it was seen from (`seen_from`); when it doesn't, the
+  agent tells you plainly (the proxy refuses: not set up; no answer: the machine at home
+  is off or offline). A check that passed holds a minute.
+- A country asked for such a site is ignored: it opens in the normal window, at home.
+- Squid marks its home parent dead when it started before the home proxy listened, and
+  tries it again only on a request for a home site. After each check that passed, the
+  agent sends it that request (a CONNECT to the site, the only thing the proxy lets the
+  agent do), so your next page finds the parent up.
+- Once a bot protection has flagged the profile's cookies for the site, it may refuse the
+  browser at the first request, whatever the address (`blocked`): clear the site's cookies
+  in the browser's page, then log in again there.
+
+### The private bridge
+
+A browser on your own computer, reached over your tailnet, for the sites you list only:
+[private-bridge.md](private-bridge.md). It is the remote browser's opposite: your
+computer's own address and a person's machine, but only while it is on, and every page
+the agent opens there waits for your yes.
 
 ## If it doesn't start
 
@@ -291,7 +397,13 @@ over your tailnet, for the sites you list only.
   `browser` network at `10.89.42.20` and still on `default`. If your Compose version
   refuses to merge the agent's `networks` between files, write them out in one overlay.
 - "Pool overlaps": the range `10.89.42.0/24` is taken on your machine. Change it in
-  `compose/browser.yml`, `compose/vpn.yml` and the two `compose/browser/squid*.conf`.
+  `compose/browser.yml`, `compose/vpn.yml`, `compose/browser-home.yml`,
+  `compose/browser/browser-cdp.sh` and the two `compose/browser/squid*.conf`; for
+  `10.89.44.0/24`, in `compose/browser-home.yml` and `compose/browser/home-proxy/start.sh`.
+- The sites of `BROWSER_VPN_SITES` or `BROWSER_HOME_SITES` don't open: `docker compose
+  logs browser-proxy-sites` (a `BROWSER_HOME_PROXY` without a port stops it, and the proxy
+  with it), `docker compose logs browser-home browser-home-proxy` (the node says why it
+  stays idle), and `scripts/browser-check.sh`, which shows where the home sites go out.
 - The agent says "The remote browser is not running": `docker compose logs browser
   browser-cdp`. The Chrome image and Patchright are pinned together (`pyproject.toml`
   says why); a newer image may need a newer Patchright.

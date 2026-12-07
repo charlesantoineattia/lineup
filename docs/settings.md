@@ -384,6 +384,11 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `WIREGUARD_PRIVATE_KEY`, `WIREGUARD_ADDRESSES`, `WIREGUARD_PRESHARED_KEY`, `OPENVPN_USER`, `OPENVPN_PASSWORD` *(Compose)* | unset | The credentials your VPN provider uses. |
 | `VPN_CONTROL_KEY` | unset | A key for the VPN container's control server. Without it `browser_open` takes no country. |
 | `VPN_CONTROL_URL`, `BROWSER_ABROAD_PROXY` | set by `compose/vpn.yml` | That control server, and the proxy port that leaves through the VPN. |
+| `BROWSER_VPN_SITES`, `BROWSER_VPN_COUNTRY` | unset | Sites that refuse a server's address (comma-separated, with their subdomains), reached through the VPN from the normal window, in that country (gluetun's English name). Needs `compose/vpn.yml`. |
+| `BROWSER_HOME_SITES` | unset | Sites that refuse a VPN's addresses too, reached through your home connection only. |
+| `BROWSER_HOME_PROXY` | set by `compose/browser-home.yml` | The home connection: an HTTP proxy whose connections leave from home (`http://host:port`), yours if you run one. |
+| `BROWSER_HOME_EXIT_NODE`, `BROWSER_HOME_TS_AUTHKEY`, `BROWSER_HOME_TS_HOSTNAME` *(Compose)* | unset, unset, `agent-browser` | With `compose/browser-home.yml`: the exit node at home (its `100.x.y.z` address), an auth key for the stack's own node, and that node's name. |
+| `BROWSER_HOME_FILTER_PROXY` | set by `compose/browser.yml` | Where the agent wakes the filtering proxy's home parent up once home answers. |
 
 ### Coding jobs and nightly review
 

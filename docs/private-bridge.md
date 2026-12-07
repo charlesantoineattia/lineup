@@ -13,8 +13,11 @@
 Some sites put a bot check in front of everything (DataDome, Cloudflare's managed
 challenge, Akamai...). They often judge the address a visit comes from more than the
 browser: a data centre's address is refused, whatever the browser shows. The remote browser
-([browser.md](browser.md)) runs on the server, so for those sites it stays blocked, through
-a VPN too, while the same site opens at once from your laptop at home.
+([browser.md](browser.md)) runs on the server; it can send such a site through a VPN or
+through your home connection ([Sites that refuse a server](browser.md#sites-that-refuse-a-server)),
+which is lighter when you have a machine at home always on. Use the bridge for the sites
+that block even that, or when the server runs no browser: the same site often opens at once
+from your laptop at home.
 
 The private bridge turns that around: the browser runs on your computer, on your home
 connection, with a profile of its own, and the agent drives it from the server over your

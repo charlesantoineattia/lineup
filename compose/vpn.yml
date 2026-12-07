@@ -18,7 +18,8 @@ services:
         ipv4_address: 10.89.42.20
       vpn:
 
-  # Its "abroad" port, which leaves through the VPN only (compose/browser/squid-vpn.conf).
+  # Its "abroad" port, and the sites of BROWSER_VPN_SITES, which leave through the VPN only
+  # (compose/browser/squid-vpn.conf).
   browser-proxy:
     volumes:
       - ./compose/browser/squid-vpn.conf:/etc/squid/squid.conf:ro
@@ -27,7 +28,9 @@ services:
         ipv4_address: 10.89.42.30
       browser_egress:
       vpn:
-    depends_on: [vpn]
+    depends_on:
+      vpn:
+        condition: service_started
 
   vpn:
     image: qmcgaw/gluetun:v3.41.3
