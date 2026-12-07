@@ -88,6 +88,8 @@ from intelligent_home_agent.hub_followups import router as hub_followups_router
 from intelligent_home_agent.hub_guides import router as hub_guides_router
 from intelligent_home_agent.hub_kb import open_kb
 from intelligent_home_agent.hub_kb import router as hub_kb_router
+from intelligent_home_agent.hub_location import HubLocation, home_name, open_location
+from intelligent_home_agent.hub_location import router as hub_location_router
 from intelligent_home_agent.hub_meals import router as hub_meals_router
 from intelligent_home_agent.hub_notes import router as hub_notes_router
 from intelligent_home_agent.hub_push import PushCenter
@@ -229,6 +231,7 @@ from intelligent_home_agent.tools.hosting import build_hosting_provider, build_h
 from intelligent_home_agent.tools.hub_pairing import build_hub_pairing_tools, pairing_lines
 from intelligent_home_agent.tools.illustrations import build_illustration_tools
 from intelligent_home_agent.tools.jobs import build_job_tools
+from intelligent_home_agent.tools.location import build_location_tools
 from intelligent_home_agent.tools.long_results import build_long_result_tools
 from intelligent_home_agent.tools.mcp_client import (
     MCPClient,
@@ -240,6 +243,7 @@ from intelligent_home_agent.tools.mcp_client import (
 from intelligent_home_agent.tools.memory import folder_name
 from intelligent_home_agent.tools.pdf_forms import build_pdf_form_tools
 from intelligent_home_agent.tools.pdf_pages import build_pdf_page_tools
+from intelligent_home_agent.tools.place_names import PlaceNamer
 from intelligent_home_agent.tools.proposals import build_proposal_tools
 from intelligent_home_agent.tools.repos import Repositories, build_repository_tools
 from intelligent_home_agent.tools.ridexp import RideXP
@@ -389,6 +393,32 @@ def closes_conversation(text: str, language: str = "en", assistant_name: str = "
     return bool(words) and all(word in closing for word in words)
 
 
+def home_today_of(settings: Settings) -> Callable[[], Place | None]:
+    """Where home is today: it may move (HOME_MOVES), so forecasts, alerts and the home zone
+    ask each time."""
+    first_home = None
+    if settings.home_latitude is not None and settings.home_longitude is not None:
+        first_home = (settings.home_latitude, settings.home_longitude)
+
+    def home_today() -> Place | None:
+        today = datetime.now(ZoneInfo(settings.timezone)).date()
+        return home_on(first_home, settings.home_moves, today)
+
+    return home_today
+
+
+def place_namer(settings: Settings, http: httpx.AsyncClient) -> PlaceNamer | None:
+    """Positions in words from the Nominatim server, with LOCATION_PLACE_NAMES only."""
+    if not settings.location_place_names:
+        return None
+    return PlaceNamer(
+        http,
+        nominatim_url=settings.nominatim_url,
+        language=settings.language,
+        user_agent=settings.nominatim_user_agent,
+    )
+
+
 def build_registry(
     settings: Settings,
     ha: HomeAssistantClient | None,
@@ -397,6 +427,7 @@ def build_registry(
     home: httpx.AsyncClient | None = None,
     kept: Kept | None = None,
     hub: HubStore | None = None,
+    location: HubLocation | None = None,
 ) -> ToolRegistry:
     policy = EntityPolicy.from_lists(
         settings.ha_exposed_domains, settings.ha_sensitive_domains, settings.ha_entity_denylist
@@ -404,15 +435,7 @@ def build_registry(
     meteo = OpenMeteo(http, settings.timezone)
     # The client for the home network; `home` is the home's coordinates from here on.
     home_network = home
-    first_home = None
-    if settings.home_latitude is not None and settings.home_longitude is not None:
-        first_home = (settings.home_latitude, settings.home_longitude)
-
-    def home_today() -> Place | None:
-        # Home may move (HOME_MOVES): forecasts and alerts ask where it is each time.
-        today = datetime.now(ZoneInfo(settings.timezone)).date()
-        return home_on(first_home, settings.home_moves, today)
-
+    home_today = home_today_of(settings)
     home = home_today()
 
     registry = ToolRegistry()
@@ -600,7 +623,12 @@ def build_registry(
                     settings.evening_recap_at,
                 ),
                 reaches,
+                zones=(lambda: [z["name"] for z in location.zones()]) if location else None,
             )
+        )
+    if location is not None:
+        registry.extend(
+            build_location_tools(location, settings.timezone, home_name(settings), location.namer)
         )
     registry.extend(build_connector_tools(build_connectors(settings, http)))
     if settings.kb_url and settings.kb_token:
@@ -1983,6 +2011,8 @@ def start_hub(
     }
     if app.state.hub_cache is not None:
         features |= {"reminders", "handoffs", "tasks"}
+    if getattr(app.state, "hub_location", None) is not None:
+        features.add("location")
     # The knowledge map: a proxy to the kb container (hub_kb.py, compose/kb.yml).
     token = settings.kb_token.get_secret_value() if settings.kb_token else None
     if open_kb(app, http, settings.kb_url, token, settings.hub_path) is not None:
@@ -2010,6 +2040,7 @@ def build_agent(
     http: httpx.AsyncClient,
     home: httpx.AsyncClient | None = None,
     hub: HubStore | None = None,
+    location: HubLocation | None = None,
 ) -> Agent:
     key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else None
     check_subscription(settings)
@@ -2030,7 +2061,7 @@ def build_agent(
             else f"the API ({settings.llm_model}) for the rest",
         )
     kept = build_kept(settings, http)
-    registry = build_registry(settings, ha, http, llm, home, kept, hub)
+    registry = build_registry(settings, ha, http, llm, home, kept, hub, location)
     return Agent(
         llm,
         registry,
@@ -2465,7 +2496,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await load_crypt_patterns(settings, http)
     # The hub for the Lineup app (docs/hub.md): its store first, for the pairing tool.
     app.state.hub = open_hub(app, settings.hub_path) if settings.hub_enabled else None
-    app.state.agent = build_agent(settings, ha, http, home, app.state.hub)
+    # Where the user is, from Lineup (docs/location.md): before the agent, for its tools.
+    location = open_location(app, settings, home_today_of(settings), place_namer(settings, http))
+    app.state.agent = build_agent(settings, ha, http, home, app.state.hub, location)
     app.state.store = ConversationStore(settings.conversation_ttl_seconds)
     registry = getattr(app.state.agent, "tools", None)
     hub_tasks = start_hub(app, settings, http, registry)
@@ -2507,6 +2540,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         background.append(lambda: sentinel.watch(out))
     if (runner := build_task_runner(app, http)) is not None:
         background.append(runner.run)
+        if location is not None:
+            # An arrival or a departure starts the tasks waiting for it (on_zone).
+            location.store.observe(runner.on_zone)
+    app.state.task_runner = runner
+    if location is not None and location.history is not None:
+        background.append(location.history.purge_forever)
     # Coding jobs, the coder's permission prompts and the nightly review (docs/jobs.md).
     app.state.coder_approvals = None
     job_runner = start_jobs(app, http, background)
@@ -2585,6 +2624,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if (requests := getattr(app.state, "assistant_requests", None)) is not None:
             await requests.aclose()
         await stop_hub(app, hub_tasks)
+        if location is not None and location.history is not None:
+            location.history.close()
         if job_runner is not None:
             await job_runner.aclose()
         if "petkit" in devices:
@@ -2621,6 +2662,7 @@ app.include_router(hub_followups_router)
 app.include_router(hub_sentinel_router)
 app.include_router(hub_guides_router)
 app.include_router(hub_meals_router)
+app.include_router(hub_location_router)
 
 
 def require_api_docs(request: Request) -> None:

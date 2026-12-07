@@ -9,6 +9,7 @@ message.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -23,8 +24,14 @@ from intelligent_home_agent.tools.assistant_notes import (
     text_arg,
     with_body,
     with_field,
+    without_field,
 )
-from intelligent_home_agent.tools.assistant_reminders import known_every, parse
+from intelligent_home_agent.tools.assistant_reminders import (
+    known_every,
+    parse,
+    zone_names,
+    zone_trigger,
+)
 from intelligent_home_agent.tools.base import Tool, ToolContext, ToolError, describe_whole
 
 _TIMES = re.compile(r"^([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*$")
@@ -46,20 +53,61 @@ def times_arg(args: dict[str, Any]) -> str:
     return times
 
 
+ON_ZONE_SCHEMA = {
+    "type": "string",
+    "description": (
+        'Instead of a time: "exit <zone>" or "enter <zone>" (e.g. "exit Home", "enter Beach"):'
+        ' home, a spot or a named place; several separated by commas ("enter Beach, Lake") '
+        "run it at any of them; a name it doesn't know gets the list of zones back."
+    ),
+}
+
+
 def build_task_tools(
     folder: NoteFolder | None,
     timezone: str,
     language: str = "en",
     built_in: dict[str, str] | None = None,
     reaches: str = "a notification",
+    zones: Callable[[], list[str]] | None = None,
 ) -> list[Tool]:
     """``built_in``: the tasks that come from the settings (the briefing and the recap at
     their time), by file name: listed with the others, changed in the settings.
-    ``reaches``: how a task's result reaches the user, for the model."""
+    ``reaches``: how a task's result reaches the user, for the model. ``zones``: the names
+    of the zones Lineup watches (hub_location.py), None when location sharing is off."""
     if folder is None:
         return []
     s = strings(language)
     built_in = built_in or {}
+
+    def zone_arg(args: dict[str, Any]) -> str | None:
+        """``on_zone`` as the task's line, "enter <zones>" or "exit <zones>", one zone or
+        several separated by commas, each spelled as Lineup names it."""
+        value = one_line(str(args.get("on_zone") or ""))
+        if not value:
+            return None
+        if zones is None:
+            raise ToolError("Location sharing is off: no task can wait for a zone.")
+        trigger = zone_trigger({"on_zone": value})
+        if trigger is None:
+            raise ToolError(
+                'on_zone is "enter <zone>" or "exit <zone>", e.g. "exit Home" or '
+                '"enter Beach, Lake".'
+            )
+        kind, asked = trigger
+        known = zones()
+        found: list[str] = []
+        for name in zone_names(asked, known):
+            zone = next((k for k in known if k.casefold() == name.casefold()), None)
+            if zone is None:
+                raise ToolError(
+                    f"No zone named {name}: the zones are {', '.join(known) or 'none'}."
+                )
+            if zone not in found:
+                found.append(zone)
+        if args.get("at") or args.get("every") or args.get("times"):
+            raise ToolError("A task on_zone runs at each transition: give it no at nor every.")
+        return f"{kind} {', '.join(found)}"
 
     def now() -> datetime:
         return datetime.now(ZoneInfo(timezone))
@@ -79,11 +127,13 @@ def build_task_tools(
 
     async def schedule_task(args: dict[str, Any], _: ToolContext) -> dict[str, Any]:
         title, request = text_arg(args, "title"), text_arg(args, "request")
+        on_zone = zone_arg(args)
         stamp = now()
         text = front_matter(
             {
                 "title": title,
-                "on": date_arg(args, "at", required=True),
+                "on": None if on_zone else date_arg(args, "at", required=True),
+                "on_zone": on_zone,
                 "until": date_arg(args, "until"),
                 "every": every_arg(args) or None,
                 "times": times_arg(args) or None,
@@ -104,6 +154,7 @@ def build_task_tools(
                 "at": meta.get("on"),
                 "every": meta.get("every") or None,
                 "times": meta.get("times") or None,
+                "on_zone": meta.get("on_zone") or None,
                 "until": meta.get("until") or None,
                 "request": body,
             }
@@ -119,14 +170,21 @@ def build_task_tools(
             "on": date_arg(args, "at"),
             "every": every_arg(args),
             "times": times_arg(args),
+            "on_zone": zone_arg(args),
             "until": date_arg(args, "until"),
         }
         request = str(args.get("request") or "").strip()
         if not request and not any(changes.values()):
             raise ToolError(
-                "Give at least one of title, at, every, times, until or request to change."
+                "Give at least one of title, at, every, times, on_zone, until or request to change."
             )
         text = await stored(name)
+        # A task waits either for a time or for a zone: the new trigger replaces the other.
+        if changes["on_zone"]:
+            for key in ("on", "every", "times"):
+                text = without_field(text, key)
+        elif changes["on"] or changes["every"] or changes["times"]:
+            text = without_field(text, "on_zone")
         for key, value in changes.items():
             if value:
                 text = with_field(text, key, one_line(value))
@@ -160,6 +218,13 @@ def build_task_tools(
         "type": "string",
         "description": 'A repeating task, several times a day: "08:00, 14:00".',
     }
+    zone_properties = {"on_zone": ON_ZONE_SCHEMA} if zones is not None else {}
+    on_zone = (
+        " With `on_zone` instead of `at`, it runs each time Lineup sees the user's phone enter "
+        "or leave that zone, until `until`."
+        if zones is not None
+        else ""
+    )
     return [
         Tool(
             name="schedule_task",
@@ -168,7 +233,7 @@ def build_task_tools(
                 "time, a check, a piece of work. At `at` (within a minute) you get `request` "
                 f"as if the user had just written it, and your reply reaches them as {reaches}. "
                 "With `every`, it repeats at the time of `at` (or at each of `times`) until "
-                "`until`, and stays silent when it has nothing new."
+                f"`until`, and stays silent when it has nothing new.{on_zone}"
             ),
             input_schema={
                 "type": "object",
@@ -176,8 +241,10 @@ def build_task_tools(
                     "title": {"type": "string", "description": "One line, user's language."},
                     "at": {
                         "type": "string",
-                        "description": 'When to start: "YYYY-MM-DD HH:MM" or "YYYY-MM-DD".',
+                        "description": 'When to start: "YYYY-MM-DD HH:MM" or "YYYY-MM-DD".'
+                        + ("; not with on_zone." if zones is not None else ""),
                     },
+                    **zone_properties,
                     "until": {
                         "type": "string",
                         "description": "Last day it may still start, if missed (optional).",
@@ -193,7 +260,7 @@ def build_task_tools(
                         ),
                     },
                 },
-                "required": ["title", "at", "request"],
+                "required": ["title", "request"] if zones else ["title", "at", "request"],
             },
             handler=schedule_task,
             needs_clean_turn=True,
@@ -204,8 +271,8 @@ def build_task_tools(
             name="list_scheduled_tasks",
             description=(
                 "The tasks you will run by yourself later, the user's and yours (briefing, "
-                "recap, checks...): id, title, start, repeat days, last day and the request "
-                "you get when it runs."
+                "recap, checks...): id, title, start, repeat days or zone, last day and the "
+                "request you get when it runs."
             ),
             input_schema={"type": "object", "properties": {}},
             handler=list_scheduled_tasks,
@@ -228,6 +295,7 @@ def build_task_tools(
                     },
                     "every": every_property,
                     "times": times_property,
+                    **zone_properties,
                     "until": {"type": "string", "description": "New last day."},
                     "request": {"type": "string", "description": "The new whole request."},
                 },

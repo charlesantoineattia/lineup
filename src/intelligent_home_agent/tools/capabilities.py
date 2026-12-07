@@ -37,6 +37,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     "car": ("tools.car",),
     "health": ("tools.withings", "tools.withings_health"),
     "location": ("tools.find_my",),
+    "places": ("tools.location",),
     "outdoor": (
         "tools.weather",
         "tools.outdoor",
@@ -89,6 +90,7 @@ HELPERS = frozenset(
         "tools.drive_trash",
         "tools.likeness",
         "tools.mcp_client",
+        "tools.place_names",
         "tools.ridexp",
         "tools.unlock_codes",
         "tools.vpn",

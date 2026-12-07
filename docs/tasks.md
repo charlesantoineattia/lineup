@@ -115,6 +115,13 @@ A task that needs a web search each time (a tech watch, "any news about X") runs
 switches a task to fresh runs by itself the first time a run is refused a search; write
 `fresh: yes` to start that way, or `fresh: no` to forbid it.
 
+### Tasks on arrival or departure: `on_zone`
+
+With [location sharing](location.md) on, a task can wait for the phone instead of the
+clock: `on_zone: enter Beach` or `on_zone: exit Home` (several places separated by
+commas), and no `on`. It runs fresh each time the phone crosses that place's boundary,
+until `until`; `paused: yes` keeps it without running it.
+
 ### What the assistant may do with tasks
 
 - `schedule_task` only runs in a request that read nothing written by others. After the

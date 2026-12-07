@@ -799,6 +799,17 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
     p.say("  the model, with the day's totals and a word on its balance (docs/meals.md).")
     if p.yes("Turn the food journal on?", False):
         env["MEALS_ENABLED"] = "true"
+    p.say("  Where you are: the app on your phone sends its position and its arrivals and")
+    p.say("  departures at your places, for 'where am I?' and tasks on arrival (docs/location.md).")
+    if p.yes("Turn location sharing on?", False):
+        env["LOCATION_ENABLED"] = "true"
+        p.say("  Outside your places, a street and a town instead of a distance from home: each")
+        p.say("  lookup sends that position to OpenStreetMap's server (NOMINATIM_URL).")
+        if p.yes("Name those places?", False):
+            env["LOCATION_PLACE_NAMES"] = "true"
+            agent = p.ask("A User-Agent that identifies you to it, e.g. my-home/1.0 (you@...)")
+            if agent:
+                env["NOMINATIM_USER_AGENT"] = agent
 
 
 # Devices driven without Home Assistant: what the wizard can take, and for the others
@@ -1316,6 +1327,10 @@ GROUPS = [
     ),
     ("Guides (docs/guides.md)", ["GUIDES_ENABLED"]),
     ("Food journal (docs/meals.md)", ["MEALS_ENABLED"]),
+    (
+        "Where you are (docs/location.md)",
+        ["LOCATION_ENABLED", "LOCATION_PLACE_NAMES", "NOMINATIM_USER_AGENT"],
+    ),
     ("Servers at a hosting provider (docs/hosting.md)", ["HOSTING_PROVIDER", "HOSTING_API_TOKEN"]),
     (
         "Apple Reminders, Notes and Find My (docs/apple.md)",

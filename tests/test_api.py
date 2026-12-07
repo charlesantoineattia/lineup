@@ -63,7 +63,7 @@ def make_client(monkeypatch):
         get_settings.cache_clear()
         stub = StubAgent()
         monkeypatch.setattr(
-            main, "build_agent", lambda settings, ha, http, home=None, hub=None: stub
+            main, "build_agent", lambda settings, ha, http, home=None, hub=None, location=None: stub
         )
         test_client = TestClient(main.app)
         test_client.__enter__()
@@ -227,6 +227,8 @@ def test_registry_only_has_configured_tools(monkeypatch, tmp_path):
         "create_reminder",
     } <= names
     assert not names & {
+        "get_my_location",
+        "get_my_location_history",
         "save_guide",
         "list_guides",
         "get_guide",
@@ -922,7 +924,9 @@ def test_what_the_tools_do_in_the_background_runs_while_the_app_does(monkeypatch
 
     stub = StubAgent()
     stub.tools = SimpleNamespace(jobs=[job])
-    monkeypatch.setattr(main, "build_agent", lambda settings, ha, http, home=None, hub=None: stub)
+    monkeypatch.setattr(
+        main, "build_agent", lambda settings, ha, http, home=None, hub=None, location=None: stub
+    )
     with TestClient(main.app) as client:
         assert client.get("/health").status_code == 200
         assert started == [1] and stopped == []

@@ -199,6 +199,8 @@ class Strings:
     activity_alert_weekdays: tuple[str, ...]  # Monday first
     # Catalog keys (activities.py) in this language; a key not listed is shown as it is.
     activity_names: dict[str, str]
+    # The home zone's name in Lineup's places (hub_location.py), unless LOCATION_HOME_NAME.
+    home_zone_name: str
     # Leaving home (departure.py): what was left, and each fix waiting for a go.
     departure_title: str
     departure_header: str
@@ -629,6 +631,7 @@ LANGUAGES: dict[str, Strings] = {
             "Sunday",
         ),
         activity_names={},
+        home_zone_name="Home",
         departure_title="Leaving home",
         departure_header="🏠 You left, but:",
         departure_no_fix="I can't do anything about it from here.",
@@ -758,6 +761,7 @@ LANGUAGES: dict[str, Strings] = {
             "car": ("Car", "state, position, lock, heating"),
             "health": ("Health (Withings)", "weigh-ins and measures"),
             "location": ("Find My", "your family's Apple devices, make one ring"),
+            "places": ("Places (Lineup)", "where you are and where you were, from your phone"),
             "outdoor": (
                 "Weather and outdoor",
                 "forecasts, wind at your spots, surf, the right window for an activity, "
@@ -1185,6 +1189,7 @@ LANGUAGES: dict[str, Strings] = {
             "climbing": "escalade",
             "outdoors": "dehors",
         },
+        home_zone_name="Maison",
         departure_title="Départ",
         departure_header="🏠 Tu es parti, mais :",
         departure_no_fix="Je ne peux rien y faire d'ici.",
@@ -1314,6 +1319,7 @@ LANGUAGES: dict[str, Strings] = {
             "car": ("Voiture", "état, position, verrouiller, chauffage"),
             "health": ("Santé (Withings)", "pesées et mesures"),
             "location": ("Localiser", "les appareils Apple de la famille, en faire sonner un"),
+            "places": ("Lieux (Lineup)", "où tu es et où tu étais, d'après ton téléphone"),
             "outdoor": (
                 "Météo et plein air",
                 "prévisions, vent aux spots, surf, le bon créneau pour une activité, alertes",

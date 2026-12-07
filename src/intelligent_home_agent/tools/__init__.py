@@ -208,3 +208,9 @@ from intelligent_home_agent.tools.standing_approvals import (  # noqa: E402
 )
 
 __all__ += ["build_capability_tools", "build_standing_approval_tools"]
+
+# Where the user is, from Lineup on their phone (hub_location.py), and its place names.
+from intelligent_home_agent.tools.location import build_location_tools  # noqa: E402
+from intelligent_home_agent.tools.place_names import PlaceNamer  # noqa: E402
+
+__all__ += ["PlaceNamer", "build_location_tools"]

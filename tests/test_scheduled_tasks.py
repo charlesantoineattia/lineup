@@ -103,6 +103,7 @@ async def test_the_agent_schedules_lists_changes_and_deletes_a_local_task(tmp_pa
                 "at": "2026-10-23 18:00",
                 "every": "monday, thursday",
                 "times": "08:00, 18:00",
+                "on_zone": None,
                 "until": None,
                 "request": "Remind me to call the plumber.",
             }
@@ -141,6 +142,67 @@ async def test_a_repeat_or_a_time_the_runner_would_not_understand_is_refused(tmp
     assert await folder.named_files() == {}
 
 
+def zones():
+    return ["Home", "Beach", "Sandy Bay, East"]
+
+
+async def test_a_task_can_wait_for_a_zone_instead_of_a_time(tmp_path, ctx):
+    tools, folder = local(tmp_path, zones=zones)
+    schedule = tools["schedule_task"]
+    assert "on_zone" in schedule.input_schema["properties"]
+    assert schedule.input_schema["required"] == ["title", "request"]
+    result = await schedule.handler(
+        {"title": "Wind", "on_zone": "arrive  beach", "request": "Give me the wind now."}, ctx
+    )
+    text = await folder.text(f"{result['scheduled']}.md")
+    assert text.startswith("---\ntitle: Wind\non_zone: enter Beach\ncreated: ")
+    assert "\non: " not in text
+    listed = (await tools["list_scheduled_tasks"].handler({}, ctx))["tasks"]
+    assert listed[0]["on_zone"] == "enter Beach" and listed[0]["at"] is None
+
+    await schedule.handler(
+        {"title": "Spots", "on_zone": "enter beach, sandy bay,  east", "request": "The wind."},
+        ctx,
+    )
+    assert "\non_zone: enter Beach, Sandy Bay, East\n" in await folder.text(f"{TODAY}-spots.md")
+
+
+async def test_a_zone_task_needs_a_known_zone_and_no_time(tmp_path, ctx):
+    tools, _ = local(tmp_path, zones=zones)
+    schedule = tools["schedule_task"].handler
+    base = {"title": "x", "request": "y"}
+    with pytest.raises(ToolError, match="the zones are Home, Beach"):
+        await schedule({**base, "on_zone": "exit Office"}, ctx)
+    with pytest.raises(ToolError, match="exit <zone>"):
+        await schedule({**base, "on_zone": "near Home"}, ctx)
+    with pytest.raises(ToolError, match="No zone named Office"):
+        await schedule({**base, "on_zone": "enter Beach, Office"}, ctx)
+    with pytest.raises(ToolError, match="no at nor every"):
+        await schedule({**base, "on_zone": "exit Home", "at": "2026-12-05 08:00"}, ctx)
+    with pytest.raises(ToolError):
+        await schedule(base, ctx)
+    off, _ = local(tmp_path)
+    assert "on_zone" not in off["schedule_task"].input_schema["properties"]
+    with pytest.raises(ToolError, match="Location sharing is off"):
+        await off["schedule_task"].handler({**base, "on_zone": "exit Home"}, ctx)
+
+
+async def test_updating_a_task_swaps_its_time_for_a_zone_and_back(tmp_path, ctx):
+    tools, folder = local(tmp_path, zones=zones)
+    task = (
+        await tools["schedule_task"].handler(
+            {"title": "Recap", "at": "2026-10-24 20:00", "every": "day", "request": "Recap."}, ctx
+        )
+    )["scheduled"]
+    update = tools["update_scheduled_task"].handler
+    await update({"id": task, "on_zone": "enter Home"}, ctx)
+    text = await folder.text(f"{task}.md")
+    assert "\non_zone: enter Home\n" in text and "\non: " not in text and "every:" not in text
+    await update({"id": task, "at": "2026-10-25 20:00"}, ctx)
+    text = await folder.text(f"{task}.md")
+    assert "on_zone" not in text and "\non: 2026-10-25 20:00\n" in text
+
+
 async def test_a_task_asked_for_after_a_read_waits_for_the_users_go(tmp_path, ctx):
     tools, folder = local(tmp_path, "fr")
     registry = ToolRegistry(list(tools.values()))
@@ -173,6 +235,7 @@ async def test_the_briefing_from_the_settings_is_listed_but_changed_in_the_setti
             "at": "2000-01-01 07:30",
             "every": "day",
             "times": None,
+            "on_zone": None,
             "until": None,
             "request": "Give me the morning briefing",
             "from_settings": True,

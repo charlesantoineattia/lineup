@@ -582,6 +582,10 @@ def task_item(
 ) -> dict[str, Any]:
     meta, body = cached.note
     state, upcoming = ("past", None) if past else schedule_state(meta, now)
+    on_zone = _field(meta, "on_zone")
+    if on_zone and state == "due":
+        # It waits for a zone, never for the clock.
+        state = "later"
     if state == "expired":
         # Past its last day, it never runs again: shown with the done ones.
         state = "past"
@@ -597,8 +601,8 @@ def task_item(
         "until": _field(meta, "until"),
         "every": _field(meta, "every"),
         "times": _times_shown(meta),
-        # This server's task runner starts tasks on time only (no zones).
-        "on_zone": None,
+        # A task that waits for the phone to enter or leave a zone (tasks.py, docs/location.md).
+        "on_zone": on_zone,
         "next": upcoming,
         "done": _field(meta, "done"),
         "digest": is_digest,

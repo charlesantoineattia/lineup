@@ -10,6 +10,7 @@ parked instead, shown whole to the user by the code, and runs on their go
 from __future__ import annotations
 
 import inspect
+import json
 import logging
 import re
 import unicodedata
@@ -146,6 +147,9 @@ class ToolContext:
         self.abroad = ""
         # What the request's tools left open, closed when it ends (finish).
         self.cleanups: list[Callable[[], Awaitable[None]]] = []
+        # What get_my_location told of where the user is (street, neighbourhood, map link,
+        # coordinates): it stays with them, so no write of this request may carry it.
+        self.position_words: set[str] = set()
 
     async def finish(self) -> None:
         """Close what the request's tools left open (a connection, a browser tab)."""
@@ -357,6 +361,20 @@ class Tool:
     # The arguments a standing approval fixes (the folder, the list), as the tool reads them:
     # only on the writes autonomy.ELIGIBLE names, never written by the model.
     pattern: Callable[[dict[str, Any]], Awaitable[dict[str, str]]] | None = None
+    # Writes without the flags above (a draft, a parcel note): still a write, which what
+    # get_my_location told must not reach.
+    keeps: bool = False
+
+    @property
+    def writes(self) -> bool:
+        """Keeps or sends something: what the user's position must never reach."""
+        return (
+            self.keeps
+            or self.needs_clean_turn
+            or self.proposable
+            or self.always_propose
+            or self.needs_user_request
+        )
 
     @property
     def parks(self) -> bool:
@@ -395,6 +413,23 @@ class Tool:
             "description": self.description,
             "input_schema": self.input_schema,
         }
+
+
+def _plain_words(text: str) -> str:
+    plain = "".join(
+        c for c in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(c)
+    )
+    return " ".join("".join(c if c.isalnum() else " " for c in plain).split())
+
+
+def position_in(args: dict[str, Any], ctx: ToolContext) -> str:
+    """The first of the user's position words these arguments hold, or ""."""
+    text = f" {_plain_words(json.dumps(args, ensure_ascii=False))} "
+    for word in sorted(ctx.position_words):
+        plain = _plain_words(word)
+        if len(plain) >= 5 and (f" {plain} " in text or (plain[0].isdigit() and plain in text)):
+            return word
+    return ""
 
 
 def _refused(name: str, ctx: ToolContext) -> str:
@@ -528,6 +563,13 @@ class ToolRegistry:
             and named_in(ctx.approved_plan, args)
         ):
             unclean = False
+        if ctx.position_words and tool.writes and (word := position_in(args, ctx)):
+            raise ToolError(
+                f"This {name} would carry where the user is ({word}), read by "
+                "get_my_location: their position stays with them, never in memory, a note, a "
+                "task, or a message or draft to anyone. Write it without the place, or tell "
+                "the user to pass it on themselves."
+            )
         # A vet may tell the user's go apart (approving), as the handler does.
         ctx.approving = approved
         try:

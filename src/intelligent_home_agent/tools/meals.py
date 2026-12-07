@@ -265,6 +265,7 @@ def build_meal_tools(
                 "required": ["moment", "time"],
             },
             handler=add_meal,
+            keeps=True,
         ),
         Tool(
             name="get_meals",

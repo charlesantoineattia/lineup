@@ -30,6 +30,13 @@ such a tool (it asked for a web search) runs that way from then on, unless it sa
 The user (and their coding assistant, when the folder is in a repository) writes tasks
 there; the agent only through schedule_task, which works in a request that read nothing
 else, so nothing it reads (an email, a document) can give it a task.
+
+A task with ``on_zone:`` (``on_zone: enter Beach``, ``on_zone: exit Home``) has no time of
+its own: it runs, clean, each time the phone tells the hub it entered or left that zone
+(hub_location.py, docs/location.md), with the transition under its request, and stays in
+the folder until ``until``. ``arrive`` and ``leave`` read as ``enter`` and ``exit``. Several
+places separated by commas (``on_zone: enter Beach, Lake``) run it at any of them;
+``paused: yes`` keeps it without running it.
 """
 
 from __future__ import annotations
@@ -42,11 +49,20 @@ import re
 from collections.abc import Awaitable, Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from intelligent_home_agent.i18n import Strings
 from intelligent_home_agent.tools.assistant_notes import NoteFolder
-from intelligent_home_agent.tools.assistant_reminders import is_due, parse, runs_on, times_of
+from intelligent_home_agent.tools.assistant_reminders import (
+    is_due,
+    parse,
+    runs_on,
+    times_of,
+    zone_names,
+    zone_paused,
+    zone_trigger,
+)
 from intelligent_home_agent.tools.base import ToolError
 
 log = logging.getLogger(__name__)
@@ -84,6 +100,21 @@ def since_note(previous: str | None) -> str:
     return (
         f"\n\n[Runs clean, without your last report: its previous run was on {previous}. "
         f"Say only what came out since; when nothing did, answer {SILENT_REPLY}.]"
+    )
+
+
+def zone_note(transition: dict[str, Any]) -> str:
+    """What a zone task's run is told of the transition that started it."""
+    if transition.get("manual"):
+        return (
+            f"\n\n[The user started this task by hand from Lineup at {transition['at']}, to "
+            f"try it, as if their phone had {transition['kind']}ed the zone "
+            f"« {transition['name']} ». Answer as you would then, and always say something.]"
+        )
+    return (
+        f"\n\n[Runs because the user's phone reported they {transition['kind']}ed the zone "
+        f"« {transition['name']} » at {transition['at']}. Answer for that moment; when "
+        f"nothing is worth saying, answer {SILENT_REPLY}.]"
     )
 
 
@@ -226,7 +257,7 @@ class TaskRunner:
         self._stored = set(files)
         for name, text in sorted(({**self._built_in, **files}).items()):
             meta, body = parse(text)
-            if not meta.get("title") or not body:
+            if not meta.get("title") or not body or "on_zone" in meta:
                 continue
             if meta.get("every"):
                 run = occurrence(meta, now)
@@ -301,6 +332,32 @@ class TaskRunner:
                 await self._close_day(name, run[:10])
             except ToolError as exc:
                 log.warning("Task %s ran but is not closed for the day: %s", name, exc)
+
+    async def on_zone(self, transition: dict[str, Any], now: datetime | None = None) -> None:
+        """Starts the tasks waiting for this zone transition (``on_zone: enter <zone>``),
+        clean, with the transition under their request; a task past ``until`` is skipped."""
+        now = now or datetime.now(ZoneInfo(self._timezone))
+        today = now.date().isoformat()
+        for name, text in sorted((await self._folder.named_files()).items()):
+            meta, body = parse(text)
+            trigger = zone_trigger(meta)
+            if not meta.get("title") or not body or trigger is None or zone_paused(meta):
+                continue
+            kind, zone = trigger
+            places = {place.casefold() for place in zone_names(zone, [transition["name"]])}
+            if kind != transition["kind"] or transition["name"].casefold() not in places:
+                continue
+            if (until := meta.get("until", "")) and today > until:
+                continue
+            log.info("Starting task %s (%s %s)", name, kind, zone)
+            await self._start(meta["title"], body + zone_note(transition), False, fresh=True)
+
+    async def run_zone_task(
+        self, meta: dict[str, str], body: str, transition: dict[str, Any]
+    ) -> None:
+        """One zone task started now, by hand, as its transition would start it."""
+        log.info("Starting task %s by hand (%s)", meta.get("title"), transition["kind"])
+        await self._start(meta["title"], body + zone_note(transition), False, fresh=True)
 
     async def run(self) -> None:
         await asyncio.sleep(START_DELAY_SECONDS)

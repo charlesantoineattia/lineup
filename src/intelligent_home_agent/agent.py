@@ -226,7 +226,7 @@ class Agent:
                 turn,
                 conv.messages[start:],
                 "",
-                ctx.tainted,
+                ctx.tainted or bool(ctx.position_words),
                 f"error: {type(exc).__name__}",
                 started,
             )
@@ -240,7 +240,8 @@ class Agent:
             turn,
             conv.messages[start:],
             reply,
-            ctx.tainted,
+            # Where the user is stays out of the journal the nightly review hands a coder.
+            ctx.tainted or bool(ctx.position_words),
             _outcome(conv.messages[start:], reply, self._fallback()),
             started,
         )

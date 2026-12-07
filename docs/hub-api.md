@@ -163,7 +163,8 @@ Device = {
   notes repository, `requests` (§9.5) with a chat, `jobs` (a handoff sent to a coding
   job, §6.2) with coding jobs on, `kb` and `knowledge` (§14, the native and the web
   app's names for it) with `KB_URL` and `KB_TOKEN`, `guides` (§9.1) with
-  `GUIDES_ENABLED`, `meals` (§9.2) with `MEALS_ENABLED`, and `autonomy` (§17), `followups` (§18) and `sentinel` (§16) when the
+  `GUIDES_ENABLED`, `meals` (§9.2) with `MEALS_ENABLED`, `location` (§15) with
+  `LOCATION_ENABLED`, and `autonomy` (§17), `followups` (§18) and `sentinel` (§16) when the
   server runs them.
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
   there (`h_…`, §11.4), and only when the call carries an `app` token. Not a secret, but
@@ -459,7 +460,9 @@ Task = {
   `folded_into` is the id of the digest a task goes into, the earliest when it shares
   times with several.
 - A task past its `until` never runs again: it is `past`, with `closed: null`.
-- `on_zone` is always `null`: this server's tasks start on time only.
+- `on_zone` is the task's `on_zone:` line (`enter Beach`), `null` for a task that starts on
+  time. Such a task waits for the phone to cross a place (§15), never for the clock: it is
+  `later`, not `due`, whatever its dates.
 
 ## 9. Guides, workouts, meals
 
@@ -822,6 +825,10 @@ opaque `ref`, never a title, a body or an item id.
 | `GET /images/{name}`, `GET /meal-photos/{name}` | `app` | §9.4 |
 | `POST /assistant/requests`, `GET /assistant/requests/{id}` | `app` | §9.5 |
 | `GET /kb/graph`, `GET /kb/notes/{id}`, `GET /kb/search` | `app` | §14 |
+| `GET /location/zones`, `POST /location/zones`, `PUT`/`DELETE /location/zones/{id}` | `app` | §15 |
+| `PUT /location`, `DELETE /location`, `POST /location/transitions` | `app` | §15 |
+| `GET /location/history`, `GET`/`PUT /location/settings` | `app` | §15 |
+| `GET /location/tasks`, `POST /location/tasks`, `PUT`/`DELETE /location/tasks/{id}`, `PUT /location/tasks/{id}/enabled`, `POST /location/tasks/{id}/run` | `app` | §15 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |
 | `GET /notifications/{n}` | `app` | §11.2 |
 | `GET /sentinel`, `PATCH /sentinel/rules/{rule}` | `app` | §16 |
@@ -956,6 +963,87 @@ Query: `q` (required, 1 to 200 characters once its spaces are folded), `limit` (
   true` and the reason in `errors`; nothing stored: `502 upstream`. A stored copy that
   fails its check at startup is logged and the hub starts empty.
 - Note bodies are private text: never in a log line, the graph, the stored copy or a push.
+
+## 15. Where the user is
+
+The Lineup app on the phone tells the hub where the user is (`hub_location.py`,
+[location.md](location.md)), so the assistant can answer "where am I?"
+(`get_my_location`) and tasks can run on an arrival or a departure. The app uses the
+phone's significant location changes and the boundaries of a few named zones, never
+continuous updates. With `LOCATION_ENABLED` off, every route below answers `404
+not_found` and `/about` does not list `location`.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /location/zones` | | `{"zones": [Zone]}`: home first (`HOME_LATITUDE/LONGITUDE` and `HOME_MOVES`, named `LOCATION_HOME_NAME`, radius 120 m), then the `WIND_SPOTS` and `SURF_SPOTS` in season (500 m), `LOCATION_ZONES` and the places the app added, 20 at most (iOS's limit), ids from the names. `source` says where each comes from (`home`, `spot`, `config`, `app`); only the app's are `editable` |
+| `POST /location/zones` | `{"name", "latitude", "longitude", "radius_m"?}` (100 to 5000 m, 120 by default); `Idempotency-Key` | `201 {"zone": Zone}`, kept in `places.json` of the hub's folder. `409 name_taken` when a zone has that name (or its id), `409 too_many` at 20 zones |
+| `PUT /location/zones/{id}` | the `POST` body, whole | `{"zone": Zone}`; the id stays. The tasks waiting for the place follow a new name. `409 read_only` for a place of the configuration |
+| `DELETE /location/zones/{id}` | | `204`; the tasks waiting for the place lose it, and one whose last place it was is deleted with it; `204` too when it is gone already. `409 read_only` for a place of the configuration |
+| `GET /location/tasks` | | `{"tasks": [ZoneTask]}`: the waiting tasks of the server's own tasks folder (`TASKS_STORE=github`) with an `on_zone:` line, by first place, kind and title. `404` without a notes repository or that folder |
+| `POST /location/tasks` | `{"zones": [id], "kind": "enter" \| "exit", "title", "request", "until"?: "YYYY-MM-DD", "enabled"?: bool}` (`"zone": id` alone still reads as one place); `Idempotency-Key` | `201 {"task": ZoneTask}`: a file with `title`, `on_zone: <kind> <zone name>, <zone name>…`, `until`, `paused: yes` when not enabled and `created`, and the request as its body, as `schedule_task` writes one. Key and token shapes are `422` |
+| `PUT /location/tasks/{id}` | the `POST` body, whole; `If-Match` (§1.2) | `{"task": ZoneTask}`; the rest of the file stays, `paused` too when `enabled` is not sent. `404` for a task that waits for no zone |
+| `PUT /location/tasks/{id}/enabled` | `{"enabled": bool}`; `If-Match`? | `{"task": ZoneTask}`: the switch alone. Off, the file gets `paused: yes` and no crossing starts it |
+| `DELETE /location/tasks/{id}` | `If-Match`? | `204` |
+| `POST /location/tasks/{id}/run` | | `202 {"task": ZoneTask, "started_at": instant}`: the task starts now, as its crossing would start it, told it was started by hand to try it; its answer reaches the user as task reports do. `503 disabled` when the server runs no tasks (nothing reaches the user) |
+| `PUT /location` | `{"latitude", "longitude", "accuracy_m"?, "recorded_at"?: instant, "source"?: "significant" \| "region" \| "manual"}` | `{"location": Location}`. Replaces the last position, unless the one kept was recorded later (iOS hands out an older, cached fix when monitoring starts): that one is answered `200` and not kept as the last |
+| `POST /location/transitions` | `{"zone": id, "kind": "enter" \| "exit", "at"?: instant, "position"?: the `PUT` body}` | `{"transition": Transition \| null, "location": Location}`. A transition repeating the zone's latest one (iOS reports an enter twice) is dropped (`null`). One whose `at` is over 30 minutes old (the app retried it after being offline) is kept, but the `on_zone` tasks do not run for it |
+| `DELETE /location` | | `204`: the last position and every kept position are deleted (the app's switch turned off) |
+| `GET /location/history?from&to&limit` | `from`, `to`: instants (by default the last 3 days, fewer when fewer are kept, up to now); `limit`: stays per page, 1 to 1000, 200 by default | `{"stays": [Stay], "from", "to", "next_to": instant \| null, "retention_days": n, "pending": n}`: the period's stays, newest first. `next_to`: the `to` of the next, older page (null: the period is whole); a page never splits a stay. `from` is cut to the days kept. `pending`: how many stays are not named yet; the hub names them in the background (with `LOCATION_PLACE_NAMES`), the app asks again. `422 invalid` for a bad instant, `from` not before `to`, or a `limit` out of range |
+| `GET /location/settings` | | `{"history_days": n, "default_days": 3, "max_days": 366}`: how many days of positions the hub keeps (`LOCATION_HISTORY_DAYS` until the app changes it); 0: the last position only |
+| `PUT /location/settings` | `{"history_days": 0…366}` | The same body. Lowered, the positions past the new time are deleted at once; 0 deletes them all and keeps none from then on |
+
+```json
+Zone = {"id": "beach", "name": "Beach", "latitude": 0.32, "longitude": 0.04, "radius_m": 500,
+        "home": false, "source": "spot", "editable": false}
+ZoneTask = {"id": "2026-12-04-wind", "rev": "9b1c…", "zone": "beach" | null, "zone_name": "Beach",
+            "zones": ["beach", "the-cove"], "zone_names": ["Beach", "The Cove"],
+            "kind": "enter", "title": "Wind at the beach", "request": "Give me the wind.",
+            "until": "2027-03-01" | null, "enabled": true, "builtin": false}
+            // zone, zone_name: the first place, for apps that know one; zone null: no zone has
+            // that name any more. zones: the places that still exist, zone_names: all of them.
+Location = {
+  "last": {"latitude": 0.32, "longitude": 0.04, "accuracy_m": 65, "recorded_at": instant,
+           "received_at": instant, "source": "region", "device": "d_3f9a1c2b"} | null,
+  "transitions": [{"zone": "beach", "name": "Beach", "home": false, "kind": "enter",
+                   "at": instant, "device": "d_3f9a1c2b"}, ...]   // newest first, 20 at most
+}
+Stay = {"start": instant, "end": instant, "latitude": 0.21, "longitude": -0.06, "accuracy_m": 65 | null,
+        "count": 212, "zone": {"id": "office", "name": "Office"} | null,
+        "address": {"precision": "street", "street": "Rue de Rivoli", "neighbourhood": "…",
+                    "district": "…", "town": "Paris", "postcode": "75001",
+                    "country": "France", "landmark": {"name", "kind", "distance_m"}} | null}
+            // consecutive positions at one place: start and end are its first and last
+            // positions, latitude/longitude its most precise one, count how many it holds.
+            // address: each key only when known; null in a zone (its name says the place),
+            // until named, and without LOCATION_PLACE_NAMES
+```
+
+- **What is kept**: the last position and the latest 20 transitions in `location.json`;
+  every position the app sends (an older fix too) in `location-history.sqlite`, one row
+  per position keyed by its instant, as many days as the user chose
+  (`location-settings.json`). Past that time a position is deleted on every write, by an
+  hourly purge, and at once when the setting is lowered. Reading a period goes through the
+  key's index, a few hundred rows at a time, and stops at the page's last stay: a year of
+  positions answers a page as fast as three days. Files mode `600`.
+- **Stays**: consecutive positions in the same zone, or outside the zones within 250 m of
+  the stay's most precise fix, are one stay. A stay outside the zones is named from its
+  most precise fix by the same lookup as `get_my_location` (one request per second, its
+  cache), in the background, newest first, and the words are kept with that row; three
+  lookups failing in a row end the pass until the next read.
+- **Place names** (`LOCATION_PLACE_NAMES`): Nominatim's `/reverse` at `NOMINATIM_URL`'s
+  server, with `NOMINATIM_USER_AGENT`. Each name is cut to 80 characters on one line, and
+  one that speaks to an assistant is left out (the map is edited by anyone).
+- **Auth**: an `app` device, as every route of the app: `401` without a paired device's
+  token (the agent's own token included), `403` for an `uploader`.
+- **Failures**: a body refused (`422`) is logged (`PUT /location refused: …`), and each
+  position or transition kept is logged without its coordinates. A failed write of
+  `location.json` answers `503 storage`, which the app retries like any `5xx`.
+- **Tasks**: a task with `on_zone: enter <zone name>` or `on_zone: exit <zone name>`
+  (`arrive`, `leave` work too) has no time of its own: it runs, clean, at each such
+  transition, with the transition under its request. Several places, separated by commas,
+  run it at any of them; a place whose name holds a comma is read whole, the line being
+  matched against the zones' names first. `paused: yes` keeps it without running it.
+  `GET /tasks` (§6.3) shows such a task `later`, with its `on_zone`.
 
 ## 16. The home sentinel
 
