@@ -15,7 +15,8 @@ message. Which ones are ticked is kept in the buttons themselves, so they still 
 after the agent restarts. A message that replies to an earlier one, or that the user
 forwards, comes with it quoted as data, as in the other channels. Files are fetched with
 ``getFile`` (20 MB at most, the Bot API's limit); a voice message is transcribed on the
-server when transcription is set up.
+server when transcription is set up, and answered by a voice note (``sendVoice``) when a
+voice is (speech.py).
 
 Written from the Bot API's documentation (core.telegram.org/bots/api) and tested against
 a fake of it: see docs/chat.md for what that means.
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 import re
 import time
@@ -38,14 +40,18 @@ from intelligent_home_agent.chat import (
     FAILED,
     MAX_QUOTE_CHARS,
     NO_CAPTION,
-    VOICE_NOTE,
+    VOICE_FILENAME,
+    VOICE_MIMETYPE,
     WAITING,
     ChatHandler,
+    Speaker,
     Transcribe,
     forwarded_note,
     quote_note,
     reaction_note,
+    send_answer,
     transcribed,
+    voice_note,
 )
 from intelligent_home_agent.conversations import Attachment
 from intelligent_home_agent.i18n import strings
@@ -197,14 +203,32 @@ class TelegramApi:
                 log.info("%s, sent as a document", exc)
         return await self._upload("sendDocument", "document", chat_id, file, caption)
 
-    async def _upload(
-        self, method: str, field: str, chat_id: int, file: Attachment, caption: str
+    async def send_voice(
+        self, chat_id: int, audio: bytes, reply_to: str | None = None
     ) -> str | None:
+        """A voice note (Ogg Opus), quoting ``reply_to`` when given."""
+        extra = {}
+        if reply_to and reply_to.isdigit():
+            extra["reply_parameters"] = json.dumps(
+                {"message_id": int(reply_to), "allow_sending_without_reply": True}
+            )
+        voice = Attachment(VOICE_FILENAME, VOICE_MIMETYPE.split(";")[0], audio)
+        return await self._upload("sendVoice", "voice", chat_id, voice, None, **extra)
+
+    async def _upload(
+        self,
+        method: str,
+        field: str,
+        chat_id: int,
+        file: Attachment,
+        caption: str | None,
+        **extra: str,
+    ) -> str | None:
+        data = {"chat_id": str(chat_id), **extra}
+        if caption is not None:
+            data["caption"] = caption[:1024]
         sent = await self._post(
-            method,
-            60,
-            data={"chat_id": str(chat_id), "caption": caption[:1024]},
-            files={field: (file.filename, file.data, file.mimetype)},
+            method, 60, data=data, files={field: (file.filename, file.data, file.mimetype)}
         )
         return str((sent or {}).get("message_id") or "") or None
 
@@ -273,6 +297,7 @@ class TelegramChannel:
         name: str = "telegram",
         language: str = "en",
         transcribe: Transcribe | None = None,
+        speaker: Speaker | None = None,
         typing_seconds: float = TYPING_REFRESH_SECONDS,
     ) -> None:
         self.name = name
@@ -280,6 +305,7 @@ class TelegramChannel:
         self._api = api
         self._strings = strings(language)
         self._transcribe = transcribe
+        self._speaker = speaker
         self._typing_seconds = typing_seconds
         self._handler: ChatHandler | None = None
         self.messages: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
@@ -304,6 +330,11 @@ class TelegramChannel:
     async def send(self, text: str, reply_to: str | None = None) -> str | None:
         message_id = await self._api.send_message(self.chat_id, text, reply_to)
         self._remember(self._texts, message_id, text)
+        return message_id
+
+    async def send_voice(self, audio: bytes, reply_to: str | None, said: str) -> str | None:
+        message_id = await self._api.send_voice(self.chat_id, audio, reply_to)
+        self._remember(self._texts, message_id, f"(voice note) {said}")
         return message_id
 
     async def send_file(self, file: Attachment) -> None:
@@ -411,7 +442,9 @@ class TelegramChannel:
         number = str(quoted.get("message_id") or "")
         mine = (quoted.get("from") or {}).get("is_bot") is True
         body = " ".join(str(quoted.get("text") or quoted.get("caption") or "").split())
-        shown = (self._choices.get(number) if mine else None) or body or "(a file)"
+        # A voice note has no text: what it said was kept when it was sent.
+        spoken = self._texts.get(number) if mine else None
+        shown = (self._choices.get(number) if mine else None) or body or spoken or "(a file)"
         whose = "own" if mine else "other"
         return quote_note(whose, shown), whose
 
@@ -431,6 +464,7 @@ class TelegramChannel:
             text = forwarded_note("A message", text)
             whose = whose or "other"
         files = None
+        aloud = False
         found = _file_of(message)
         if found is None and not text:
             await self.send(self._unreadable(), reply_to=self._reply_to(message_id))
@@ -450,11 +484,19 @@ class TelegramChannel:
                 if forwarded:
                     said = forwarded_note("A voice message", said)
                     whose = whose or "other"
-                text = f"{VOICE_NOTE}\n{said}" + (f"\n\n{text}" if text else "")
+                said, aloud = voice_note(said, self._speaker, forwarded)
+                text = said + (f"\n\n{text}" if text else "")
             else:
                 files = [file]
         answer = await self._handler.answer(quoted + (text or NO_CAPTION), files, whose)
-        await self.send(answer, reply_to=self._reply_to(message_id))
+        await send_answer(
+            answer,
+            self._reply_to(message_id),
+            aloud=aloud,
+            speaker=self._speaker,
+            send=self.send,
+            send_voice=self.send_voice,
+        )
         await self._handler.after_reply()
 
     def _unreadable(self) -> str:
@@ -534,6 +576,7 @@ class TelegramBot:
         *,
         language: str = "en",
         transcribe: Transcribe | None = None,
+        speaker: Speaker | None = None,
         clock: Callable[[], float] = time.time,
         poll_timeout: int = POLL_TIMEOUT_SECONDS,
         retry_seconds: float = 5,
@@ -548,7 +591,12 @@ class TelegramBot:
         for chat_id in dict.fromkeys(chat_ids):
             name = "telegram" if not self.channels else f"telegram-{chat_id}"
             self.channels[chat_id] = TelegramChannel(
-                api, chat_id, name=name, language=language, transcribe=transcribe
+                api,
+                chat_id,
+                name=name,
+                language=language,
+                transcribe=transcribe,
+                speaker=speaker,
             )
 
     def _channel(self, chat: Any, sender: Any) -> TelegramChannel | None:

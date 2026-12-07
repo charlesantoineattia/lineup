@@ -123,6 +123,7 @@ from intelligent_home_agent.sentinel import (
 )
 from intelligent_home_agent.sentinel import Outbox as SentinelOutbox
 from intelligent_home_agent.shared_links import LINKS
+from intelligent_home_agent.speech import ElevenLabs
 from intelligent_home_agent.tasks import (
     TaskReports,
     TaskRunner,
@@ -2132,6 +2133,20 @@ def build_transcriber(settings: Settings) -> Transcriber | None:
     )
 
 
+def build_voice(settings: Settings, http: httpx.AsyncClient | None) -> ElevenLabs | None:
+    """Voice notes answering voice messages in a chat, when ELEVENLABS_API_KEY is set."""
+    if not settings.elevenlabs_api_key:
+        return None
+    return ElevenLabs(
+        http,
+        settings.elevenlabs_api_key.get_secret_value(),
+        settings.elevenlabs_voice_id,
+        settings.elevenlabs_model,
+        language=settings.language,
+        max_chars=settings.elevenlabs_max_chars,
+    )
+
+
 @dataclass
 class Channels:
     """The chat channels that are set up, and the loops that keep them listening."""
@@ -2150,6 +2165,8 @@ def build_channels(settings: Settings, http: httpx.AsyncClient) -> Channels:
     transcribe = transcriber.transcribe if transcriber else None
     if transcriber:
         built.loops.append(transcriber.warm_up())
+    # Without transcription a voice message is never understood, so never answered aloud.
+    speaker = build_voice(settings, http) if transcriber else None
     if settings.whatsapp_enabled:
         whatsapp = WhatsAppChannel(
             Waha(http, *settings.chat_waha),
@@ -2158,6 +2175,7 @@ def build_channels(settings: Settings, http: httpx.AsyncClient) -> Channels:
             marker=settings.whatsapp_marker,
             poll_seconds=settings.whatsapp_poll_seconds,
             transcribe=transcribe,
+            speaker=speaker,
             own_number=settings.whatsapp_own_number,
         )
         built.channels.append(whatsapp)
@@ -2167,7 +2185,11 @@ def build_channels(settings: Settings, http: httpx.AsyncClient) -> Channels:
             http, settings.telegram_bot_token.get_secret_value(), settings.telegram_api_url
         )
         bot = TelegramBot(
-            api, settings.telegram_chat_ids, language=settings.language, transcribe=transcribe
+            api,
+            settings.telegram_chat_ids,
+            language=settings.language,
+            transcribe=transcribe,
+            speaker=speaker,
         )
         built.loops.append(bot.run())
         for channel in bot.channels.values():

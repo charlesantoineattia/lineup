@@ -369,6 +369,92 @@ async def test_a_forwarded_voice_message_is_data_and_one_not_understood_asks_for
     assert sent(send)["text"] == strings("en").chat_voice_unclear
 
 
+class Voice:
+    """A stand-in for speech.ElevenLabs."""
+
+    max_chars = 300
+
+    def __init__(self, audio: bytes | None = b"OggS-reply") -> None:
+        self.audio = audio
+        self.said: list[str] = []
+
+    async def speak(self, text: str) -> bytes | None:
+        self.said.append(text)
+        return self.audio
+
+
+async def heard_tonight(audio: bytes) -> str:
+    return "What are we doing tonight?"
+
+
+async def spoken_answer(text: str) -> str:
+    return "<voice>Cinema at 8, the link is below.</voice>\nhttps://example.com/a"
+
+
+@respx.mock
+async def test_a_voice_message_is_answered_by_a_voice_note_and_the_rest_in_writing():
+    voice = {"file_id": "F1", "mime_type": "audio/ogg"}
+    _, send = file_waiting(message(1, voice=voice), "voice/file_3.oga", b"OggS-voice")
+    send_voice = respx.post(f"{API}/sendVoice").mock(return_value=ok({"message_id": 8}))
+    speaker = Voice()
+    handler = Handler(spoken_answer)
+    async with httpx.AsyncClient() as http:
+        bot = bot_with(http, handler, transcribe=heard_tonight, speaker=speaker)
+        await bot.poll_once()
+        await answer_all(bot)
+        channel = bot.channels[USER]
+        quoted, whose = channel._quoted(
+            {"reply_to_message": {"message_id": 8, "from": {"is_bot": True}, "voice": {}}}
+        )
+
+    ((text, _, _),) = handler.asked
+    assert "<voice>" in text and "at most 300 characters" in text
+    assert speaker.said == ["Cinema at 8, the link is below."]
+    upload = send_voice.calls[0].request
+    assert b'name="voice"; filename="reply.ogg"' in upload.content
+    assert b"OggS-reply" in upload.content and f"{USER}".encode() in upload.content
+    assert [sent(send, n)["text"] for n in range(len(send.calls))] == ["https://example.com/a"]
+    assert whose == "own" and "«(voice note) Cinema at 8, the link is below.»" in quoted
+
+
+@pytest.mark.parametrize("voice_note", [None, b"OggS-reply"])
+@respx.mock
+async def test_without_a_voice_note_the_whole_answer_goes_in_writing(voice_note):
+    voice = {"file_id": "F1", "mime_type": "audio/ogg"}
+    _, send = file_waiting(message(1, voice=voice), "voice/file_3.oga", b"OggS-voice")
+    # No audio to be had, or Telegram refusing the voice note.
+    send_voice = respx.post(f"{API}/sendVoice").mock(
+        return_value=httpx.Response(400, json={"ok": False, "description": "Bad Request"})
+    )
+    async with httpx.AsyncClient() as http:
+        bot = bot_with(
+            http, Handler(spoken_answer), transcribe=heard_tonight, speaker=Voice(voice_note)
+        )
+        await bot.poll_once()
+        await answer_all(bot)
+
+    assert len(send_voice.calls) == (1 if voice_note else 0)
+    assert sent(send)["text"] == "Cinema at 8, the link is below.\nhttps://example.com/a"
+
+
+@respx.mock
+async def test_a_typed_or_forwarded_message_is_answered_in_writing_even_with_a_voice():
+    voice = {"file_id": "F1", "mime_type": "audio/ogg"}
+    _, send = file_waiting(
+        message(1, voice=voice, forward_origin={"type": "hidden_user"}), "v/f.oga", b"OggS"
+    )
+    speaker = Voice()
+    handler = Handler(spoken_answer)
+    async with httpx.AsyncClient() as http:
+        bot = bot_with(http, handler, transcribe=heard_tonight, speaker=speaker)
+        await bot.poll_once()
+        bot.dispatch({"message": message(2, "And tomorrow?")})
+        await answer_all(bot)
+
+    assert speaker.said == [] and all("<voice>" not in text for text, _, _ in handler.asked)
+    assert "<voice>" not in sent(send)["text"]
+
+
 @respx.mock
 async def test_choices_are_buttons_ticked_one_tap_at_a_time():
     send = respx.post(f"{API}/sendMessage").mock(return_value=ok({"message_id": 40}))

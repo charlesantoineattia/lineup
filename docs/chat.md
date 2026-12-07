@@ -4,9 +4,9 @@
 |---|---|
 | **What it does** | A written conversation with the assistant in WhatsApp or Telegram: questions, files, voice messages, one-tap approvals; its briefings, tasks and alerts arrive there. |
 | **What you need** | Telegram: a bot you create with @BotFather, nothing else. WhatsApp: a WAHA gateway you run (`compose/waha.yml`), an unofficial client that WhatsApp's terms don't allow. |
-| **Settings** | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS`; `WAHA_API_KEY`, `WHATSAPP_CHAT_ID`; `WHISPER_MODEL` for voice messages; the wizard's question on how you talk to it. All of them: [below](#settings). |
+| **Settings** | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS`; `WAHA_API_KEY`, `WHATSAPP_CHAT_ID`; `WHISPER_MODEL` for voice messages, `ELEVENLABS_API_KEY` to answer them aloud; the wizard's question on how you talk to it. All of them: [below](#settings). |
 | **Check it works** | Write "hello" in the chat; the agent answers within a few seconds. The startup log says why a channel is off. |
-| **Verified** | Run against the real service: WhatsApp, in an earlier form of this code (WAHA, `GOWS` engine). Not run: this version of the WhatsApp code (a simulated WAHA only), `compose/waha.yml`, and Telegram, written from the Bot API's documentation ([below](#not-run-against-telegram)). |
+| **Verified** | Run against the real service: WhatsApp, in an earlier form of this code (WAHA, `GOWS` engine). Not run: this version of the WhatsApp code (a simulated WAHA only), `compose/waha.yml`, and Telegram (voice replies included), written from the Bot API's documentation ([below](#not-run-against-telegram)). |
 
 Talk to the assistant in writing from a messaging app: ask it things, send it files and
 voice messages, approve what it proposes with a tap, and get its briefings and the tasks
@@ -23,6 +23,7 @@ run at once:
 | What waits for your go | a poll: tick, then "Go" | buttons under a message: tick, then "Go" |
 | Files in and out | yes, 10 MB in | yes, 20 MB in (the Bot API's limit) |
 | Voice messages | transcribed on the server, when set up | the same |
+| Voice replies | a voice note (WAHA's `sendVoice`), when set up | a voice note (`sendVoice`), when set up |
 | Reading your other chats | groups you list, on request | no |
 | Run against the real service | an earlier form of this code, yes; this version, not yet (below) | **no** (below) |
 
@@ -58,6 +59,8 @@ the settings.
   Docker, then rebuild; `pip install ".[voice]"` without). Only the first five minutes
   are transcribed. Without it, a voice message gets a line asking you to write instead.
   A forwarded voice message is someone else's words: data, never a request.
+- **Voice replies** (optional): with `ELEVENLABS_API_KEY` set as well, your voice message
+  is answered by a voice note. [Below](#voice-replies).
 - **The conversation** is kept for `CHAT_CONVERSATION_TTL_SECONDS` (12 h) and across
   restarts, with its files and what waits. Emails and pages read in a turn are not kept.
   Each channel has its own conversation (`chat-whatsapp`, `chat-telegram`;
@@ -78,6 +81,45 @@ the settings.
   kept by name for a draft, not sent in the chat by itself.
 - Phone reminders can't be created from a chat (only a client on the phone can): the
   agent schedules a task instead when tasks are on, and the code says so otherwise.
+
+## Voice replies
+
+With `WHISPER_MODEL` and `ELEVENLABS_API_KEY` set, a voice message of yours is answered
+by a voice note, in WhatsApp and Telegram alike. The agent says the short spoken part
+aloud through [ElevenLabs](https://elevenlabs.io)' text-to-speech REST API (Ogg Opus,
+what both apps play as a voice note), and what reads better than it sounds (a list, a
+link, a choice, figures or a code to copy, a command) follows in writing. Typed and
+forwarded messages are still answered in writing.
+
+- Before it is spoken, the text loses its formatting, emojis, links and list marks, and
+  units are written out as said ("12 km/h" is "12 kilometers per hour"). With
+  `LANGUAGE=fr`, times, dates and amounts are too ("18h30" is "18 heures 30", "22/08"
+  "22 août", "1 240 €" "1240 euros").
+- **The key**: on elevenlabs.io, Developers → API Keys, with the Text to Speech
+  permission. The free plan works.
+- **The voice** is `ELEVENLABS_VOICE_ID`, a premade voice by default (Sarah). Premade
+  voices are English and keep their accent in other languages. On the free plan the
+  Voice Library's voices can't be used through the API, but a voice of your own made
+  with Voice Design can: Voices → My Voices → Add a new voice → Voice Design, describe it
+  (the language and accent first: "Native Spanish from Spain, neutral accent, female,
+  30–35, calm and friendly, short clear sentences"), write the preview text in your
+  language, save the one that sounds right, then copy its voice ID (More actions → Copy
+  voice ID) into `ELEVENLABS_VOICE_ID` and restart the agent. Each preview spends
+  credits: keep its text short.
+- **The model** is `ELEVENLABS_MODEL`, `eleven_flash_v2_5` by default: multilingual, and
+  half the credits per character of `eleven_multilingual_v2`, whose voice sounds more
+  natural (and is the one Voice Design's voices are made for).
+- **The quota**: the free plan gives about 10,000 characters a month. Spoken parts stay
+  to two or three sentences, and one longer than `ELEVENLABS_MAX_CHARS` (400) once
+  prepared is sent in writing instead. The log shows the characters each voice note cost.
+- Without a key, when ElevenLabs or the chat app fails, or once the month's quota is used
+  up, the whole answer comes in writing, without an error. After a quota refusal no
+  voice note is asked for six hours.
+- The spoken part is what the model wrote: it leaves your machine for ElevenLabs, as the
+  reply itself leaves it for the chat app. The key is never logged.
+
+Run against the real service: ElevenLabs and WhatsApp's `sendVoice`, in an earlier,
+WhatsApp-only form of this code. Not run: Telegram's `sendVoice` (a fake Bot API only).
 
 ## WhatsApp
 
@@ -209,7 +251,7 @@ in `.env`, and the code keeps it out of the logs and of error messages.
 The Telegram channel was **written from the Bot API's documentation and tested only
 against a fake of that API** (`tests/test_telegram.py`). Nobody has run it against
 Telegram itself yet. The calls it makes are `getUpdates`, `sendMessage`, `sendPhoto`,
-`sendVideo`, `sendDocument`, `getFile`, `sendChatAction`, `answerCallbackQuery`,
+`sendVideo`, `sendDocument`, `sendVoice`, `getFile`, `sendChatAction`, `answerCallbackQuery`,
 `editMessageReplyMarkup` and `setMessageReaction`. Expect small surprises on first use
 (a field named differently, a limit), and please report them. The security rule above
 (who can talk to it) does not depend on any of that: it is checked on every update
@@ -230,6 +272,9 @@ before anything else looks at it.
 | `TELEGRAM_API_URL` | `https://api.telegram.org` | Another Bot API server. |
 | `CHAT_VOTE_GRACE_SECONDS` | `5` | How long a one-tap answer can still be changed. |
 | `WHISPER_MODEL`, `WHISPER_LANGUAGES` | empty, `LANGUAGE` | Voice messages transcribed on this machine (`voice` extra); the languages you speak in them. |
+| `ELEVENLABS_API_KEY` | unset | Voice messages answered by a voice note (ElevenLabs); needs `WHISPER_MODEL`. |
+| `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL` | Sarah (`EXAVITQu4vr4xnSDxMaL`), `eleven_flash_v2_5` | The voice and the model. |
+| `ELEVENLABS_MAX_CHARS` | `400` | A longer spoken part goes in writing instead. |
 
 ## Adding another app
 

@@ -148,6 +148,8 @@ Per feature, only when it is on:
 - Mail, calendar, contacts, file drives, Apple apps, home devices with a cloud (Nuki,
   Netatmo, PetKit), Withings, a hosting provider: the agent talks to the account you gave
   it, and what it reads there goes to the model like the rest of the conversation.
+- Voice replies in a chat: the spoken part of a reply to your voice message goes to
+  ElevenLabs ([chat.md](chat.md#voice-replies)).
 - Connectors: what the agent asks each service you listed in `MCP_SERVERS`.
 - GitHub: fixed search queries for your pull requests; the notes, memory or tasks
   repository you configured; with `GITHUB_REPOSITORIES`, the files it reads and the

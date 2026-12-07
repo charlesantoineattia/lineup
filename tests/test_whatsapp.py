@@ -592,6 +592,166 @@ async def test_a_voice_message_without_transcription_asks_for_text():
     assert "voice message" in json.loads(send.calls[0].request.content)["text"]
 
 
+async def transcribed(audio: bytes) -> str:
+    return "What are we doing tonight?"
+
+
+class Voice:
+    """A stand-in for speech.ElevenLabs."""
+
+    max_chars = 400
+
+    def __init__(self, audio: bytes | None | Exception = b"OggS-reply") -> None:
+        self.audio = audio
+        self.said: list[str] = []
+
+    async def speak(self, text: str) -> bytes | None:
+        self.said.append(text)
+        if isinstance(self.audio, Exception):
+            raise self.audio
+        return self.audio
+
+
+def spoken_reply(answer):
+    async def reply(text, files=None, quoted=""):
+        reply.asked.append(text)
+        return answer
+
+    reply.asked = []
+    return reply
+
+
+def voice_note_accepted():
+    return respx.post(f"{WAHA_URL}/api/sendVoice").mock(
+        return_value=httpx.Response(201, json={"id": "voice1"})
+    )
+
+
+def voiced_chat(http, answer, speaker, **options):
+    return WhatsAppChat(
+        Waha(http, WAHA_URL, "key", "me"),
+        CHAT,
+        answer,
+        clock=lambda: 100,
+        transcribe=transcribed,
+        speaker=speaker,
+        **options,
+    )
+
+
+@respx.mock
+async def test_a_voice_message_is_answered_by_a_voice_note_and_the_rest_in_writing():
+    send = voice_message_waiting()
+    voice_note = voice_note_accepted()
+    speaker = Voice()
+    reply = spoken_reply("<voice>Cinema at 8, I'm sending the link.</voice>\nhttps://example.com/a")
+    async with httpx.AsyncClient() as http:
+        await voiced_chat(http, reply, speaker).poll_once()
+
+    assert "<voice>" in reply.asked[0] and "at most 400 characters" in reply.asked[0]
+    assert speaker.said == ["Cinema at 8, I'm sending the link."]
+    payload = json.loads(voice_note.calls[0].request.content)
+    assert payload["file"]["mimetype"] == "audio/ogg; codecs=opus"
+    assert base64.b64decode(payload["file"]["data"]) == b"OggS-reply"
+    assert payload["convert"] is False
+    assert [json.loads(c.request.content)["text"] for c in send.calls] == [
+        "🤖 https://example.com/a"
+    ]
+
+
+@respx.mock
+async def test_a_reply_to_a_voice_note_quotes_what_it_said():
+    voice_message_waiting()
+    voice_note_accepted()
+    async with httpx.AsyncClient() as http:
+        chat = voiced_chat(http, spoken_reply("<voice>If you hear me, it works.</voice>"), Voice())
+        await chat.poll_once()
+        quoted, whose = chat._quoted({"replyTo": {"id": "true_x_voice1", "body": ""}})
+
+    assert whose == "own"
+    assert "«(voice note) If you hear me, it works.»" in quoted
+
+
+@respx.mock
+async def test_a_voice_note_without_anything_to_read_sends_no_text():
+    send = voice_message_waiting()
+    voice_note_accepted()
+    async with httpx.AsyncClient() as http:
+        await voiced_chat(
+            http, spoken_reply("<voice>Nothing tonight.</voice>"), Voice()
+        ).poll_once()
+
+    assert send.calls == []
+
+
+@respx.mock
+async def test_audio_not_in_ogg_is_converted_by_waha():
+    voice_message_waiting()
+    voice_note = voice_note_accepted()
+    async with httpx.AsyncClient() as http:
+        await voiced_chat(http, spoken_reply("<voice>Yes.</voice>"), Voice(b"ID3-mp3")).poll_once()
+
+    assert json.loads(voice_note.calls[0].request.content)["convert"] is True
+
+
+@pytest.mark.parametrize("audio", [None, RuntimeError("the voice service is down")])
+@respx.mock
+async def test_without_a_voice_note_the_whole_answer_goes_in_writing(audio):
+    send = voice_message_waiting()
+    voice_note = voice_note_accepted()
+    reply = spoken_reply("<voice>Cinema at 8.</voice>\nhttps://example.com/a")
+    async with httpx.AsyncClient() as http:
+        await voiced_chat(http, reply, Voice(audio)).poll_once()
+
+    assert voice_note.calls == []
+    assert [json.loads(c.request.content)["text"] for c in send.calls] == [
+        "🤖 Cinema at 8.\nhttps://example.com/a"
+    ]
+
+
+@respx.mock
+async def test_a_voice_note_waha_refuses_goes_in_writing():
+    send = voice_message_waiting()
+    respx.post(f"{WAHA_URL}/api/sendVoice").mock(return_value=httpx.Response(422))
+    async with httpx.AsyncClient() as http:
+        await voiced_chat(http, spoken_reply("<voice>Cinema at 8.</voice>"), Voice()).poll_once()
+
+    assert json.loads(send.calls[0].request.content)["text"] == "🤖 Cinema at 8."
+
+
+@respx.mock
+async def test_a_typed_message_is_answered_in_writing_even_with_a_voice():
+    respx.get(MESSAGES).mock(
+        return_value=httpx.Response(200, json=[message("m1", 101, "And tomorrow?")])
+    )
+    hints_accepted()
+    send = respx.post(f"{WAHA_URL}/api/sendText").mock(
+        return_value=httpx.Response(201, json={"id": "out1"})
+    )
+    speaker = Voice()
+    reply = spoken_reply("<voice>Sunny.</voice>")
+    async with httpx.AsyncClient() as http:
+        await voiced_chat(http, reply, speaker).poll_once()
+
+    assert "<voice>" not in reply.asked[0]
+    assert speaker.said == []
+    assert json.loads(send.calls[0].request.content)["text"] == "🤖 Sunny."
+
+
+@respx.mock
+async def test_a_forwarded_voice_message_is_answered_in_writing():
+    forwarded = {"Message": {"audioMessage": {"PTT": True, "contextInfo": {"isForwarded": True}}}}
+    send = voice_message_waiting(_data=forwarded)
+    speaker = Voice()
+    reply = spoken_reply("They suggest tonight.")
+    async with httpx.AsyncClient() as http:
+        await voiced_chat(http, reply, speaker).poll_once()
+
+    assert "<voice>" not in reply.asked[0]
+    assert speaker.said == []
+    assert json.loads(send.calls[0].request.content)["text"] == "🤖 They suggest tonight."
+
+
 @respx.mock
 async def test_a_file_the_agent_made_is_sent_and_never_answered():
     send = respx.post(f"{WAHA_URL}/api/sendFile").mock(

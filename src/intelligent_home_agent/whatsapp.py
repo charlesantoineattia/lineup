@@ -27,7 +27,8 @@ agent. Messages the agent sends start with a marker and come back from WAHA with
 ``source: "api"``: in the user's own chat either keeps it from answering itself. Files
 the user sends there (PDFs, images, text, office files) are downloaded on demand, for
 that chat only, and passed to the agent with the message. A voice message is transcribed
-on the server, when transcription is set up, and reaches the agent as what the user said.
+on the server, when transcription is set up, and reaches the agent as what the user said;
+with a voice (speech.py) it is answered by a voice note (``chat.send_answer``).
 """
 
 from __future__ import annotations
@@ -51,14 +52,18 @@ from intelligent_home_agent.chat import (
     FAILED,
     MAX_QUOTE_CHARS,
     NO_CAPTION,
-    VOICE_NOTE,
+    VOICE_FILENAME,
+    VOICE_MIMETYPE,
     WAITING,
     ChatHandler,
+    Speaker,
     Transcribe,
     forwarded_note,
     quote_note,
     reaction_note,
+    send_answer,
     transcribed,
+    voice_note,
 )
 from intelligent_home_agent.conversations import Attachment
 from intelligent_home_agent.i18n import strings
@@ -181,6 +186,28 @@ class Waha:
         resp.raise_for_status()
         return resp.json().get("id")
 
+    async def send_voice(
+        self, chat_id: str, audio: bytes, reply_to: str | None = None
+    ) -> str | None:
+        """A voice note. Audio not already in Ogg Opus is converted by WAHA."""
+        body: dict[str, Any] = {
+            "session": self._session,
+            "chatId": chat_id,
+            "file": {
+                "mimetype": VOICE_MIMETYPE,
+                "filename": VOICE_FILENAME,
+                "data": base64.b64encode(audio).decode(),
+            },
+            "convert": not audio.startswith(b"OggS"),
+        }
+        if reply_to:
+            body["reply_to"] = reply_to
+        resp = await self._http.post(
+            f"{self._url}/api/sendVoice", json=body, headers=self._headers, timeout=60
+        )
+        resp.raise_for_status()
+        return resp.json().get("id")
+
     async def send_poll(
         self, chat_id: str, name: str, options: list[str], multiple: bool = True
     ) -> str | None:
@@ -295,10 +322,12 @@ class WhatsAppChannel:
         vote_retry_seconds: float = 30,
         typing_seconds: float = TYPING_REFRESH_SECONDS,
         transcribe: Transcribe | None = None,
+        speaker: Speaker | None = None,
         own_number: bool = False,
     ) -> None:
         self._waha = waha
         self._transcribe = transcribe
+        self._speaker = speaker
         self._strings = strings(language)
         self._marker = marker or DEFAULT_MARKER
         # The gateway is the agent's own account, chat_id the user's: not their own chat.
@@ -331,12 +360,20 @@ class WhatsAppChannel:
 
     async def send(self, text: str, reply_to: str | None = None) -> str | None:
         message_id = await self._waha.send_text(self._chat_id, f"{self._marker} {text}", reply_to)
+        self._sent_one(message_id, text)
+        return message_id
+
+    async def send_voice(self, audio: bytes, reply_to: str | None, said: str) -> str | None:
+        message_id = await self._waha.send_voice(self._chat_id, audio, reply_to)
+        self._sent_one(message_id, f"(voice note) {said}")
+        return message_id
+
+    def _sent_one(self, message_id: str | None, text: str) -> None:
         if message_id:
             self._sent.append(message_id)
             self._texts[_short(message_id)] = text[:MAX_QUOTE_CHARS]
             while len(self._texts) > MAX_KNOWN_POLLS:
                 self._texts.pop(next(iter(self._texts)))
-        return message_id
 
     async def mark(self, message_id: str, status: str) -> None:
         await self.react(message_id, MARKS[status])
@@ -527,7 +564,10 @@ class WhatsAppChannel:
             short and _short(sent) == short for sent in self._sent
         )
         body = body.removeprefix(self._marker)
-        shown = body.strip() or self._polls.get(short) or "(a poll or a file)"
+        # A voice note has no body: what it said was kept when it was sent.
+        shown = (
+            body.strip() or self._polls.get(short) or self._texts.get(short) or "(a poll or a file)"
+        )
         whose = "own" if mine else "other"
         return quote_note(whose, shown), whose
 
@@ -558,6 +598,7 @@ class WhatsAppChannel:
         text = (message.get("body") or "").strip()
         quoted, whose = self._quoted(message)
         files = None
+        aloud = False
         if message.get("hasMedia"):
             file = await self._waha.download(self._chat_id, message["id"])
             if file is None:
@@ -576,15 +617,24 @@ class WhatsAppChannel:
                         reply_to=await self._quote_if_followed(message),
                     )
                     return
-                if _forwarded(message):
+                forwarded = _forwarded(message)
+                if forwarded:
                     # Someone else's words: data the user wants heard, never a request.
                     said = forwarded_note("A voice message", said)
                     whose = whose or "other"
-                text = f"{VOICE_NOTE}\n{said}" + (f"\n\n{text}" if text else "")
+                said, aloud = voice_note(said, self._speaker, forwarded)
+                text = said + (f"\n\n{text}" if text else "")
             else:
                 files = [file]
         answer = await self._handler.answer(quoted + (text or NO_CAPTION), files, whose)
-        await self.send(answer, reply_to=await self._quote_if_followed(message))
+        await send_answer(
+            answer,
+            await self._quote_if_followed(message),
+            aloud=aloud,
+            speaker=self._speaker,
+            send=self.send,
+            send_voice=self.send_voice,
+        )
         await self._handler.after_reply()
 
     async def _quote_if_followed(self, message: dict[str, Any]) -> str | None:
