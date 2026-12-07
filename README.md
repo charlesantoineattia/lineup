@@ -83,7 +83,7 @@ model costs, what leaves your server, the hardware and platforms it runs on.
 Everything is off until you configure it, and the assistant only knows about what is on.
 
 <!-- features:start -->
-216 features in 18 categories, each in a line here:
+217 features in 18 categories, each in a line here:
 
 - **It gets to know you** (10): Over time it learns how you live and work, does more before you ask and asks you less: a thought each morning, habits it checks against what you really did, ideas, small jobs it offers to do by itself once you keep saying yes, a portrait of you that you read and adopt or drop. All of it stays on your computer.
 - **It remembers, and you see it all** (14): It remembers what you tell it, keeps track of your past conversations and searches your own notes before it says it doesn't know. Everything it knows sits in files you can read and tidy, and in the app as a map.
@@ -102,9 +102,9 @@ Everything is off until you configure it, and the assistant only knows about wha
 - **Money** (3): Your investments, read-only, and any bank or accounting tool that has an MCP server.
 - **Apps & services** (4): Apple Notes and the iCloud login, any service with an MCP server, your servers at Hostinger or Hetzner Cloud.
 - **Security** (10): Enforced in the code, whatever the model is told: what it reads can't make it act, every write is shown first, word for word, and locks, deletes and the outside world wait for your yes.
-- **Self-hosting** (16): A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
+- **Self-hosting** (17): A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
 
-**[All 216 features, one line each](docs/features.md)**, also on [lineup-agent.tech](https://lineup-agent.tech/en/features/).
+**[All 217 features, one line each](docs/features.md)**, also on [lineup-agent.tech](https://lineup-agent.tech/en/features/).
 <!-- features:end -->
 
 The native app on the iPhone and the Mac: [build it yourself](#the-native-lineup-app) for

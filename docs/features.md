@@ -162,7 +162,7 @@ Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP camera
 - **Who is home**: the devices on your network and whose phone is there, read-only. _Optional: a supported router (an Orange Livebox so far)._ [More](home-devices.md#router) <!-- tools: router, livebox; hub: router -->
 - **Home Assistant, as one more way**: whatever your Home Assistant already controls, found, read and driven through services; locks, alarms and covers need your yes in a later message. _Optional: Home Assistant._ [More](setup.md#3-the-home) <!-- tools: home_assistant -->
 - **The home reached from anywhere**: even when Lineup runs on a server far away, it reaches your devices at home through a private link. _Optional: Tailscale or a VPN._ [More](home-devices.md#reaching-the-home-network) <!-- tools: tunnel -->
-- **Leaving home**: what is still unlocked, on or playing when you leave, fixed on your yes. _Optional: a device above or Home Assistant, and a phone automation._ [More](home-devices.md#leaving-home)
+- **Leaving home**: what is still unlocked, on or playing when you leave, fixed on your yes; a light you had it turn on lately, for the cat or to look lived in, is left alone. _Optional: a device above or Home Assistant, and a phone automation._ [More](home-devices.md#leaving-home)
 - **Leaving home, by itself**: the same check when the app leaves your home zone or your phone leaves the Wi-Fi. _Optional: the location feature or the router._ [More](home-devices.md#leaving-home) <!-- hub: leaving_home, leaving_home_wifi -->
 - **The sentinel**: a new device on the network, motion while you are away with the picture and a line describing it, low batteries, devices offline; it alerts and never acts. _Optional: turned on, a router, Netatmo or Nuki, and a chat or push._ [More](home-devices.md#the-sentinel) <!-- hub: sentinel -->
 - **The sentinel from the chat**: "what does the sentinel watch?", a rule turned off or on, a device marked as known. _Optional: the sentinel._ [More](home-devices.md#the-sentinel)
@@ -173,7 +173,7 @@ Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP camera
 
 Its state and position, locked or warmed up on your yes, unlocked only with proof, and what you left open (an Audi so far).
 
-- **The car's state**: locked or not, doors and windows, fuel or charge, range, mileage, service due. _Optional: a supported car (an Audi so far, through an unofficial API)._ [More](home-devices.md#car) <!-- tools: car, audi; hub: car -->
+- **The car's state**: locked or not, doors and windows, fuel or charge, range, mileage, service due; an old report is said as such, and the car can be woken for a fresh one. _Optional: a supported car (an Audi so far, through an unofficial API)._ [More](home-devices.md#car) <!-- tools: car, audi; hub: car -->
 - **Where it is parked**: the car's last position. _Optional: a supported car._ [More](home-devices.md#car) <!-- tools: car -->
 - **Lock and heating**: lock it, warm it up before you leave. _Optional: a supported car and its PIN._ [More](home-devices.md#car) <!-- tools: car -->
 - **Unlock with proof**: the car opens only with a code from your authenticator app or letters of your secret phrase. _Optional: a supported car and unlock codes._ [More](home-devices.md#car) <!-- tools: car, unlock_codes -->
@@ -236,7 +236,7 @@ A food journal from a photo, workout programmes and their runner, recipes with t
 Scheduled tasks that stay quiet when there is nothing new, reminders on your phone, in a repository or in Apple Reminders.
 
 - **Reminders on your phone**: "remind me at six" from Siri becomes a reminder on the device. _Built in._ [More](integrations.md) <!-- tools: general -->
-- **Scheduled tasks**: "remind me tomorrow at ten", "every Monday tell me…", until a date, silent when there is nothing new. _Optional: a chat or push._ [More](tasks.md) <!-- tools: scheduled_tasks -->
+- **Scheduled tasks**: "remind me tomorrow at ten", "every Monday tell me…", until a date, silent when there is nothing new; a watch on the news starts clean each time. _Optional: a chat or push._ [More](tasks.md) <!-- tools: scheduled_tasks -->
 - **Tasks folded into the briefing**: a daily check said in the morning briefing instead of its own message. _Optional: a chat or push._ [More](tasks.md#a-task-file)
 - **Tasks kept in GitHub**: the tasks as files in a repository of yours, editable from any computer. _Optional: a notes repository._ [More](tasks.md#where-tasks-are-kept-tasks_store)
 - **Task reports for a client**: the last reports fetched by Home Assistant or a script, to read them aloud. _Optional: tasks on._ [More](tasks.md#what-it-needs)
@@ -339,6 +339,7 @@ A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or y
 - **Runs anywhere**: Docker Compose or plain Python, on a home server, a Raspberry Pi, a NAS or a VPS. _Built in._ [More](deployment.md)
 - **Reach it safely**: the home network, Tailscale or Tailscale Funnel, Cloudflare Tunnel, or your own domain behind Caddy or Traefik. _Optional: one of them._ [More](setup.md#4-reaching-the-agent)
 - **Secrets in a manager**: the settings in Doppler or another secrets manager instead of a file in clear. _Optional: a secrets manager._ [More](secrets.md)
+- **A ready-made image**: each release published ready to run, for usual computers and a Raspberry Pi 4 or 5, with a record of how it was built and what it contains, so a small machine skips the build. _Optional: Docker Compose 2.24 or later and a release checked out._ [More](setup.md#a-prebuilt-image)
 - **Only the libraries you use**: optional extras and system packages added to the image by a setting. _Built in._ [More](settings.md#docker-compose)
 - **Update in one command**: pull and rebuild, the coder left running unless it changed. _Built in._ [More](setup.md#6-check-update-back-up)
 - **Health checks**: the agent's and Home Assistant's health, and a startup log listing the tools and why a feature is off. _Built in._ [More](setup.md#6-check-update-back-up)
