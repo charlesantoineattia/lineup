@@ -349,14 +349,89 @@ _ROW_TARGET_JS = (
 }"""
 )
 
-# Before a click or typing by number: the marks the page put on elements itself come off.
-_UNMARK_JS = (
-    """({mark}) => {"""
+# Before a click or typing by number, once the marks the page put on elements itself came
+# off: the element given that number, as long as it is still in the page and the only one
+# carrying it, else null.
+_PIN_JS = (
+    """({mark, id}) => {"""
     + _PAGE_HELPERS_JS
     + """
-  return null;
+  const el = marks.given.get(id);
+  const carrying = document.querySelectorAll(`[${mark}="${id}"]`);
+  return el && el.isConnected && carrying.length === 1 && carrying[0] === el ? el : null;
 }"""
 )
+CHANGED = (
+    "The page changed since its snapshot (element {number}): take a new snapshot with "
+    "browser_open (the tab is taken as it is) before acting on it."
+)
+
+
+class Pinned:
+    """An element resolved once, from the number the snapshot gave it: clicks and typing
+    act on that element itself, so the page can't swap another in under the number
+    between the check and the action. The few calls the tools make of a locator."""
+
+    def __init__(self, element: Any) -> None:
+        self._element = element
+
+    async def evaluate(self, script: str, **_: Any) -> Any:
+        return await self._element.evaluate(script)
+
+    async def get_attribute(self, name: str) -> str | None:
+        return await self._element.get_attribute(name)
+
+    async def scroll_into_view_if_needed(self, **kwargs: Any) -> None:
+        await self._element.scroll_into_view_if_needed(**kwargs)
+
+    async def bounding_box(self, **_: Any) -> Any:
+        return await self._element.bounding_box()
+
+    async def click(self, **kwargs: Any) -> None:
+        await self._element.click(**kwargs)
+
+    async def dblclick(self, **kwargs: Any) -> None:
+        await self._element.dblclick(**kwargs)
+
+    async def dispatch_event(self, kind: str, **_: Any) -> None:
+        await self._element.dispatch_event(kind)
+
+    async def input_value(self, **kwargs: Any) -> str:
+        return await self._element.input_value(**kwargs)
+
+    async def press_sequentially(self, text: str, **kwargs: Any) -> None:
+        await self._element.type(text, **kwargs)
+
+    async def press(self, key: str, **kwargs: Any) -> None:
+        await self._element.press(key, **kwargs)
+
+    def locator(self, selector: str) -> Inside:
+        return Inside(self._element, selector)
+
+
+class Inside:
+    """An element found from a pinned one (an <option>'s own drop-down list)."""
+
+    def __init__(self, element: Any, selector: str) -> None:
+        self._element, self._selector = element, selector
+
+    async def select_option(self, **kwargs: Any) -> None:
+        found = await self._element.query_selector(self._selector)
+        if found is None:
+            raise ToolError("The page changed: take a new snapshot with browser_open.")
+        await found.select_option(**kwargs)
+
+
+async def pin(page: Any, mark: str, number: str) -> Pinned:
+    """The element carrying that number in mark, resolved once (Pinned)."""
+    if not number.isdigit():
+        raise ToolError("Give the element's number from the snapshot.")
+    handle = await page.evaluate_handle(_PIN_JS, {"mark": mark, "id": number})
+    element = handle.as_element()
+    if element is None:
+        await handle.dispose()
+        raise ToolError(CHANGED.format(number=number))
+    return Pinned(element)
 
 
 class Page(Protocol):
@@ -368,6 +443,7 @@ class Page(Protocol):
 
     async def goto(self, url: str, **kwargs: Any) -> Any: ...
     async def evaluate(self, script: str, arg: Any = None) -> Any: ...
+    async def evaluate_handle(self, script: str, arg: Any = None) -> Any: ...
     async def screenshot(self, **kwargs: Any) -> bytes: ...
     def locator(self, selector: str) -> Any: ...
 
@@ -1420,7 +1496,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         element, text = str(args.get("element") or ""), str(args.get("text") or "").strip()
         row = str(args.get("row") or "").strip()
         if element:
-            return await numbered(page, element), f"element {element}"
+            return await pin(page, browser.mark, element), f"element {element}"
         if row:
             found = await page.evaluate(
                 _ROW_TARGET_JS, {"row": row, "name": text, "mark": browser.mark}
@@ -1428,7 +1504,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             if not isinstance(found, dict) or not found.get("id"):
                 raise ToolError(str((found or {}).get("error") or f"No row shows «{row}»."))
             what = f"«{found.get('name', '')}» in the row «{row}» (element {found['id']})"
-            return await numbered(page, str(found["id"])), what
+            return await pin(page, browser.mark, str(found["id"])), what
         if text:
             # The innermost element showing that text: a click there reaches the row's
             # own handler too.
@@ -1436,20 +1512,6 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         raise ToolError(
             "Give the element's number from the snapshot, the row it sits in, or the text it shows."
         )
-
-    async def numbered(page: Page, number: str) -> Any:
-        """The element the snapshot gave that number, as long as it is the only one that
-        carries it."""
-        if not number.isdigit():
-            raise ToolError("Give the element's number from the snapshot.")
-        await page.evaluate(_UNMARK_JS, {"mark": browser.mark})
-        locator = page.locator(f"[{browser.mark}='{number}']")
-        if await locator.count() != 1:
-            raise ToolError(
-                f"The page changed since its snapshot (element {number}): take a new snapshot "
-                "with browser_open (the tab is taken as it is) before acting on it."
-            )
-        return locator.first
 
     async def seen(page: Page, snap: dict[str, Any]) -> Any:
         """The page after an action, with a capture of the screen: a booking site may

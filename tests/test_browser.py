@@ -22,9 +22,6 @@ class Field:
         self.page, self.element = page, element
         self.first = self
 
-    async def count(self):
-        return self.page.carrying.get(self.element, 1)
-
     async def get_attribute(self, name):
         return self.page.types.get(self.element) if name == "type" else None
 
@@ -57,6 +54,11 @@ class Field:
             typed[-1] = (self.element, typed[-1][1] + text)
         else:
             typed.append((self.element, text))
+
+    type = press_sequentially  # an element handle's name for it
+
+    async def query_selector(self, selector):
+        return self.locator(selector)
 
     async def evaluate(self, script, **_):
         tag, value = self.page.tags.get(self.element, ("a", ""))
@@ -118,8 +120,8 @@ class FakePage:
         self.boxes = {}  # element -> its box on screen; none: no mouse path to it
         self.values = {}  # element -> the text a field already holds
         self.click_kwargs = []
-        self.carrying = {}  # element -> how many elements carry its number; 1 by default
-        self.marks, self.selectors = [], []  # the marks taken off, the selectors asked for
+        self.changed = set()  # the numbers no longer on their own element alone
+        self.pins = []  # the numbers resolved to their element, with the mark
         self.mouse = FakeMouse()
         self.keyboard = FakeKeyboard(self)
 
@@ -135,9 +137,6 @@ class FakePage:
         if isinstance(arg, dict) and "row" in arg:
             self.rows.append(arg)
             return self.row_target
-        if isinstance(arg, dict) and "max" not in arg:
-            self.marks.append(arg["mark"])
-            return None
         self.snapshots += 1
         if self.frames_later is not None and self.snapshots > 2:
             self.frames = self.frames_later
@@ -170,8 +169,15 @@ class FakePage:
         self.captured = kwargs
         return b"\x89PNG" + self.url.encode()
 
+    async def evaluate_handle(self, script, arg):
+        self.pins.append((arg["mark"], arg["id"]))
+        element = None if arg["id"] in self.changed else Field(self, arg["id"])
+        return SimpleNamespace(as_element=lambda: element, dispose=self._dispose)
+
+    async def _dispose(self):
+        pass
+
     def locator(self, selector):
-        self.selectors.append(selector)
         if selector.startswith("text="):
             return Field(self, selector)
         return Field(self, selector.split("'")[1])
@@ -766,7 +772,7 @@ async def test_a_number_only_its_own_element_carries_is_clicked_in_this_sessions
     assert browser.mark.startswith("data-agent-") and browser.mark != other.mark
 
     await click.handler({"element": "1"}, ctx)
-    browser.fake.carrying = {"1": 2, "3": 0}
+    browser.fake.changed = {"1", "3"}
     with pytest.raises(ToolError, match="page changed"):
         await click.handler({"element": "1"}, ctx)
     with pytest.raises(ToolError, match="page changed"):
@@ -775,9 +781,8 @@ async def test_a_number_only_its_own_element_carries_is_clicked_in_this_sessions
         await click.handler({"element": "1'], a, [x='1"}, ctx)
 
     assert browser.fake.clicked == ["1"] and browser.fake.typed == []
-    assert browser.fake.selectors == [f"[{browser.mark}='1']"] * 2 + [f"[{browser.mark}='3']"]
-    # The marks the page put on elements itself come off before each number is looked up.
-    assert browser.fake.marks == [browser.mark] * 3
+    # Each number is resolved once, in this session's mark, to the element acted on.
+    assert browser.fake.pins == [(browser.mark, "1"), (browser.mark, "1"), (browser.mark, "3")]
 
 
 async def test_an_icon_in_a_row_is_clicked_by_the_rows_text(browser, ctx, tmp_path, monkeypatch):

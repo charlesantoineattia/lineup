@@ -166,9 +166,10 @@ still blocks the browser after you passed its check, it is judging the address: 
 - **Clicks land where the snapshot said.** Elements are numbered in an attribute whose
   name is drawn for each browser session (`data-agent-<random>`), and which element got
   which number is kept in the scripts' own world, out of the page's reach: a number the
-  page put on an element itself comes off, and a click or typing by number needs exactly
-  one element carrying it, else the agent is told the page changed and takes a new
-  snapshot.
+  page put on an element itself comes off. A click or typing by number resolves the
+  element once, from that record, and acts on that element itself, so the page can't swap
+  another in under the number afterwards; when it left the page, or another element
+  carries its number too, the agent is told the page changed and takes a new snapshot.
 - **The control port** listens on Chrome's localhost; `browser-cdp` relays it on an
   internal network to the agent's address alone.
 - **The page you log in through** is the sensitive part: whoever reaches it uses Chrome
