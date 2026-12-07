@@ -10,7 +10,7 @@ from lineup_agent.config import Settings
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 # Pages that are not a feature: the guided path and the reference pages.
-GUIDES = {"setup", "settings", "deployment", "hub-api"}
+GUIDES = {"setup", "settings", "deployment", "hub-api", "faq"}
 START = ["What it does", "What you need", "Settings", "Check it works", "Verified"]
 
 
@@ -90,7 +90,8 @@ def _anchors(path: Path) -> set[str]:
 
 def test_links_between_the_pages_lead_somewhere():
     broken = []
-    for page in [ROOT / "README.md", ROOT / "AGENTS.md", *DOCS.glob("*.md")]:
+    community = [ROOT / name for name in ("SECURITY.md", "CONTRIBUTING.md")]
+    for page in [ROOT / "README.md", ROOT / "AGENTS.md", *community, *DOCS.glob("*.md")]:
         text = re.sub(r"```.*?```", "", page.read_text(), flags=re.S)
         for target in re.findall(r"\]\(([^)\s]+)\)", text):
             if target.startswith(("http://", "https://", "mailto:")):

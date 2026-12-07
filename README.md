@@ -68,6 +68,9 @@ model with Ollama...), how it reaches Home Assistant, how you reach it (home net
 Tailscale, Cloudflare Tunnel, your own domain) and how you talk to it. Then one line per
 feature you can add.
 
+**[FAQ](docs/faq.md)**: why the AGPL, how it compares with Home Assistant Assist, what the
+model costs, what leaves your server, the hardware and platforms it runs on.
+
 ## What it does
 
 Everything is off until you configure it, and the assistant only knows about what is on.
@@ -355,6 +358,9 @@ Each feature adds its own rules on top, described on its page:
 
 What leaves your server, and to whom: [docs/deployment.md](docs/deployment.md#data-that-leaves-the-server).
 
+Found a way around one of these rules? Please report it privately, as
+[SECURITY.md](SECURITY.md) says, never in a public issue.
+
 ## Configuration
 
 Environment variables, usually in `.env`. The wizard writes the common ones,
@@ -561,7 +567,8 @@ was **not run against the real service** yet, collected from the feature pages:
   and a start from this repository of `compose/kb.yml`, `compose/drive.yml` and
   `compose/coder.yml`.
 
-If you run one of these, an issue saying what worked and what didn't is welcome.
+If you run one of these, an issue saying what worked and what didn't is welcome (its
+template is "I ran a feature for real"). Code and docs too: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Roadmap
 

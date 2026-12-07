@@ -1,0 +1,61 @@
+name: Bug report
+description: Something doesn't work as the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A way around the security rules (an action without your go, data leaving) is a
+        vulnerability: report it privately instead, through the link on the previous page.
+        Take out anything personal (names, addresses, tokens, IPs, hostnames) before posting.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      placeholder: |
+        1. Ask "..." in the Telegram chat
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The commit you run (`git rev-parse --short HEAD`).
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How it runs
+      options:
+        - Docker Compose
+        - Without Docker (Python)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: LLM_PROVIDER, the model, and ENGINE if it is subscription.
+      placeholder: anthropic, claude-sonnet-5-5, ENGINE=api
+  - type: input
+    id: feature
+    attributes:
+      label: Feature involved
+      description: The docs page of the feature, if one is involved.
+      placeholder: docs/mail-calendar.md
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The relevant lines of `scripts/dc logs agent`, with secrets and personal data removed.
+      render: text
