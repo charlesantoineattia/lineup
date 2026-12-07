@@ -201,11 +201,11 @@ you paste the result back:
 
 rclone then renews the token by itself and writes it back to its config. It stops working
 when the service revokes it: you changed your password, removed rclone's access, or left
-it unused for months (Box: 60 days, OneDrive: about 90). Then renew it:
+it unused for months (Box: 60 days, OneDrive: about 90). Then renew it, in one command
+(it logs in again, checks the drive answers, then restarts the sidecar):
 
 ```bash
-docker compose run --rm -it --entrypoint rclone drive config reconnect gdrive:
-docker compose restart drive
+scripts/drive-renew.sh gdrive
 ```
 
 Google Drive: rclone's shared app is rate-limited, so its documentation recommends
@@ -233,12 +233,17 @@ Choose `n`, the name from `DRIVES` (`icloud`), the type `iclouddrive`, then your
 and password. A code arrives on your Apple devices: type it. Quit, then
 `docker compose restart drive`.
 
-Every 30 days (the agent says when the login was refused):
+Every 30 days (the agent says when the login was refused), in one command on the server,
+or from your own computer through SSH so the code is typed there:
 
 ```bash
-docker compose run --rm -it --entrypoint rclone drive config reconnect icloud:
-docker compose restart drive
+scripts/drive-renew.sh icloud
+ssh -t <user>@<server> 'cd <repository folder> && scripts/drive-renew.sh icloud'
 ```
+
+It logs `icloud:` in again (type the code that arrives on your Apple devices), checks the
+drive answers, then restarts the `drive` sidecar; when the drive still refuses, nothing is
+restarted. The login stays in the `drive_config` volume: no file is copied anywhere.
 
 ### Password or key
 

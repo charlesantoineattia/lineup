@@ -117,6 +117,7 @@ scripts/setup.py         the wizard: interactive .env writer (stdlib only). A sh
 scripts/                 build_shortcuts.py (Siri Shortcuts, macOS), mcp_login.py (a
                          connector's browser login), jobs_setup.py (Managed Agents),
                          browser-auth.sh (the remote browser's login page),
+                         drive-renew.sh (a drive's login renewed in one command),
                          private_bridge.py and its setup (run on the user's own computer,
                          docs/private-bridge.md), and one login or pairing script per
                          device that needs it
