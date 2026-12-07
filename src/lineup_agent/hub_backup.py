@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 from typing import BinaryIO
 
-DATABASES = ("hub.sqlite", "sessions.sqlite")
+DATABASES = ("hub.sqlite", "sessions.sqlite", "chat.sqlite")
 FILES = (
     "settings.json",
     "features.json",
@@ -38,8 +38,9 @@ REBUILT = ("cache.json", "pr-snapshot.json", "kb-graph.json", "github-sync.json"
 # Never copied: location-history.sqlite holds the positions only as many days as the user
 # chose, and a backup would keep them longer; handoff-key (HUB_SIGNING) would let whoever
 # holds the archive sign notes that run on the user's computers. A lost key is made again
-# and trusted once more on each computer.
-LEFT_OUT = ("location-history.sqlite", "handoff-key")
+# and trusted once more on each computer. chat-files/ (the chat's files and voice notes)
+# is kept only FILES_KEEP_DAYS, as the chat apps keep theirs.
+LEFT_OUT = ("location-history.sqlite", "handoff-key", "chat-files")
 ARCHIVE_ROOT = "hub"
 # GNU headers write a size of 8 GiB or more in base-256 in the header itself, which
 # busybox tar reads; PAX puts it only in an extended record.

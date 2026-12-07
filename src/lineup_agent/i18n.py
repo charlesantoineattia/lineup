@@ -479,6 +479,12 @@ class Strings:
     # A day's meal estimates landed (meal.estimated): its title, and its body.
     hub_push_meals_title: str
     hub_push_meals_body: str  # {count}, {protein}
+    # The app's chat (hub_chat.py): the push when actions wait for the user's go there, the
+    # line when the user stops a turn, and when a turn failed.
+    hub_chat_proposals_one: str
+    hub_chat_proposals_many: str  # {count}
+    hub_chat_stopped: str
+    hub_chat_failed: str
     # The guides (guides.py, tools/guides.py): the name of a session or circuit left
     # unnamed, and how saving one reads when it waits for the user's go.
     guide_session_name: str  # {n}
@@ -1265,6 +1271,10 @@ LANGUAGES: dict[str, Strings] = {
         hub_push_issue_followed="Now followed",
         hub_push_meals_title="Meals estimated",
         hub_push_meals_body="{count} estimated · {protein} g protein",
+        hub_chat_proposals_one="1 action waits for your go",
+        hub_chat_proposals_many="{count} actions wait for your go",
+        hub_chat_stopped="Stopped: nothing more was done.",
+        hub_chat_failed="Something went wrong with this message. Send it again?",
         guide_session_name="Session {n}",
         guide_circuit_name="Circuit {n}",
         guide_kinds={"workout": "workout", "recipe": "recipe", "guide": "guide"},
@@ -2110,6 +2120,10 @@ LANGUAGES: dict[str, Strings] = {
         hub_push_issue_followed="Maintenant suivie",
         hub_push_meals_title="Repas estimés",
         hub_push_meals_body="{count} repas · {protein} g prot",
+        hub_chat_proposals_one="1 action attend ton accord",
+        hub_chat_proposals_many="{count} actions attendent ton accord",
+        hub_chat_stopped="Arrêté : rien de plus n'a été fait.",
+        hub_chat_failed="Ce message n'a pas abouti. Tu le renvoies ?",
         guide_session_name="Séance {n}",
         guide_circuit_name="Circuit {n}",
         guide_kinds={"workout": "programme", "recipe": "recette", "guide": "guide"},

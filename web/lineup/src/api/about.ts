@@ -23,6 +23,7 @@ export const FEATURES = [
   'followups',
   'sentinel',
   'autonomy',
+  'chat',
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];

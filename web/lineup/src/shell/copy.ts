@@ -10,6 +10,7 @@ export const shellCopy = {
   },
   place: {
     today: 'Aujourd’hui',
+    chat: 'Discussion',
     knowledge: 'Savoir',
     pullRequests: 'Pull requests',
     reviews: 'Revues demandées',

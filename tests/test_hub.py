@@ -1084,7 +1084,8 @@ def test_about_answers_without_a_token_and_with_one(client):
     assert public.json() == {
         "assistant_name": "Nova",
         "languages": ["en", "fr"],
-        "features": ["devices", "overview", "settings"],
+        # The app's chat comes with the hub, and the requests answered in it.
+        "features": ["chat", "devices", "overview", "requests", "settings"],
     }
     _, token = pair(client)
     assert client.get(f"{BASE}/about", headers=bearer(token)).json() == public.json()
@@ -1099,7 +1100,7 @@ def test_about_names_the_server_language_first_and_push_when_it_is_on(env, monke
     with TestClient(main.app) as client:
         about = client.get(f"{BASE}/about").json()
     assert about["languages"] == ["fr", "en"]
-    assert about["features"] == ["devices", "overview", "push", "settings"]
+    assert about["features"] == ["chat", "devices", "overview", "push", "requests", "settings"]
 
 
 def test_an_empty_pairing_body_is_refused_without_spending_an_attempt(client):

@@ -61,6 +61,17 @@ export const TODAY: Place = {
   count: (overview, scope) => inScope(overview.attention, scope).length,
 };
 
+export const CHAT: Place = {
+  id: 'chat',
+  feature: 'chat',
+  title: shellCopy.place.chat,
+  icon: 'chat',
+  color: 'var(--assistant-text)',
+  to: paths.chat(),
+  space: null,
+  matches: under('/chat'),
+};
+
 export const KNOWLEDGE: Place = {
   id: 'knowledge',
   feature: 'knowledge',
@@ -246,7 +257,7 @@ export const TIMERS: Place = {
   matches: under('/timers'),
 };
 
-export const ALL_PLACES: Place[] = [TODAY, KNOWLEDGE, ...PRO_PLACES, ...PERSO_PLACES, SEARCH, SETTINGS, TIMERS];
+export const ALL_PLACES: Place[] = [TODAY, CHAT, KNOWLEDGE, ...PRO_PLACES, ...PERSO_PLACES, SEARCH, SETTINGS, TIMERS];
 
 /** Whether the server offers what the place shows. */
 export function offered(place: Place): boolean {

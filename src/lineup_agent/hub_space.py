@@ -60,6 +60,7 @@ KINDS = frozenset(
         "log",
         "meal",
         "followup",
+        "chat",
     }
 )
 # The notes of the notes repository, whose front matter may carry ``space:``.

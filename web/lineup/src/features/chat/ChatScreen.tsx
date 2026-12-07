@@ -1,0 +1,282 @@
+/**
+ * `/chat`: the conversation with the assistant (docs/hub-api.md §20). The thread scrolls,
+ * stuck to its end while the user reads the end; the composer stays at the bottom. What
+ * waits for the user's go is a card in the thread; what waits in another chat (WhatsApp,
+ * Telegram) is listed above it, only when the user opens it.
+ */
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import type { Decision, Proposal, Thread } from '../../api/chat';
+import { Banner } from '../../design/components';
+import { Icon } from '../../design/Icon';
+import { useOnline } from '../../shared/hooks';
+import { useNow } from '../../shared/hooks';
+import { clockOf, entries } from './chatModel';
+import { Composer, type ComposerHandle } from './Composer';
+import { chatCopy } from './copy';
+import { MessageView, Steps } from './parts';
+import { ProposalCard } from './ProposalCard';
+import { useChat } from './useChat';
+import { listProposals } from '../../api/chat';
+import { hub } from '../../api/hub';
+import './chat.css';
+
+export function ChatScreen() {
+  const chat = useChat();
+  const online = useOnline();
+  const list = useRef<HTMLDivElement>(null);
+  const composer = useRef<ComposerHandle>(null);
+  const [atEnd, setAtEnd] = useState(true);
+  const [unseen, setUnseen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const rows = useMemo(() => entries(chat.messages, chat.state.turn), [chat.messages, chat.state.turn]);
+  const lastId = chat.messages[chat.messages.length - 1]?.id;
+
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    if (atEnd) element.scrollTop = element.scrollHeight;
+    else setUnseen(true);
+    // Only a new last message, or the working dots, move the view.
+  }, [lastId, chat.state.working]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && chat.state.working && chat.state.turn) void chat.stop();
+      if (event.key === '/' && document.activeElement === document.body) {
+        event.preventDefault();
+        composer.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [chat]);
+
+  const onScroll = () => {
+    const element = list.current;
+    if (!element) return;
+    const end = element.scrollHeight - element.scrollTop - element.clientHeight < 48;
+    setAtEnd(end);
+    if (end) setUnseen(false);
+  };
+
+  const toEnd = () => {
+    const element = list.current;
+    if (element) element.scrollTo({ top: element.scrollHeight, behavior: 'smooth' });
+    setUnseen(false);
+  };
+
+  const older = async () => {
+    const element = list.current;
+    const before = element?.scrollHeight ?? 0;
+    setLoadingOlder(true);
+    try {
+      await chat.loadOlder();
+    } finally {
+      setLoadingOlder(false);
+      requestAnimationFrame(() => {
+        if (element) element.scrollTop += element.scrollHeight - before;
+      });
+    }
+  };
+
+  const decide = (decision: Decision, items: { number: number; rev: string }[]) => chat.decide(decision, items);
+
+  const onDrop = (event: DragEvent) => {
+    event.preventDefault();
+    setDragging(false);
+    composer.current?.addFiles([...event.dataTransfer.files]);
+  };
+
+  const elsewhere = chat.threads.filter((t) => t.id !== 'lineup' && t.pending > 0);
+
+  return (
+    <section
+      className={`chat${dragging ? ' chat--dragging' : ''}`}
+      aria-labelledby="chat-title"
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) {
+          event.preventDefault();
+          setDragging(true);
+        }
+      }}
+      onDragLeave={(event) => {
+        if (event.currentTarget === event.target) setDragging(false);
+      }}
+      onDrop={onDrop}
+    >
+      <header className="chat__head">
+        <h1 id="chat-title" className="t-title3">
+          {chatCopy.title}
+        </h1>
+        <WorkingLine working={chat.state.working} since={chat.state.since} progress={chat.state.progress} onStop={chat.stop} />
+      </header>
+      {!online ? (
+        <div className="chat__banner">
+          <Banner icon="offline">{chatCopy.offline}</Banner>
+        </div>
+      ) : chat.mode === 'polling' ? (
+        <div className="chat__banner">
+          <Banner tone="amber" icon="info">
+            {chatCopy.polling}
+          </Banner>
+        </div>
+      ) : null}
+      {elsewhere.map((thread) => (
+        <Elsewhere key={thread.id} thread={thread} onDecide={chat.decide} />
+      ))}
+      <div
+        ref={list}
+        className="chat__thread"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-label={chatCopy.title}
+        onScroll={onScroll}
+        tabIndex={0}
+      >
+        {chat.older !== null ? (
+          <button type="button" className="button button--plain chat__older" onClick={() => void older()} disabled={loadingOlder}>
+            {loadingOlder ? chatCopy.loadingOlder : chatCopy.older}
+          </button>
+        ) : null}
+        {chat.failed ? (
+          <div className="chat__empty">
+            <p>{chatCopy.loadFailed}</p>
+            <button type="button" className="button" onClick={chat.retry}>
+              {chatCopy.retry}
+            </button>
+          </div>
+        ) : chat.loaded && !chat.messages.length ? (
+          <div className="chat__empty">
+            <Icon name="chat" size={28} />
+            <h2 className="t-headline">{chatCopy.empty.title}</h2>
+            <p className="t-secondary">{chatCopy.empty.body}</p>
+          </div>
+        ) : null}
+        {rows.map((row) =>
+          row.kind === 'steps' ? (
+            <Steps key={row.id} steps={row.steps} live={row.live} />
+          ) : (
+            <MessageView key={row.message.id} message={row.message} first={row.first} onDecide={decide} onAnswer={chat.answer} />
+          ),
+        )}
+        {chat.state.working ? (
+          <div className="chat-typing" role="status" aria-label={chatCopy.working.label}>
+            <span />
+            <span />
+            <span />
+          </div>
+        ) : null}
+      </div>
+      {unseen && !atEnd ? (
+        <button type="button" className="chat__unseen" onClick={toEnd}>
+          <Icon name="arrowDown" size={13} />
+          {chatCopy.newMessages}
+        </button>
+      ) : null}
+      {dragging ? (
+        <div className="chat__drop" aria-hidden="true">
+          <Icon name="paperclip" size={22} />
+          {chatCopy.composer.dropHere}
+        </div>
+      ) : null}
+      <Composer
+        ref={composer}
+        onSend={chat.send}
+        onStop={() => void chat.stop()}
+        working={chat.state.working}
+        voice={chat.thread?.voice}
+        disabled={!online || chat.failed}
+      />
+    </section>
+  );
+}
+
+function WorkingLine({
+  working,
+  since,
+  progress,
+  onStop,
+}: {
+  working: boolean;
+  since: string | null;
+  progress: string | null;
+  onStop: () => Promise<void>;
+}) {
+  const now = useNow(1000);
+  if (!working) return null;
+  const started = since ? Date.parse(since) : NaN;
+  const elapsed = Number.isFinite(started) ? (now.getTime() - started) / 1000 : 0;
+  return (
+    <div className="chat__working" role="status">
+      <span className="chat__working-dot" aria-hidden="true" />
+      <span className="t-footnote">
+        {chatCopy.working.label}
+        {elapsed > 0 ? ` · ${clockOf(elapsed)}` : ''}
+        {progress ? <span className="chat__working-progress"> · {progress}</span> : null}
+      </span>
+      <button
+        type="button"
+        className="button button--plain chat__stop"
+        onClick={() => void onStop()}
+        aria-keyshortcuts="Escape"
+        title={chatCopy.working.stopHint}
+      >
+        <Icon name="stop" size={13} />
+        {chatCopy.working.stop}
+      </button>
+    </div>
+  );
+}
+
+/** What waits in another chat: listed on demand, approved there by the same rules. */
+function Elsewhere({
+  thread,
+  onDecide,
+}: {
+  thread: Thread;
+  onDecide: (decision: Decision, items: { number: number; rev: string }[], thread?: string) => Promise<unknown>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [proposals, setProposals] = useState<Proposal[] | null>(null);
+  const load = async () => setProposals((await listProposals(hub, thread.id)).proposals);
+  return (
+    <div className="chat__elsewhere">
+      <button
+        type="button"
+        className="chat__elsewhere-toggle t-footnote"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((v) => !v);
+          if (!open) void load();
+        }}
+      >
+        <Icon name={open ? 'chevronDown' : 'chevronRight'} size={11} />
+        {chatCopy.other.waiting(thread.pending, thread.label)}
+      </button>
+      {open && proposals ? (
+        <ProposalCard
+          title={thread.label}
+          note={chatCopy.other.note(thread.label)}
+          items={proposals.map((p) => ({
+            number: p.number,
+            rev: p.rev,
+            summary: p.summary,
+            read: p.read,
+            status: 'pending',
+            note: null,
+          }))}
+          onDecide={async (decision, items) => {
+            try {
+              return await onDecide(decision, items, thread.id);
+            } finally {
+              await load();
+            }
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

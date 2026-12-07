@@ -89,6 +89,8 @@ from lineup_agent.hub_assistant import router as hub_assistant_router
 from lineup_agent.hub_autonomy import router as hub_autonomy_router
 from lineup_agent.hub_cache import HubCache
 from lineup_agent.hub_cache import router as hub_cache_router
+from lineup_agent.hub_chat import LINEUP, AppChat, open_chat
+from lineup_agent.hub_chat import router as hub_chat_router
 from lineup_agent.hub_dev import open_dev
 from lineup_agent.hub_dev import router as hub_dev_router
 from lineup_agent.hub_features import open_features, switches, with_choices
@@ -2280,6 +2282,10 @@ async def ask_from_app(app: FastAPI, text: str) -> None:
     session: ChatSession | None = next(iter(app.state.chats.values()), None)
     if session is None:
         return
+    if isinstance(session.channel, AppChat):
+        # The app's own chat: the request is a message of the user's there.
+        await session.channel.request(text)
+        return
     heading = strings(app.state.settings.language).app_request_heading
     quoted = "\n".join(f"> {line}" for line in text.splitlines())
     try:
@@ -2749,6 +2755,8 @@ def chat_conversation(app: FastAPI, channel: str) -> Conversation:
     settings: Settings = app.state.settings
     conv = app.state.store.get(f"chat-{channel}", settings.chat_conversation_ttl_seconds)
     conv.kept = True
+    # In the app's chat only a tap on its card approves what waits (hub_chat.py).
+    conv.taps_only = channel == LINEUP
     keep_files(settings, conv)
     return conv
 
@@ -2820,6 +2828,28 @@ def follow_ups_in_chat(
     return watch
 
 
+def start_app_chat(app: FastAPI, settings: Settings, http: httpx.AsyncClient) -> AppChat | None:
+    """The chat inside the Lineup app, with the hub and HUB_CHAT: a chat channel like
+    WhatsApp's, with its voice messages and replies when they are set up."""
+    app.state.hub_chat = None
+    if getattr(app.state, "hub", None) is None or not settings.app_chat_enabled:
+        return None
+    transcriber = build_transcriber(settings)
+    speaker = build_voice(settings, http) if transcriber else None
+    chat = open_chat(
+        app,
+        settings.hub_path,
+        language=settings.language,
+        assistant_name=settings.assistant_name,
+        files_keep_days=settings.files_keep_days,
+        transcribe=transcriber.transcribe if transcriber else None,
+        speaker=speaker,
+    )
+    app.state.hub_features.add("chat")
+    log.info("hub chat: on")
+    return chat
+
+
 def build_sessions(app: FastAPI, channels: list[ChatChannel]) -> dict[str, ChatSession]:
     settings: Settings = app.state.settings
     sessions = {}
@@ -2832,7 +2862,9 @@ def build_sessions(app: FastAPI, channels: list[ChatChannel]) -> dict[str, ChatS
         tracker = Tracker(
             channel.send, Path(settings.data_dir) / "run-durations.json", settings.language
         )
-        session = ChatSession(
+        # The app's chat brings its own session, and its taps are final.
+        session_class = getattr(channel, "session_class", ChatSession)
+        session = session_class(
             channel,
             app.state.agent,
             conversation=lambda name=channel.name: chat_conversation(app, name),
@@ -2841,7 +2873,9 @@ def build_sessions(app: FastAPI, channels: list[ChatChannel]) -> dict[str, ChatS
                 text, actions, conv, settings.language, option_chars
             ),
             language=settings.language,
-            vote_grace_seconds=settings.chat_vote_grace_seconds,
+            vote_grace_seconds=getattr(
+                channel, "vote_grace_seconds", settings.chat_vote_grace_seconds
+            ),
             tracker=tracker,
         )
         channel.bind(session)
@@ -3007,7 +3041,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # The chat channels (docs/chat.md): each listens for the user's messages, and is where
     # what the agent says by itself goes first.
     built = build_channels(settings, http)
-    app.state.chats = build_sessions(app, built.channels)
+    # The app's own chat comes last: WhatsApp and Telegram stay first for what the
+    # assistant says by itself (docs/hub-api.md §20).
+    app_chat = start_app_chat(app, settings, http)
+    app.state.chats = build_sessions(app, [*built.channels, *([app_chat] if app_chat else [])])
     listening = [asyncio.create_task(loop) for loop in built.loops]
     listening += [asyncio.create_task(s.tracker.run()) for s in app.state.chats.values()]
     if app.state.chats:
@@ -3134,6 +3171,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await asyncio.gather(*jobs, return_exceptions=True)
         if (requests := getattr(app.state, "assistant_requests", None)) is not None:
             await requests.aclose()
+        if app_chat is not None:
+            await app_chat.aclose()
+            app_chat.log.close()
         await stop_hub(app, hub_tasks)
         if location is not None and location.history is not None:
             location.history.close()
@@ -3168,6 +3208,7 @@ app.include_router(hub_features_router)
 app.include_router(hub_cache_router)
 app.include_router(hub_notes_router)
 app.include_router(hub_assistant_router)
+app.include_router(hub_chat_router)
 app.include_router(hub_kb_router)
 app.include_router(hub_push_router)
 app.include_router(hub_autonomy_router)

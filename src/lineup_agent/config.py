@@ -654,6 +654,9 @@ class Settings(BaseSettings):
     # key in HUB_DIR, for the handoff runner of claude-code-kit, which runs them once each
     # computer trusts that key. Off: no note the hub writes runs by itself.
     hub_signing: bool = False
+    # A chat with the assistant inside the app (docs/hub-api.md §20), with the same rules
+    # as WhatsApp and Telegram, which it makes optional. Needs HUB_ENABLED.
+    hub_chat: bool = True
 
     # --- Where the user is, sent by Lineup on their phone (docs/location.md) ------------
     # The last position and the latest zone crossings, kept in HUB_DIR, for get_my_location
@@ -1036,8 +1039,13 @@ class Settings(BaseSettings):
         return bool(self.telegram_bot_token and self.telegram_chat_ids)
 
     @property
+    def app_chat_enabled(self) -> bool:
+        """The chat inside the Lineup app (hub_chat.py)."""
+        return self.hub_enabled and self.hub_chat
+
+    @property
     def chat_enabled(self) -> bool:
-        return self.whatsapp_enabled or self.telegram_enabled
+        return self.whatsapp_enabled or self.telegram_enabled or self.app_chat_enabled
 
     @field_validator(
         "ha_exposed_domains",

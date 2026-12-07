@@ -26,7 +26,7 @@ in the same order as this page, and [settings.md](settings.md) is the reference 
 | [2. The model](#2-the-model) | Claude (API key, or your Claude subscription), OpenAI, Mistral, Gemini, Groq, OpenRouter, a local model (Ollama, LM Studio), any OpenAI-compatible server |
 | [3. The home](#3-the-home) | where you live; Home Assistant on the same network, across a VPN, through its cloud address, or no home control |
 | [4. Reaching the agent](#4-reaching-the-agent) | this machine only, the home network, Tailscale, Tailscale Funnel, Cloudflare Tunnel, your own domain (Caddy, Traefik, another proxy) |
-| [5. Talking to it](#5-talking-to-it) | Siri, Home Assistant Assist, Google Home, Alexa, WhatsApp, Telegram, push notifications, a scheduler, your own client |
+| [5. Talking to it](#5-talking-to-it) | Siri, Home Assistant Assist, Google Home, Alexa, the Lineup app's chat, WhatsApp, Telegram, push notifications, a scheduler, your own client |
 | [6. Check, update, back up](#6-check-update-back-up) | |
 | [Then add what you want](#then-add-what-you-want) | home devices, mail and calendar, files, the web, memory, tasks, connectors, and more: one line each |
 
@@ -215,6 +215,7 @@ Pick one or several; each is independent.
 | Siri (iPhone, HomePod, Mac, CarPlay) | yes | spoken or as a notification | [siri-shortcut.md](siri-shortcut.md); a Mac builds the Shortcuts for you. Needs step 4 beyond "this machine only". |
 | Home Assistant Assist (voice satellites, the companion app on Android and watches) | yes | yes | [integrations.md](integrations.md#home-assistant-assist) |
 | Google Home, Alexa | through a Home Assistant routine | yes | [integrations.md](integrations.md#google-home--google-assistant) |
+| The Lineup app's chat (iPhone, Mac, web) | yes, in writing, with files and voice messages | yes, and you can answer it | The hub (`HUB_ENABLED`, `HUB_CHAT` on by default) and a paired app; no messaging app: [chat.md](chat.md#the-lineup-app) |
 | WhatsApp | yes, in writing, with files and voice messages | yes, and you can answer it | A WAHA gateway you run (`compose/waha.yml`; an unofficial WhatsApp client) and `WHATSAPP_CHAT_ID`: [chat.md](chat.md#whatsapp) |
 | Telegram | yes, the same | yes, the same | A bot of your own, nothing else to run: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS`: [chat.md](chat.md#telegram) |
 | Push notifications (ntfy, any phone or desktop) | no | yes | `NTFY_URL=https://ntfy.sh/<a long random topic>`, then the ntfy app: [integrations.md](integrations.md#phone-and-desktop-notifications-ntfy) |

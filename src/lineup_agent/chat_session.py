@@ -19,13 +19,19 @@ import json
 import logging
 from collections import Counter
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 import httpx
 
 from lineup_agent.agent import AgentReply
 from lineup_agent.chat import DONE, FAILED, ChatChannel, same_message
-from lineup_agent.conversations import MAX_OPEN_QUESTIONS, Attachment, Conversation
+from lineup_agent.conversations import (
+    MAX_OPEN_QUESTIONS,
+    Attachment,
+    Conversation,
+    Proposal,
+)
 from lineup_agent.deliver import DeliveryError
 from lineup_agent.i18n import strings
 from lineup_agent.progress import Tracker
@@ -50,6 +56,19 @@ MAX_RESUME_CHARS = 30_000
 # The user's tap in a choice the code sent by itself: what to say under it ("" for
 # nothing), or None when the choice is not one of its own.
 CodeAnswer = Callable[[str, list[str]], Awaitable[str | None]]
+
+
+@dataclass
+class Go:
+    """The user's go, once its writes ran: what they picked, ``run_proposals``' result,
+    each one's summary by number, what the chat said of it, and whether what ran read
+    others' content."""
+
+    voted: list[Proposal]
+    result: dict[str, Any]
+    summaries: dict[int, str]
+    report: str
+    read: bool
 
 
 class AgentLike(Protocol):
@@ -203,45 +222,52 @@ class ChatSession:
             return
         if await self._answer_question_choice(choice_id, selected):
             return
+        s = self._s
+        conv = self.conversation()
+
+        def in_choice(conv: Conversation) -> list[Proposal]:
+            return [
+                p for p in conv.open_proposals() if p.shown and same_message(p.poll_id, choice_id)
+            ]
+
+        if not in_choice(conv) or not {s.poll_validate, s.poll_cancel} & set(selected):
+            return
+        if s.poll_cancel in selected:
+            await self.decline(in_choice, "[The user cancelled the actions of the choice]")
+            return
+        if not [p for p in in_choice(conv) if p.option in selected]:
+            # Only the send option ticked; ticked lines already done are a repeat of the
+            # same vote.
+            if set(selected) <= {s.poll_validate, s.poll_cancel}:
+                await self.channel.send(s.poll_nothing_ticked, reply_to=in_choice(conv)[0].poll_id)
+            return
+        go = await self.approve(lambda conv: [p for p in in_choice(conv) if p.option in selected])
+        if go is not None:
+            await self.go_on(go)
+
+    async def approve(self, pick: Callable[[Conversation], list[Proposal]]) -> Go | None:
+        """Run, on the user's tap, the writes ``pick`` names (called under the
+        conversation's lock, so what it checks still holds when they run; it may raise to
+        refuse), and say under their choice what ran. None when it picked nothing. What the
+        request they came from does next is ``go_on``'s."""
         s, channel = self._s, self.channel
         conv = self.conversation()
         async with conv.lock:
-            in_choice = [
-                p for p in conv.open_proposals() if p.shown and same_message(p.poll_id, choice_id)
-            ]
-            if not in_choice or not {s.poll_validate, s.poll_cancel} & set(selected):
-                return
-            choice_id = in_choice[0].poll_id
-            if s.poll_cancel in selected:
-                conv.decline(in_choice)
-                conv.messages += [
-                    {"role": "user", "content": "[The user cancelled the actions of the choice]"},
-                    {
-                        "role": "assistant",
-                        "content": [{"type": "text", "text": s.poll_cancelled_note}],
-                    },
-                ]
-                self._save(conv)
-                await channel.mark(choice_id, FAILED)
-                await channel.send(s.poll_cancelled, reply_to=choice_id)
-                return
-            voted = [p for p in in_choice if p.option in selected]
+            voted = pick(conv)
             if not voted:
-                # Only the send option ticked; ticked lines already done are a repeat of
-                # the same vote.
-                if set(selected) <= {s.poll_validate, s.poll_cancel}:
-                    await channel.send(s.poll_nothing_ticked, reply_to=choice_id)
-                return
+                return None
+            choice_id = voted[0].poll_id
             numbers = [p.number for p in voted]
             summaries = {p.number: p.summary for p in conv.proposals}
             conv.turn += 1  # a vote is the user's own answer
-            go = ToolContext(conversation=conv)
+            ctx = ToolContext(conversation=conv)
+            ctx.tapped = True
             try:
-                result = await self.agent.tools.run("run_proposals", {"numbers": numbers}, go)
+                result = await self.agent.tools.run("run_proposals", {"numbers": numbers}, ctx)
             except ToolError as exc:
                 result = {"done": [], "failed": [{"number": n, "error": str(exc)} for n in numbers]}
             finally:
-                await go.finish()
+                await ctx.finish()
             lines = [
                 s.go_done.format(summary=summaries[d["number"]], note=self._noted(d["result"]))
                 for d in result["done"]
@@ -251,22 +277,51 @@ class ChatSession:
                 for f in result["failed"]
             ]
             # What the go itself asked again (something that changed since): a new choice.
-            asked = [a for a in go.actions if a.get("type") == "proposal"]
+            asked = [a for a in ctx.actions if a.get("type") == "proposal"]
             report = self._with_waiting("\n".join(lines), asked, conv, channel.option_chars)
             conv.messages += [
                 {"role": "user", "content": f"[The user approved in the chat: {numbers}]"},
                 {"role": "assistant", "content": [{"type": "text", "text": report}]},
             ]
             self._save(conv)
-        await channel.mark(choice_id, FAILED if result["failed"] else DONE)
-        await channel.send(report, reply_to=choice_id)
-        await self.share_files(conv, go.actions)
+        for poll_id in dict.fromkeys(p.poll_id for p in voted if p.poll_id):
+            await channel.mark(poll_id, FAILED if result["failed"] else DONE)
+        await channel.send(report, reply_to=choice_id or None)
+        await self.share_files(conv, ctx.actions)
         if asked:
             await self.send_choices()
+        return Go(voted, result, summaries, report, ctx.tainted)
+
+    async def go_on(self, go: Go) -> None:
+        """After the user's go: the request it came from picks up, then the plans it
+        approved run, each as a request of its own."""
         # An approved plan already runs as a request of its own (run_plans).
-        if any(p.tool != "propose_plan" for p in voted):
-            await self.resume_after_go(result, summaries, read=go.tainted)
+        if any(p.tool != "propose_plan" for p in go.voted):
+            await self.resume_after_go(go.result, go.summaries, read=go.read)
         await self.run_plans()
+
+    async def decline(
+        self, pick: Callable[[Conversation], list[Proposal]], note: str
+    ) -> list[Proposal]:
+        """Drop, on the user's tap, the writes ``pick`` names (under the lock); the agent is
+        told with ``note``, and the chat under their choice."""
+        s, channel = self._s, self.channel
+        conv = self.conversation()
+        async with conv.lock:
+            chosen = pick(conv)
+            if not chosen:
+                return []
+            conv.decline(chosen)
+            conv.messages += [
+                {"role": "user", "content": note},
+                {"role": "assistant", "content": [{"type": "text", "text": s.poll_cancelled_note}]},
+            ]
+            self._save(conv)
+        choice_id = chosen[0].poll_id
+        for poll_id in dict.fromkeys(p.poll_id for p in chosen if p.poll_id):
+            await channel.mark(poll_id, FAILED)
+        await channel.send(s.poll_cancelled, reply_to=choice_id or None)
+        return chosen
 
     # --- asking the agent --------------------------------------------------------------
 
@@ -321,6 +376,10 @@ class ChatSession:
                     approved_plan=approved_plan,
                     **({"follow_up_to": follow_up_to} if follow_up_to else {}),
                 )
+            except asyncio.CancelledError:
+                # Stopped by the user or a shutdown: what it parked was never shown.
+                conv.drop_unshown()
+                raise
             except Exception:
                 log.exception("Chat answer failed (%s)", channel.name)
                 # A turn that failed never showed its writes: they must not run on a yes.
@@ -563,8 +622,13 @@ class ChatReports:
         return self._session.conversation().id
 
     async def send(self, title: str, text: str) -> None:
+        # A channel that shows reports apart (the Lineup app's) takes them itself.
+        send_report = getattr(self._session.channel, "send_report", None)
         try:
-            await self._session.channel.send(f"⏰ {title}\n\n{text}".strip())
+            if send_report is not None:
+                await send_report(title, text)
+            else:
+                await self._session.channel.send(f"⏰ {title}\n\n{text}".strip())
         except httpx.HTTPError as exc:
             raise DeliveryError(str(exc)) from exc
         try:

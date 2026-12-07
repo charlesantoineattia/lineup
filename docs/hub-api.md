@@ -14,7 +14,7 @@ notes repository), §6 (reminders, handoffs and assistant tasks; signed runs wit
 §9.5 (requests to the assistant), §7 (dev activity, with `HUB_DEV`), §10 (the copy of the
 notes repository, and its GitHub webhook), §11 (push notifications), §14 (the knowledge
 base),
-§16 (the home sentinel), §17 (standing approvals) and §18 (follow-ups).
+§16 (the home sentinel), §17 (standing approvals), §18 (follow-ups) and §20 (the chat).
 A route of the full contract that is not listed in §13 answers `404 not_found`, which the
 app reads as "not set up on this server".
 
@@ -173,9 +173,9 @@ Device = {
   `KB_TOKEN`, `guides` (§9.1) with `GUIDES_ENABLED`, `meals` (§9.2) with
   `MEALS_ENABLED`, `location` (§15) with `LOCATION_ENABLED`, `handoff_signing` (signed
   run notes, §6.2) with `HUB_SIGNING` and a notes repository, `sessions` (§8) with
-  `HUB_SESSIONS`, `dev` (§7) with `HUB_DEV` and a notes repository, and `autonomy` (§17),
-  `followups` (§18) and `sentinel` (§16) when the
-  server runs them.
+  `HUB_SESSIONS`, `dev` (§7) with `HUB_DEV` and a notes repository, `chat` (§20) with
+  `HUB_CHAT` (on by default), and `autonomy` (§17), `followups` (§18) and `sentinel`
+  (§16) when the server runs them.
 - The app reads it again when it comes to the foreground, after it switches a feature,
   and on a silent push whose `changed` holds `features` (§11.2).
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
@@ -275,7 +275,7 @@ says otherwise**. First match wins:
 
 1. A front-matter key `space: pro` or `space: perso` (reminders, handoffs, tasks).
 2. A kind in `pro_kinds` (`reminder`, `handoff`, `task`, `note`, `pr`, `review`, `build`,
-   `issue`, `session`, `guide`, `log`, `meal`, `followup`): `pro`.
+   `issue`, `session`, `guide`, `log`, `meal`, `followup`, `chat`): `pro`.
 3. A reminder whose `group` is one of `pro_groups` (case and spacing aside): `pro`.
 4. Anything else: `perso`.
 
@@ -1493,7 +1493,8 @@ sent.
   "categories": {"pr_attention": true, "pr_comment": true, "pr_ready": true,
                  "pr_final": true, "review_requested": true, "run_failed": true,
                  "issue_updated": true, "handoff_new": true, "handoff_needs_you": true,
-                 "handoff_done": true, "reminder_due": true, "meal_estimated": false},
+                 "handoff_done": true, "reminder_due": true, "meal_estimated": false,
+                 "chat_reply": true, "chat_proposal": true},
   "hide_titles": false,
   "hide_work_titles": true,
   "badge": "all" | "pro" | "none"
@@ -1568,6 +1569,8 @@ sent.
 | A run note turns `done` | `handoff.done` | passive |
 | A reminder becomes due (each of its `times`); checked every minute | `reminder.due` | time-sensitive when it has a time |
 | A day's background meal estimates all landed (with automatic estimates, §9.2): after the day's advice when there is one, its verdict added; off unless the device turns `meal_estimated` on | `meal.estimated` | passive |
+| The assistant writes in the app's chat while no app has its stream open (§20.7) | `chat.reply` | active |
+| Actions wait for the user's go in the app's chat, same condition (§20.7) | `chat.proposal` | time-sensitive |
 
 - The first read of the copy is a baseline, not news.
 - The dev pushes (with `HUB_DEV`) follow pr-watch's own rules, read from the records on
@@ -1701,6 +1704,8 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `GET /autonomy/settings`, `PUT /autonomy/settings` | `app` | §17 |
 | `GET /followups`, `PATCH /followups/{id}` | `app` | §18 |
 | `GET /followups/settings`, `PUT /followups/settings` | `app` | §18 |
+| `GET /chat`, `GET`/`POST /chat/messages`, `GET /chat/turns/{id}`, `POST /chat/turns/{id}/cancel`, `GET /chat/events` | `app` | §20 |
+| `GET /chat/proposals`, `POST /chat/proposals/approve`, `/decline`, `POST /chat/choices/{id}`, `GET /chat/files/{sha256}` | `app` | §20 |
 
 ## 14. Knowledge base
 
@@ -2044,3 +2049,242 @@ FollowUp = {
   (`FOLLOW_UP_DAYS` until then). A failed write answers `503 storage`.
 - The `GET`s carry an `ETag` (§1.2); the writes take no `If-Match`, and a `PATCH` is safe
   to repeat.
+
+## 20. Chat
+
+`hub_chat.py`. A written conversation with the assistant inside the app, with the same
+rules as the WhatsApp and Telegram chats ([chat.md](chat.md)): the app is a chat channel
+of its own, named `lineup`, run by the same `ChatSession`. It needs no messaging app: with
+the hub on, the chat is there. Feature `chat` (§2.5, `HUB_CHAT`, on by default); every
+route answers `404 not_found` while it is off.
+
+### 20.1 Threads
+
+- **`lineup`**: the app's own thread, one per hub, shared by every `app` device (the
+  iPhone, the Mac, the web app): a message sent from one shows on the others. Its model
+  conversation is `chat-lineup`, kept across restarts like the other chats'
+  (`CHAT_CONVERSATION_TTL_SECONDS`); the messages the app shows are kept apart (§20.7).
+- **`whatsapp`, `telegram`**: the other chats set up. The app never reads their messages.
+  It lists what waits for the user's go there, and approves or declines it, only when it
+  names that thread (`?thread=whatsapp`).
+- What the assistant says by itself (a task's report, the briefing, a coding job's
+  report, the standing approval and follow-up questions) goes to the first chat set up:
+  WhatsApp, then Telegram, then `lineup`. With the app alone, everything arrives here.
+- The conversation is the hub user's: any `app` device reads and writes it; an
+  `uploader` token gets `403`.
+
+### 20.2 Routes
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /chat` | | `{"thread": Thread, "threads": [Thread]}`: `lineup`, then the other chats set up |
+| `GET /chat/messages?before=<seq>&after=<seq>&limit=1-100` | | `{"messages": [Message], "before": seq \| null}`, oldest first. No cursor: the latest `limit` (50). `before`: the page before that message; `before` in the answer is the cursor for the next older page, `null` at the start. `after`: what came after (catching up) |
+| `POST /chat/messages` | `{"text": string (0-4000), "files"?: [Upload]}`, `Idempotency-Key` | `202 {"message": Message, "turn": Turn}` |
+| `GET /chat/turns/{id}` | | `{"turn": Turn}` |
+| `POST /chat/turns/{id}/cancel` | | `{"turn": Turn}`; `200` also when it ended already |
+| `GET /chat/events?after=<seq>` | `Accept: text/event-stream`, `Last-Event-ID` | The event stream (§20.4) |
+| `GET /chat/proposals?thread=lineup\|whatsapp\|telegram\|all` | | `{"proposals": [Proposal]}`: what waits for the user's go, oldest first (`lineup` by default) |
+| `POST /chat/proposals/approve` | `{"thread": "lineup", "items": [{"number": 3, "rev": "…"}]}`, `Idempotency-Key` | `200 {"outcome": Outcome}` |
+| `POST /chat/proposals/decline` | the same | `200 {"outcome": Outcome}` |
+| `POST /chat/choices/{id}` | `{"selected": [string]}` | `202 {"turn": Turn}` |
+| `GET /chat/files/{sha256}` | | The file, `Cache-Control: private, max-age=31536000, immutable` |
+
+```json
+Thread = {"id": "lineup", "label": "Lineup", "working": false, "turn": "t_…" | null,
+          "since": instant | null, "progress": string | null, "pending": 2,
+          "voice": {"transcription": true, "replies": false, "max_seconds": 300}}  // lineup only
+
+Upload = {"name": "receipt.jpg", "mimetype": "image/jpeg", "data": "<base64>"}
+
+Message = {
+  "id": "m_3f9a1c2b4d5e", "seq": 42,
+  "role": "user" | "assistant",
+  "kind": "text" | "voice" | "progress" | "report" | "proposals" | "choice" | "result" | "notice",
+  "text": "markdown",                    // the assistant's words: render as markdown, never HTML
+  "files": [File],
+  "transcript": string | null,           // a voice message: what it says (§20.3)
+  "created_at": instant,
+  "turn": "t_…" | null,                  // the turn it belongs to
+  "device": "d_…" | null,                // a user message: the device that sent it
+  "reply_to": "m_…" | null,              // a result under a proposals card, an answer under a choice
+  "mark": "waiting" | "done" | "failed" | null,
+  "items": [Item],                       // kind "proposals": the card's actions
+  "choice": Choice | null                // kind "choice": a question to tap
+}
+File = {"name": "receipt.jpg", "mimetype": "image/jpeg", "size": 48213, "sha256": "…"}
+Item = {"number": 3, "rev": "9f2c4e1a7b3d", "summary": "…", "read": "none" | "others" | "hostile",
+        "status": "pending" | "running" | "done" | "failed" | "declined" | "expired",
+        "note": string | null}
+Choice = {"id": "c_…", "question": "Which day?", "options": ["Monday", "Tuesday"],
+          "multiple": false, "answered": [string] | null}
+
+Turn = {"id": "t_…", "status": "queued" | "running" | "done" | "failed" | "cancelled",
+        "message": "m_…", "reply": "m_…" | null, "created_at": instant,
+        "started_at": instant | null, "finished_at": instant | null}
+
+Proposal = {
+  "thread": "lineup", "number": 3, "rev": "9f2c4e1a7b3d",
+  "summary": "Move the email “Invoice 42” to Invoices (Personal)",
+  "tool": "move_email", "kind": "write" | "plan",
+  "read": "none" | "others" | "hostile",
+  "message": "m_…" | null,               // the proposals card it is on, in lineup
+  "created_at": instant, "expires_at": instant
+}
+
+Outcome = {"thread": "lineup",
+           "done": [{"number": 3, "summary": "…", "note": string | null}],
+           "failed": [{"number": 4, "summary": "…", "error": "…"}],
+           "declined": [5],
+           "message": Message | null}       // the result as the lineup thread shows it
+```
+
+- **Kinds.** `text`: a message of the user's or the assistant's reply. `voice`: a voice
+  message, the user's or the assistant's spoken reply (§20.3). `progress`: a line
+  the assistant says while it works (shown small, folded once the reply is there).
+  `report`: something it says by itself (a task's report). `proposals`: the actions that
+  wait for the user's go, listed by the code under a reply (the card, §20.5). `choice`: a
+  question with a few answers (`ask_in_poll`, or the code's own: a standing approval, a
+  follow-up). `result`: what ran on the user's go. `notice`: a line of the code's
+  (a turn cancelled, a failure).
+- `summary` and `text` come from the model and from what it read: show them as text and
+  markdown, never as HTML; links open outside the app.
+
+### 20.3 Sending a message
+
+- `text` loses its invisible characters and keeps its line breaks; a message holds text,
+  files or both (`422` with neither).
+- **Files**: 4 at most, 10 MiB each once decoded, 15 MiB together (`413`); images, PDF,
+  text and office files as on WhatsApp. A file is content written by others, like an
+  email: in that turn the assistant does no home control nor web search, and its writes
+  wait for the user's go.
+- **Voice messages**: one `audio/*` file (Ogg/Opus, WebM/Opus, MP4/AAC, MP3, WAV: what
+  a phone or a browser records), alone, with no text, 10 MiB at most. It goes through
+  the same path as a WhatsApp or Telegram voice message ([chat.md](chat.md)): transcribed
+  on the server with `WHISPER_MODEL` (the first 5 minutes), then read by the assistant as
+  the user's own words. The user's message keeps the audio (`files`) and shows what was
+  understood in `transcript` (`null` until then; the message comes again as
+  `message_changed` once transcribed). Not understood, or no `WHISPER_MODEL`: a `notice`
+  asks the user to write instead, and no turn runs (`turn.status` `failed`).
+- **Voice replies**: with `ELEVENLABS_API_KEY` as well, a voice message is answered as on
+  WhatsApp: a `voice` message (its Ogg/Opus note in `files`, what it says in
+  `transcript`), then what reads better than it sounds as a `text` message. Without a
+  voice, or when the voice note cannot be made, the whole answer comes in writing. Typed
+  messages are always answered in writing. `GET /chat` says what the server offers:
+  `"voice": {"transcription": bool, "replies": bool, "max_seconds": 300}`.
+- A message from an `app` device is the user's own words, like one typed on WhatsApp:
+  clean, neither scheduled nor quoting another. There is no reply-to-message here.
+- **Turns** run one at a time, in the order sent: a message sent while the assistant
+  works waits (`queued`). At most 5 wait (`429 rate_limited`).
+- `202` once the message is kept: the reply comes as events (§20.4). Without a stream,
+  poll `GET /chat/turns/{id}` every few seconds until it is `done`, `failed` or
+  `cancelled`, then read `GET /chat/messages?after=<seq>`.
+- **Cancel**: `POST /chat/turns/{id}/cancel` stops a queued or running turn. What it had
+  parked and not shown yet is dropped; what already ran stays done. A `notice` says so.
+- An `Idempotency-Key` replay (§1.3) answers the first `202` and sends nothing again.
+
+### 20.4 The event stream
+
+`GET /chat/events` answers `text/event-stream` and stays open. Each event is one JSON
+object:
+
+```text
+id: 42
+event: message
+data: {"id": "m_…", "seq": 42, "role": "assistant", "kind": "text", "text": "…", …}
+
+event: turn
+data: {"id": "t_…", "status": "running", …}
+
+event: state
+data: {"working": true, "turn": "t_…", "since": "2026-12-07T09:12:03Z", "progress": "Reading your inbox"}
+
+event: proposals
+data: {"thread": "lineup", "proposals": [Proposal]}
+
+event: message_changed
+data: {"id": "m_…", "seq": 40, …}       // a card's items changed state, a choice was answered
+
+: keep-alive
+```
+
+- On connect: the messages after `Last-Event-ID` (or `?after=`), then `state` and
+  `proposals` as they are. Without either, no backlog: read `GET /chat/messages` first,
+  then open the stream with `after` = the last `seq`.
+- Only `message` events carry an `id` (their `seq`), so a reconnect resumes there. A
+  comment every 15 seconds keeps proxies from closing it.
+- **Whole messages, not tokens.** The assistant's reply arrives once the turn ends,
+  after the code has written under it what waits for the user's go and checked it: a
+  half-written reply is never shown. While it works, `state` says so and `progress`
+  messages show what it does.
+- The token goes in the `Authorization` header, never in the URL: the web app reads the
+  stream with `fetch` (a browser's `EventSource` cannot send the header).
+- 3 streams at most per device (`429`).
+
+### 20.5 What waits for the user's go
+
+The registry's rules (`AGENTS.md`, "Tool flags") decide what waits, exactly as on
+WhatsApp: a write in a request that read others' content (an email, a page, a file) is
+parked with its exact arguments; a plan or a connector's write always is. The code then
+lists it under the reply. In the app the list is a **card**: one checkbox per action, the
+whole line of what it will do, and *Approve selected*, *Approve all* and *Decline*.
+
+- **Only an explicit action of a paired app approves.** `POST /chat/proposals/approve`
+  names each action by `number` and `rev`. `rev` is a hash of the thread, the number, the
+  tool, its exact arguments, the summary and when it was parked: another write that later
+  takes the same number has another `rev`.
+- **Never from text.** In the `lineup` thread, words do not run a waiting action: a
+  message saying "yes", "oui sauf 3", or anything a pasted text or a page could put there,
+  never reaches `run_proposals` (it refuses, and the assistant points to the card). On
+  WhatsApp and Telegram a typed yes still works, as before.
+- **All or nothing per request.** Every item must be an action that waits now, shown to
+  the user, with its current `rev`; otherwise nothing runs and the answer is `409
+  proposal_changed` with `current`: the thread's proposals as they are now. Show them
+  again and let the user choose again.
+- **Single use.** An action run or declined is gone: approving it again is `409
+  proposal_changed`. An `Idempotency-Key` replay answers the first outcome without
+  running anything.
+- **Expiry.** An action waits 14 days (`expires_at`), then is dropped as if declined.
+- **What runs** is exactly what was parked, through `run_proposals`: its files must be
+  unchanged since (else it fails with that reason), and a standing approval's count goes
+  up as on a tap in WhatsApp (§17). The result is a `result` message under the card, the
+  card's items change state (`message_changed`), and the assistant picks up the request
+  where it stopped (a new turn; it may say nothing). An approved plan (`kind: plan`) runs
+  as a request of its own.
+- **Decline** drops the items named; the assistant is told, and the card shows them
+  declined. Items not named stay pending.
+- **Another thread.** With `"thread": "whatsapp"` the app approves what waits in the
+  WhatsApp chat: the result is posted under its poll there and the assistant goes on
+  there, as if the user had ticked the poll; `message` in the outcome is `null`.
+- **`read`** says what the request that parked the action had read: `none` (asked first
+  in a clean request: a plan, a connector's write), `others` (an email, a page, a file:
+  someone else's words may have steered it), `hostile` (a page or a result with words
+  aimed at an assistant: hidden text, "ignore your instructions"). The app warns on
+  `others` and more strongly on `hostile`: check each line before approving.
+- A turn running in that thread makes an approval wait for it, 30 seconds at most, then
+  `409 busy` with `Retry-After`.
+
+### 20.6 Choices
+
+A `choice` message is a question with a few answers. `POST /chat/choices/{id}` with the
+options picked is the user's answer, as a tap in WhatsApp's poll: for a question of the
+assistant's, a turn starts (`turn`); for one of the code's (a standing approval, a
+follow-up), the code acts. Either way it runs as a turn in the thread's order, so `turn`
+is always there. One answer per choice (`409 answered`);
+`422` for an option it does not have. A proposals card is not a choice: `404`.
+
+### 20.7 Pushes, limits and what is kept
+
+- **Pushes** (§11), only while no app has the stream open:
+  `chat.reply` (category `chat_reply`, active) for an assistant message in `lineup` (a
+  reply, a report), its first 140 characters as the body; `chat.proposal` (category
+  `chat_proposal`, time-sensitive) when a card arrives, "2 actions wait for your go". The
+  title is the assistant's name, `id` the message's, `url` `hub://chat`, `thread-id`
+  `chat`. The chat is Perso unless `chat` is in `pro_kinds` (§3): a Pro, relayed or
+  `hide_titles` push carries the generic text of §11.2. Every new message also sends a
+  silent refresh naming `chat`.
+- **Limits** per device: 20 messages a minute, 5 turns waiting, 30 approvals or declines
+  a minute, 3 streams (`429` with `Retry-After`).
+- **Kept**: the thread's messages in `HUB_DIR/chat.sqlite` (mode 600), the latest 2000;
+  their files in `HUB_DIR/chat-files/` by hash (mode 600), for `FILES_KEEP_DAYS`. The
+  model's conversation is the chat's (`DATA_DIR/conversations`), with its own lifetime:
+  older messages stay readable in the app after the assistant has forgotten them.

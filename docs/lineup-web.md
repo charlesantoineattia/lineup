@@ -36,7 +36,7 @@ The hub API is described in `docs/hub-api.md`. Beyond it, the app reads one smal
 {
   "assistant_name": "Sam",
   "languages": ["en", "fr"],
-  "features": ["dev", "reminders", "handoffs", "sessions", "knowledge", "tasks", "guides", "meals", "requests", "followups", "sentinel", "autonomy"]
+  "features": ["dev", "reminders", "handoffs", "sessions", "knowledge", "tasks", "guides", "meals", "requests", "followups", "sentinel", "autonomy", "chat"]
 }
 ```
 
@@ -50,7 +50,7 @@ The hub API is described in `docs/hub-api.md`. Beyond it, the app reads one smal
   `handoffs`, `sessions`, `knowledge`, `tasks` (the assistant's tasks), `guides`
   (programmes, recipes, guides), `meals`, `requests` (« Envoyer à… », « Demander à… »),
   `jobs` (a handoff sent to a coding job), `followups`, `sentinel` and `autonomy` (the
-  three screens of Réglages). Without the field, every part shows. A feature the user
+  three screens of Réglages), and `chat` (Discussion). Without the field, every part shows. A feature the user
   turned off in Réglages › Fonctionnalités is not listed either
   ([hub-api.md](hub-api.md#25-optional-features)): its sidebar places, Aujourd’hui rows,
   palette verbs and search results go, and a link to one of its screens says it is off,
@@ -69,6 +69,22 @@ The app uses these names on the wire, with no assistant's name in them:
 
 Azure DevOps pull requests (`host: "ado"`, the `ado` source) show only when the server
 sends them: Azure DevOps is read by a computer that has access to it, never by the server.
+
+## Discussion
+
+`/lineup/chat` is the chat with the assistant ([hub-api.md §20](hub-api.md#20-chat)), the
+thread the iPhone and the Mac share. The reply arrives over the event stream, read with
+`fetch` so the token stays in a header; when the stream cannot be had twice in a row, the
+app polls every few seconds and says so. Files go by the paperclip, a paste or a drop (a
+photo by the camera button on a phone); the microphone records on a tap (Envoyer or the
+bin), or while held and sent on release, with a timer and a waveform; a refused micro, a
+browser that cannot record or a hub without transcription each get their sentence. What
+waits for the user's go is a card: one checkbox per action, ticked by default unless the
+request read a page that spoke to an assistant (then nothing is ticked, the warning is red,
+and Tout accepter asks a second click). Entrée sends, Maj + Entrée breaks the line, Échap
+stops the assistant, Ctrl Entrée in a card accepts the selection, `/` goes to the
+composer. A `hub://chat` link has no path here yet: the native app's deep links do not
+list it.
 
 ## Not in this version
 

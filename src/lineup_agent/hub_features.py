@@ -169,6 +169,13 @@ FEATURES: tuple[Feature, ...] = (
         paths=("/assistant/requests",),
     ),
     Feature(
+        "chat",
+        "HUB_CHAT",
+        {"en": "Chat with the assistant", "fr": "Discussion avec l'assistant"},
+        _wizard("Needs HUB_CHAT", "Il faut HUB_CHAT"),
+        paths=("/chat",),
+    ),
+    Feature(
         "jobs",
         "JOBS_RUNNER",
         {"en": "Coding jobs", "fr": "Tâches de code"},
