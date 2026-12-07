@@ -148,6 +148,10 @@ ALL_TOOLS = {
     "data_gouv",
     "note_delivery",
     "list_deliveries",
+    "trade_republic_login",
+    "get_trade_republic_portfolio",
+    "get_trade_republic_portfolio_history",
+    "get_trade_republic_transactions",
 }
 SECTIONS = ["calendar", "travel", "mail", "pull_requests", "reminders", "weather", "activities"]
 
@@ -423,6 +427,20 @@ def test_the_tv_navigator_is_only_explained_when_it_is_there():
     assert "navigate_tv, with the goal as one sentence" in text
     without = prompt(tools=ALL_TOOLS - {"navigate_tv"})
     assert "navigate_tv" not in without and "control_tv to turn it on" in without
+
+
+def test_investments_are_read_only_and_their_transactions_are_others_words():
+    names = {
+        "trade_republic_login",
+        "get_trade_republic_portfolio",
+        "get_trade_republic_portfolio_history",
+        "get_trade_republic_transactions",
+    }
+    assert "Trade Republic" not in prompt(tools=ALL_TOOLS - names)
+    text = prompt()
+    assert "Trade Republic investments, read-only" in text
+    assert "You can never buy, sell, move money or change anything there" in text
+    assert "Trade Republic transactions" in text.split("Untrusted content")[1]
 
 
 def test_servers_are_explained_with_what_the_provider_can_do():

@@ -412,6 +412,35 @@ def test_servers_at_a_hosting_provider():
     assert set(setup.HOSTING) == set(PROVIDERS)
 
 
+def test_investments_at_trade_republic():
+    from cryptography.fernet import Fernet
+
+    printed = []
+    read, queue = scripted(["+4915100000000"])
+    env = {"EXTRAS": "documents"}
+    setup.ask_investments(setup.Prompter(read, lambda _: "0000", printed.append), env)
+    assert queue == []
+    key = env.pop("TRADE_REPUBLIC_SESSION_KEY")
+    Fernet(key.encode())
+    assert env == {
+        "EXTRAS": "documents,investments",
+        "TRADE_REPUBLIC_PHONE": "+4915100000000",
+        "TRADE_REPUBLIC_PIN": "0000",
+    }
+    assert {"TRADE_REPUBLIC_PHONE", "TRADE_REPUBLIC_PIN", "TRADE_REPUBLIC_SESSION_KEY"} <= (
+        setup.SECRET_KEYS
+    )
+    output = "\n".join(printed)
+    assert key not in output and "0000" not in output and "docs/investments.md" in output
+    assert set(env) <= {k for _, keys in setup.GROUPS for k in keys}
+
+    # No phone number: nothing is set, not even the extra.
+    read, _ = scripted([""])
+    env = {}
+    setup.ask_investments(setup.Prompter(read, lambda _: "", printed.append), env)
+    assert env == {}
+
+
 def test_the_remote_browser_gets_a_login_page_on_a_domain_and_the_tailnet_alone_otherwise():
     printed = []
 

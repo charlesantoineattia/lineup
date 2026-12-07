@@ -18,6 +18,7 @@ and reading your chat's id from Telegram with the bot token you typed.
 from __future__ import annotations
 
 import argparse
+import base64
 import getpass
 import json
 import os
@@ -203,6 +204,9 @@ SECRET_KEYS = {
     "CAMERAS_RTSP",
     "AQARA_TOKEN",
     "HOSTING_API_TOKEN",
+    "TRADE_REPUBLIC_PHONE",
+    "TRADE_REPUBLIC_PIN",
+    "TRADE_REPUBLIC_SESSION_KEY",
     "LLM_API_KEY",
     "CLAUDE_CODE_OAUTH_TOKEN",
     "HA_TOKEN",
@@ -974,6 +978,23 @@ def ask_hosting(p: Prompter, env: dict[str, str]) -> None:
     p.say("  Another provider with an MCP server: MCP_SERVERS (docs/connectors.md).")
 
 
+def ask_investments(p: Prompter, env: dict[str, str]) -> None:
+    p.say("\n# Your investments at Trade Republic, read-only (docs/investments.md)")
+    p.say("  Trade Republic has no public API: the agent uses its web app's, through pytr")
+    p.say("  (unofficial, it may break at any update). It never places an order.")
+    phone = p.ask("  The login's phone number, international, e.g. +49... (empty to skip)")
+    pin = p.secret("  Its PIN") if phone else ""
+    if not (phone and pin):
+        p.say("  Skipped: add TRADE_REPUBLIC_PHONE and TRADE_REPUBLIC_PIN to .env later.")
+        return
+    env["TRADE_REPUBLIC_PHONE"] = phone
+    env["TRADE_REPUBLIC_PIN"] = pin
+    # A Fernet key: the session survives restarts, encrypted.
+    env["TRADE_REPUBLIC_SESSION_KEY"] = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
+    add_extra(env, "investments")
+    p.say("  Once the agent runs, ask it to connect Trade Republic and confirm in the app.")
+
+
 MEMORY = {
     "local": "files on this machine (the agent's data folder); nothing to set up",
     "github": "files in a GitHub repository of yours, readable and editable from anywhere",
@@ -1389,6 +1410,10 @@ GROUPS = [
     ),
     ("Servers at a hosting provider (docs/hosting.md)", ["HOSTING_PROVIDER", "HOSTING_API_TOKEN"]),
     (
+        "Investments, read-only (docs/investments.md)",
+        ["TRADE_REPUBLIC_PHONE", "TRADE_REPUBLIC_PIN", "TRADE_REPUBLIC_SESSION_KEY"],
+    ),
+    (
         "Apple Reminders, Notes and Find My (docs/apple.md)",
         ["ICLOUD_APPLE_ID", "ICLOUD_NOTES", "ICLOUD_FIND_MY"],
     ),
@@ -1512,6 +1537,7 @@ FEATURES = {
     "night": "night dreams and foresight: at night it goes back over your day, guesses the next",
     "hub": "the Lineup app on the iPhone and the Mac: pairing, your notes, pushes, guides, meals",
     "hosting": "your servers at a hosting provider (Hostinger, Hetzner Cloud)",
+    "investments": "your investments at Trade Republic, read-only (an unofficial API)",
     "apple": "Apple Reminders, Notes and Find My, through your iCloud account",
     "browser": "a remote browser, for sites behind your login",
     "jobs": "coding jobs on your GitHub repositories, and the nightly review",
@@ -1581,6 +1607,7 @@ def ask_features(
         "night": lambda: ask_night(p, env),
         "hub": lambda: ask_hub(p, env),
         "hosting": lambda: ask_hosting(p, env),
+        "investments": lambda: ask_investments(p, env),
         "apple": lambda: ask_apple(p, env),
         "browser": lambda: ask_browser(p, env, access),
         "jobs": lambda: ask_jobs(p, env),

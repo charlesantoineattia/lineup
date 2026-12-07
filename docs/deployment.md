@@ -146,8 +146,9 @@ Per feature, only when it is on:
   or a photo's GPS position to Nominatim; a photo you sent, stripped of its metadata, is
   served at `PUBLIC_URL` for 15 minutes when a reverse image search is asked for.
 - Mail, calendar, contacts, file drives, Apple apps, home devices with a cloud (Nuki,
-  Netatmo, PetKit), Withings, a hosting provider: the agent talks to the account you gave
-  it, and what it reads there goes to the model like the rest of the conversation.
+  Netatmo, PetKit), Withings, a hosting provider, a broker (Trade Republic): the agent
+  talks to the account you gave it, and what it reads there goes to the model like the
+  rest of the conversation.
 - Voice replies in a chat: the spoken part of a reply to your voice message goes to
   ElevenLabs ([chat.md](chat.md#voice-replies)).
 - Connectors: what the agent asks each service you listed in `MCP_SERVERS`.

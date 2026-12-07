@@ -77,6 +77,10 @@ devices = [
 # Apple Reminders, Notes and Find My through icloud.com's private API (docs/apple.md):
 # pinned, as Apple changes that API without notice and each release follows.
 icloud = ["pyicloud==2026.10.1"]
+# Investments at Trade Republic, read-only (docs/investments.md), through pytr and Trade
+# Republic's private web API (unofficial; tools/trade_republic.py keeps it read-only):
+# pinned, as Trade Republic changes that API without notice and each release follows.
+investments = ["pytr==0.4.10"]
 # Drives the remote browser (compose/browser.yml, docs/browser.md) over Chrome's control
 # port; no browser is downloaded. Below 1.65, the last line known to drive the Chrome image
 # pinned there: a newer release may speak a protocol that image lacks.
@@ -113,6 +117,8 @@ dev = [
     "androidtvremote2==0.3.3",
     "pyatv==0.18.0",
     "srptools==1.0.1",
+    # The investments extra, so the read-only guard is tested on pytr's real client.
+    "pytr==0.4.10",
     # The documents extra, so its tests run (the PDF ones skip without Pango).
     "weasyprint>=66",
     "fpdf2>=2.8.4",

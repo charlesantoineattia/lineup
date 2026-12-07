@@ -37,7 +37,7 @@ Two kinds of settings share `.env`:
 | Setting | Default | What it does |
 |---|---|---|
 | `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` *(Compose)* | `docker-compose.yml` | The files of `compose/` in use, joined with `:` ([setup.md](setup.md#4-reaching-the-agent)). |
-| `EXTRAS` *(Compose)* | `documents` | Optional parts built into the image, comma-separated: `documents`, `video`, `subscription`, `voice`, `icloud`, `browser`, `devices` (or `petkit`, `android-tv`, `apple`), `curation`. Rebuild after changing it. |
+| `EXTRAS` *(Compose)* | `documents` | Optional parts built into the image, comma-separated: `documents`, `video`, `subscription`, `voice`, `icloud`, `browser`, `devices` (or `petkit`, `android-tv`, `apple`), `curation`, `investments`. Rebuild after changing it. |
 | `SYSTEM_PACKAGES` *(Compose)* | empty | Debian packages added to the image, e.g. `adb` for the TV navigator. |
 | `DATA_DIR` | `data` | Where the agent keeps what must survive a restart; the `agent_data` volume in Docker (leave it as it is there). See [below](#what-the-agent-keeps-on-disk). |
 
@@ -268,6 +268,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |
 | `car.json` | The car's renewed login. |
+| `trade-republic.session` | With `TRADE_REPUBLIC_SESSION_KEY`: the Trade Republic session, encrypted with that key. |
 | `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret); with `LOCATION_ENABLED`, `location.json` (the last position and zone crossings), `places.json` (the places added in the app), `location-history.sqlite` (the positions of the days kept) and `location-settings.json` (how many days). |
 | `guides/` | The guides (unless `GUIDES_DIR`): `guides.json`, `logs.json` (the sessions logged), `trash.json` (guides deleted in the last 30 days), `images/`. |
 | `meals/` | The food journal (unless `MEALS_DIR`): `meals.json`, `advice.json` (each day's advice), `photos/`. |
@@ -344,12 +345,15 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 
 ### Connectors and hosting
 
-[connectors.md](connectors.md), [hosting.md](hosting.md).
+[connectors.md](connectors.md), [hosting.md](hosting.md), [investments.md](investments.md).
 
 | Setting | Default | What it does |
 |---|---|---|
 | `MCP_SERVERS` | `[]` | Remote MCP servers, a JSON list of `name`, `url`, a login, and optionally `label`, `writes` (`off` or `confirm`), `read_tools`. |
 | `HOSTING_PROVIDER`, `HOSTING_API_TOKEN` | unset | Your servers at `hostinger` or `hetzner`. |
+| `TRADE_REPUBLIC_PHONE`, `TRADE_REPUBLIC_PIN` | unset | Your investments at Trade Republic, read-only (`investments` extra): the login's phone number (international) and PIN. |
+| `TRADE_REPUBLIC_SESSION_KEY` | unset | A Fernet key that keeps the session, encrypted, across restarts; unset, each restart needs a new login. |
+| `TRADE_REPUBLIC_WAF` | `off` | `awswaf` when Trade Republic's firewall blocks the login (HTTP 405). |
 
 ### Apple apps
 

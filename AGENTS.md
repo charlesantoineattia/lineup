@@ -299,7 +299,8 @@ and `profile.json` (the guesses, ideas and the portrait).
 `standing-approvals.json`, `memory-copy/`, `followups.json`, `guides/` (unless `GUIDES_DIR`), `meals/` (unless
 `MEALS_DIR`). In the hub's folder, with `LOCATION_ENABLED`: `location.json`, `places.json`,
 `location-history.sqlite`, `location-settings.json`.
-`pet-alerts.json`, `icloud-web/` (the iCloud session), `whisper/` (the speech model),
+`pet-alerts.json`, `icloud-web/` (the iCloud session), `trade-republic.session` (the
+broker's session, encrypted), `whisper/` (the speech model),
 `claude/` (Claude Code's own files with `ENGINE=subscription`), `drive-trash/` (copies of
 what was deleted from a drive). docs/settings.md lists them for the user: add yours there.
 A feature that keeps a file follows the same pattern: written through a temporary file,

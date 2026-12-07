@@ -679,6 +679,19 @@ class Settings(BaseSettings):
     hosting_provider: Literal["", "hostinger", "hetzner"] = ""
     hosting_api_token: SecretStr | None = None
 
+    # --- Investments, read-only: Trade Republic first (docs/investments.md) -------------
+    # Through pytr (the "investments" extra) and Trade Republic's private web API:
+    # unofficial, it may break at any update. The login's phone number (international,
+    # +49...) and 4-digit PIN, sent to Trade Republic only; each login is confirmed in its
+    # app. Empty: no investment tools.
+    trade_republic_phone: SecretStr | None = None
+    trade_republic_pin: SecretStr | None = None
+    # A Fernet key that keeps the session, encrypted, in DATA_DIR/trade-republic.session
+    # across restarts; empty, each restart needs a new login.
+    trade_republic_session_key: SecretStr | None = None
+    # awswaf: solve Trade Republic's firewall challenge before the login, if it blocks it.
+    trade_republic_waf: Literal["off", "awswaf"] = "off"
+
     # --- Documents, PDFs and pictures (docs/documents.md) ------------------------------
     # The files of the conversation listed and opened, PDFs written, forms filled, pages
     # copied, drawings rendered. Nothing leaves the machine. What needs the "documents"

@@ -76,6 +76,7 @@ from intelligent_home_agent.guides import GuideStore
 from intelligent_home_agent.ha_client import HomeAssistantClient
 from intelligent_home_agent.home_devices import (
     build_home_device_tools,
+    has_extra,
     has_home_devices,
     home_network_client,
 )
@@ -259,6 +260,11 @@ from intelligent_home_agent.tools.repos import Repositories, build_repository_to
 from intelligent_home_agent.tools.ridexp import RideXP
 from intelligent_home_agent.tools.scheduled_tasks import build_task_tools
 from intelligent_home_agent.tools.standing_approvals import build_standing_approval_tools
+from intelligent_home_agent.tools.trade_republic import (
+    SessionStore,
+    TradeRepublic,
+    build_trade_republic_tools,
+)
 from intelligent_home_agent.tools.vpn import Vpn
 from intelligent_home_agent.tools.vulnerabilities import (
     Vulnerabilities,
@@ -427,6 +433,25 @@ def place_namer(settings: Settings, http: httpx.AsyncClient) -> PlaceNamer | Non
         nominatim_url=settings.nominatim_url,
         language=settings.language,
         user_agent=settings.nominatim_user_agent,
+    )
+
+
+def trade_republic(settings: Settings) -> TradeRepublic | None:
+    """The investments at Trade Republic, read-only, when the login is set and pytr (the
+    investments extra) is installed."""
+    phone, pin = settings.trade_republic_phone, settings.trade_republic_pin
+    if not (phone and pin) or not has_extra("pytr", "investments", "Trade Republic"):
+        return None
+    key = settings.trade_republic_session_key
+    return TradeRepublic(
+        phone.get_secret_value(),
+        pin.get_secret_value(),
+        SessionStore(
+            Path(settings.data_dir) / "trade-republic.session",
+            key.get_secret_value() if key else None,
+        ),
+        language=settings.language,
+        waf=settings.trade_republic_waf,
     )
 
 
@@ -624,6 +649,7 @@ def build_registry(
             settings.hosting_provider, settings.hosting_api_token.get_secret_value(), http
         )
         registry.extend(build_hosting_tools(hosting, settings.language))
+    registry.extend(build_trade_republic_tools(trade_republic(settings), settings.timezone))
     if settings.github_token:
         token = settings.github_token.get_secret_value()
         registry.extend(build_github_tools(GitHub(http, token)))
