@@ -5,7 +5,7 @@
 | **What it does** | Searches your own Markdown notes (by text, by meaning, by links) before the agent says it doesn't know. |
 | **What you need** | Docker, a GitHub repository with a `knowledge/` folder of notes, a token that reads it, `compose/kb.yml`. |
 | **Settings** | `KB_REPO`, `KB_GITHUB_TOKEN`, `KB_TOKEN` (`KB_URL` is set by the Compose file); the wizard's `knowledge` item. |
-| **Check it works** | `docker compose logs -f kb` shows `index ready` and `recall` is in the startup log's tools; ask what it knows about something you wrote down. |
+| **Check it works** | `scripts/dc logs -f kb` shows `index ready` and `recall` is in the startup log's tools; ask what it knows about something you wrote down. |
 | **Verified** | Not run against the real service yet: the test suite only, against simulated services. `compose/kb.yml` was not started. |
 
 The agent can search your own notes before it says it doesn't know: what you decided, how
@@ -60,8 +60,8 @@ KB_GITHUB_TOKEN=github_pat_...                       # fine-grained, Contents: r
 KB_TOKEN=...                                         # python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Then `docker compose up -d --build`. The first start clones the notes and downloads the
-embedding model (about 500 MB, kept on the volume); `docker compose logs -f kb` shows
+Then `scripts/dc up -d --build`. The first start clones the notes and downloads the
+embedding model (about 500 MB, kept on the volume); `scripts/dc logs -f kb` shows
 `index ready`. Ask the agent what it knows about something you wrote down.
 
 The index is a cache: removing the `kb_data` volume loses nothing but a few minutes of

@@ -69,7 +69,7 @@ stay until the fact changes.
    its last folder, `facts`, which the hub serves as `assistant`
    ([hub-api §14](hub-api.md#14-knowledge-base)); keep that last folder in
    `MEMORY_NOTES_PATH`.
-3. `MEMORY_NOTES=true`, then `docker compose up -d` (the `kb` container is recreated with
+3. `MEMORY_NOTES=true`, then `scripts/dc up -d` (the `kb` container is recreated with
    its new folders; its next pull indexes the notes).
 
 Turning it off stops the copies; the notes already written stay in the repository until

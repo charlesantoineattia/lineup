@@ -158,6 +158,6 @@ What it does not cover yet:
 - The agent says the server refused the connection (`401`): the token in `MCP_SERVERS` is
   not the one in the computer's token file.
 - The agent can't reach it at all: check from the server's sidecar,
-  `docker compose exec tailscale tailscale ping <computer>`, and that `proxy` is set.
+  `scripts/dc exec tailscale tailscale ping <computer>`, and that `proxy` is set.
 - Logs: `~/Library/Logs/intelligent-home-agent-private-bridge.log` on macOS,
   `journalctl --user -u intelligent-home-agent-private-bridge` on Linux.

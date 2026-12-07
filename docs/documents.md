@@ -48,8 +48,8 @@ without Pango only `create_pdf` is missing, and the startup log says why.
 Without `video`, animations are GIFs. To change what the image holds:
 
 ```bash
-docker compose build --build-arg EXTRAS=documents,video      # MP4 animations
-docker compose build --build-arg EXTRAS= --build-arg FONT_PACKAGES=   # none of it
+scripts/dc build --build-arg EXTRAS=documents,video      # MP4 animations
+scripts/dc build --build-arg EXTRAS= --build-arg FONT_PACKAGES=   # none of it
 ```
 
 `DOCUMENTS_ENABLED=false` turns the local tools off whatever is installed.

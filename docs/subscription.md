@@ -57,7 +57,7 @@ for anything you share with other people.
    extra, some 400 MB, since it brings Claude Code itself):
 
    - With Docker: `EXTRAS=documents,subscription` in `.env` (add it to what `EXTRAS`
-     already lists), then `docker compose up -d --build`.
+     already lists), then `scripts/dc up -d --build`.
    - Without Docker: `pip install ".[subscription]"`.
 
    Without it the feature is simply absent: with an API key the agent starts, answers on

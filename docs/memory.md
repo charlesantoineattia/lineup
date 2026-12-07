@@ -78,7 +78,7 @@ steps wait for your yes, every line shown.
 Nothing to configure. To read or edit the file with Docker:
 
 ```bash
-docker compose exec agent cat /app/data/memory.md
+scripts/dc exec agent cat /app/data/memory.md
 ```
 
 Back up the `agent_data` volume if you care about what it holds.

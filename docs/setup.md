@@ -9,7 +9,7 @@ The short version, on a machine with Docker:
 git clone https://github.com/robinalexandre/intelligent-home-agent.git
 cd intelligent-home-agent
 python3 scripts/setup.py        # asks steps 2 to 5, writes .env
-docker compose up -d --build
+scripts/dc up -d --build
 curl -s localhost:8000/health
 ```
 
@@ -45,7 +45,7 @@ yours (step 2).
 **With Docker** (recommended): install [Docker](https://docs.docker.com/get-started/get-docker/)
 with the Compose plugin. Every later choice that needs a container is a small file in
 [`compose/`](../compose), added through `COMPOSE_FILE` in `.env`; the wizard writes that
-line, so the command is always `docker compose up -d --build`.
+line, so the command is always `scripts/dc up -d --build`.
 
 **Without Docker**: Python 3.12 or later.
 
@@ -94,7 +94,7 @@ key as well, the API takes those turns and the spoken replies
 **A local model with Ollama**:
 
 - *In Docker, next to the agent*: add `compose/ollama.yml` to `COMPOSE_FILE` (the wizard
-  offers it), start, then pull the model once: `docker compose exec ollama ollama pull <model>`.
+  offers it), start, then pull the model once: `scripts/dc exec ollama ollama pull <model>`.
 - *Ollama already on the same machine*: `LLM_BASE_URL=http://host.docker.internal:11434/v1`
   when the agent runs in Docker (Ollama must listen on all interfaces:
   `OLLAMA_HOST=0.0.0.0`); nothing to set without Docker.
@@ -251,7 +251,7 @@ If something is off:
 
 | Symptom | Look at |
 |---|---|
-| The agent container restarts in a loop | `docker compose logs agent`: a setting is missing or wrong, and the last lines name it. |
+| The agent container restarts in a loop | `scripts/dc logs agent`: a setting is missing or wrong, and the last lines name it. |
 | `home_assistant: false` | `HA_URL` from inside the container (`homeassistant.local` often doesn't resolve there: use the IP), the token, or the VPN sidecar's logs. |
 | A tool you expected is missing from `tools:` | Its settings: each tool is only on when configured; the log says why a feature is off. |
 | The model answers but never uses a tool | The model doesn't support tool calling, or is too small: try another. |
@@ -266,8 +266,8 @@ both and leaves the coding jobs' coder container running unless it changed
 **Back up** two things:
 
 - `.env`: every secret and every choice. Better: keep them in a secrets manager, with no
-  `.env` in clear on the server ([secrets.md](secrets.md)); then use `scripts/dc` where
-  this guide says `docker compose`.
+  `.env` in clear on the server ([secrets.md](secrets.md)); `scripts/dc`, which this
+  guide uses, then reads them from there.
 - The `agent_data` volume (`DATA_DIR`, `./data` without Docker): the memory, the journal,
   the tasks, the chats and their files, renewed logins
   ([what is in it](settings.md#what-the-agent-keeps-on-disk)).
@@ -284,7 +284,7 @@ What leaves your server, and to whom: [deployment.md](deployment.md#data-that-le
 
 Everything below is off until its settings are filled in, and none of it is needed by
 the rest. To add one: run `python3 scripts/setup.py` again and choose **add**, or put the
-lines in `.env` by hand; then `docker compose up -d --build`. Each page starts the same
+lines in `.env` by hand; then `scripts/dc up -d --build`. Each page starts the same
 way: what it does, what you need, the settings, how to check it works, and what was and
 wasn't verified against the real service.
 

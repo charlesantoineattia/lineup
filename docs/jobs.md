@@ -244,7 +244,7 @@ push channel is set. By hand:
    CODER_TOKEN=...                # python3 -c "import secrets; print(secrets.token_urlsafe(32))"
    CLAUDE_CODE_OAUTH_TOKEN=...    # the token setup-token printed
    ```
-   and `docker compose up -d --build`. `CLAUDE_CODE_OAUTH_TOKEN` is the same setting as for
+   and `scripts/dc up -d --build`. `CLAUDE_CODE_OAUTH_TOKEN` is the same setting as for
    [`ENGINE=subscription`](subscription.md): setting it does not change who answers you.
    Without Docker the coder is yours to run (`coder/`, with the variables of
    `compose/coder.yml`), and `CODER_URL` says where it is.
@@ -290,7 +290,7 @@ can't open it and would shadow the login, so the Remote Control process drops it
 server:
 
 ```bash
-docker compose exec -it coder sh /app/coder/setup-remote-control.sh
+scripts/dc exec -it coder sh /app/coder/setup-remote-control.sh
 ```
 
 It runs `claude auth login` (open the link, sign in, paste the code), then Remote Control
@@ -385,7 +385,7 @@ with the coder's jobs and off without them; there is nothing to set up.
 
 ## Updating without ending its sessions
 
-`docker compose up -d --build` after a `git pull` rebuilds every image; when the coder's
+`scripts/dc up -d --build` after a `git pull` rebuilds every image; when the coder's
 image changed (or the build cache is cold) Compose recreates the container, and that
 ends every Claude Code session running in it: the jobs' turns and your Remote Control
 sessions. `scripts/update.sh` updates the server without that:

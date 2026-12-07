@@ -5,7 +5,7 @@
 | **What it does** | Browses, searches (by name and by content), reads and files the documents of your drives, several at once. It never replaces a file and keeps a copy of what it deletes. |
 | **What you need** | Docker, the rclone sidecar (`compose/drive.yml`), and a login per drive: Google Drive, iCloud Drive, OneDrive, Dropbox, a NAS, S3 and whatever else rclone reaches. |
 | **Settings** | `DRIVES`, `DRIVE_PASSWORD` (`DRIVE_URL` is set by the Compose file); the wizard's `drives` item. All of them: [below](#settings). |
-| **Check it works** | `docker compose ps` shows `drive` running and the startup log lists the drive tools; ask "what is in my Documents folder?". |
+| **Check it works** | `scripts/dc ps` shows `drive` running and the startup log lists the drive tools; ask "what is in my Documents folder?". |
 | **Verified** | Run against the real service: iCloud Drive only. Not run: every other service, several drives at once and copies between drives (a simulated rclone only) ([below](#what-was-tested)). |
 
 The agent can work with the files you keep in a drive: Google Drive, iCloud Drive,
@@ -148,9 +148,9 @@ is welcome.
 3. **Start and check.**
 
    ```bash
-   docker compose up -d
-   docker compose exec drive rclone lsd gdrive:     # your top-level folders
-   docker compose logs agent | grep tools:          # list_drive_folder and the others
+   scripts/dc up -d
+   scripts/dc exec drive rclone lsd gdrive:     # your top-level folders
+   scripts/dc logs agent | grep tools:          # list_drive_folder and the others
    ```
 
    Then ask the agent "what's in my Documents folder?". Search by name answers once the
@@ -188,7 +188,7 @@ you paste the result back:
 1. On the server, start rclone's setup inside the sidecar's image:
 
    ```bash
-   docker compose run --rm -it --entrypoint rclone drive config
+   scripts/dc run --rm -it --entrypoint rclone drive config
    ```
 
    Choose `n` (new remote), the name from `DRIVES` (`gdrive`), then the service. Keep the
@@ -197,7 +197,7 @@ you paste the result back:
 2. On a computer with a browser and [rclone installed](https://rclone.org/install/), run
    that command. The login page opens; approve it. rclone prints a token.
 3. Paste the token back on the server, finish the questions, and quit (`q`).
-4. `docker compose restart drive`, so the sidecar reads the new config.
+4. `scripts/dc restart drive`, so the sidecar reads the new config.
 
 rclone then renews the token by itself and writes it back to its config. It stops working
 when the service revokes it: you changed your password, removed rclone's access, or left
@@ -226,12 +226,12 @@ password and a two-factor code.
 - **The login lasts 30 days**, then must be renewed by hand.
 
 ```bash
-docker compose run --rm -it --entrypoint rclone drive config
+scripts/dc run --rm -it --entrypoint rclone drive config
 ```
 
 Choose `n`, the name from `DRIVES` (`icloud`), the type `iclouddrive`, then your Apple ID
 and password. A code arrives on your Apple devices: type it. Quit, then
-`docker compose restart drive`.
+`scripts/dc restart drive`.
 
 Every 30 days (the agent says when the login was refused), in one command on the server,
 or from your own computer through SSH so the code is typed there:
@@ -251,29 +251,29 @@ WebDAV, SMB, SFTP, FTP, Seafile, S3 and compatibles, B2, Azure, MEGA: a password
 in the config, and nothing expires. Create the remote the same way:
 
 ```bash
-docker compose run --rm -it --entrypoint rclone drive config
-docker compose restart drive
+scripts/dc run --rm -it --entrypoint rclone drive config
+scripts/dc restart drive
 ```
 
 or in one line, for instance:
 
 ```bash
 # Nextcloud (an app password from its security settings)
-docker compose run --rm --entrypoint rclone drive config create cloud webdav \
+scripts/dc run --rm --entrypoint rclone drive config create cloud webdav \
   url=https://cloud.example.com/remote.php/dav/files/sam vendor=nextcloud \
   user=sam pass=<app password> --obscure
 
 # A NAS over SMB
-docker compose run --rm --entrypoint rclone drive config create nas smb \
+scripts/dc run --rm --entrypoint rclone drive config create nas smb \
   host=192.168.1.50 user=sam pass=<password> --obscure
 
 # A machine over SFTP, with a password (for a key: copy it into the drive_config volume
 # and give key_file=/config/rclone/<file>)
-docker compose run --rm --entrypoint rclone drive config create box sftp \
+scripts/dc run --rm --entrypoint rclone drive config create box sftp \
   host=192.168.1.51 user=sam pass=<password> --obscure
 
 # S3 or a compatible service
-docker compose run --rm --entrypoint rclone drive config create s3 s3 \
+scripts/dc run --rm --entrypoint rclone drive config create s3 s3 \
   provider=AWS access_key_id=<id> secret_access_key=<secret> region=eu-west-1
 ```
 
@@ -359,8 +359,8 @@ model to be transcribed, 10 per hour at most, 20 MB and 40 pages at most each. K
 ## When a login fails
 
 The agent tells you a drive's login was refused and what to do, according to `backend`.
-rclone's own error is in the agent's log (`docker compose logs agent | grep Drive`), and
-`docker compose logs drive` has the sidecar's.
+rclone's own error is in the agent's log (`scripts/dc logs agent | grep Drive`), and
+`scripts/dc logs drive` has the sidecar's.
 
 | What the agent says | What to do |
 |---|---|
@@ -369,7 +369,7 @@ rclone's own error is in the agent's log (`docker compose logs agent | grep Driv
 | "its login never expires: check..." | The server is down or moved, or the password or key changed: fix the remote with `rclone config`. |
 | "rclone's config has no remote for ..." | The name before the colon in `DRIVES` is not a remote of the config: create it, or fix the name. |
 | "the rclone sidecar refused the agent" | `DRIVE_PASSWORD` is not the same for the agent and the sidecar: restart both. |
-| "the rclone sidecar can't be reached" | `docker compose ps`: is `drive` running? It stops at once without `DRIVE_PASSWORD`. |
+| "the rclone sidecar can't be reached" | `scripts/dc ps`: is `drive` running? It stops at once without `DRIVE_PASSWORD`. |
 
 ## Settings
 

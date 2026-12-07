@@ -77,7 +77,7 @@ without requests starts no job; a night is marked reviewed (`DATA_DIR/review-don
 before its job starts, so a failure is not retried in a loop.
 
 Merging the pull request changes your copy. To run the changed code, deploy your copy
-(`git pull` on the server, `docker compose up -d --build`); to keep up with the public
+(`git pull` on the server, `scripts/dc up -d --build`); to keep up with the public
 repository, merge it into your copy from time to time.
 
 ## Lessons for your knowledge base (optional)

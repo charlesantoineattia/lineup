@@ -31,7 +31,7 @@ With Docker, ten minutes:
 git clone https://github.com/robinalexandre/intelligent-home-agent.git
 cd intelligent-home-agent
 python3 scripts/setup.py              # a few questions, writes .env
-docker compose up -d --build
+scripts/dc up -d --build
 curl -s localhost:8000/health
 ```
 

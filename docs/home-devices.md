@@ -43,7 +43,7 @@ out of the default install:
 
 `devices` is the three together. With Docker, set `EXTRAS=documents,devices` (or
 `EXTRAS=documents,petkit,apple`; `documents` is the image's default, see
-[documents.md](documents.md)) in `.env` and run `docker compose build`. When a device's settings
+[documents.md](documents.md)) in `.env` and run `scripts/dc build`. When a device's settings
 are filled in but its library is missing, the device stays off and the log says which
 extra to install; everything else works as before. These libraries follow what the
 vendors' own apps do, which can change without notice: a device may stop answering until
@@ -150,7 +150,7 @@ stops when the goal is reached or can't be. It takes a minute or two, and at mos
 Setting it up, once:
 
 1. **The `adb` program where the agent runs.** With Docker: `SYSTEM_PACKAGES=adb` in
-   `.env`, then `docker compose build`. Without: your system's package (`adb` or
+   `.env`, then `scripts/dc build`. Without: your system's package (`adb` or
    `android-tools-adb`).
 2. **ADB on the device.** Settings > System > About, press *Build* seven times; then
    Developer options > Wireless debugging on. Then, from where the agent runs:
@@ -161,7 +161,7 @@ Setting it up, once:
    python scripts/android_tv_adb.py check                         # prints the app in front
    ```
 
-   In Docker: `docker compose exec -T agent python - check < scripts/android_tv_adb.py`.
+   In Docker: `scripts/dc exec -T agent python - check < scripts/android_tv_adb.py`.
    The key stays in `DATA_DIR/android`. Android closes the port when the device
    *restarts* (standby is not a restart): run `tcpip` again then; the pairing stays.
 3. `ANDROID_TV_NAVIGATOR=true`, and restart the agent.

@@ -39,7 +39,7 @@ sessions and read nothing.
 
 **The coder** ([jobs.md](jobs.md)) carries the uploader and its hooks already, as the
 machine `coder`; it waits quietly until paired. Pair it once from inside the container
-(`docker compose exec coder python -I /app/clients/session_upload/session_upload.py pair
+(`scripts/dc exec coder python -I /app/clients/session_upload/session_upload.py pair
 --url … --code …`). Every minute it also sends the jobs' sessions, whose hooks never run,
 and where each of its sessions stands (running, waiting for you, silent, cut by a restart).
 

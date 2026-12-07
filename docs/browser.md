@@ -212,7 +212,7 @@ Caddy, Traefik or Tailscale, and writes the lines below.
    ```
 3. Set the password: `scripts/browser-auth.sh user` (asked there, never echoed, at least
    12 characters; stored as an argon2 hash in the `browser_auth` volume).
-4. `docker compose up -d --build`, then `scripts/browser-check.sh` (Chrome answers the
+4. `scripts/dc up -d --build`, then `scripts/browser-check.sh` (Chrome answers the
    agent). Chrome takes about 600 MB of memory, the login page about 30 MB.
 5. Open `https://browser.example.com`, log in with the password, and add in the login
    page's settings an authenticator app (one-time codes) and a passkey on each device.
@@ -238,7 +238,7 @@ other sites you serve under that domain receive it too (HttpOnly, Secure). With 
    TS_SERVE=serve-browser
    BROWSER_PUBLIC_URL=https://home-agent.<your tailnet>.ts.net:8443
    ```
-2. `docker compose up -d --build` and `scripts/browser-check.sh`, then open that address
+2. `scripts/dc up -d --build` and `scripts/browser-check.sh`, then open that address
    from a device on your tailnet.
 
 `compose/tailscale-serve-browser.json` serves the agent on port 443 and the browser's page
@@ -333,8 +333,8 @@ Chrome (normal window) ──► browser-proxy ──► vpn (gluetun) ──►
 - `browser-proxy` (Squid) decides by destination: the listed sites are handed to gluetun
   and never go out directly. Their list is written at each start from `BROWSER_VPN_SITES`
   by `compose/browser/browser-proxy-sites.sh` (the `browser-proxy-sites` one-shot service,
-  `Exited (0)` in `docker compose ps`); the agent reads the same setting. Change it, then
-  `docker compose up -d`: the proxy is recreated.
+  `Exited (0)` in `scripts/dc ps`); the agent reads the same setting. Change it, then
+  `scripts/dc up -d`: the proxy is recreated.
 - `request_login` on such a site brings the tunnel up and keeps it 30 minutes: you open
   the link, pass the robot check and log in, as on any site. The session and the check's
   cookie stay in the profile.
@@ -380,7 +380,7 @@ Chrome ──► browser-proxy ──► browser-home-proxy ──► browser-ho
      key's user or tag needs `autogroup:internet` through exit nodes.
   4. In `.env`: `BROWSER_HOME_SITES`, `BROWSER_HOME_EXIT_NODE=100.x.y.z`,
      `BROWSER_HOME_TS_AUTHKEY=tskey-auth-...`, and `compose/browser-home.yml` at the end of
-     `COMPOSE_FILE`. `docker compose up -d --build`; the new node (`agent-browser`, or
+     `COMPOSE_FILE`. `scripts/dc up -d --build`; the new node (`agent-browser`, or
      `BROWSER_HOME_TS_HOSTNAME`) appears in Machines: approve it if device approval is on,
      and disable its key expiry.
 - Without `BROWSER_HOME_EXIT_NODE`, or without an auth key before its first login,
@@ -421,34 +421,34 @@ the agent opens there waits for your yes.
   Chrome doesn't answer prints the services' state, the browser's health log (the Chrome
   processes found) and the last log lines of the browser, its relay and its proxy.
   `scripts/update.sh` runs it after each update when the stack has a browser, and fails
-  when Chrome doesn't answer. `docker compose ps` shows the browser's health too.
+  when Chrome doesn't answer. `scripts/dc ps` shows the browser's health too.
 - The relay (`browser-cdp`) runs in the browser's network: when the browser restarts,
   the relay waits for it, then exits so that Docker starts it again in the new network
-  (`compose/browser/browser-cdp.sh`). When `docker compose up` recreated the browser and
+  (`compose/browser/browser-cdp.sh`). When `scripts/dc up` recreated the browser and
   left the relay in the old one, `scripts/update.sh` recreates it; by hand,
-  `docker compose up -d --force-recreate browser-cdp`.
+  `scripts/dc up -d --force-recreate browser-cdp`.
 - Closing Chrome's window from the browser's page is harmless: the image's watchdog
   (`RESTART_APP=true`) starts Chrome again within seconds, with the same profile.
 - "no matching manifest for linux/arm64": Google builds Chrome for amd64 only; set
   `BROWSER_IMAGE` to a Chromium image.
-- `docker compose config`: it shows the merged file. The agent must be on the
+- `scripts/dc config`: it shows the merged file. The agent must be on the
   `browser` network at `10.89.42.20` and still on `default`. If your Compose version
   refuses to merge the agent's `networks` between files, write them out in one overlay.
 - "Pool overlaps": the range `10.89.42.0/24` is taken on your machine. Change it in
   `compose/browser.yml`, `compose/vpn.yml`, `compose/browser-home.yml`,
   `compose/browser/browser-cdp.sh` and the two `compose/browser/squid*.conf`; for
   `10.89.44.0/24`, in `compose/browser-home.yml` and `compose/browser/home-proxy/start.sh`.
-- The sites of `BROWSER_VPN_SITES` or `BROWSER_HOME_SITES` don't open: `docker compose
+- The sites of `BROWSER_VPN_SITES` or `BROWSER_HOME_SITES` don't open: `scripts/dc
   logs browser-proxy-sites` (a `BROWSER_HOME_PROXY` without a port stops it, and the proxy
-  with it), `docker compose logs browser-home browser-home-proxy` (the node says why it
+  with it), `scripts/dc logs browser-home browser-home-proxy` (the node says why it
   stays idle), and `scripts/browser-check.sh`, which shows where the home sites go out.
-- The agent says "The remote browser is not running": `docker compose logs browser
+- The agent says "The remote browser is not running": `scripts/dc logs browser
   browser-cdp`. The Chrome image and Patchright are pinned together (`pyproject.toml`
   says why); a newer image may need a newer Patchright.
 - The login page loops or answers 401/403: the gate must see the original `Host` and
-  `X-Forwarded-Proto: https` (`docker compose logs browser-auth browser-gate`), and the
+  `X-Forwarded-Proto: https` (`scripts/dc logs browser-auth browser-gate`), and the
   three names must fit `AUTH_COOKIE_DOMAIN`.
-- Pages don't load in Chrome: `docker compose logs browser-proxy`; Squid must have
+- Pages don't load in Chrome: `scripts/dc logs browser-proxy`; Squid must have
   started with the mounted configuration.
 - No tools at all: the agent logs why at start (`BROWSER_PUBLIC_URL` empty, or the
   `browser` extra missing from the image: rebuild after changing `EXTRAS`).
