@@ -1,0 +1,336 @@
+"""The sites the remote browser's normal window reaches through the VPN or your home
+connection (docs/browser.md): what the filtering proxy reads, written at start from
+BROWSER_VPN_SITES, BROWSER_HOME_SITES and BROWSER_HOME_PROXY
+(compose/browser/browser-proxy-sites.sh), the Compose files that wire them, and the start
+of the Tailscale node that goes out at home."""
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+from intelligent_home_agent.config import Settings
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "compose" / "browser" / "browser-proxy-sites.sh"
+HOME_SCRIPT = ROOT / "compose" / "browser" / "browser-home.sh"
+PROXY_SCRIPT = ROOT / "compose" / "browser" / "home-proxy" / "start.sh"
+SQUID = (ROOT / "compose" / "browser" / "squid.conf").read_text()
+SQUID_VPN = (ROOT / "compose" / "browser" / "squid-vpn.conf").read_text()
+BROWSER = yaml.safe_load((ROOT / "compose" / "browser.yml").read_text())
+HOME = yaml.safe_load((ROOT / "compose" / "browser-home.yml").read_text())
+VPN = yaml.safe_load((ROOT / "compose" / "vpn.yml").read_text())
+BOT_CHECK = [".captcha-delivery.com", ".datadome.co"]
+HOME_PROXY = "http://10.89.44.40:1055"
+
+
+def shell() -> str:
+    sh = shutil.which("sh")
+    if sh is None:
+        pytest.skip("no POSIX shell")
+    return sh
+
+
+def write_sites(out: Path, sites: str, home: str = "", proxy: str = "") -> str:
+    subprocess.run(
+        [shell(), str(SCRIPT)],
+        check=True,
+        env={
+            "PATH": "/usr/bin:/bin",
+            "SITES_DIR": str(out),
+            "BROWSER_VPN_SITES": sites,
+            "BROWSER_HOME_SITES": home,
+            "BROWSER_HOME_PROXY": proxy,
+        },
+    )
+    for name in ("vpn-sites.txt", "home-sites.txt", "home-peer.conf"):
+        assert (out / name).stat().st_mode & 0o777 == 0o644
+    return (out / "vpn-sites.txt").read_text()
+
+
+def test_each_site_is_written_with_its_subdomains_one_per_line(tmp_path):
+    sites = write_sites(tmp_path, "shop.example, www.store.example,,.market.example ")
+    assert sites == (
+        ".shop.example\n.www.store.example\n.market.example\n"
+        + "".join(f"{d}\n" for d in BOT_CHECK)
+    )
+    assert write_sites(tmp_path, "") == ""
+    assert write_sites(tmp_path, " , ") == ""
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "home-peer.conf",
+        "home-sites.txt",
+        "vpn-sites.txt",
+    ]
+
+
+def test_the_home_sites_get_a_list_of_their_own(tmp_path):
+    sites = write_sites(tmp_path, "market.example", home="shop.example, .store.example")
+    assert sites.split() == [".market.example", *BOT_CHECK]
+    home = (tmp_path / "home-sites.txt").read_text()
+    assert home.split() == [".shop.example", ".store.example", *BOT_CHECK]
+
+
+def test_the_bot_check_goes_out_where_the_site_it_guards_does(tmp_path):
+    # A check served from its own domains, seen from this machine's address while the site
+    # sees the home's, blocks the browser outright.
+    assert write_sites(tmp_path, "", home="shop.example") == ""
+    home = (tmp_path / "home-sites.txt").read_text().split()
+    assert ".captcha-delivery.com" in home and ".datadome.co" in home
+
+
+def test_the_home_proxy_becomes_squids_parent_for_the_home_sites_only(tmp_path):
+    write_sites(tmp_path, "", home="shop.example", proxy=HOME_PROXY + "/")
+    assert (tmp_path / "home-peer.conf").read_text().splitlines() == [
+        "cache_peer 10.89.44.40 parent 1055 0 no-query no-digest name=home connect-timeout=15",
+        "cache_peer_access home deny abroad",
+        "cache_peer_access home allow home_sites",
+        "cache_peer_access home deny all",
+    ]
+    # Without a proxy, no parent: the home sites then fail rather than go out from here.
+    write_sites(tmp_path, "", home="shop.example")
+    assert (tmp_path / "home-peer.conf").read_text() == ""
+
+
+def test_a_home_proxy_without_a_port_stops_the_proxy_from_starting(tmp_path):
+    done = subprocess.run(
+        [shell(), str(SCRIPT)],
+        env={"PATH": "/usr/bin:/bin", "SITES_DIR": str(tmp_path), "BROWSER_HOME_PROXY": "home"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 1 and "must be http://host:port" in done.stderr
+
+
+def test_the_proxy_reads_what_the_sites_service_wrote():
+    services = BROWSER["services"]
+    sites, proxy = services["browser-proxy-sites"], services["browser-proxy"]
+
+    for name in ("BROWSER_VPN_SITES", "BROWSER_HOME_SITES", "BROWSER_HOME_PROXY"):
+        assert sites["environment"][name] == f"${{{name}:-}}"
+        # The proxy reads the lists as it starts: a change of a list must recreate it.
+        assert proxy["environment"][name] == sites["environment"][name]
+    assert sites["environment"]["BOT_CHECK_SITES"] == ",".join(d.lstrip(".") for d in BOT_CHECK)
+    assert sites["command"] == ["sh", "/opt/agent/browser-proxy-sites.sh"]
+    assert (
+        "./compose/browser/browser-proxy-sites.sh:/opt/agent/browser-proxy-sites.sh:ro"
+        in sites["volumes"]
+    )
+    assert "browser_proxy_sites:/sites" in sites["volumes"]
+    assert sites["network_mode"] == "none" and sites["restart"] == "no"
+    assert proxy["depends_on"] == {
+        "browser-proxy-sites": {"condition": "service_completed_successfully"}
+    }
+    assert "browser_proxy_sites:/etc/squid/sites:ro" in proxy["volumes"]
+    assert "browser_proxy_sites" in BROWSER["volumes"]
+
+
+@pytest.mark.parametrize("squid", [SQUID, SQUID_VPN])
+def test_the_home_sites_go_out_at_home_only_and_the_agent_may_only_wake_them(squid):
+    assert 'acl home_sites dstdomain "/etc/squid/sites/home-sites.txt"' in squid
+    assert "include /etc/squid/sites/home-peer.conf" in squid
+    assert "never_direct allow home_sites" in squid
+    assert "always_direct" not in squid
+    # The agent may only CONNECT to a home site, for its wake-up of the home parent.
+    assert "acl agent src 10.89.42.20/32" in squid
+    agent_rules = [
+        line for line in squid.splitlines() if line.startswith("http_access") and "agent" in line
+    ]
+    assert agent_rules == [
+        "http_access deny !browser !agent",
+        "http_access allow agent CONNECT home_sites !abroad",
+    ]
+    assert squid.index("http_access deny private_dst") < squid.index("allow agent")
+    assert BROWSER["services"]["agent"]["environment"]["BROWSER_HOME_FILTER_PROXY"] == (
+        "10.89.42.30:3128"
+    )
+
+
+def test_the_vpn_sites_go_through_the_vpn_and_never_direct():
+    assert 'acl vpn_sites dstdomain "/etc/squid/sites/vpn-sites.txt"' in SQUID_VPN
+    rules = [line for line in SQUID_VPN.splitlines() if "vpn_sites" in line and "acl " not in line]
+    assert rules == ["cache_peer_access vpn allow vpn_sites", "never_direct allow vpn_sites"]
+    # The abroad window's own route is untouched, a home site never takes the VPN, and the
+    # default still refuses the peer.
+    assert (
+        SQUID_VPN.index("cache_peer_access vpn allow abroad")
+        < SQUID_VPN.index("cache_peer_access vpn deny home_sites")
+        < SQUID_VPN.index("cache_peer_access vpn allow vpn_sites")
+        < SQUID_VPN.index("cache_peer_access vpn deny all")
+    )
+    assert VPN["services"]["browser-proxy"]["volumes"] == [
+        "./compose/browser/squid-vpn.conf:/etc/squid/squid.conf:ro"
+    ]
+
+
+def test_the_home_connection_is_on_an_internal_network_and_never_published():
+    services, networks = HOME["services"], HOME["networks"]
+    home = services["browser-home"]
+
+    assert home["image"].startswith("tailscale/tailscale:")
+    assert "ports" not in home
+    assert home["entrypoint"] == ["/bin/sh", "/opt/agent/browser-home.sh"]
+    env = home["environment"]
+    # Kernel mode: Linux's TCP stack, not Tailscale's own, opens the pages' connections.
+    assert env["TS_USERSPACE"] == "false"
+    assert home["cap_add"] == ["NET_ADMIN"]
+    assert home["devices"] == ["/dev/net/tun:/dev/net/tun"]
+    assert "TS_OUTBOUND_HTTP_PROXY_LISTEN" not in env
+    proxy = services["browser-home-proxy"]
+    assert proxy["network_mode"] == "service:browser-home"
+    assert proxy["build"] == "./compose/browser/home-proxy"
+    assert "ports" not in proxy
+    # From the settings, never written here; empty, the service stays idle.
+    assert env["TS_AUTHKEY"] == "${BROWSER_HOME_TS_AUTHKEY:-}"
+    assert env["BROWSER_HOME_EXIT_NODE"] == "${BROWSER_HOME_EXIT_NODE:-}"
+    assert "browser_home_state:/var/lib/tailscale" in home["volumes"]
+    assert "browser_home_state" in HOME["volumes"]
+    assert home["networks"]["browser_home"] == {"ipv4_address": "10.89.44.40"}
+    assert networks["browser_home"]["internal"] is True
+    assert networks["browser_home"]["ipam"]["config"] == [{"subnet": "10.89.44.0/24"}]
+    # Only the filtering proxy and the agent share it; Chrome doesn't.
+    on_home = {n for n, s in services.items() if "browser_home" in (s.get("networks") or {})}
+    assert on_home == {"agent", "browser-proxy", "browser-home"}
+    assert services["browser-proxy"]["networks"]["browser_home"] == {"ipv4_address": "10.89.44.30"}
+    for name in ("agent", "browser-proxy", "browser-proxy-sites"):
+        assert services[name]["environment"]["BROWSER_HOME_PROXY"] == HOME_PROXY
+    # Nothing but its own proxy waits on it: off, it can't hold the stack back.
+    waiting = {n for n, s in services.items() if "browser-home" in (s.get("depends_on") or {})}
+    assert waiting == {"browser-home-proxy"}
+    assert proxy["depends_on"] == {"browser-home": {"condition": "service_started"}}
+    assert proxy["restart"] == "unless-stopped"
+
+
+def boot_args(exit_node: str) -> str:
+    # --reset: settings saved by an earlier start can't stop `tailscale up` (a restart loop).
+    return f"containerboot --reset --exit-node={exit_node} --exit-node-allow-lan-access"
+
+
+def run_proxy(
+    tmp_path: Path, addresses: list[str], restart_seconds: str = "0", timeout: float = 6
+) -> subprocess.CompletedProcess:
+    """compose/browser/home-proxy/start.sh with stand-ins for `ip` (Tailscale's address, one
+    answer per call, the last one repeated) and tinyproxy."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    answers = tmp_path / "answers"
+    answers.write_text("\n".join(addresses) + "\n")
+    (bin_dir / "ip").write_text(
+        "#!/bin/sh\n"
+        f'a=$(head -n 1 "{answers}")\n'
+        f'[ "$(wc -l < "{answers}")" -gt 1 ] && sed -i.bak 1d "{answers}"\n'
+        '[ -n "$a" ] && echo "5: tailscale0    inet $a/32 scope global tailscale0"\n'
+        "exit 0\n"
+    )
+    (bin_dir / "tinyproxy").write_text("#!/bin/sh\nexec sleep 30\n")
+    for tool in ("ip", "tinyproxy"):
+        (bin_dir / tool).chmod(0o755)
+    try:
+        return subprocess.run(
+            [shell(), str(PROXY_SCRIPT)],
+            env={
+                "PATH": f"{bin_dir}:/usr/bin:/bin",
+                "PROXY_CONF": str(tmp_path / "home.conf"),
+                "PROXY_WATCH_SECONDS": "1",
+                "PROXY_RESTART_SECONDS": restart_seconds,
+            },
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else exc.stdout or ""
+        return subprocess.CompletedProcess(exc.cmd, -1, out, "")
+
+
+def test_the_home_proxy_leaves_from_tailscales_address_only(tmp_path):
+    done = run_proxy(tmp_path, ["100.64.0.8"])
+
+    assert done.returncode == -1  # still serving
+    conf = (tmp_path / "home.conf").read_text().splitlines()
+    assert "Listen 10.89.44.40" in conf and "Port 1055" in conf
+    assert "Bind 100.64.0.8" in conf
+    assert "Allow 10.89.44.0/24" in conf
+    assert "DisableViaHeader Yes" in conf
+
+
+def test_the_home_proxy_starts_again_when_tailscale_goes_away(tmp_path):
+    done = run_proxy(tmp_path, ["100.64.0.8", "100.64.0.8", ""])
+
+    assert done.returncode == 1
+    assert "starting again" in done.stdout
+
+
+def test_the_home_proxy_waits_for_browser_home_to_come_back_before_starting_again(tmp_path):
+    # Started again by Docker while browser-home is still down, it would fail for good.
+    waiting = run_proxy(tmp_path, ["100.64.0.8", ""], restart_seconds="30", timeout=5)
+
+    assert waiting.returncode == -1  # still waiting, not yet exited
+    assert "starting again in 30s" in waiting.stdout
+
+
+def run_home(tmp_path: Path, **env: str) -> subprocess.CompletedProcess:
+    """compose/browser/browser-home.sh with a stand-in containerboot, under a time limit (it
+    stays idle, waiting, when it can't start)."""
+    boot = tmp_path / "containerboot"
+    boot.write_text('#!/bin/sh\necho "containerboot $TS_EXTRA_ARGS"\n')
+    boot.chmod(0o755)
+    script = tmp_path / "browser-home.sh"
+    script.write_text(HOME_SCRIPT.read_text().replace("/usr/local/bin/containerboot", str(boot)))
+    try:
+        return subprocess.run(
+            [shell(), str(script)],
+            env={"PATH": "/usr/bin:/bin", "TS_STATE_DIR": str(tmp_path), **env},
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else exc.stdout or ""
+        return subprocess.CompletedProcess(exc.cmd, -1, out, "")
+
+
+def test_the_home_connection_goes_out_through_the_exit_node(tmp_path):
+    done = run_home(tmp_path, TS_AUTHKEY="tskey-test", BROWSER_HOME_EXIT_NODE="100.64.0.9")
+
+    assert done.returncode == 0
+    assert done.stdout.strip() == boot_args("100.64.0.9")
+
+
+def test_an_exit_node_given_by_name_waits_instead_of_restarting_in_a_loop(tmp_path):
+    idle = run_home(tmp_path, TS_AUTHKEY="tskey-test", BROWSER_HOME_EXIT_NODE="home-pi")
+
+    assert idle.returncode == -1
+    assert "must be the exit node's Tailscale address" in idle.stdout
+    assert "containerboot" not in idle.stdout
+
+    done = run_home(tmp_path, TS_AUTHKEY="tskey-test", BROWSER_HOME_EXIT_NODE="fd7a:115c:a1e0::1")
+    assert done.stdout.strip() == boot_args("fd7a:115c:a1e0::1")
+
+
+def test_without_its_settings_the_home_connection_stays_idle(tmp_path):
+    idle = run_home(tmp_path, TS_AUTHKEY="tskey-test")
+    assert idle.returncode == -1 and "BROWSER_HOME_EXIT_NODE is not set" in idle.stdout
+
+    idle = run_home(tmp_path, BROWSER_HOME_EXIT_NODE="100.64.0.9")
+    assert idle.returncode == -1 and "BROWSER_HOME_TS_AUTHKEY is not set" in idle.stdout
+    # Once logged in, the node's state is enough.
+    (tmp_path / "tailscaled.state").write_text("{}")
+    done = run_home(tmp_path, BROWSER_HOME_EXIT_NODE="100.64.0.9")
+    assert done.stdout.strip() == boot_args("100.64.0.9")
+
+
+def test_the_sites_are_lists_in_the_settings():
+    keys = {"agent_api_token": "t", "anthropic_api_key": "k"}
+    settings = Settings(_env_file=None, browser_vpn_sites="shop.example, store.example", **keys)
+
+    assert settings.browser_vpn_sites == ["shop.example", "store.example"]
+    assert settings.browser_vpn_country is None
+    assert Settings(_env_file=None, **keys).browser_vpn_sites == []
+    settings = Settings(_env_file=None, browser_home_sites="shop.example", **keys)
+    assert settings.browser_home_sites == ["shop.example"]
+    assert settings.browser_home_proxy is None

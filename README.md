@@ -186,9 +186,11 @@ Everything is off until you configure it, and the assistant only knows about wha
   link, it then opens pages, clicks and downloads (a statement, an invoice). It clicks and
   types as a hand does, takes over a tab you left open on the site, and leaves every robot
   check to you.
-- For the few sites whose bot protection refuses any server, a browser on your own
-  computer, reached over your tailnet, for the sites you list only
-  ([docs/private-bridge.md](docs/private-bridge.md)).
+- Sites whose bot protection refuses a server go out, from the same browser, through your
+  VPN or your home connection (a Tailscale exit node at home, or a proxy you name)
+  ([docs/browser.md](docs/browser.md#sites-that-refuse-a-server)).
+- For the few sites that refuse even that, a browser on your own computer, reached over
+  your tailnet, for the sites you list only ([docs/private-bridge.md](docs/private-bridge.md)).
 
 **Coding jobs and nightly review**, for people who code
 
@@ -377,9 +379,12 @@ was **not run against the real service** yet, collected from the feature pages:
 - **Private bridge**: tested against a fake MCP server only; not started on a real
   computer from this repository, with Playwright's MCP server or another.
 - **Remote browser**: none of its Compose files (`browser*.yml`, `vpn.yml`, the Caddy and
-  tailnet gates) was started from this repository; they were checked as valid YAML only.
-  The Chrome image, the human-paced clicks and typing, the tab take-over and the
-  start scripts ran on a real server in an earlier setup of the same code.
+  tailnet gates, `browser-home.yml`) was started from this repository; they were merged
+  with `docker compose config`, and the filtering proxy's files parsed by the real Squid
+  image. The Chrome image, the human-paced clicks and typing, the tab take-over, the sites
+  through the VPN and through a Tailscale exit node at home ran on a real server in an
+  earlier setup of the same code; a proxy of your own at home (`BROWSER_HOME_PROXY`) never
+  did.
 - **Hetzner Cloud**: written from its documentation. Hostinger was used for real.
 - **File drives**: only iCloud Drive was run for real; every other service, several
   drives at once and copies between drives ran against a simulated rclone.

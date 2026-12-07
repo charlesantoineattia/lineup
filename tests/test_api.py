@@ -1346,6 +1346,25 @@ def test_the_remote_browser_needs_its_address_and_its_page_and_a_vpn_key_for_abr
     assert "browser_open" not in main.build_registry(settings, None, None, None).names()
 
 
+def test_sites_that_refuse_a_server_reach_the_browser_with_their_way_out(monkeypatch):
+    pytest.importorskip("patchright", reason="needs the browser extra")
+    base_env(monkeypatch)
+    monkeypatch.setenv("BROWSER_CDP_HOST", "browser")
+    monkeypatch.setenv("BROWSER_PUBLIC_URL", "https://browser.example.com")
+    monkeypatch.setenv("BROWSER_VPN_SITES", "shop.example")
+    monkeypatch.setenv("BROWSER_VPN_COUNTRY", "Germany")
+    monkeypatch.setenv("BROWSER_HOME_SITES", "store.example")
+    browser = main.build_browser(main.Settings(_env_file=None), None)
+    assert browser.vpn_sites == ["shop.example"] and browser.vpn_country == "Germany"
+    assert browser.home_sites == ["store.example"] and browser.home is None
+
+    monkeypatch.setenv("BROWSER_HOME_PROXY", "http://10.89.44.40:1055")
+    monkeypatch.setenv("BROWSER_HOME_FILTER_PROXY", "10.89.42.30:3128")
+    browser = main.build_browser(main.Settings(_env_file=None), None)
+    assert browser.home.proxy == "http://10.89.44.40:1055"
+    assert browser.home.filter_proxy == "10.89.42.30:3128"
+
+
 def test_live_wind_needs_a_source_and_alerts_need_a_way_to_reach_the_user(monkeypatch):
     base_env(monkeypatch)
     monkeypatch.delenv("NTFY_URL", raising=False)

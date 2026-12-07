@@ -268,7 +268,8 @@ both and leaves the coding jobs' coder container running unless it changed
 
 Some features keep a login in a volume of their own, which you would otherwise redo:
 `waha_sessions` (WhatsApp), `drive_config` (file drives), `browser_profile` and
-`browser_auth` (remote browser), `tailscale_state`, `coder_work` (coding jobs). The others
+`browser_auth` (remote browser), `tailscale_state` and `browser_home_state` (the home
+connection's node), `coder_work` (coding jobs). The others
 (`caddy_data`, `ollama_models`, `kb_data`) only hold what can be fetched again.
 
 What leaves your server, and to whom: [deployment.md](deployment.md#data-that-leaves-the-server).
@@ -373,7 +374,8 @@ iCloud Drive under [file drives](#files-and-documents), an Apple TV and HomePods
 |---|---|---|---|
 | Sites behind your login | a real Chrome you log into from a link; the agent then opens pages, clicks and downloads there (a statement, an invoice) | Docker, some 700 MB of memory, and step 4 with Caddy, Traefik or Tailscale | [browser.md](browser.md) |
 | Seen from another country | prices as shown to a visitor from elsewhere | the remote browser and a VPN subscription | [browser.md](browser.md#seen-from-another-country-optional) |
-| Sites that block servers | a browser on your own computer, for the few sites whose bot protection refuses the server | a computer of yours on the same tailnet, Node.js, Python 3 | [private-bridge.md](private-bridge.md) |
+| Sites that block servers | the remote browser sends the sites you list through your VPN, or through your home connection | the VPN above, or a Linux machine at home on your tailnet (or a proxy you run at home) | [browser.md](browser.md#sites-that-refuse-a-server) |
+| Sites that block even that | a browser on your own computer, for the few sites whose bot protection refuses the server | a computer of yours on the same tailnet, Node.js, Python 3 | [private-bridge.md](private-bridge.md) |
 
 ### Coding jobs and nightly review
 

@@ -39,6 +39,18 @@ through the same filtering proxy and then a VPN container (tools/vpn.py, any
 provider gluetun supports). One request at a time
 browses abroad; the window closes and the VPN stops when that request ends, and a watch
 stops the VPN whenever nothing browses abroad.
+
+Some sites refuse the server's address (a shop blocking data centers): the filtering proxy
+hands their pages to the VPN from the shared window too (BROWSER_VPN_SITES), so the user
+logs in and passes their robot check there, in the remote browser, and the agent follows
+with the same session and cookies. The agent only keeps the tunnel up in the VPN's
+country while the user logs in and while it visits such a site.
+
+Others refuse even a VPN's addresses: they go out through the user's home connection
+(BROWSER_HOME_SITES), an HTTP proxy whose connections leave from home (tools/home_exit.py:
+a Tailscale exit node at home, or any proxy the user runs there), the same way from the
+shared window. Nothing to bring up there: the agent checks the home connection answers
+before it opens such a site, and says so plainly when it doesn't.
 """
 
 from __future__ import annotations
@@ -71,7 +83,8 @@ from intelligent_home_agent.tools.base import (
     WithImage,
     canonical_url,
 )
-from intelligent_home_agent.tools.vpn import Exit, Vpn, country_name
+from intelligent_home_agent.tools.home_exit import HomeExit
+from intelligent_home_agent.tools.vpn import Exit, Vpn, country_name, same_country
 from intelligent_home_agent.tools.web_pages import (
     CAUTION,
     INSTRUCTIONS,
@@ -121,6 +134,11 @@ CHROME_ERROR_PAGE = "chrome-error://"
 # never ended; the watch looks that often.
 ABROAD_IDLE_SECONDS = 600
 VPN_CHECK_SECONDS = 60
+# How long the tunnel stays up for a site reached through the VPN from the shared window
+# after the agent's own visit, and after the login link went out: the user opens it later
+# and takes their time to log in and pass the robot check.
+VPN_HOLD_SECONDS = ABROAD_IDLE_SECONDS
+VPN_LOGIN_SECONDS = 1800
 # The robot checks a page can show, by the frame they load: the user passes them in the
 # remote browser, the agent never does.
 ROBOT_CHECKS = (
@@ -349,6 +367,15 @@ class Abroad:
     used: float
 
 
+@dataclass
+class Hold:
+    """The tunnel kept up in the VPN's country for the shared window: a site reached
+    through the VPN that the user logs into, or that the agent visits."""
+
+    exit: Exit
+    until: float
+
+
 class RemoteBrowser:
     def __init__(
         self,
@@ -361,11 +388,22 @@ class RemoteBrowser:
         *,
         vpn: Vpn | None = None,
         abroad_proxy: str = "",
+        vpn_sites: list[str] | None = None,
+        vpn_country: str = "",
+        home: HomeExit | None = None,
+        home_sites: list[str] | None = None,
     ) -> None:
         self._cdp = (cdp_host, cdp_port)
         self.vpn = vpn if abroad_proxy else None
         self._abroad_proxy = abroad_proxy
         self._abroad: Abroad | None = None
+        # The sites the filtering proxy hands to the tunnel from the shared window too.
+        self.vpn_sites = [d.lower().strip(".") for d in (vpn_sites or []) if d.strip(".")]
+        self.vpn_country = vpn_country
+        self._hold: Hold | None = None
+        # The sites the filtering proxy hands to the home connection from the shared window.
+        self.home = home
+        self.home_sites = [d.lower().strip(".") for d in (home_sites or []) if d.strip(".")]
         self.public_url = public_url
         self._downloads = downloads
         self._sites_file = sites_file
@@ -497,6 +535,12 @@ class RemoteBrowser:
         if abroad is not None and abroad.country.lower() == country.lower():
             abroad.used = time.monotonic()
             return abroad
+        hold = self._hold
+        if hold is not None and not same_country(country, self.vpn_country):
+            raise ToolError(
+                f"The VPN is in use in {self.vpn_country} for the sites reached through it "
+                f"({', '.join(self.vpn_sites)}): try again in a few minutes."
+            )
         if abroad is not None:
             self._abroad = None
             await _close(abroad.context)
@@ -504,7 +548,7 @@ class RemoteBrowser:
             ctx.cleanups.append(lambda: self.leave_abroad(ctx))
         await self.page()
         try:
-            exit_ = await self.vpn.connect(country)
+            exit_ = hold.exit if hold is not None else await self.vpn.connect(country)
             context = await self._browser.new_context(
                 proxy={"server": self._abroad_proxy},
                 locale=exit_.locale,
@@ -514,10 +558,11 @@ class RemoteBrowser:
             page = await context.new_page()
         except BaseException:
             # A country the VPN provider doesn't serve leaves the previous one connected.
-            try:
-                await self.vpn.disconnect()
-            except ToolError as exc:
-                log.warning("The VPN didn't stop after a failed start: %s", exc)
+            if hold is None:
+                try:
+                    await self.vpn.disconnect()
+                except ToolError as exc:
+                    log.warning("The VPN didn't stop after a failed start: %s", exc)
             raise
         self._abroad = Abroad(country, exit_, context, page, ctx, time.monotonic())
         log.info("Remote browser: a window seen from %s", exit_.country)
@@ -525,30 +570,90 @@ class RemoteBrowser:
 
     async def leave_abroad(self, owner: ToolContext | None = None) -> None:
         """Close the window abroad and stop the VPN: when its request ends (owner), or
-        when it was left unused."""
+        when it was left unused. The tunnel stays while a site reached through it holds it."""
         async with self._lock:
             abroad = self._abroad
             if abroad is None or (owner is not None and abroad.owner is not owner):
                 return
             self._abroad = None
             await _close(abroad.context)
-            if self.vpn is not None:
+            if self.vpn is not None and self._hold is None:
+                await self.vpn.disconnect()
+
+    def via_vpn(self, host: str) -> bool:
+        """Whether the filtering proxy hands that host's pages to the tunnel from the
+        shared window (BROWSER_VPN_SITES, the same list as the proxy's); a site also reached
+        at home goes there instead."""
+        return is_trusted(host, self.vpn_sites) and not self.via_home(host)
+
+    def via_home(self, host: str) -> bool:
+        """Whether the filtering proxy hands that host's pages to the home connection
+        (BROWSER_HOME_SITES, the same list as the proxy's)."""
+        return is_trusted(host, self.home_sites)
+
+    async def check_home(self, host: str) -> str:
+        """Where a site reached at home is seen from, once the home connection answers."""
+        if self.home is None:
+            raise ToolError(
+                f"{host} goes out through the user's home connection, which is not set up "
+                "(BROWSER_HOME_PROXY, docs/browser.md)."
+            )
+        return await self.home.check(host)
+
+    async def hold_vpn(self, host: str, seconds: float) -> Exit:
+        """The tunnel up in the VPN's country for a site reached through it, from the shared
+        window, and kept so at least that long after this use (under the lock)."""
+        if self.vpn is None:
+            raise ToolError(
+                f"{host} is reached through the VPN, which is not set up (docs/browser.md)."
+            )
+        if not self.vpn_country:
+            raise ToolError(
+                f"{host} is reached through the VPN, but no country is set for it "
+                "(BROWSER_VPN_COUNTRY, docs/browser.md)."
+            )
+        until = time.monotonic() + seconds
+        hold = self._hold
+        if hold is not None:
+            hold.until = max(hold.until, until)
+            return hold.exit
+        abroad = self._abroad
+        if abroad is not None and not same_country(abroad.country, self.vpn_country):
+            raise ToolError(
+                f"Another request is browsing from {abroad.country} right now, and {host} "
+                f"needs the VPN in {self.vpn_country}: try again in a minute."
+            )
+        exit_ = abroad.exit if abroad is not None else await self.vpn.connect(self.vpn_country)
+        self._hold = Hold(exit_, until)
+        log.info("Remote browser: %s through the VPN, seen from %s", host, exit_.country)
+        return exit_
+
+    async def release_vpn(self) -> None:
+        """Let the tunnel go once no site reached through it needs it any more; it stops
+        unless a window abroad still uses it."""
+        async with self._lock:
+            if self._hold is None:
+                return
+            self._hold = None
+            if self.vpn is not None and self._abroad is None:
                 await self.vpn.disconnect()
 
     async def keep_vpn_off(self) -> None:
-        """Stop the VPN whenever nothing browses abroad: gluetun connects as it starts, and
-        a request may never reach its end."""
+        """Stop the VPN whenever nothing browses through it: gluetun connects as it starts,
+        and a request may never reach its end."""
         if self.vpn is None:
             return
         while True:
             try:
-                abroad = self._abroad
-                if abroad is not None:
-                    if time.monotonic() - abroad.used > ABROAD_IDLE_SECONDS:
-                        await self.leave_abroad(abroad.owner)
-                elif await self.vpn.running():
+                now = time.monotonic()
+                abroad, hold = self._abroad, self._hold
+                if abroad is not None and now - abroad.used > ABROAD_IDLE_SECONDS:
+                    await self.leave_abroad(abroad.owner)
+                if hold is not None and now > hold.until:
+                    await self.release_vpn()
+                if self._abroad is None and self._hold is None and await self.vpn.running():
                     async with self._lock:
-                        if self._abroad is None:
+                        if self._abroad is None and self._hold is None:
                             await self.vpn.disconnect()
             except ToolError as exc:
                 log.warning("VPN watch: %s", exc)
@@ -1079,6 +1184,19 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             )
         return snap
 
+    async def through_vpn(host: str, seconds: float, snap: dict[str, Any] | None = None) -> None:
+        """The tunnel up for a site reached through the VPN, or the home connection
+        answering for a site reached there, under the lock; the page then says where it
+        was seen from."""
+        if browser.via_home(host):
+            where = await browser.check_home(host)
+            if snap is not None:
+                snap["seen_from"] = where
+        elif browser.via_vpn(host):
+            exit_ = await browser.hold_vpn(host, seconds)
+            if snap is not None:
+                snap["seen_from"] = ", ".join(p for p in (exit_.city, exit_.country) if p)
+
     async def request_login(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         url = str(args.get("url") or "").strip()
         ctx.keep_in(url, "address")
@@ -1122,6 +1240,8 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             try:
                 browser.allowed(url, ctx.tainted)
                 page = await browser.page()
+                # The user takes their time: the tunnel waits for them.
+                await through_vpn(host, VPN_LOGIN_SECONDS, result)
                 read(ctx, url)
                 try:
                     await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
@@ -1136,6 +1256,13 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             "they log in (password is theirs, never ask for it). Then wait for them to "
             "say it's done before using the site."
         )
+        if "seen_from" in result:
+            way = "the user's home connection" if browser.via_home(host) else "the VPN"
+            result["next"] += (
+                f" The site is reached through {way}: the user also passes its robot check "
+                "there if one shows, and the check's cookie is kept with their session for "
+                "your later visits."
+            )
         return result
 
     async def take_over(page: Page, ctx: ToolContext, own: bool) -> dict[str, Any]:
@@ -1145,6 +1272,8 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         host = _host_of(page.url)
         browser.bind(ctx, page.url)
         browser.allowed(page.url, ctx.tainted)
+        seen_from: dict[str, Any] = {}
+        await through_vpn(host, VPN_HOLD_SECONDS, seen_from)
         session = (
             own
             and not is_trusted(host, browser.site_domains())
@@ -1158,6 +1287,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         except Exception:  # noqa: BLE001 - the tab shows either way
             log.debug("Couldn't bring the tab to the front", exc_info=True)
         snap = await shown(ctx, page)
+        snap.update(seen_from)
         if browser.learn(host, session, _login_form(snap)):
             read(ctx, page.url)  # the user's account from now on
         snap["reused_tab"] = (
@@ -1190,6 +1320,15 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         await check_public(url)
         name = str(args.get("file_name") or "") or urlsplit(url).path.rsplit("/", 1)[-1]
         country = country_name(args["country"]) if args.get("country") else ""
+        if country and (
+            browser.via_home(host)
+            or (browser.via_vpn(host) and same_country(country, browser.vpn_country))
+        ):
+            # The site goes out at home, or through the VPN in that country, by itself, from
+            # the shared window: the user's session and cookies there are the point. A site
+            # reached at home refuses VPNs, so a window abroad would only meet its block.
+            country = ""
+        seen_from: dict[str, Any] = {}
         async with browser.lock:
             browser.bind(ctx, url)
             browser.allowed(url, ctx.tainted)
@@ -1198,6 +1337,8 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             abroad = await browser.go_abroad(ctx, country) if country else None
             ctx.abroad = country
             page = abroad.page if abroad else await browser.page()
+            if abroad is None:
+                await through_vpn(host, VPN_HOLD_SECONDS, seen_from)
             session = (
                 abroad is None
                 and own
@@ -1248,6 +1389,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 where = ", ".join(p for p in (abroad.exit.city, abroad.exit.country) if p)
                 snap["seen_from"] = where
                 return snap
+            snap.update(seen_from)
             landed = _host_of(page.url)
             if browser.learn(landed, session and landed == host, _login_form(snap)):
                 read(ctx, page.url)  # the user's account from now on
@@ -1342,6 +1484,8 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             _check_loaded(page)
             browser.check_action(ctx, page.url)
             browser.bind(ctx)
+            if not ctx.abroad:
+                await through_vpn(_host_of(page.url), VPN_HOLD_SECONDS)
             before = browser.finished_downloads()
             locator, what = await target(page, args)
             try:
@@ -1387,6 +1531,8 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             _check_loaded(page)
             browser.check_action(ctx, page.url)
             browser.bind(ctx)
+            if not ctx.abroad:
+                await through_vpn(_host_of(page.url), VPN_HOLD_SECONDS)
             field, what = await target(page, {"element": element})
             if (await field.get_attribute("type") or "").lower() == "password":
                 raise ToolError("Never type passwords: the user logs in through the login link.")
@@ -1431,6 +1577,25 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         "type": "boolean",
         "description": "Keep a downloaded file by its name without reading it now.",
     }
+    via_vpn = (
+        (
+            f" The sites reached through the VPN in {browser.vpn_country} "
+            f"({', '.join(browser.vpn_sites)}) go there by themselves, in the shared window "
+            "with the user's sessions: give them no country."
+        )
+        if browser.vpn and browser.vpn_sites
+        else ""
+    )
+    via_home = (
+        (
+            f" The sites reached through the user's home connection "
+            f"({', '.join(browser.home_sites)}) go out there by themselves, in this shared "
+            "window with the user's sessions, with no country. When the home connection "
+            "doesn't answer, say so to the user; never try them from another country."
+        )
+        if browser.home and browser.home_sites
+        else ""
+    )
     tools = [
         Tool(
             name="request_login",
@@ -1463,10 +1628,11 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                     " With country, the page is seen from that country through the VPN, in "
                     "a window of its own without the user's sessions (no downloads there): "
                     "for prices that depend on where the visitor is. Clicks and typing then "
-                    "act in that window, until browser_open without country."
+                    "act in that window, until browser_open without country." + via_vpn
                     if browser.vpn
                     else ""
                 )
+                + via_home
             ),
             input_schema={
                 "type": "object",

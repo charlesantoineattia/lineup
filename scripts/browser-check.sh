@@ -26,8 +26,23 @@ ip = socket.getaddrinfo(host, port)[0][4][0]
 with urllib.request.urlopen(f"http://{ip}:{port}/json/version", timeout=5) as response:
     print("browser: Chrome answers the agent through its relay,", json.load(response).get("Browser"))
 '
+# Where the sites of BROWSER_HOME_SITES go out, asked through the home connection's proxy
+# as the filtering proxy hands them there.
+home_probe='
+import json, os, urllib.request
+proxy = os.environ.get("BROWSER_HOME_PROXY") or ""
+if proxy:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({"https": proxy}))
+    try:
+        with opener.open("https://ipinfo.io/json", timeout=15) as response:
+            seen = json.load(response)
+        print("home: the home sites go out from", seen.get("city"), seen.get("region"), seen.get("org"))
+    except Exception as exc:
+        print("home: nothing goes out through the home connection:", type(exc).__name__, exc)
+'
 # What the log keeps, whether Chrome answers or not, never failing the check: Chrome's
-# restarts by the image's watchdog and the browser's last health checks.
+# restarts by the image's watchdog, the browser's last health checks, the exit node the
+# home connection uses and where its pages come out.
 report() {
   if command -v docker >/dev/null 2>&1; then
     id=$($compose ps -q browser 2>/dev/null || true)
@@ -38,6 +53,11 @@ report() {
   fi
   $compose logs --no-log-prefix --since 48h browser 2>/dev/null \
     | grep -E 'SVC Watchdog|browser-profile' | tail -n 30 | sed 's/^/browser: /' || true
+  if $compose config --services 2>/dev/null | grep -qx browser-home; then
+    $compose exec -T browser-home tailscale --socket=/tmp/tailscaled.sock exit-node list 2>&1 \
+      | sed 's/^/home: /' || true
+  fi
+  printf '%s' "$home_probe" | $compose exec -T agent python - 2>&1 || true
 }
 
 while :; do

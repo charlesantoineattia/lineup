@@ -101,6 +101,7 @@ COMPOSE_ORDER = [
     "browser-caddy",
     "browser-traefik",
     "vpn",
+    "browser-home",
     "ollama",
     "searxng",
     "kb",
