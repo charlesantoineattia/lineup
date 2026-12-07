@@ -1,13 +1,14 @@
-# Everything Lineup does
+# Everything Lineup can do
 
-Lineup is a personal assistant you host yourself: a model of your choice is the brain, and
-these are the things it can reach, watch and do. One line per feature, sorted by category.
-**Built in** means it works with nothing more than a model and the wizard's essentials;
-**Optional** features stay off until you turn them on, and say what they need. Whatever is
-on, the [security rules](../README.md#security-model) hold: what the assistant reads can't
-make it act, and you see every write before it runs.
+Everything Lineup can do for you, one line each, sorted by category. **Built in** works
+from the start; **Optional** stays off until you turn it on, and says what it needs.
+Whatever you turn on, the same [rules](../README.md#security-model) protect you: the
+assistant never acts on what it reads in an email or a web page without asking you, and
+you see everything before it happens.
 
 ## Talk to it
+
+<!-- category: talk -->
 
 Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice notes understood and answered aloud, push notifications, a morning briefing, your own client.
 
@@ -25,20 +26,22 @@ Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice no
 - **One-tap approvals**: what waits for your go arrives as a poll you tick; "yes", "yes except 2" or a thumbs-up on its message work too. _Built in._ [More](chat.md#what-works-the-same-in-both) <!-- tools: proposals -->
 - **Questions as a choice**: when it needs your pick it offers a few answers to tap, with a few seconds to change your mind. _Optional: a chat._ [More](chat.md#what-works-the-same-in-both) <!-- tools: proposals -->
 - **News while it works**: it shows it is typing, says a short line now and then on a long request, and tells you when one is still running. _Optional: a chat._ [More](chat.md#what-works-the-same-in-both)
-- **Voice messages understood**: a voice note is turned into text on your own server; no audio goes to a model. _Optional: the voice extra (a local Whisper model)._ [More](chat.md)
+- **Voice messages understood**: talk instead of typing; your voice is turned into text at home and never leaves it. _Optional: the voice extra (a local Whisper model)._ [More](chat.md)
 - **Spoken replies**: a voice message gets a voice note back. _Optional: voice messages understood and an ElevenLabs key._ [More](chat.md#voice-replies) <!-- hub: voice_replies -->
 - **Your other WhatsApp chats**: reads the chats you listed on demand (a family group, a club) and marks them read when you ask. _Optional: the WhatsApp chat above._ [More](chat.md) <!-- tools: whatsapp_chats -->
 - **Chats that survive a restart**: a chat's conversation, what waits for your go and the files you exchanged are kept across restarts, then forgotten. _Built in._ [More](memory.md#a-chat-across-restarts)
 - **Replies sent to your chat**: a question asked by voice or a briefing can land in your chat instead, to answer later in writing. _Optional: a chat._ [More](chat.md#what-works-the-same-in-both)
 - **Push notifications**: briefings, task reports and alerts on any phone or desktop. _Optional: an ntfy topic._ [More](integrations.md#phone-and-desktop-notifications-ntfy)
-- **Your own client or scheduler**: an HTTP API for questions, briefings, files, a reset and the task reports, for cron, Home Assistant or a script of yours. _Built in._ [More](integrations.md)
+- **Your own programs**: a web address that a script, Home Assistant or a timer can call to ask a question, get the briefing, send a file or fetch the latest reports. _Built in (an HTTP API)._ [More](integrations.md)
 - **A chat in the app**: talk to the assistant in Lineup itself and approve what it proposes there. _Coming soon._ [More](hub.md)
 
 ## The Lineup app
 
+<!-- category: app -->
+
 iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro and Perso spaces, widgets, Live Activities, Shortcuts, search, notifications, a demo with no server. Its words are in French for now.
 
-- **Pairing**: by a link the assistant sends in the chat, a code or a QR code; each device gets its own token, revocable. _Optional: the hub on, the agent reachable over HTTPS._ [More](hub.md#pairing-the-first-device) <!-- tools: hub_pairing -->
+- **Connecting the app**: tap the link the assistant sends you, type a code or scan a QR code; each phone or computer gets its own key, which you can take back. _Optional: the hub on, the agent reachable over HTTPS._ [More](hub.md#pairing-the-first-device) <!-- tools: hub_pairing -->
 - **Your devices**: which device paired which, another device paired from one already paired, a device revoked with those it paired. _Optional: the hub._ [More](hub.md#pairing-the-first-device)
 - **Today**: one screen with what matters now, sections you reorder, a sentence that sums up the day. _Optional: the hub._ [More](hub.md#today-the-overview)
 - **Pro and Perso spaces**: work and home kept apart by rules you set; a Focus filter shows only one. _Optional: the hub._ [More](hub.md#pro-and-perso)
@@ -62,6 +65,8 @@ iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro 
 
 ## Mail & calendar
 
+<!-- category: mail -->
+
 Any IMAP mailbox read, searched, drafted and filed (never sent), CalDAV calendars, birthdays, follow-ups, parcels, when to leave.
 
 - **Mail read and searched**: recent emails, a search, a whole message, several accounts; folders opened read-only and nothing marked read. _Optional: an IMAP mailbox with an app password._ [More](mail-calendar.md#mail) <!-- tools: mail -->
@@ -76,16 +81,18 @@ Any IMAP mailbox read, searched, drafted and filed (never sent), CalDAV calendar
 
 ## Files & drives
 
+<!-- category: files -->
+
 Google Drive, iCloud Drive, OneDrive, Dropbox, your NAS, S3 and many more through rclone, searched by name and content; PDFs written, forms filled, drawings and generated pictures.
 
 - **Google Drive and Google Photos**: your Drive browsed, searched, read and filed; Google Photos for what you add. _Optional: a browser login once._ [More](drives.md#which-services) <!-- tools: drives -->
 - **iCloud Drive**: the same on Apple's drive, its login renewed in one command when Apple asks. _Optional: your Apple account's password and code once._ [More](drives.md#password-and-code-icloud-drive) <!-- tools: drives -->
 - **OneDrive and SharePoint**: personal, business and SharePoint libraries. _Optional: a browser login once._ [More](drives.md#which-services) <!-- tools: drives -->
 - **Dropbox, Box, MEGA, pCloud, Proton Drive and more**: Yandex Disk, Jottacloud, HiDrive, Koofr, Zoho WorkDrive, put.io and the other services rclone speaks. _Optional: a login to the service._ [More](drives.md#which-services) <!-- tools: drives -->
-- **Your NAS or server**: Nextcloud and ownCloud over WebDAV, SMB shares, SFTP, Seafile, FTP. _Optional: an address and a password or key._ [More](drives.md#password-or-key) <!-- tools: drives -->
+- **Your NAS or your own server**: the shared folders of a NAS at home, Nextcloud, ownCloud, Seafile. _Optional: its address and a password or key (WebDAV, SMB, SFTP or FTP)._ [More](drives.md#password-or-key) <!-- tools: drives -->
 - **Object storage**: Amazon S3 and compatibles (Cloudflare R2, MinIO, Wasabi, Scaleway, DigitalOcean Spaces), Backblaze B2, Google Cloud Storage, Azure Blob Storage. _Optional: an access key._ [More](drives.md#which-services) <!-- tools: drives -->
 - **Search by name and by content**: a file found by its name or by the words inside it, kept in a fresh index; what changed lately; a folder's size. _Optional: a drive._ [More](drives.md#search-inside-the-files) <!-- tools: drives -->
-- **Scanned PDFs read**: a scan on a drive read by the model, a few an hour. _Optional: a drive and Anthropic's API._ [More](drives.md#search-inside-the-files)
+- **Scanned papers read**: a scanned letter or bill on a drive read by the AI, a few an hour, so you can find it by what it says. _Optional: a drive and Anthropic's API._ [More](drives.md#search-inside-the-files)
 - **Read and filed, never overwritten**: files read, copied, moved, renamed into folders it creates; nothing is ever replaced. _Optional: a drive._ [More](drives.md#what-the-agent-does) <!-- tools: drives -->
 - **A safety copy of what it deletes**: a deletion needs your own message and keeps a copy for 30 days, which you can list, put back or empty. _Optional: a drive._ [More](drives.md#what-the-agent-does) <!-- tools: drive_trash -->
 - **Only the folders you share**: a drive limited to some folders, joined with another, encrypted, or read-only. _Optional: a drive._ [More](drives.md#sharing-only-some-folders-and-other-wrappers)
@@ -94,15 +101,15 @@ Google Drive, iCloud Drive, OneDrive, Dropbox, your NAS, S3 and many more throug
 - **PDFs written**: a letter, a summary or a table as a PDF, handed to you and kept to send again. _Built in (with Docker)._ [More](documents.md) <!-- tools: documents -->
 - **Forms filled, pages taken out, PDFs merged**: a PDF form filled in, pages extracted, several PDFs put together. _Built in (with Docker)._ [More](documents.md#pages) <!-- tools: pdf_forms, pdf_pages -->
 - **Diagrams, drawings and animations**: a plan or a diagram drawn, an animation as a video or a GIF. _Built in (with Docker)._ [More](documents.md) <!-- tools: illustrations -->
-- **Generated pictures and clips**: from an image model. _Optional: a Google or OpenAI key._ [More](documents.md) <!-- tools: generation -->
-- **Calculations in a sandbox**: code run in the model provider's sandbox, never on your machine. _Optional: Anthropic's API._ [More](documents.md) <!-- tools: code_runner -->
+- **Pictures and clips made for you**: drawn by an AI from what you describe. _Optional: a Google or OpenAI key._ [More](documents.md) <!-- tools: generation -->
+- **Sums and tables worked out**: the calculation runs in a sealed box at the AI's provider, never on your computer. _Optional: Anthropic's API._ [More](documents.md) <!-- tools: code_runner -->
 
 ## Home & devices
 
-Home Assistant, Hue, Devialet, Google TV, Apple TV, Nuki, Netatmo, cameras, PetKit, your router, a check when you leave, and a sentinel that alerts and never acts.
+<!-- category: home -->
 
-- **Home Assistant**: find devices, read their states, call services; locks, alarms and covers need your yes in a later message. _Optional: Home Assistant._ [More](setup.md#3-the-home) <!-- tools: home_assistant -->
-- **The home reached from anywhere**: the agent on a server elsewhere reaches Home Assistant and your devices through a Tailscale sidecar or another VPN. _Optional: Tailscale or a VPN._ [More](home-devices.md#reaching-the-home-network)
+Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP cameras, your router, each driven directly with no hub to install; Home Assistant as one more way; a check when you leave, and a sentinel that alerts and never acts.
+
 - **Philips Hue**: lights and scenes, without Home Assistant. _Optional: a Hue bridge._ [More](home-devices.md#philips-hue) <!-- tools: hue -->
 - **Devialet speaker**: volume, play, pause, next, an input chosen, what is playing. _Optional: a Devialet Phantom._ [More](home-devices.md#devialet-phantom) <!-- tools: devialet -->
 - **Google TV and Android TV**: on, off, apps, live channels, and "play the latest episode of that series" found on screen. _Optional: a Google TV or Android TV device, paired once._ [More](home-devices.md#google-tv--android-tv) <!-- tools: android_tv, tv_navigator, adb -->
@@ -110,17 +117,21 @@ Home Assistant, Hue, Devialet, Google TV, Apple TV, Nuki, Netatmo, cameras, PetK
 - **Smart lock**: the Nuki lock's state and log, locked on request. _Optional: a Nuki lock._ [More](home-devices.md#nuki-smart-lock) <!-- tools: nuki -->
 - **A door opens with proof**: the six digits of your authenticator app or letters of a secret phrase, never the model's word. _Optional: a lock and unlock codes set up._ [More](home-devices.md#unlock-codes) <!-- tools: unlock_codes -->
 - **Netatmo**: the cameras' state and who they recognise at home, the weather station and the thermostat's measures; monitoring turned off only on your yes. _Optional: a Netatmo account._ [More](home-devices.md#netatmo-cameras-weather-station-thermostat) <!-- tools: netatmo -->
-- **A picture from the cameras now**: a snapshot from Netatmo or any RTSP camera, described in a line. _Optional: a camera._ [More](home-devices.md#cameras) <!-- tools: cameras; hub: cameras -->
+- **A picture from the cameras now**: "what's happening in the garden?" gets a fresh picture and a line describing it. _Optional: a Netatmo camera or almost any security camera (RTSP)._ [More](home-devices.md#cameras) <!-- tools: cameras; hub: cameras -->
 - **An Aqara camera woken and turned**: woken for the picture, turned towards what you ask, put back to sleep. _Optional: an Aqara camera (an unofficial API)._ [More](home-devices.md#an-aqara-camera-woken-and-turned-unofficial) <!-- tools: aqara -->
 - **A camera event kept**: the picture or the short clip a camera recorded of an event, kept and sent to you. _Optional: Netatmo cameras._ [More](home-devices.md#cameras) <!-- tools: cameras -->
 - **Pet feeder and litter box**: their state, a meal now, a cleaning now, and a push when food or litter runs low. _Optional: PetKit devices._ [More](home-devices.md#petkit-feeder-and-litter-box) <!-- tools: petkit -->
 - **Who is home**: the devices on your network and whose phone is there, read-only. _Optional: a supported router (an Orange Livebox so far)._ [More](home-devices.md#router) <!-- tools: router, livebox; hub: router -->
+- **Home Assistant, as one more way**: whatever your Home Assistant already controls, found, read and driven through services; locks, alarms and covers need your yes in a later message. _Optional: Home Assistant._ [More](setup.md#3-the-home) <!-- tools: home_assistant -->
+- **The home reached from anywhere**: even when Lineup runs on a server far away, it reaches your devices at home through a private link. _Optional: Tailscale or a VPN._ [More](home-devices.md#reaching-the-home-network)
 - **Leaving home**: what is still unlocked, on or playing when you leave, fixed on your yes. _Optional: a device above or Home Assistant, and a phone automation._ [More](home-devices.md#leaving-home)
 - **Leaving home, by itself**: the same check when the app leaves your home zone or your phone leaves the Wi-Fi. _Optional: the location feature or the router._ [More](home-devices.md#leaving-home) <!-- hub: leaving_home, leaving_home_wifi -->
 - **The sentinel**: a new device on the network, motion while you are away with the picture and a line describing it, low batteries, devices offline; it alerts and never acts. _Optional: turned on, a router, Netatmo or Nuki, and a chat or push._ [More](home-devices.md#the-sentinel) <!-- hub: sentinel -->
 - **The sentinel from the chat**: "what does the sentinel watch?", a rule turned off or on, a device marked as known. _Optional: the sentinel._ [More](home-devices.md#the-sentinel)
 
 ## Car
+
+<!-- category: car -->
 
 Its state and position, locked or warmed up on your yes, unlocked only with proof, and what you left open (an Audi so far).
 
@@ -132,6 +143,8 @@ Its state and position, locked or warmed up on your yes, unlocked only with proo
 
 ## Places & travel
 
+<!-- category: places -->
+
 Where you are and where you were, tasks when you arrive or leave, travel time, a home that moves, Find My.
 
 - **Where am I?**: your position, "where is my phone?", in words when you want street names. _Optional: the location feature and Lineup on your phone._ [More](location.md) <!-- tools: location, place_names; hub: location -->
@@ -142,6 +155,8 @@ Where you are and where you were, tasks when you arrive or leave, travel time, a
 - **Find My**: your devices and, on request, your family's, with a map link; a sound played on a lost one; its login kept alive. _Optional: an iCloud login._ [More](apple.md) <!-- tools: find_my -->
 
 ## Weather & outdoors
+
+<!-- category: outdoors -->
 
 Weather anywhere, wind per spot, surf per beach, dry windows for a ride or a hike, the wind measured now, tides, and a message when a good window is coming.
 
@@ -156,6 +171,8 @@ Weather anywhere, wind per spot, surf per beach, dry windows for a ride or a hik
 - **RideXP forecasts and tides**: the spots' wind, waves and harbour tide tables from RideXP instead of Open-Meteo. _Optional: turned on in the settings._ [More](outdoor.md#ridexp-optional) <!-- tools: ridexp -->
 
 ## Food & health
+
+<!-- category: health -->
 
 A food journal from a photo, workout programmes and their runner, recipes with timers, Withings weight, sleep, heart and sport, all kept on your server.
 
@@ -176,15 +193,17 @@ A food journal from a photo, workout programmes and their runner, recipes with t
 
 ## Memory & knowledge
 
+<!-- category: memory -->
+
 Facts and procedures it remembers, past conversations, your Markdown notes searched and shown as a map, night dreams and foresight.
 
-- **Memory**: facts you ask it to remember, in a Markdown file you can edit; a fact that holds for a while leaves after its last day. _Built in._ [More](memory.md) <!-- tools: memory -->
+- **Memory**: what you ask it to remember ("my sister's birthday is in May"), in a plain text file you can read and edit; a fact that holds for a while leaves after its last day. _Built in._ [More](memory.md) <!-- tools: memory -->
 - **Memory in your own repository**: the memory kept in a GitHub repository of yours, one commit per change, a local copy when GitHub is down. _Optional: a GitHub token._ [More](memory.md#a-github-repository) <!-- tools: memory -->
 - **Encrypted repositories**: memory, notes and tasks read and written in a repository encrypted with git-crypt. _Optional: the repository's key._ [More](memory.md#optional-a-repository-encrypted-with-git-crypt)
 - **Procedures that worked**: the steps of a job that went well, found again next time. _Built in._ [More](memory.md) <!-- tools: procedures -->
 - **Past conversations**: a journal of requests, searched and read by day. _Built in._ [More](memory.md) <!-- tools: past_conversations -->
 - **Alerts you turned down**: an alert you don't want any more stays quiet until you bring it back. _Built in._ [More](memory.md) <!-- tools: turned_down -->
-- **Your notes**: your own Markdown notes searched by text, by meaning and by links before it says it doesn't know. _Optional: a notes repository and the knowledge base container._ [More](knowledge.md) <!-- tools: knowledge; hub: kb -->
+- **Your notes**: your own notes searched by words, by meaning and by the links between them before it says it doesn't know. _Optional: a notes repository and the knowledge base container._ [More](knowledge.md) <!-- tools: knowledge; hub: kb -->
 - **The knowledge map**: your notes as a map, a list and a search in the app. _Optional: the knowledge base._ [More](hub.md#the-knowledge-base) <!-- hub: kb -->
 - **Memory on the knowledge map**: each fact and each procedure as a note filed by subject beside your own. _Optional: the knowledge base and an encrypted folder._ [More](memory-notes.md) <!-- tools: memory_notes; hub: memory_notes -->
 - **Night dreams**: at night it goes back over the day, and the briefing may tell a thought, a link with older days or a fact worth keeping. _Optional: turned on in the settings._ [More](dreams.md) <!-- hub: dreams -->
@@ -192,6 +211,8 @@ Facts and procedures it remembers, past conversations, your Markdown notes searc
 - **Lessons into your notes**: what the nightly review learnt becomes notes of your knowledge base. _Optional: the nightly review and the curation extra._ [More](review.md#lessons-for-your-knowledge-base-optional)
 
 ## Reminders & tasks
+
+<!-- category: tasks -->
 
 Scheduled tasks that stay quiet when there is nothing new, reminders on your phone, in a repository or in Apple Reminders, and standing approvals.
 
@@ -206,6 +227,8 @@ Scheduled tasks that stay quiet when there is nothing new, reminders on your pho
 
 ## Web & browser
 
+<!-- category: web -->
+
 Search with any model, pages read from site to site, hostile pages caught, investigations, and a real Chrome for the sites behind your login.
 
 - **Web search**: answers from the web with any model: Claude's own search, DuckDuckGo, Brave or Tavily. _Built in._ [More](web.md#search) <!-- tools: web -->
@@ -215,7 +238,7 @@ Search with any model, pages read from site to site, hostile pages caught, inves
 - **Investigations**: a photo's or a document's metadata, a reverse image search, when and with whom a domain was registered and its archives, a place found on the map. _Optional: turned on in the settings._ [More](web.md#investigations) <!-- tools: osint -->
 - **Public data**: France's open data platform, read-only, when you live in France. _Optional: home in France._ [More](web.md) <!-- tools: data_gouv -->
 - **Sites behind your login**: a real Chrome you log into from a link; it then opens pages, clicks, types and downloads a statement or an invoice. _Optional: the browser container._ [More](browser.md) <!-- tools: browser; hub: browser -->
-- **Pages that need JavaScript, screenshots, your tabs**: pages a plain reader shows empty, a capture kept for a draft, a tab you left open taken over. _Optional: the browser container._ [More](browser.md#what-the-agent-does-with-it) <!-- tools: browser -->
+- **Modern pages, screenshots, your tabs**: pages that only work in a real browser, a capture kept for a draft, a tab you left open taken over. _Optional: the browser container._ [More](browser.md#what-the-agent-does-with-it) <!-- tools: browser -->
 - **Robot checks left to you**: a bot check comes back to you to pass in the browser's page; the browser clicks and types as a hand does. _Optional: the browser container._ [More](browser.md#robot-checks-and-what-a-check-sees)
 - **The browser from a phone**: its page usable on an iPhone, with a native field that fills from your keychain. _Optional: the browser container._ [More](browser.md#from-a-phone)
 - **A login page in front of it**: a passkey, or a password and a one-time code, or your tailnet only. _Optional: the browser and Caddy, Traefik or Tailscale._ [More](browser.md#with-caddy-or-traefik-behind-a-login-page)
@@ -224,6 +247,8 @@ Search with any model, pages read from site to site, hostile pages caught, inves
 - **A browser on your own computer**: for the few sites that refuse even that, only the sites you list. _Optional: a computer on your tailnet._ [More](private-bridge.md)
 
 ## Work & code
+
+<!-- category: code -->
 
 For people who code: pull requests and repositories, coding jobs that end in a pull request, a security watch, your Claude Code sessions, handoffs that run by themselves.
 
@@ -246,22 +271,28 @@ For people who code: pull requests and repositories, coding jobs that end in a p
 
 ## Money
 
+<!-- category: money -->
+
 Your investments, read-only, and any bank or accounting tool that has an MCP server.
 
 - **Investments**: positions, gains, cash, the value's history and transactions; never an order or a transfer. _Optional: a Trade Republic account (an unofficial API)._ [More](investments.md) <!-- tools: trade_republic; hub: investments -->
 - **Connected from the chat**: "connect Trade Republic", confirmed in its app or with a code; the session kept encrypted. _Optional: a Trade Republic account._ [More](investments.md#connecting) <!-- tools: trade_republic -->
-- **A bank or an accounting tool**: any service with an MCP server, read freely and changed only on your yes. _Optional: the service's MCP server._ [More](connectors.md) <!-- tools: connectors -->
+- **A bank or an accounting tool**: any service that offers a connector for AI assistants, read freely and changed only on your yes. _Optional: the service's connector (an MCP server)._ [More](connectors.md) <!-- tools: connectors -->
 
 ## Apps & services
+
+<!-- category: apps -->
 
 Apple Notes and the iCloud login, any service with an MCP server, your servers at Hostinger or Hetzner Cloud.
 
 - **Apple Notes**: searched and read. _Optional: an iCloud login._ [More](apple.md) <!-- tools: apple_notes -->
 - **iCloud login from the chat**: when Apple ends the session, the login is redone from a one-time page, never in the chat. _Optional: an iCloud login._ [More](apple.md#when-the-login-expires)
-- **Connectors**: any service with an MCP server (a cloud provider, a rental tool…), logged in with a token or in a browser once: read freely, a write always shown first, or read-only. _Optional: the service's MCP server and a login._ [More](connectors.md) <!-- tools: connectors, mcp_client -->
+- **Connectors**: any service that offers a connector for AI assistants (a cloud provider, a rental tool…), logged in once: read freely, a change always shown first, or read-only. _Optional: the service's connector (an MCP server) and a login._ [More](connectors.md) <!-- tools: connectors, mcp_client -->
 - **Your servers**: state, metrics, backups, firewalls, a malware scan, Docker projects and their logs at Hostinger or Hetzner Cloud; a restart, a snapshot or a deployment on your yes. _Optional: a hosting API token._ [More](hosting.md) <!-- tools: hosting -->
 
 ## Security
+
+<!-- category: security -->
 
 Enforced in the code, whatever the model is told: what it reads can't make it act, every write is shown first, word for word, and locks, deletes and the outside world wait for your yes.
 
@@ -271,12 +302,14 @@ Enforced in the code, whatever the model is told: what it reads can't make it ac
 - **Some actions always wait**: a connector's write, a deployment, a door, a camera's monitoring, a plan of several steps; locks and alarms need your yes in a later message. _Built in._ [More](../README.md#security-model)
 - **Deletes and later runs**: what destroys only happens on your own message; a task is scheduled only from a request that read nothing. _Built in._ [More](../README.md#security-model)
 - **What leaves the house**: after private content was read, a search waits; a query that repeats a number, an address or a token from the request is refused; only public addresses are ever opened. _Built in._ [More](../README.md#security-model)
-- **What is kept**: after a tainted request only the question, the reply and the tools' names stay; secrets are refused from the memory and masked in what is kept. _Built in._ [More](../README.md#security-model)
+- **What is kept**: after reading something written by others, only your question and its answer are kept, never what was read; secrets are refused from the memory and masked in what is kept. _Built in._ [More](../README.md#security-model)
 - **Home Assistant on a leash**: only the entity domains you expose, never a denylisted one, and a service only on its own domain. _Optional: Home Assistant._ [More](../README.md#security-model)
 - **Tokens for every client**: the API needs a token compared in constant time; each paired device and each uploader has its own, stored as a hash; the few open addresses are listed. _Built in._ [More](../README.md#security-model)
 - **A per-feature table**: what each feature may and may not do, on its own page. _Built in._ [More](../README.md#security-model)
 
 ## Self-hosting
+
+<!-- category: hosting -->
 
 A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
 

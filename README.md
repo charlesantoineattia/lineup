@@ -89,7 +89,7 @@ Everything is off until you configure it, and the assistant only knows about wha
 - **The Lineup app** (21): iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro and Perso spaces, widgets, Live Activities, Shortcuts, search, notifications, a demo with no server. Its words are in French for now.
 - **Mail & calendar** (9): Any IMAP mailbox read, searched, drafted and filed (never sent), CalDAV calendars, birthdays, follow-ups, parcels, when to leave.
 - **Files & drives** (18): Google Drive, iCloud Drive, OneDrive, Dropbox, your NAS, S3 and many more through rclone, searched by name and content; PDFs written, forms filled, drawings and generated pictures.
-- **Home & devices** (18): Home Assistant, Hue, Devialet, Google TV, Apple TV, Nuki, Netatmo, cameras, PetKit, your router, a check when you leave, and a sentinel that alerts and never acts.
+- **Home & devices** (18): Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP cameras, your router, each driven directly with no hub to install; Home Assistant as one more way; a check when you leave, and a sentinel that alerts and never acts.
 - **Car** (5): Its state and position, locked or warmed up on your yes, unlocked only with proof, and what you left open (an Audi so far).
 - **Places & travel** (6): Where you are and where you were, tasks when you arrive or leave, travel time, a home that moves, Find My.
 - **Weather & outdoors** (9): Weather anywhere, wind per spot, surf per beach, dry windows for a ride or a hike, the wind measured now, tides, and a message when a good window is coming.

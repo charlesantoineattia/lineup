@@ -46,8 +46,8 @@ def test_both_languages_and_every_page_are_built(tmp_path):
     assert (out / "assets" / "h.js").is_file()
     assert (out / "favicon.svg").is_file()
     assert "Disallow: /h/" in (out / "robots.txt").read_text()
-    assert "a web page can&#x27;t hijack" in (out / "en" / "index.html").read_text()
-    assert "ne peut pas détourner" in (out / "fr" / "index.html").read_text()
+    assert "It asks before it acts." in (out / "en" / "index.html").read_text()
+    assert "Il demande avant d&#x27;agir." in (out / "fr" / "index.html").read_text()
 
 
 def test_the_strings_of_both_languages_have_the_same_keys():

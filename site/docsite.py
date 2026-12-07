@@ -306,6 +306,11 @@ _ITEM = re.compile(
     r"(?: <!-- (?P<keys>[^>]*?) -->)?$"
 )
 _KEYS = re.compile(r"^(tools|hub): ([a-z0-9_]+(?:, [a-z0-9_]+)*)$")
+_CATEGORY = re.compile(
+    r"^<!-- category: (?P<slug>[a-z][a-z0-9-]{0,30})(?:; alt: (?P<alt>[^<>]+))? -->$"
+)
+MEDIA = DOCS / "images" / "features"
+IMAGE_SUFFIXES = (".webp", ".png", ".jpg", ".gif")
 
 
 @dataclass
@@ -327,10 +332,14 @@ class Feature:
 
 @dataclass
 class Category:
+    """A category; its anchor is the stable slug of its comment line, the same in every
+    language, and names its optional picture or clip, docs/images/features/<anchor>.*"""
+
     title: str
     anchor: str
     summary: str
     features: list[Feature]
+    alt: str = ""
 
 
 @dataclass
@@ -371,8 +380,17 @@ def parse_features(text: str, lang: str) -> FeaturePage:
         where = f"line {number}"
         if line.startswith("## "):
             name = line[3:].strip()
-            categories.append(Category(name, slugify(name), "", []))
+            categories.append(Category(name, "", "", []))
             paragraph = []
+        elif categories and line.startswith("<!-- category:"):
+            match = _CATEGORY.match(line)
+            if not match or categories[-1].anchor or categories[-1].summary:
+                raise DocsError(
+                    f"{where}: right under the heading, '<!-- category: <slug> -->' "
+                    "(optionally '; alt: <the picture in words>')"
+                )
+            categories[-1].anchor = match.group("slug")
+            categories[-1].alt = (match.group("alt") or "").strip()
         elif not categories:
             intro.append(line)
         elif line.startswith("- "):
@@ -409,8 +427,13 @@ def parse_features(text: str, lang: str) -> FeaturePage:
             paragraph.append(line.strip())
             categories[-1].summary = " ".join(paragraph)
     for category in categories:
+        if not category.anchor:
+            raise DocsError(f"{category.title}: no '<!-- category: <slug> -->' line")
         if not category.summary or not category.features:
             raise DocsError(f"{category.title}: a summary paragraph and at least one feature")
+    slugs = [category.anchor for category in categories]
+    if len(slugs) != len(set(slugs)):
+        raise DocsError("two categories have the same slug")
     if not categories:
         raise DocsError("no category ('## <name>')")
     return FeaturePage(lang, title, "\n".join(intro).strip(), categories)
@@ -420,8 +443,44 @@ def load_features(lang: str) -> FeaturePage:
     return parse_features((ROOT / FEATURE_SOURCES[lang]).read_text(), lang)
 
 
-def readme_overview(page: FeaturePage, site_url: str) -> str:
-    rows = [f"- **{c.title}** ({len(c.features)}): {c.summary}" for c in page.categories]
+def category_media(category: Category, media: Path | None = None) -> dict[str, str]:
+    """The category's picture or clip in docs/images/features/, by its slug: a clip
+    (<slug>.mp4, with <slug>.webp as its poster when there is one), else a picture. Empty
+    when there is none: the pages then show nothing for it."""
+    media = media or MEDIA
+    found: dict[str, str] = {}
+    for suffix in IMAGE_SUFFIXES:
+        if (media / f"{category.anchor}{suffix}").is_file():
+            found["image"] = f"images/features/{category.anchor}{suffix}"
+            break
+    if (media / f"{category.anchor}.mp4").is_file():
+        found["video"] = f"images/features/{category.anchor}.mp4"
+    return found
+
+
+def media_html(category: Category, media: Path | None = None) -> str:
+    found = category_media(category, media)
+    alt = html.escape(category.alt or category.title)
+    if "video" in found:
+        poster = f' poster="/docs/{found["image"]}"' if "image" in found else ""
+        return (
+            f'<video class="media" src="/docs/{found["video"]}"{poster} muted loop playsinline'
+            f' preload="none" aria-label="{alt}" data-play-when-seen></video>'
+        )
+    if "image" in found:
+        return f'<img class="media" src="/docs/{found["image"]}" alt="{alt}" loading="lazy">'
+    return ""
+
+
+def readme_overview(page: FeaturePage, site_url: str, media: Path | None = None) -> str:
+    rows = []
+    for c in page.categories:
+        row = f"- **{c.title}** ({len(c.features)}): {c.summary}"
+        image = category_media(c, media).get("image")
+        if image:
+            alt = html.escape(c.alt or c.title)
+            row += f'<br><img src="docs/{image}" width="420" alt="{alt}">'
+        rows.append(row)
     total = len(page.features)
     return "\n".join(
         [
@@ -475,6 +534,7 @@ def features_html(md: MarkdownIt, page: FeaturePage, links: Links, text: dict[st
         out.append(f'<header><h2 id="{anchor}-t">{html.escape(category.title)}</h2>')
         summary = inline_html(md, category.summary, source, links)
         out.append(f"<p>{summary}</p></header>")
+        out.append(media_html(category))
         out.append('<ul class="feature-list">')
         for feature in category.features:
             badge = WORDS[page.lang][feature.kind]

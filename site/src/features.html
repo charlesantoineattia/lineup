@@ -13,6 +13,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/docs.css">
+<script type="module" src="/assets/features.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">{{skip}}</a>
@@ -31,8 +32,19 @@
   <section class="features-end">
     <p>{{features_end}}</p>
     <p class="actions">
-      <a class="button" href="/docs/setup/">{{cta_host}}</a>
+      <a class="button" href="/{{lang}}/#get-it">{{cta_host}}</a>
       <a class="button secondary" href="/docs/">{{features_docs}}</a>
+    </p>
+  </section>
+
+  <section class="tech" id="tech" aria-labelledby="tech-title">
+    <h2 id="tech-title">{{tech_title}}</h2>
+    <p>{{tech_text}}</p>
+    <p class="links">
+      <a class="more" href="/docs/setup/">{{host_link}}</a>
+      <a class="more" href="/docs/#security-model">{{tech_security}}</a>
+      <a class="more" href="/docs/">{{tech_docs}}</a>
+      <a class="more" href="{{repo_url}}">{{footer_source}}</a>
     </p>
   </section>
 </main>

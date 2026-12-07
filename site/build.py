@@ -309,7 +309,7 @@ def build(
         features = render((SRC / "features.html").read_text(), text, raw)
         (out / lang / "features" / "index.html").write_text(features)
     build_docs(out, values, (SRC / "mark.svg").read_text().strip())
-    for asset in ("site.css", "docs.css", "h.js", "docs.js"):
+    for asset in ("site.css", "docs.css", "h.js", "docs.js", "features.js"):
         shutil.copyfile(SRC / "assets" / asset, out / "assets" / asset)
     shutil.copyfile(SRC / "mark.svg", out / "favicon.svg")
     used = sorted({s["logo"] for s in sponsors["sponsors"] if s["logo"]})

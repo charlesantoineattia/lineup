@@ -1,15 +1,15 @@
 # Tout ce que fait Lineup
 
-Lineup est un assistant personnel que vous hébergez vous-même : un modèle de votre choix en
-est le cerveau, et voici ce qu'il peut atteindre, surveiller et faire. Une ligne par
-fonction, rangée par catégorie. **Intégré** veut dire que ça marche avec un modèle et les
-réglages essentiels de l'assistant d'installation, sans rien d'autre ; les fonctions **En
-option** restent éteintes tant que vous ne les allumez pas, et disent ce qu'il leur faut.
-Quoi qu'il soit allumé, les [règles de sécurité](../README.md#security-model) tiennent : ce
-que l'assistant lit ne peut pas le faire agir, et vous voyez chaque écriture avant qu'elle
-s'exécute. Les liens mènent à la documentation, en anglais.
+Tout ce que Lineup peut faire pour vous, une ligne par fonction, rangée par catégorie.
+**Intégré** marche dès le départ ; **En option** reste éteint tant que vous ne l'allumez
+pas, et dit ce qu'il lui faut. Quoi que vous allumiez, les mêmes
+[règles](../README.md#security-model) vous protègent : l'assistant n'agit jamais sur ce
+qu'il lit dans un mail ou une page web sans vous le demander, et vous voyez tout avant que
+ça arrive. Les liens mènent à la documentation, en anglais.
 
 ## Lui parler
+
+<!-- category: talk -->
 
 Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home et Alexa, des messages vocaux compris et répondus à voix haute, des notifications push, un point du matin, votre propre client.
 
@@ -27,20 +27,22 @@ Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home et Alexa, des messa
 - **Valider d'un geste** : ce qui attend votre accord arrive en sondage à cocher ; « oui », « oui sauf 2 » ou un pouce levé sur son message marchent aussi. _Intégré._ [En savoir plus](chat.md#what-works-the-same-in-both) <!-- tools: proposals -->
 - **Des questions à choix** : quand il lui faut votre choix, il propose quelques réponses à toucher, avec quelques secondes pour changer d'avis. _En option : une discussion._ [En savoir plus](chat.md#what-works-the-same-in-both) <!-- tools: proposals -->
 - **Des nouvelles pendant qu'il travaille** : il montre qu'il écrit, glisse une ligne de temps en temps sur une longue demande, et dit quand une tourne encore. _En option : une discussion._ [En savoir plus](chat.md#what-works-the-same-in-both)
-- **Messages vocaux compris** : un message vocal devient du texte sur votre propre serveur ; aucun son ne part vers un modèle. _En option : l'extra voice (un modèle Whisper local)._ [En savoir plus](chat.md)
+- **Messages vocaux compris** : parlez au lieu d'écrire ; votre voix devient du texte à la maison et n'en sort jamais. _En option : l'extra voice (un modèle Whisper local)._ [En savoir plus](chat.md)
 - **Réponses à voix haute** : un message vocal reçoit un message vocal en retour. _En option : les messages vocaux compris et une clé ElevenLabs._ [En savoir plus](chat.md#voice-replies) <!-- hub: voice_replies -->
 - **Vos autres discussions WhatsApp** : il lit à la demande les discussions que vous avez listées (un groupe de famille, un club) et les marque lues quand vous le demandez. _En option : la discussion WhatsApp ci-dessus._ [En savoir plus](chat.md) <!-- tools: whatsapp_chats -->
 - **Des discussions qui survivent à un redémarrage** : la conversation, ce qui attend votre accord et les fichiers échangés restent après un redémarrage, puis s'oublient. _Intégré._ [En savoir plus](memory.md#a-chat-across-restarts)
 - **Des réponses envoyées dans votre discussion** : une question posée à la voix ou un point du matin peut arriver dans votre discussion, pour y répondre plus tard par écrit. _En option : une discussion._ [En savoir plus](chat.md#what-works-the-same-in-both)
 - **Notifications push** : points du matin, comptes rendus de tâches et alertes sur n'importe quel téléphone ou ordinateur. _En option : un sujet ntfy._ [En savoir plus](integrations.md#phone-and-desktop-notifications-ntfy)
-- **Votre propre client ou planificateur** : une API HTTP pour les questions, les points du matin, les fichiers, l'oubli d'une conversation et les comptes rendus de tâches, pour cron, Home Assistant ou un script à vous. _Intégré._ [En savoir plus](integrations.md)
+- **Vos propres programmes** : une adresse web qu'un script, Home Assistant ou une minuterie peut appeler pour poser une question, avoir le point du matin, envoyer un fichier ou lire les derniers comptes rendus. _Intégré (une API HTTP)._ [En savoir plus](integrations.md)
 - **Une discussion dans l'app** : parlez à l'assistant dans Lineup même et validez là ce qu'il propose. _Bientôt._ [En savoir plus](hub.md)
 
 ## L'app Lineup
 
+<!-- category: app -->
+
 iPhone, Mac et web : Aujourd'hui, rappels, passations, tâches de l'assistant, espaces Pro et Perso, widgets, activités en direct, Raccourcis, recherche, notifications, une démo sans serveur. Ses mots sont en français pour l'instant.
 
-- **Appairage** : par un lien que l'assistant envoie dans la discussion, un code ou un QR code ; chaque appareil a son propre jeton, révocable. _En option : le hub allumé, l'agent joignable en HTTPS._ [En savoir plus](hub.md#pairing-the-first-device) <!-- tools: hub_pairing -->
+- **Connecter l'app** : touchez le lien que l'assistant vous envoie, tapez un code ou scannez un QR code ; chaque téléphone ou ordinateur a sa propre clé, que vous pouvez lui reprendre. _En option : le hub allumé, l'agent joignable en HTTPS._ [En savoir plus](hub.md#pairing-the-first-device) <!-- tools: hub_pairing -->
 - **Vos appareils** : quel appareil a appairé lequel, un autre appareil appairé depuis un appareil déjà appairé, un appareil révoqué avec ceux qu'il a appairés. _En option : le hub._ [En savoir plus](hub.md#pairing-the-first-device)
 - **Aujourd'hui** : un écran avec ce qui compte maintenant, des rubriques que vous réordonnez, une phrase qui résume la journée. _En option : le hub._ [En savoir plus](hub.md#today-the-overview)
 - **Espaces Pro et Perso** : le travail et la maison séparés par vos règles ; un filtre de concentration n'en montre qu'un. _En option : le hub._ [En savoir plus](hub.md#pro-and-perso)
@@ -64,6 +66,8 @@ iPhone, Mac et web : Aujourd'hui, rappels, passations, tâches de l'assistant, e
 
 ## Mails et agenda
 
+<!-- category: mail -->
+
 Toute boîte IMAP lue, fouillée, en brouillons et rangée (jamais d'envoi), agendas CalDAV, anniversaires, relances, colis, l'heure de partir.
 
 - **Mails lus et cherchés** : les mails récents, une recherche, un message entier, plusieurs comptes ; les dossiers ouverts en lecture seule et rien marqué comme lu. _En option : une boîte IMAP avec un mot de passe d'application._ [En savoir plus](mail-calendar.md#mail) <!-- tools: mail -->
@@ -78,16 +82,18 @@ Toute boîte IMAP lue, fouillée, en brouillons et rangée (jamais d'envoi), age
 
 ## Fichiers et espaces de stockage
 
+<!-- category: files -->
+
 Google Drive, iCloud Drive, OneDrive, Dropbox, votre NAS, S3 et bien d'autres via rclone, fouillés par nom et par contenu ; des PDF écrits, des formulaires remplis, des dessins et des images générées.
 
 - **Google Drive et Google Photos** : votre Drive parcouru, fouillé, lu et rangé ; Google Photos pour ce que vous ajoutez. _En option : une connexion dans le navigateur, une fois._ [En savoir plus](drives.md#which-services) <!-- tools: drives -->
 - **iCloud Drive** : la même chose sur le stockage d'Apple, sa connexion renouvelée en une commande quand Apple la redemande. _En option : le mot de passe et un code de votre compte Apple, une fois._ [En savoir plus](drives.md#password-and-code-icloud-drive) <!-- tools: drives -->
 - **OneDrive et SharePoint** : personnel, professionnel et bibliothèques SharePoint. _En option : une connexion dans le navigateur, une fois._ [En savoir plus](drives.md#which-services) <!-- tools: drives -->
 - **Dropbox, Box, MEGA, pCloud, Proton Drive et d'autres** : Yandex Disk, Jottacloud, HiDrive, Koofr, Zoho WorkDrive, put.io et les autres services que parle rclone. _En option : une connexion au service._ [En savoir plus](drives.md#which-services) <!-- tools: drives -->
-- **Votre NAS ou votre serveur** : Nextcloud et ownCloud en WebDAV, partages SMB, SFTP, Seafile, FTP. _En option : une adresse et un mot de passe ou une clé._ [En savoir plus](drives.md#password-or-key) <!-- tools: drives -->
+- **Votre NAS ou votre propre serveur** : les dossiers partagés d'un NAS à la maison, Nextcloud, ownCloud, Seafile. _En option : son adresse et un mot de passe ou une clé (WebDAV, SMB, SFTP ou FTP)._ [En savoir plus](drives.md#password-or-key) <!-- tools: drives -->
 - **Stockage objet** : Amazon S3 et compatibles (Cloudflare R2, MinIO, Wasabi, Scaleway, DigitalOcean Spaces), Backblaze B2, Google Cloud Storage, Azure Blob Storage. _En option : une clé d'accès._ [En savoir plus](drives.md#which-services) <!-- tools: drives -->
 - **Recherche par nom et par contenu** : un fichier trouvé par son nom ou par les mots qu'il contient, dans un index tenu à jour ; ce qui a changé récemment ; la taille d'un dossier. _En option : un espace de stockage._ [En savoir plus](drives.md#search-inside-the-files) <!-- tools: drives -->
-- **PDF scannés lus** : un scan sur un espace de stockage lu par le modèle, quelques-uns par heure. _En option : un espace de stockage et l'API d'Anthropic._ [En savoir plus](drives.md#search-inside-the-files)
+- **Papiers scannés lus** : une lettre ou une facture scannée lue par l'IA, quelques-unes par heure, pour la retrouver par ce qu'elle dit. _En option : un espace de stockage et l'API d'Anthropic._ [En savoir plus](drives.md#search-inside-the-files)
 - **Lus et rangés, jamais écrasés** : fichiers lus, copiés, déplacés, renommés dans des dossiers qu'il crée ; rien n'est jamais remplacé. _En option : un espace de stockage._ [En savoir plus](drives.md#what-the-agent-does) <!-- tools: drives -->
 - **Une copie de ce qu'il supprime** : une suppression demande votre propre message et garde une copie 30 jours, que vous pouvez lister, remettre en place ou vider. _En option : un espace de stockage._ [En savoir plus](drives.md#what-the-agent-does) <!-- tools: drive_trash -->
 - **Seulement les dossiers que vous partagez** : un stockage limité à certains dossiers, réuni à un autre, chiffré, ou en lecture seule. _En option : un espace de stockage._ [En savoir plus](drives.md#sharing-only-some-folders-and-other-wrappers)
@@ -96,15 +102,15 @@ Google Drive, iCloud Drive, OneDrive, Dropbox, votre NAS, S3 et bien d'autres vi
 - **Des PDF écrits** : une lettre, un résumé ou un tableau en PDF, remis et gardés pour un nouvel envoi. _Intégré (avec Docker)._ [En savoir plus](documents.md) <!-- tools: documents -->
 - **Formulaires remplis, pages extraites, PDF fusionnés** : un formulaire PDF rempli, des pages extraites, plusieurs PDF réunis. _Intégré (avec Docker)._ [En savoir plus](documents.md#pages) <!-- tools: pdf_forms, pdf_pages -->
 - **Schémas, dessins et animations** : un plan ou un schéma dessiné, une animation en vidéo ou en GIF. _Intégré (avec Docker)._ [En savoir plus](documents.md) <!-- tools: illustrations -->
-- **Images et clips générés** : par un modèle d'images. _En option : une clé Google ou OpenAI._ [En savoir plus](documents.md) <!-- tools: generation -->
-- **Des calculs dans un bac à sable** : du code exécuté dans le bac à sable du fournisseur du modèle, jamais sur votre machine. _En option : l'API d'Anthropic._ [En savoir plus](documents.md) <!-- tools: code_runner -->
+- **Images et clips faits pour vous** : dessinés par une IA d'après ce que vous décrivez. _En option : une clé Google ou OpenAI._ [En savoir plus](documents.md) <!-- tools: generation -->
+- **Des calculs et des tableaux** : le calcul se fait dans une boîte fermée chez le fournisseur de l'IA, jamais sur votre ordinateur. _En option : l'API d'Anthropic._ [En savoir plus](documents.md) <!-- tools: code_runner -->
 
 ## Maison et appareils
 
-Home Assistant, Hue, Devialet, Google TV, Apple TV, Nuki, Netatmo, caméras, PetKit, votre box, une vérification quand vous partez, et une sentinelle qui alerte et n'agit jamais.
+<!-- category: home -->
 
-- **Home Assistant** : trouver les appareils, lire leurs états, appeler des services ; serrures, alarmes et volets demandent votre oui dans un message suivant. _En option : Home Assistant._ [En savoir plus](setup.md#3-the-home) <!-- tools: home_assistant -->
-- **La maison joignable de partout** : l'agent sur un serveur ailleurs joint Home Assistant et vos appareils via un conteneur Tailscale ou un autre VPN. _En option : Tailscale ou un VPN._ [En savoir plus](home-devices.md#reaching-the-home-network)
+Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, caméras Aqara et RTSP, votre box, chacun piloté directement sans box domotique à installer ; Home Assistant comme une voie de plus ; une vérification quand vous partez, et une sentinelle qui alerte et n'agit jamais.
+
 - **Philips Hue** : lumières et scènes, sans Home Assistant. _En option : un pont Hue._ [En savoir plus](home-devices.md#philips-hue) <!-- tools: hue -->
 - **Enceinte Devialet** : volume, lecture, pause, suivant, une entrée choisie, ce qui joue. _En option : une Devialet Phantom._ [En savoir plus](home-devices.md#devialet-phantom) <!-- tools: devialet -->
 - **Google TV et Android TV** : allumer, éteindre, les apps, les chaînes en direct, et « mets le dernier épisode de cette série » trouvé à l'écran. _En option : un appareil Google TV ou Android TV, appairé une fois._ [En savoir plus](home-devices.md#google-tv--android-tv) <!-- tools: android_tv, tv_navigator, adb -->
@@ -112,17 +118,21 @@ Home Assistant, Hue, Devialet, Google TV, Apple TV, Nuki, Netatmo, caméras, Pet
 - **Serrure connectée** : l'état et l'historique de la serrure Nuki, verrouillée sur demande. _En option : une serrure Nuki._ [En savoir plus](home-devices.md#nuki-smart-lock) <!-- tools: nuki -->
 - **Une porte qui s'ouvre sur preuve** : les six chiffres de votre app d'authentification ou des lettres d'une phrase secrète, jamais la parole du modèle. _En option : une serrure et les codes d'ouverture configurés._ [En savoir plus](home-devices.md#unlock-codes) <!-- tools: unlock_codes -->
 - **Netatmo** : l'état des caméras et qui elles reconnaissent à la maison, la station météo et les mesures du thermostat ; la surveillance coupée seulement sur votre oui. _En option : un compte Netatmo._ [En savoir plus](home-devices.md#netatmo-cameras-weather-station-thermostat) <!-- tools: netatmo -->
-- **Une photo des caméras, maintenant** : une image d'une caméra Netatmo ou de n'importe quelle caméra RTSP, décrite en une ligne. _En option : une caméra._ [En savoir plus](home-devices.md#cameras) <!-- tools: cameras; hub: cameras -->
+- **Une photo des caméras, maintenant** : « qu'est-ce qui se passe dans le jardin ? » reçoit une photo fraîche et une ligne qui la décrit. _En option : une caméra Netatmo ou presque n'importe quelle caméra de surveillance (RTSP)._ [En savoir plus](home-devices.md#cameras) <!-- tools: cameras; hub: cameras -->
 - **Une caméra Aqara réveillée et tournée** : réveillée pour la photo, tournée vers ce que vous demandez, rendormie. _En option : une caméra Aqara (une API non officielle)._ [En savoir plus](home-devices.md#an-aqara-camera-woken-and-turned-unofficial) <!-- tools: aqara -->
 - **Un événement de caméra gardé** : l'image ou le court clip qu'une caméra a enregistré d'un événement, gardé et envoyé. _En option : des caméras Netatmo._ [En savoir plus](home-devices.md#cameras) <!-- tools: cameras -->
 - **Distributeur et litière** : leur état, un repas maintenant, un nettoyage maintenant, et un push quand croquettes ou litière manquent. _En option : des appareils PetKit._ [En savoir plus](home-devices.md#petkit-feeder-and-litter-box) <!-- tools: petkit -->
 - **Qui est à la maison** : les appareils de votre réseau et quel téléphone est là, en lecture seule. _En option : une box prise en charge (une Livebox d'Orange pour l'instant)._ [En savoir plus](home-devices.md#router) <!-- tools: router, livebox; hub: router -->
+- **Home Assistant, une voie de plus** : tout ce que votre Home Assistant pilote déjà, trouvé, lu et commandé par ses services ; serrures, alarmes et volets demandent votre oui dans un message suivant. _En option : Home Assistant._ [En savoir plus](setup.md#3-the-home) <!-- tools: home_assistant -->
+- **La maison joignable de partout** : même quand Lineup tourne sur un serveur lointain, il joint vos appareils de la maison par un lien privé. _En option : Tailscale ou un VPN._ [En savoir plus](home-devices.md#reaching-the-home-network)
 - **En partant de la maison** : ce qui reste déverrouillé, allumé ou en lecture quand vous partez, réglé sur votre oui. _En option : un appareil ci-dessus ou Home Assistant, et une automatisation du téléphone._ [En savoir plus](home-devices.md#leaving-home)
 - **En partant, tout seul** : la même vérification quand l'app quitte la zone de la maison ou que votre téléphone quitte le Wi-Fi. _En option : la position ou la box._ [En savoir plus](home-devices.md#leaving-home) <!-- hub: leaving_home, leaving_home_wifi -->
 - **La sentinelle** : un nouvel appareil sur le réseau, du mouvement pendant votre absence avec la photo et une ligne qui la décrit, des piles faibles, des appareils hors ligne ; elle alerte et n'agit jamais. _En option : allumée, une box, Netatmo ou Nuki, et une discussion ou un push._ [En savoir plus](home-devices.md#the-sentinel) <!-- hub: sentinel -->
 - **La sentinelle depuis la discussion** : « que surveille la sentinelle ? », une règle coupée ou rallumée, un appareil marqué connu. _En option : la sentinelle._ [En savoir plus](home-devices.md#the-sentinel)
 
 ## Voiture
+
+<!-- category: car -->
 
 Son état et sa position, verrouillée ou chauffée sur votre oui, déverrouillée seulement sur preuve, et ce que vous avez laissé ouvert (une Audi pour l'instant).
 
@@ -134,6 +144,8 @@ Son état et sa position, verrouillée ou chauffée sur votre oui, déverrouill�
 
 ## Lieux et trajets
 
+<!-- category: places -->
+
 Où vous êtes et où vous étiez, des tâches à l'arrivée ou au départ, le temps de trajet, une maison qui bouge, Localiser.
 
 - **Où suis-je ?** : votre position, « où est mon téléphone ? », en mots si vous voulez les noms de rue. _En option : la position et Lineup sur votre téléphone._ [En savoir plus](location.md) <!-- tools: location, place_names; hub: location -->
@@ -144,6 +156,8 @@ Où vous êtes et où vous étiez, des tâches à l'arrivée ou au départ, le t
 - **Localiser** : vos appareils et, à la demande, ceux de votre famille, avec un lien vers la carte ; un son joué sur un appareil perdu ; sa connexion gardée en vie. _En option : une connexion iCloud._ [En savoir plus](apple.md) <!-- tools: find_my -->
 
 ## Météo et plein air
+
+<!-- category: outdoors -->
 
 La météo partout, le vent par spot, le surf par plage, des créneaux secs pour un tour à vélo ou une randonnée, le vent mesuré maintenant, les marées, et un message quand un bon créneau arrive.
 
@@ -158,6 +172,8 @@ La météo partout, le vent par spot, le surf par plage, des créneaux secs pour
 - **Prévisions et marées RideXP** : le vent, les vagues et les tables de marée des ports depuis RideXP au lieu d'Open-Meteo. _En option : allumé dans les réglages._ [En savoir plus](outdoor.md#ridexp-optional) <!-- tools: ridexp -->
 
 ## Alimentation et santé
+
+<!-- category: health -->
 
 Un journal alimentaire à partir d'une photo, des programmes d'entraînement et leur lecteur, des recettes avec minuteurs, le poids, le sommeil, le cœur et le sport de Withings, le tout gardé sur votre serveur.
 
@@ -178,15 +194,17 @@ Un journal alimentaire à partir d'une photo, des programmes d'entraînement et 
 
 ## Mémoire et savoir
 
+<!-- category: memory -->
+
 Les faits et procédures qu'il retient, les conversations passées, vos notes Markdown cherchées et montrées en carte, les rêves de la nuit et les prévisions.
 
-- **Mémoire** : les faits que vous lui demandez de retenir, dans un fichier Markdown que vous pouvez modifier ; un fait valable un temps s'en va après son dernier jour. _Intégré._ [En savoir plus](memory.md) <!-- tools: memory -->
+- **Mémoire** : ce que vous lui demandez de retenir (« l'anniversaire de ma sœur est en mai »), dans un simple fichier texte que vous pouvez lire et modifier ; un fait valable un temps s'en va après son dernier jour. _Intégré._ [En savoir plus](memory.md) <!-- tools: memory -->
 - **La mémoire dans votre propre dépôt** : la mémoire gardée dans un dépôt GitHub à vous, un commit par changement, une copie locale quand GitHub est en panne. _En option : un jeton GitHub._ [En savoir plus](memory.md#a-github-repository) <!-- tools: memory -->
 - **Des dépôts chiffrés** : mémoire, notes et tâches lues et écrites dans un dépôt chiffré avec git-crypt. _En option : la clé du dépôt._ [En savoir plus](memory.md#optional-a-repository-encrypted-with-git-crypt)
 - **Les procédures qui ont marché** : les étapes d'un travail réussi, retrouvées la fois suivante. _Intégré._ [En savoir plus](memory.md) <!-- tools: procedures -->
 - **Les conversations passées** : un journal des demandes, cherché et relu par jour. _Intégré._ [En savoir plus](memory.md) <!-- tools: past_conversations -->
 - **Les alertes refusées** : une alerte dont vous ne voulez plus se tait jusqu'à ce que vous la rappeliez. _Intégré._ [En savoir plus](memory.md) <!-- tools: turned_down -->
-- **Vos notes** : vos propres notes Markdown cherchées par texte, par sens et par liens avant qu'il dise ne pas savoir. _En option : un dépôt de notes et le conteneur de la base de connaissances._ [En savoir plus](knowledge.md) <!-- tools: knowledge; hub: kb -->
+- **Vos notes** : vos propres notes cherchées par mots, par sens et par les liens entre elles avant qu'il dise ne pas savoir. _En option : un dépôt de notes et le conteneur de la base de connaissances._ [En savoir plus](knowledge.md) <!-- tools: knowledge; hub: kb -->
 - **La carte du savoir** : vos notes en carte, en liste et en recherche dans l'app. _En option : la base de connaissances._ [En savoir plus](hub.md#the-knowledge-base) <!-- hub: kb -->
 - **La mémoire sur la carte du savoir** : chaque fait et chaque procédure en note rangée par sujet à côté des vôtres. _En option : la base de connaissances et un dossier chiffré._ [En savoir plus](memory-notes.md) <!-- tools: memory_notes; hub: memory_notes -->
 - **Les rêves de la nuit** : la nuit il repasse la journée, et le point du matin peut dire une pensée, un lien avec des jours plus anciens ou un fait à garder. _En option : allumé dans les réglages._ [En savoir plus](dreams.md) <!-- hub: dreams -->
@@ -194,6 +212,8 @@ Les faits et procédures qu'il retient, les conversations passées, vos notes Ma
 - **Des leçons dans vos notes** : ce que la revue de nuit a appris devient des notes de votre base de connaissances. _En option : la revue de nuit et l'extra curation._ [En savoir plus](review.md#lessons-for-your-knowledge-base-optional)
 
 ## Rappels et tâches
+
+<!-- category: tasks -->
 
 Des tâches programmées qui se taisent quand il n'y a rien de neuf, des rappels sur votre téléphone, dans un dépôt ou dans Rappels d'Apple, et des accords permanents.
 
@@ -208,6 +228,8 @@ Des tâches programmées qui se taisent quand il n'y a rien de neuf, des rappels
 
 ## Web et navigateur
 
+<!-- category: web -->
+
 La recherche avec n'importe quel modèle, des pages lues de site en site, les pages hostiles repérées, des enquêtes, et un vrai Chrome pour les sites derrière votre connexion.
 
 - **Recherche sur le web** : des réponses du web avec n'importe quel modèle : la recherche de Claude, DuckDuckGo, Brave ou Tavily. _Intégré._ [En savoir plus](web.md#search) <!-- tools: web -->
@@ -217,7 +239,7 @@ La recherche avec n'importe quel modèle, des pages lues de site en site, les pa
 - **Enquêtes** : les métadonnées d'une photo ou d'un document, une recherche d'image inversée, quand et chez qui un domaine a été enregistré et ses archives, un lieu trouvé sur la carte. _En option : allumées dans les réglages._ [En savoir plus](web.md#investigations) <!-- tools: osint -->
 - **Données publiques** : la plateforme des données ouvertes de la France, en lecture seule, quand vous vivez en France. _En option : la maison en France._ [En savoir plus](web.md) <!-- tools: data_gouv -->
 - **Les sites derrière votre connexion** : un vrai Chrome où vous vous connectez depuis un lien ; il y ouvre ensuite des pages, clique, tape et télécharge un relevé ou une facture. _En option : le conteneur du navigateur._ [En savoir plus](browser.md) <!-- tools: browser; hub: browser -->
-- **Pages en JavaScript, captures, vos onglets** : les pages qu'un simple lecteur montre vides, une capture gardée pour un brouillon, un onglet laissé ouvert repris. _En option : le conteneur du navigateur._ [En savoir plus](browser.md#what-the-agent-does-with-it) <!-- tools: browser -->
+- **Pages modernes, captures, vos onglets** : les pages qui ne marchent que dans un vrai navigateur, une capture gardée pour un brouillon, un onglet laissé ouvert repris. _En option : le conteneur du navigateur._ [En savoir plus](browser.md#what-the-agent-does-with-it) <!-- tools: browser -->
 - **Les vérifications anti-robot vous reviennent** : un contrôle anti-robot vous est rendu, à passer dans la page du navigateur ; le navigateur clique et tape comme une main. _En option : le conteneur du navigateur._ [En savoir plus](browser.md#robot-checks-and-what-a-check-sees)
 - **Le navigateur depuis un téléphone** : sa page utilisable sur un iPhone, avec un champ natif rempli depuis votre trousseau. _En option : le conteneur du navigateur._ [En savoir plus](browser.md#from-a-phone)
 - **Une page de connexion devant** : une clé d'accès, ou un mot de passe et un code à usage unique, ou votre seul tailnet. _En option : le navigateur et Caddy, Traefik ou Tailscale._ [En savoir plus](browser.md#with-caddy-or-traefik-behind-a-login-page)
@@ -226,6 +248,8 @@ La recherche avec n'importe quel modèle, des pages lues de site en site, les pa
 - **Un navigateur sur votre propre ordinateur** : pour les rares sites qui refusent même ça, seulement ceux que vous listez. _En option : un ordinateur sur votre tailnet._ [En savoir plus](private-bridge.md)
 
 ## Travail et code
+
+<!-- category: code -->
 
 Pour qui code : pull requests et dépôts, des tâches de code qui finissent en pull request, une veille de sécurité, vos sessions Claude Code, des passations qui se lancent seules.
 
@@ -248,22 +272,28 @@ Pour qui code : pull requests et dépôts, des tâches de code qui finissent en 
 
 ## Argent
 
+<!-- category: money -->
+
 Vos placements, en lecture seule, et toute banque ou outil de comptabilité doté d'un serveur MCP.
 
 - **Placements** : positions, plus-values, liquidités, l'historique de la valeur et les transactions ; jamais un ordre ni un virement. _En option : un compte Trade Republic (une API non officielle)._ [En savoir plus](investments.md) <!-- tools: trade_republic; hub: investments -->
 - **Connecté depuis la discussion** : « connecte Trade Republic », confirmé dans son app ou avec un code ; la session gardée chiffrée. _En option : un compte Trade Republic._ [En savoir plus](investments.md#connecting) <!-- tools: trade_republic -->
-- **Une banque ou un outil de comptabilité** : tout service doté d'un serveur MCP, lu librement et modifié seulement sur votre oui. _En option : le serveur MCP du service._ [En savoir plus](connectors.md) <!-- tools: connectors -->
+- **Une banque ou un outil de comptabilité** : tout service qui propose un connecteur pour les assistants IA, lu librement et modifié seulement sur votre oui. _En option : le connecteur du service (un serveur MCP)._ [En savoir plus](connectors.md) <!-- tools: connectors -->
 
 ## Apps et services
+
+<!-- category: apps -->
 
 Notes d'Apple et la connexion iCloud, tout service doté d'un serveur MCP, vos serveurs chez Hostinger ou Hetzner Cloud.
 
 - **Notes Apple** : cherchées et lues. _En option : une connexion iCloud._ [En savoir plus](apple.md) <!-- tools: apple_notes -->
 - **La connexion iCloud depuis la discussion** : quand Apple met fin à la session, la connexion se refait depuis une page à usage unique, jamais dans la discussion. _En option : une connexion iCloud._ [En savoir plus](apple.md#when-the-login-expires)
-- **Connecteurs** : tout service doté d'un serveur MCP (un fournisseur cloud, un outil de gestion locative…), connecté par jeton ou dans un navigateur une fois : lu librement, une écriture toujours montrée d'abord, ou en lecture seule. _En option : le serveur MCP du service et une connexion._ [En savoir plus](connectors.md) <!-- tools: connectors, mcp_client -->
+- **Connecteurs** : tout service qui propose un connecteur pour les assistants IA (un fournisseur cloud, un outil de gestion locative…), connecté une fois : lu librement, un changement toujours montré d'abord, ou en lecture seule. _En option : le connecteur du service (un serveur MCP) et une connexion._ [En savoir plus](connectors.md) <!-- tools: connectors, mcp_client -->
 - **Vos serveurs** : état, métriques, sauvegardes, pare-feu, une analyse antivirus, projets Docker et leurs journaux chez Hostinger ou Hetzner Cloud ; un redémarrage, un instantané ou un déploiement sur votre oui. _En option : un jeton d'API de l'hébergeur._ [En savoir plus](hosting.md) <!-- tools: hosting -->
 
 ## Sécurité
+
+<!-- category: security -->
 
 Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire agir, chaque écriture est montrée d'abord, mot pour mot, et serrures, suppressions et monde extérieur attendent votre oui.
 
@@ -273,12 +303,14 @@ Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire
 - **Certaines actions attendent toujours** : l'écriture d'un connecteur, un déploiement, une porte, la surveillance d'une caméra, un plan en plusieurs étapes ; serrures et alarmes demandent votre oui dans un message suivant. _Intégré._ [En savoir plus](../README.md#security-model)
 - **Suppressions et exécutions différées** : ce qui détruit n'arrive que sur votre propre message ; une tâche n'est programmée que depuis une requête qui n'a rien lu. _Intégré._ [En savoir plus](../README.md#security-model)
 - **Ce qui sort de la maison** : après une lecture privée, une recherche attend ; une requête qui répète un numéro, une adresse ou un jeton de la demande est refusée ; seules des adresses publiques sont ouvertes. _Intégré._ [En savoir plus](../README.md#security-model)
-- **Ce qui est gardé** : après une requête contaminée, seuls la question, la réponse et les noms des outils restent ; les secrets sont refusés dans la mémoire et masqués dans ce qui est gardé. _Intégré._ [En savoir plus](../README.md#security-model)
+- **Ce qui est gardé** : après avoir lu quelque chose écrit par d'autres, seules votre question et sa réponse restent, jamais ce qui a été lu ; les secrets sont refusés dans la mémoire et masqués dans ce qui est gardé. _Intégré._ [En savoir plus](../README.md#security-model)
 - **Home Assistant tenu en laisse** : seulement les domaines d'entités que vous exposez, jamais un domaine interdit, et un service seulement sur son propre domaine. _En option : Home Assistant._ [En savoir plus](../README.md#security-model)
 - **Un jeton pour chaque client** : l'API demande un jeton comparé en temps constant ; chaque appareil appairé et chaque envoyeur a le sien, gardé haché ; les quelques adresses ouvertes sont listées. _Intégré._ [En savoir plus](../README.md#security-model)
 - **Un tableau par fonction** : ce que chaque fonction peut faire et ne pas faire, sur sa propre page. _Intégré._ [En savoir plus](../README.md#security-model)
 
 ## Auto-hébergement
+
+<!-- category: hosting -->
 
 Un assistant d'installation, n'importe quel modèle ou votre abonnement Claude, Docker partout, Tailscale ou votre propre domaine, les secrets dans Doppler, mises à jour et sauvegardes en une commande.
 

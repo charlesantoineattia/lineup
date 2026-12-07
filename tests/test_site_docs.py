@@ -233,6 +233,46 @@ def test_the_features_pages_follow_their_structure():
             assert len(names) == len(set(names)), category.title
 
 
+def test_categories_have_stable_slugs_and_an_optional_picture_or_clip(tmp_path):
+    en, fr = features("en"), features("fr")
+    assert [c.anchor for c in en.categories] == [c.anchor for c in fr.categories]
+    category = docsite.Category("Files & drives", "files", "Drives.", [], alt="A drive searched")
+    assert docsite.media_html(category, tmp_path) == ""
+    assert "<br><img" not in docsite.readme_overview(
+        docsite.FeaturePage("en", "T", "", [category]), "https://lineup-agent.tech", tmp_path
+    )
+    (tmp_path / "files.webp").write_bytes(b"x")
+    assert docsite.media_html(category, tmp_path) == (
+        '<img class="media" src="/docs/images/features/files.webp" alt="A drive searched"'
+        ' loading="lazy">'
+    )
+    overview = docsite.readme_overview(
+        docsite.FeaturePage("en", "T", "", [category]), "https://lineup-agent.tech", tmp_path
+    )
+    assert '<br><img src="docs/images/features/files.webp" width="420"' in overview
+    (tmp_path / "files.mp4").write_bytes(b"x")
+    clip = docsite.media_html(category, tmp_path)
+    assert clip.startswith('<video class="media" src="/docs/images/features/files.mp4"')
+    assert 'poster="/docs/images/features/files.webp"' in clip
+    assert "muted loop playsinline" in clip and 'preload="none"' in clip
+    assert "autoplay" not in clip and "data-play-when-seen" in clip
+    bad = "# T\n\nIntro.\n\n## Cat\n\nSummary.\n\n- **A**: does a. _Built in._\n"
+    with pytest.raises(docsite.DocsError):
+        docsite.parse_features(bad, "en")
+    with pytest.raises(docsite.DocsError):
+        docsite.parse_features(
+            bad.replace("## Cat\n", "## Cat\n\n<!-- category: Bad Slug -->\n"), "en"
+        )
+
+
+def test_clips_may_play_and_nothing_else_is_allowed():
+    headers = (SITE / "site-headers.conf").read_text()
+    csp = re.search(r'Content-Security-Policy "([^"]+)"', headers).group(1)
+    assert "media-src 'self'" in csp and "script-src 'self'" in csp and "unsafe" not in csp
+    script = (SITE / "src" / "assets" / "features.js").read_text()
+    assert "prefers-reduced-motion" in script and "innerHTML" not in script
+
+
 def test_the_french_page_has_the_same_lines_as_the_english_one():
     en, fr = features("en"), features("fr")
     assert [len(c.features) for c in en.categories] == [len(c.features) for c in fr.categories]
@@ -258,7 +298,10 @@ def test_every_registered_feature_and_tool_module_has_a_line():
 
 
 def test_a_line_that_breaks_the_structure_is_refused():
-    good = "# T\n\nIntro.\n\n## Cat\n\nSummary.\n\n- **A**: does a. _Built in._ [More](x.md)\n"
+    good = (
+        "# T\n\nIntro.\n\n## Cat\n\n<!-- category: cat -->\n\nSummary.\n\n"
+        "- **A**: does a. _Built in._ [More](x.md)\n"
+    )
     assert docsite.parse_features(good, "en").features[0].built_in
     for bad in (
         good.replace("_Built in._", "_Built-in._"),
