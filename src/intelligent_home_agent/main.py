@@ -104,6 +104,7 @@ from intelligent_home_agent.hub_location import HubLocation, home_name, open_loc
 from intelligent_home_agent.hub_location import router as hub_location_router
 from intelligent_home_agent.hub_meals import router as hub_meals_router
 from intelligent_home_agent.hub_notes import router as hub_notes_router
+from intelligent_home_agent.hub_overview import router as hub_overview_router
 from intelligent_home_agent.hub_push import PushCenter
 from intelligent_home_agent.hub_push import router as hub_push_router
 from intelligent_home_agent.hub_relay import build_relay
@@ -2294,8 +2295,9 @@ def start_hub(
     serve_guides(app, getattr(registry, "guides", None))
     serve_meals(app, getattr(registry, "meals", None))
     # What runs, for GET /hub/v1/about: it lists what of it the user did not turn off
-    # (hub_features.py), so the app offers only the screens served here.
-    features = {"settings"} | ({"push"} if app.state.hub_push.enabled else set())
+    # (hub_features.py), so the app offers only the screens served here. The overview
+    # (Today) is built from whatever else is served, so it is always there.
+    features = {"settings", "overview"} | ({"push"} if app.state.hub_push.enabled else set())
     features |= {
         name
         for name in ("autonomy", "followups", "sentinel", "guides", "meals")
@@ -3097,6 +3099,7 @@ app.include_router(hub_sessions_router)
 app.include_router(hub_github_router)
 app.include_router(hub_dev_router)
 app.include_router(hub_webhook_router)
+app.include_router(hub_overview_router)
 
 
 def require_api_docs(request: Request) -> None:

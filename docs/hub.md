@@ -181,6 +181,17 @@ pick (diagnose a red CI and push the fix, review and post, report only...), and 
 someone else wrote quoted as data, never as instructions
 ([hub-api.md](hub-api.md#62-handoffs), "Drafts"). Nothing is written until you send it.
 
+## Today: the overview
+
+`GET /hub/v1/overview` gives the app's Today screen, its widgets and the menu bar in one
+call ([hub-api.md](hub-api.md#5-overview)): what needs you (handoffs waiting, due
+reminders and, with the dev activity on, pull requests, failed runs and review requests),
+what runs, what is new, the reminders and tasks still to come today, the day's meals, the
+last workout and the latest coding sessions. It is built from what this hub serves: a
+feature that is off leaves its part empty, the rest renders. A feature added later brings
+its own items by adding a function to `app.state.hub_overview_extras`
+(`hub_overview.OverviewExtra`).
+
 ## Coding sessions
 
 With `HUB_SESSIONS=true` the app lists, reads and searches the Claude Code sessions each

@@ -40,7 +40,6 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 import httpx  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
-from intelligent_home_agent.hub_overview import router as overview_router  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 from pydantic import SecretStr  # noqa: E402
 
@@ -66,6 +65,7 @@ from intelligent_home_agent.hub_github import GitHubHost, HubGitHub, pull_ref  #
 from intelligent_home_agent.hub_github import router as github_router  # noqa: E402
 from intelligent_home_agent.hub_guides import router as guides_router  # noqa: E402
 from intelligent_home_agent.hub_notes import router as notes_router  # noqa: E402
+from intelligent_home_agent.hub_overview import router as overview_router  # noqa: E402
 from intelligent_home_agent.hub_push import router as push_router  # noqa: E402
 from intelligent_home_agent.hub_sessions import SessionStore  # noqa: E402
 from intelligent_home_agent.hub_sessions import router as sessions_router  # noqa: E402
@@ -1435,6 +1435,7 @@ async def build(tmp: Path, github: Repo) -> tuple[FastAPI, httpx.AsyncClient, Fa
     guides = GuideStore(tmp / "guides", timezone="Europe/Paris")
     meals = MealStore(tmp / "meals")
     app.state.agent = SimpleNamespace(tools=SimpleNamespace(guides=guides, meals=meals))
+    app.state.guides, app.state.meals = guides, meals
 
     async def assistant_answers(text: str) -> None:
         # The assistant answers in WhatsApp and saves what she proposed (save_guide).
