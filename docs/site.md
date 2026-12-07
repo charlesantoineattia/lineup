@@ -46,6 +46,29 @@ build.
 | `LINEUP_SITE_BUY_ME_A_COFFEE` | `robinalexandre` | The Buy Me a Coffee handle of the second button. `off`: no button. |
 | `TRAEFIK_ENTRYPOINT`, `TRAEFIK_CERTRESOLVER`, `TRAEFIK_NETWORK` | `websecure`, `letsencrypt`, `lineup-site_default` | The Traefik in front. The default network suits a Traefik on the host network. |
 
+## Sponsors
+
+The Support section lists the sponsors from one file, `site/src/sponsors.json`, by the
+GitHub Sponsors tiers it names (monthly amounts in dollars): from `name` a sponsor's name
+is listed, from `logo` their logo, from `featured` a featured place with logo and name.
+With no sponsor it says "No sponsors yet: become the first."; with
+`LINEUP_SITE_GITHUB_SPONSORS=off` the block is not shown.
+
+```json
+{
+  "tiers": {"name": 10, "logo": 25, "featured": 100},
+  "sponsors": [
+    {"name": "Acme", "tier": "featured", "url": "https://acme.example", "logo": "acme.svg"},
+    {"name": "Sam", "tier": "name"}
+  ]
+}
+```
+
+A logo is a file in `site/src/sponsors/` (`.svg`, `.png` or `.webp`, lowercase name), served
+from the site itself like everything else; a link must be `https://`. A sponsor without a
+valid tier, name, link or logo file stops the build. The README's Sponsors section lists the
+same people and tiers, and `tests/test_site.py` checks the two agree: add a sponsor to both.
+
 ## Deploying it
 
 `site/compose.yml` is a stack of its own (`lineup-site`), not an overlay of the agent's

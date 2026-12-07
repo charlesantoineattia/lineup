@@ -110,6 +110,88 @@ def test_the_app_store_and_donation_buttons_follow_the_settings(tmp_path):
     assert 'href="https://buymeacoffee.com/jo"' in page
 
 
+def _sponsors(tmp_path: Path, sponsors: list[dict], logos: tuple[str, ...] = ()) -> tuple:
+    folder = tmp_path / "logos"
+    folder.mkdir(exist_ok=True)
+    for name in logos:
+        (folder / name).write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    data = tmp_path / "sponsors.json"
+    tiers = {"name": 10, "logo": 25, "featured": 100}
+    data.write_text(json.dumps({"tiers": tiers, "sponsors": sponsors}))
+    return data, folder
+
+
+def test_no_sponsor_yet_invites_the_first_with_the_published_tiers(tmp_path):
+    out = built(tmp_path)
+    page = (out / "en" / "index.html").read_text()
+    assert "No sponsors yet: become the first." in page
+    assert "from $10 a month your name" in page and "from $25 your logo" in page
+    assert "from $100 a featured place" in page
+    assert "dès 10 $ par mois" in (out / "fr" / "index.html").read_text()
+    assert not (out / "sponsors").exists()
+    page = (built(tmp_path, LINEUP_SITE_GITHUB_SPONSORS="off") / "en" / "index.html").read_text()
+    assert "sponsors-title" not in page
+
+
+def test_each_sponsor_shows_as_its_tier_gives(tmp_path):
+    data, logos = _sponsors(
+        tmp_path,
+        [
+            {"name": "Acme", "tier": "featured", "url": "https://acme.example", "logo": "acme.svg"},
+            {"name": "Jo's shop", "tier": "logo", "logo": "jo.svg"},
+            {"name": "Sam <b>", "tier": "name", "url": "https://sam.example/"},
+        ],
+        logos=("acme.svg", "jo.svg", "unused.svg"),
+    )
+    out = tmp_path / "public"
+    build.build(out, {}, data, logos)
+    page = (out / "en" / "index.html").read_text()
+    assert "No sponsors yet" not in page
+    featured = re.search(r'<ul class="sponsors-featured">(.*?)</ul>', page).group(1)
+    assert 'href="https://acme.example" rel="sponsored noopener"' in featured
+    assert '<img src="/sponsors/acme.svg" alt="Acme"' in featured
+    assert "<span>Acme</span>" in featured
+    logos_shown = re.search(r'<ul class="sponsors-logos">(.*?)</ul>', page).group(1)
+    assert 'alt="Jo&#x27;s shop"' in logos_shown
+    names = re.search(r'<ul class="sponsors-names">(.*?)</ul>', page).group(1)
+    assert "Sam &lt;b&gt;" in names and "<b>" not in names
+    assert sorted(p.name for p in (out / "sponsors").iterdir()) == ["acme.svg", "jo.svg"]
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"name": "Acme", "tier": "gold"},
+        {"name": "", "tier": "name"},
+        {"name": "Acme", "tier": "name", "url": "http://acme.example"},
+        {"name": "Acme", "tier": "name", "url": "javascript:alert(1)"},
+        {"name": "Acme", "tier": "logo"},
+        {"name": "Acme", "tier": "logo", "logo": "missing.svg"},
+        {"name": "Acme", "tier": "featured", "logo": "../acme.svg"},
+        {"name": "Acme", "tier": "logo", "logo": "acme.html"},
+    ],
+)
+def test_a_sponsor_that_could_load_or_lead_anywhere_else_stops_the_build(tmp_path, entry):
+    data, logos = _sponsors(tmp_path, [entry], logos=("acme.svg",))
+    with pytest.raises(build.SettingError):
+        build.build(tmp_path / "public", {}, data, logos)
+
+
+def test_the_readme_lists_the_same_sponsors_and_tiers_as_the_site():
+    data = build.load_sponsors()
+    readme = (ROOT / "README.md").read_text()
+    section = readme.split("\n## Sponsors\n", 1)[1].split("\n## ", 1)[0]
+    tiers = data["tiers"]
+    for tier, words in (("name", "your name"), ("logo", "your logo"), ("featured", "featured")):
+        assert re.search(rf"\${tiers[tier]}\b[^\n]*{words}", section), tier
+    for sponsor in data["sponsors"]:
+        assert sponsor["name"] in section, sponsor["name"]
+    if not data["sponsors"]:
+        assert "first sponsor" in section
+    assert "https://github.com/sponsors/robinalexandre" in section
+    assert "https://buymeacoffee.com/robinalexandre" in section
+
+
 @pytest.mark.parametrize(
     "env",
     [
