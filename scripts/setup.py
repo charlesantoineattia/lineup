@@ -200,6 +200,8 @@ SECRET_KEYS = {
     "NUKI_API_TOKEN",
     "PETKIT_PASSWORD",
     "ROUTER_PASSWORD",
+    "CAMERAS_RTSP",
+    "AQARA_TOKEN",
     "HOSTING_API_TOKEN",
     "LLM_API_KEY",
     "CLAUDE_CODE_OAUTH_TOKEN",
@@ -821,6 +823,7 @@ DEVICES = {
     "car": "a connected car: an Audi through myAudi (the app's unofficial API)",
     "petkit": "a PetKit feeder or litter box (a second PetKit account)",
     "netatmo": "Netatmo cameras, weather station or thermostat",
+    "cameras": "cameras with an RTSP stream, for a picture now (an Aqara one woken and turned)",
     "android-tv": "a Google TV / Android TV device: a TV, a projector, a box",
     "apple": "an Apple TV, HomePods",
     "devialet": "a Devialet Phantom speaker",
@@ -842,6 +845,10 @@ DEVICE_STEPS = {
         "find and start a film inside an app (ANDROID_TV_NAVIGATOR), docs/home-devices.md"
     ),
     "apple": "on the home network, run python scripts/apple_devices.py profile <addresses>",
+    "cameras": (
+        "for an Aqara camera that sleeps in its privacy mode, run python "
+        "scripts/aqara_login.py --region <EU, US or CN> and add the lines it writes to .env"
+    ),
     "withings": "run python scripts/withings_login.py and add the lines it writes to .env",
     "icloud": (
         "log in once, with your Apple ID password and the code your devices show: "
@@ -889,6 +896,11 @@ def ask_devices(p: Prompter, env: dict[str, str]) -> None:
         region = p.ask("  Country code of the PetKit account", env.get("HOME_COUNTRY", ""))
         if region:
             env["PETKIT_REGION"] = region
+    if "cameras" in picked:
+        p.say("  Each camera as Name=rtsp://user:password@host:554/path, separated by ;")
+        if cameras := p.secret("  Cameras (the login stays secret; empty to skip)"):
+            env["CAMERAS_RTSP"] = cameras
+            add_extra(env, "video")
     if "router" in picked:
         p.say("  The Livebox's address and user are its usual ones unless you set")
         p.say("  ROUTER_URL and ROUTER_USERNAME in .env.")
@@ -1272,6 +1284,7 @@ GROUPS = [
             "ROUTER_PROVIDER",
             "ROUTER_PASSWORD",
             "ROUTER_PRESENCE_DEVICES",
+            "CAMERAS_RTSP",
         ],
     ),
     (

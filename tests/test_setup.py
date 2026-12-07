@@ -355,6 +355,20 @@ def test_the_router_takes_its_password_and_the_phones_to_look_for():
     assert "ROUTER_PASSWORD" in setup.SECRET_KEYS
 
 
+def test_rtsp_cameras_are_kept_secret_and_bring_the_video_extra():
+    env = {}
+    printed = []
+    read, _ = scripted(["cameras"])
+    secret, _ = scripted(["Lounge=rtsp://cam:pw@192.168.1.60/ch1"])
+    setup.ask_devices(setup.Prompter(read, secret, printed.append), env)
+    assert env == {
+        "CAMERAS_RTSP": "Lounge=rtsp://cam:pw@192.168.1.60/ch1",
+        "EXTRAS": "documents,video",
+    }
+    assert "CAMERAS_RTSP" in setup.SECRET_KEYS and "AQARA_TOKEN" in setup.SECRET_KEYS
+    assert any("scripts/aqara_login.py" in line for line in printed)
+
+
 def test_apple_reminders_notes_and_find_my():
     printed = []
     read, queue = scripted(["sam@example.com", "", "n"])

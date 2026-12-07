@@ -82,7 +82,9 @@ Everything is off until you configure it, and the assistant only knows about wha
 
 - Home Assistant: find devices, read states, call services.
 - Without Home Assistant: Philips Hue, a Devialet speaker, a Google TV / Android TV
-  device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a PetKit
+  device, an Apple TV and HomePods, a Nuki lock, Netatmo cameras and sensors, a picture
+  now from the home's cameras (Netatmo, any RTSP camera, an Aqara woken for it and turned
+  through Aqara's unofficial cloud API), a PetKit
   feeder and litter box, a connected car (an Audi so far, through the myAudi app's
   unofficial API), who is on the home network from the router (an Orange Livebox so far,
   read-only); what is still on or unlocked when you leave home, and what is left
@@ -248,7 +250,7 @@ Each feature adds its own rules on top, described on its page:
 | Feature | In short |
 |---|---|
 | [Mail and calendar](docs/mail-calendar.md#what-the-agent-does) | Folders are opened read-only and nothing is marked read. Writing is off until you turn it on; even then no email is ever sent or deleted. |
-| [Home devices](docs/home-devices.md#safety) | A door opens only with proof only you have (an authenticator code, letters of a secret phrase) or your yes. What a lock's log, a camera, a scale report is your data: after reading it a search waits. The router is only read; the names it lists are others' text. |
+| [Home devices](docs/home-devices.md#safety) | A door opens only with proof only you have (an authenticator code, letters of a secret phrase) or your yes. What a lock's log, a camera, a scale report is your data: after reading it a search waits. The router is only read; the names it lists are others' text. Waking or turning a camera never runs in a task, and waits for your go after a read. |
 | [File drives](docs/drives.md#what-the-agent-does) | Reading a file taints like an email. No file is ever replaced; a deletion needs your own message and keeps a copy first. A drive can be read-only. |
 | [Web pages and investigations](docs/web.md) | After web content, the agent follows what pages put forward and plain addresses; a page that hides words for an assistant ends free navigation. A photo goes online for a reverse image search only if you sent it, without its metadata, for 15 minutes at an unguessable address. Never to identify a private person. |
 | [Documents](docs/documents.md#what-it-may-and-may-not-do) | PDFs and drawings are rendered with nothing to load but the conversation's own images. Code runs in the provider's sandbox, never on your machine. |
@@ -371,6 +373,9 @@ was **not run against the real service** yet, collected from the feature pages:
   mailboxes and a simulated chat only.
 - **The sentinel**: its rules ran against simulated Netatmo, Nuki and Home Assistant
   answers only; its new-device rule against a simulated router.
+- **The cameras' pictures**: ran in a private deployment on one Netatmo camera and one
+  Aqara camera (RTSP, woken and turned, EU account); from this repository only against
+  simulated cameras. Aqara's US and CN servers were never tried.
 - **The router**: the Livebox reader ran on one Livebox in a private deployment; from this
   repository only against simulated answers, and no other router exists yet.
 - **Withings activity, sleep and other measures**: not run from this repository; the tests

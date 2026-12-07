@@ -486,6 +486,20 @@ def _daily_help(cfg: PromptConfig) -> str:
             "get_camera_events for what happened, get_netatmo_measures for the weather "
             "station and the thermostat. set_camera_monitoring waits for the user's go."
         )
+    if "take_camera_snapshot" in t:
+        cameras = [
+            "- To see the home now (a pet, someone, a light left on), take_camera_snapshot, "
+            "then look at each picture with read_saved_file before saying what it shows. To "
+            "show the user a picture or file already kept, send_saved_file: never redraw it."
+        ]
+        if "save_camera_event_media" in t:
+            cameras.append(
+                "save_camera_event_media keeps the picture or video of an event from "
+                "get_camera_events."
+            )
+        if "turn_camera" in t:
+            cameras.append("turn_camera only when the user asks; turn it back once they saw.")
+        lines.append(" ".join(cameras))
     if "get_pet_devices_status" in t:
         lines.append(
             "- The pet feeder and litter box: get_pet_devices_status for food, meals, litter "

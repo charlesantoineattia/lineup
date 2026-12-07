@@ -163,6 +163,11 @@ class Strings:
     car_lock_summary: str
     car_heating_start_summary: str
     car_heating_stop_summary: str
+    camera_turn_summary: str
+    camera_directions: dict[str, str]
+    # Words in the names of the files kept from a camera's event.
+    camera_event_label: str
+    camera_video_label: str
     car_left_title: str
     car_left_header: str
     car_left_unreadable: str
@@ -585,6 +590,10 @@ LANGUAGES: dict[str, Strings] = {
         car_lock_summary="Lock {name}",
         car_heating_start_summary="Start the heating of {name} for {minutes} min",
         car_heating_stop_summary="Stop the heating of {name}",
+        camera_turn_summary='Turn the camera "{name}" {direction} for {seconds} s',
+        camera_directions={"left": "left", "right": "right", "up": "up", "down": "down"},
+        camera_event_label="event",
+        camera_video_label="video",
         car_left_title="Leaving the car",
         car_left_header="🚗 You left {name}, but:",
         car_left_unreadable="⚠️ I couldn't read the car.",
@@ -784,7 +793,7 @@ LANGUAGES: dict[str, Strings] = {
                 "Android TV",
             ),
             "locks": ("Locks (Nuki)", "state, lock and unlock the door, activity"),
-            "cameras": ("Cameras (Netatmo)", "events, monitoring, measures"),
+            "cameras": ("Cameras", "a picture now, events, monitoring, Netatmo's measures"),
             "network": ("Home network", "devices connected, who is home"),
             "sentinel": (
                 "Home sentinel",
@@ -1162,6 +1171,15 @@ LANGUAGES: dict[str, Strings] = {
         car_lock_summary="Verrouiller {name}",
         car_heating_start_summary="Allumer le chauffage de {name} pendant {minutes} min",
         car_heating_stop_summary="Arrêter le chauffage de {name}",
+        camera_turn_summary="Tourner la caméra « {name} » {direction} pendant {seconds} s",
+        camera_directions={
+            "left": "vers la gauche",
+            "right": "vers la droite",
+            "up": "vers le haut",
+            "down": "vers le bas",
+        },
+        camera_event_label="événement",
+        camera_video_label="vidéo",
         car_left_title="Voiture",
         car_left_header="🚗 Tu as quitté {name}, mais :",
         car_left_unreadable="⚠️ Je n'ai pas pu lire la voiture.",
@@ -1369,7 +1387,10 @@ LANGUAGES: dict[str, Strings] = {
                 "Home Assistant, lumières Hue, enceinte Devialet, Apple TV et HomePod, Android TV",
             ),
             "locks": ("Serrures (Nuki)", "état, ouvrir et fermer la porte, historique"),
-            "cameras": ("Caméras (Netatmo)", "événements, surveillance, mesures"),
+            "cameras": (
+                "Caméras",
+                "une photo maintenant, événements, surveillance, mesures Netatmo",
+            ),
             "network": ("Réseau de la maison", "appareils connectés, qui est à la maison"),
             "sentinel": (
                 "Sentinelle",

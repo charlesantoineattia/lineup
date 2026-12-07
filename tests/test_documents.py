@@ -255,7 +255,22 @@ def test_fonts_are_found_by_family_in_the_folder_given(tmp_path):
 
 def test_without_the_pdf_libraries_only_the_file_tools_are_there(monkeypatch):
     monkeypatch.setattr(documents, "can_write_pdfs", lambda: False)
-    assert set(tools()) == {"list_saved_files", "read_saved_file"}
+    assert set(tools()) == {"list_saved_files", "read_saved_file", "send_saved_file"}
+
+
+async def test_a_kept_camera_picture_is_sent_to_the_user_as_it_is_once(ctx):
+    send = tools()["send_saved_file"]
+    ctx.conversation.files["Lounge 20.35.jpg"] = Attachment(
+        "Lounge 20.35.jpg", "image/jpeg", b"jpeg", "camera"
+    )
+    assert await send.handler({"file_name": "Lounge 20.35.jpg"}, ctx) == {
+        "sent_in_chat": "Lounge 20.35.jpg"
+    }
+    await send.handler({"file_name": "Lounge 20.35.jpg"}, ctx)
+    assert ctx.actions == [{"type": "share_file", "name": "Lounge 20.35.jpg"}]
+    with pytest.raises(ToolError, match="No saved file"):
+        await send.handler({"file_name": "nope.jpg"}, ctx)
+    assert not send.needs_clean_turn and not send.taints
 
 
 def test_without_pango_no_pdf_is_offered(monkeypatch):

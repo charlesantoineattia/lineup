@@ -2432,6 +2432,7 @@ def log_setup(settings: Settings, tools: set[str], running: dict[str, bool]) -> 
     devices = has_home_devices(settings) or bool(
         settings.nuki_api_token
         or settings.netatmo_client_id
+        or settings.cameras_rtsp
         or settings.petkit_username
         or settings.android_tv_host
         or settings.apple_devices.strip()

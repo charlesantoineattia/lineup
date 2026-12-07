@@ -31,7 +31,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
         "tools.tv_navigator",
     ),
     "locks": ("tools.nuki",),
-    "cameras": ("tools.netatmo",),
+    "cameras": ("tools.netatmo", "tools.cameras"),
     "network": ("tools.router",),
     "sentinel": ("sentinel",),
     "pets": ("tools.petkit",),
@@ -85,6 +85,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
 HELPERS = frozenset(
     {
         "tools.adb",
+        "tools.aqara",
         "tools.audi",
         "tools.base",
         "tools.contacts",

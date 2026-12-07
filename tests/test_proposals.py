@@ -23,6 +23,22 @@ def test_every_write_that_waits_for_a_go_says_what_it_does_in_words():
     assert missing == []
 
 
+def test_a_write_described_by_a_plain_function_is_refused_when_built():
+    # Awaited only when parked after a read: it would crash there and nowhere else.
+    async def handler(args, ctx):
+        return {}
+
+    with pytest.raises(TypeError, match="describe must be an async function"):
+        Tool(
+            name="turn",
+            description="Turn.",
+            input_schema={"type": "object"},
+            handler=handler,
+            proposable=True,
+            describe=lambda args: "Turn",
+        )
+
+
 def registry_with_a_write(done: list[dict], **options) -> ToolRegistry:
     async def save(args, _ctx):
         done.append(args)

@@ -160,6 +160,7 @@ from intelligent_home_agent.tools.assistant_notes import (  # noqa: E402
     RepoFolder,
     build_assistant_note_tools,
 )
+from intelligent_home_agent.tools.cameras import RtspCamera, build_camera_tools  # noqa: E402
 from intelligent_home_agent.tools.car import (  # noqa: E402
     Car,
     CarAccount,
@@ -199,6 +200,8 @@ __all__ += [
     "build_car",
     "build_car_tools",
     "RouterAccount",
+    "RtspCamera",
+    "build_camera_tools",
     "build_router",
     "build_router_tools",
     "build_hosting_provider",

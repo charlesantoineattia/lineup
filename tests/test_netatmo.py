@@ -202,25 +202,32 @@ async def test_events_are_newest_first_with_names_and_no_image_links(tmp_path, c
 
     assert result["events"] == [
         {
+            "id": "e3",
             "at": "2026-11-13T08:30+01:00",
             "type": "person seen",
             "camera": "Front door",
             "person": "Sam",
             "arrival": True,
             "message": "Sam seen",
+            "picture": True,
         },
         {
+            "id": "e2",
             "at": "2026-11-13T08:29+01:00",
             "type": "person seen",
             "camera": "Front door",
             "person": "unknown face",
             "message": "Unknown face seen",
+            "picture": True,
+            "video": True,
         },
         {
+            "id": "e1",
             "at": "2026-11-13T08:28+01:00",
             "type": "movement",
             "camera": "Garage",
             "message": "Motion detected",
+            "picture": True,
         },
     ]
     assert "http" not in json.dumps(result)

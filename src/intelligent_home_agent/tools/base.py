@@ -376,6 +376,12 @@ class Tool:
             or self.needs_user_request
         )
 
+    def __post_init__(self) -> None:
+        # describe is awaited only when the write is parked, after a read: a plain function
+        # would crash there and nowhere else.
+        if self.describe is not None and not inspect.iscoroutinefunction(self.describe):
+            raise TypeError(f"{self.name}: describe must be an async function.")
+
     @property
     def parks(self) -> bool:
         """Parked for the user's go where a clean request would be needed."""

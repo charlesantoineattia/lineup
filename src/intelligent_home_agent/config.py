@@ -334,6 +334,23 @@ class Settings(BaseSettings):
     netatmo_client_id: str | None = None
     netatmo_client_secret: SecretStr | None = None
     netatmo_refresh_token: SecretStr | None = None
+    # Cameras seen now (tools/cameras.py, docs/home-devices.md#cameras): Netatmo's come with
+    # the settings above. CAMERAS_RTSP: cameras with an RTSP stream on the home network,
+    # "Name=rtsp://user:password@host:554/path", several separated by ";" (the "video"
+    # extra reads them). An Aqara camera with a privacy mode can also be woken for a picture
+    # and turned, through Aqara's cloud (unofficial): AQARA_TOKEN, AQARA_PHONE_ID and
+    # AQARA_CAMERA_DID come from scripts/aqara_login.py, AQARA_REGION is the account's
+    # region, AQARA_CAMERA the camera's name in CAMERAS_RTSP (empty: the only one there).
+    # CAMERA_WAKE_SECONDS and CAMERA_TURN_SECONDS: how long it is left to get ready after
+    # waking and after a turn, before its picture.
+    cameras_rtsp: SecretStr | None = None
+    aqara_token: SecretStr | None = None
+    aqara_phone_id: str | None = None
+    aqara_camera_did: str | None = None
+    aqara_region: Literal["EU", "US", "CN"] = "EU"
+    aqara_camera: str = ""
+    camera_wake_seconds: float = Field(5.0, ge=0, le=60)
+    camera_turn_seconds: float = Field(3.0, ge=0, le=60)
     # PetKit feeder and litter box (cloud, unofficial API: the petkit extra), through a
     # second PetKit account the devices are shared with. PETKIT_REGION: a country code
     # PetKit routes to its regional server; HOME_COUNTRY when empty.
