@@ -192,6 +192,9 @@ class ToolContext:
         self.calendar_places: set[str] = set()
         # The call running now is one the user approved as shown (a poll, or their "yes").
         self.approving = False
+        # The user's tap on the choice that listed the writes, not words in a message: the
+        # only go a chat with ``Conversation.taps_only`` takes.
+        self.tapped = False
         # The country a browsing tool's pages of this request are seen from, "" at home.
         self.abroad = ""
         # The task running is allowed to start coding jobs by itself (JobGrant), or None.
@@ -837,6 +840,10 @@ async def park(tool: Tool, args: dict[str, Any], ctx: ToolContext) -> dict[str, 
     summary = await tool.summary(args)
     proposal, new = ctx.conversation.propose(tool.name, args, summary, await pattern_of(tool, args))
     if new:
+        if ctx.hostile_read or ctx.instructions_read:
+            proposal.read = "hostile"
+        elif ctx.tainted or ctx.quoted:
+            proposal.read = "others"
         # Listed under the reply by the code, so nothing parked goes unseen.
         ctx.actions.append({"type": "proposal", "number": proposal.number, "summary": summary})
     return {

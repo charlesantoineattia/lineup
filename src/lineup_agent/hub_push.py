@@ -87,6 +87,8 @@ CATEGORIES: dict[str, bool] = {
     "handoff_done": True,
     "reminder_due": True,
     "meal_estimated": False,
+    "chat_reply": True,
+    "chat_proposal": True,
 }
 LEVELS = {
     "pr.attention": "active",
@@ -101,6 +103,8 @@ LEVELS = {
     "handoff.done": "passive",
     "reminder.due": "active",
     "meal.estimated": "passive",
+    "chat.reply": "active",
+    "chat.proposal": "time-sensitive",
 }
 BADGES = ("pro", "all", "none")
 ENVIRONMENTS = ("sandbox", "production")

@@ -63,6 +63,9 @@ class Proposal:
     # The fixed parts of a write a standing approval may cover (autonomy.py): counted when
     # the user approves it, reset when they turn it down.
     pattern: dict[str, str] | None = None
+    # What the request that parked it had read: "" for nothing, "others" for content
+    # written by others, "hostile" for words aimed at an assistant. The app warns by it.
+    read: str = ""
 
 
 @dataclass(frozen=True)
@@ -228,6 +231,9 @@ class Conversation:
     kept: bool = False
     # Told of the writes the user turned down or let expire (autonomy.py).
     on_declined: Callable[[list[Proposal]], None] | None = field(default=None, repr=False)
+    # A chat where only a tap approves what waits (the Lineup app's): the user's words,
+    # whatever they say, never run a proposal there.
+    taps_only: bool = False
 
     def attach_store(self, store: FileStore) -> None:
         """Keep this conversation's files in the store, and bring back the saved ones."""
