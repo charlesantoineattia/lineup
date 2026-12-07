@@ -275,18 +275,43 @@ device picks its categories and whether its icon counts everything, Pro only or 
 
 ## Universal links
 
-The links the assistant sends to a Lineup screen (a guide, a day of meals) are
-`PUBLIC_URL/lineup/<kind>/<rest>`, the twin of the app's `hub://<kind>/<rest>`: the web app
-opens them on any computer, and a Lineup you build and sign yourself opens them in place
-on the iPhone and the Mac when its build sets `LINEUP_LINK_HOST` to this server
+The links the assistant sends to a Lineup screen (a guide, a day of meals) are the twin of
+the app's `hub://<kind>/<rest>`. An iPhone or a Mac opens such a link in the app only when
+the app is associated with the link's domain, so there are two ways, picked by
+`LINEUP_LINK_HOST`:
+
+| | Own domain (default) | Shared link host |
+|---|---|---|
+| For | a Lineup you build and sign yourself | the published app (App Store) |
+| `LINEUP_LINK_HOST` on the server | unset | `lineup-agent.tech` |
+| A link | `https://<your host>/lineup/<kind>/<rest>` | `https://lineup-agent.tech/h/<your host>/<kind>/<rest>` |
+| Without the app | the web app opens it | a page on lineup-agent.tech asks "Open <kind>/<rest> on your hub <your host>?" and links to `https://<your host>/lineup/<kind>/<rest>` |
+
+**Own domain.** Your build sets `LINEUP_LINK_HOST` to this server
 (`apple/Config/Signing.example.xcconfig`, [apple/ARCHITECTURE.md](../apple/ARCHITECTURE.md)
-§7.1). For that, the server serves `/.well-known/apple-app-site-association` (and
+§7.1), and the server serves `/.well-known/apple-app-site-association` (and
 `/apple-app-site-association`), with no token, naming the app `<HUB_APNS_TEAM_ID>.<HUB_APNS_BUNDLE_ID>`:
 set both to your build's team and bundle id, even with `HUB_PUSH=off`. Without both, those
 paths answer `404`. The file hands every `/lineup` path to the app except the web app's own
-files and its pairing page: a universal link never pairs, pairing stays a `hub://pair` link
-with its confirmation screen. Apple's CDN fetches the file from your public address, so it
-has to be reachable from the internet. Checked by the test suite only.
+files and its pairing page. Apple's CDN fetches the file from your public address, so it
+has to be reachable from the internet.
+
+**Shared link host.** The published app cannot be associated with your domain, so it is
+associated with `lineup-agent.tech`, which serves the file for every `/h/…` path
+([site.md](site.md)). The app opens `https://lineup-agent.tech/h/<host>/<kind>/<rest>` as
+`hub://<kind>/<rest>` only when `<host>` is the hub it is paired with; any other host, and
+anything it cannot read, is dropped. Without the app the page never sends you anywhere by
+itself: it shows the hub's host and a button, and refuses (no button) a host that is not a
+plain DNS name (no IP address, port, user or password), a kind that is not plain letters,
+and any path segment the hub's link builders would not write. The query keeps only `m`
+(a message of a session) and `new` (a meal to add); the button always goes over `https`.
+A link the shared form cannot carry (a `PUBLIC_URL` with a port or a path before `/lineup`)
+stays on your own domain. Your hub's host does reach lineup-agent.tech in the path of such a
+link when the app is not installed; its server keeps no access log for `/h/`.
+
+Either way a universal link never pairs: pairing stays a `hub://pair` (or `lineup://pair`)
+link with its confirmation screen. Checked by the test suite only; the shared host's page by
+its own tests (`site/`).
 
 ## What it keeps
 

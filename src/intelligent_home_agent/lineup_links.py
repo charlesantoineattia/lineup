@@ -12,6 +12,10 @@ app's own pairing page.
 The file names the app as ``<team id>.<bundle id>``, from ``HUB_APNS_TEAM_ID`` and
 ``HUB_APNS_BUNDLE_ID``: a Lineup you build and sign yourself, whose ``LINEUP_LINK_HOST`` is
 this server. Without both, nothing is served (404).
+
+The published app cannot be associated with your domain: with the setting
+``LINEUP_LINK_HOST`` naming a shared link host, the links go through that host instead,
+``https://<link host>/h/<this server's host>/<kind>/<rest>`` (link_host.py).
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from intelligent_home_agent.lineup_web import ROUTE
+from intelligent_home_agent.link_host import applinks, on_link_host
 
 SITE_ASSOCIATION_PATHS = (
     "/.well-known/apple-app-site-association",
@@ -55,21 +60,23 @@ def deep_link(kind: str, *segments: str | int, **query: str | int | None) -> str
     return f"hub://{kind}{path}" + (f"?{urlencode(params)}" if params else "")
 
 
-def universal_link(link: str, public_url: str | None) -> str:
+def universal_link(link: str, public_url: str | None, link_host: str | None = None) -> str:
     """The universal link of a ``hub://`` deep link: ``hub://pr/x`` is
-    ``https://<host>/lineup/pr/x``. Raises ValueError for a pairing link or anything else."""
+    ``https://<host>/lineup/pr/x``, or ``https://<link host>/h/<host>/pr/x`` with a shared
+    link host. Raises ValueError for a pairing link or anything else."""
     match = _HUB_LINK.match(link.strip())
     if not match:
         raise ValueError(f"Not a hub:// deep link: {link!r}")
     kind = match[1].lower()
     if kind == "pair":
         raise ValueError("A pairing link has no universal link: it stays hub://pair.")
-    return f"{lineup_root(public_url).rstrip('/')}/{kind}{match[2] or ''}{match[3] or ''}"
+    own = f"{lineup_root(public_url).rstrip('/')}/{kind}{match[2] or ''}{match[3] or ''}"
+    return on_link_host(own, link_host)
 
 
-def lineup_root(public_url: str | None) -> str:
+def lineup_root(public_url: str | None, link_host: str | None = None) -> str:
     """Lineup itself: its home screen in the native app, the web app elsewhere."""
-    return f"{(public_url or '').rstrip('/')}{ROUTE}/"
+    return on_link_host(f"{(public_url or '').rstrip('/')}{ROUTE}/", link_host)
 
 
 def site_association(app_ids: list[str]) -> dict[str, Any]:
@@ -83,7 +90,7 @@ def site_association(app_ids: list[str]) -> dict[str, Any]:
         {"/": ROUTE, "comment": "Lineup's home."},
         {"/": f"{ROUTE}/*", "comment": "A deep link: hub://<kind>/<rest>."},
     ]
-    return {"applinks": {"details": [{"appIDs": app_ids, "components": components}]}}
+    return applinks(app_ids, components)
 
 
 def app_ids(team_id: str | None, bundle_id: str | None) -> list[str]:

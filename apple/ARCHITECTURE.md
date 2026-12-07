@@ -651,6 +651,13 @@ State/
   `/lineup`, a kind that is not plain letters. A universal link never pairs: `/lineup/pair`
   is refused whatever its case, and anything that would read as `.pair` is dropped, so
   only `hub://pair` from the system reaches the confirmation screen (§7, `AppModel.open`).
+- **The shared link host.** The published app cannot be associated with each user's own
+  hub, so its build sets `LINEUP_LINK_HOST` to the project's shared host (lineup-agent.tech,
+  docs/site.md) and the hubs send `https://<LINEUP_LINK_HOST>/h/<hub host>/<kind>/<rest>`
+  (`LINEUP_LINK_HOST` on the server, docs/hub.md). `UniversalLink.hubURL(forShared:host:pairedHost:)`
+  reads it as the hub's own `https://<hub host>/lineup/<kind>/<rest>`, then as above, only
+  when `<hub host>` is the paired hub (`AppModel.open` passes `savedHost`); any other hub's
+  link is dropped. Pairing stays refused.
 - **Where they arrive.** `ShellRoot` takes them in `onContinueUserActivity
   (NSUserActivityTypeBrowsingWeb)` and `onOpenURL`, on both platforms, and hands them to
   `AppModel.open(_:)` like any link from outside (held during onboarding). Inside the app

@@ -27,9 +27,13 @@ enum DeepLink: Hashable, Sendable {
         return host
     }()
 
-    init?(_ url: URL, linkHost: String? = DeepLink.linkHost) {
+    /// `pairedHost`: the hub this device is paired with, which a shared link
+    /// (`https://<LINEUP_LINK_HOST>/h/<hub host>/…`) must name to open anything.
+    init?(_ url: URL, linkHost: String? = DeepLink.linkHost, pairedHost: String? = nil) {
         if url.scheme?.lowercased() == "https" {
-            guard let linkHost, let link = UniversalLink.hubURL(for: url, host: linkHost),
+            guard let linkHost,
+                let link = UniversalLink.hubURL(for: url, host: linkHost)
+                    ?? pairedHost.flatMap({ UniversalLink.hubURL(forShared: url, host: linkHost, pairedHost: $0) }),
                 case .route(let route)? = DeepLink(link, linkHost: nil)
             else { return nil }
             self = .route(route)

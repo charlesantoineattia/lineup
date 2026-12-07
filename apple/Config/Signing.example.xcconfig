@@ -19,3 +19,5 @@ LINEUP_APP_GROUP = group.com.example.lineup
 // team and bundle id).
 // LINEUP_LINK_HOST = hub.example.com
 // LINEUP_UNIVERSAL_LINKS = YES
+// The published build names the shared link host instead, which serves the file for every
+// hub's /h/<hub host>/… links (docs/site.md): LINEUP_LINK_HOST = lineup-agent.tech

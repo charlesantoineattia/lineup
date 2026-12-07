@@ -76,7 +76,8 @@ Everything is off until you configure it, and the assistant only knows about wha
   Pro and a Perso space you define, requests to the assistant answered in your chat, a
   handoff note sent to a coding job, the knowledge base as a map, push notifications
   through the app's relay or your own APNs key, and the links the assistant sends opening
-  in the app (universal links for a build you sign); off by default
+  in the app (universal links on your own domain for a build you sign, through
+  lineup-agent.tech for the published app); off by default
   ([docs/hub.md](docs/hub.md), [universal links](docs/hub.md#universal-links)).
 - A backup of the hub in one command, taken while it runs: devices, settings, sessions
   and places, without what the server rebuilds or what should not outlive it
@@ -442,7 +443,8 @@ was **not run against the real service** yet, collected from the feature pages:
 - **Today, the overview**: `GET /hub/v1/overview` built from what this hub serves ran
   against the test suite only, not yet with the Lineup apps.
 - **Universal links**: the `apple-app-site-association` file and the `/lineup/...` links
-  were checked by the test suite only, not yet opened by a signed build on a device.
+  were checked by the test suite only, not yet opened by a signed build on a device; the
+  shared links through lineup-agent.tech (`LINEUP_LINK_HOST`) neither.
 - **The hub's backup**: the archive was tested by the test suite; the restore commands ran
   on the private deployment this comes from, not from this repository.
 - **Coding sessions**: the uploader and the hub ran together in a private deployment;

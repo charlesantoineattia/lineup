@@ -71,6 +71,31 @@ def test_the_links_the_tools_send_are_the_universal_links_of_their_deep_links():
     assert lineup_link(HOST) == lineup_root(HOST)
 
 
+SHARED = "lineup-agent.tech"
+
+
+def test_with_a_shared_link_host_the_links_go_through_it():
+    shared = f"https://{SHARED}/h/agent.example.com"
+    assert universal_link("hub://guide/g1", HOST, SHARED) == f"{shared}/guide/g1"
+    assert universal_link("hub://session/s1?m=4", HOST, SHARED) == f"{shared}/session/s1?m=4"
+    assert lineup_link(HOST, "guide", "a b", link_host=SHARED) == f"{shared}/guide/a%20b"
+    assert lineup_link(HOST, "meals", link_host=SHARED) == f"{shared}/meals"
+    assert lineup_root(HOST, SHARED) == f"{shared}/"
+    assert lineup_link(HOST, link_host=SHARED) == lineup_root(HOST, SHARED)
+
+
+def test_a_shared_link_host_never_carries_a_pairing_link():
+    with pytest.raises(ValueError):
+        universal_link("hub://pair?host=agent.example.com&code=K7M4P9X2QF", HOST, SHARED)
+
+
+def test_own_domain_mode_when_the_link_host_is_this_server_or_unset():
+    for host in (None, "", "agent.example.com"):
+        assert lineup_link(HOST, "guide", "g1", link_host=host) == f"{HOST}/lineup/guide/g1"
+    port = "https://agent.example.com:8443"
+    assert lineup_link(port, "guide", "g1", link_host=SHARED) == f"{port}/lineup/guide/g1"
+
+
 @pytest.mark.parametrize(
     ("team", "bundle"),
     [(None, BUNDLE), (TEAM, None), ("", BUNDLE), (TEAM, " "), (TEAM, "a/b"), ("A B", BUNDLE)],

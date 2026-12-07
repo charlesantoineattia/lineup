@@ -286,14 +286,17 @@ def _brief(log: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_guide_tools(
-    store: GuideStore | None, public_url: str | None, language: str = "en"
+    store: GuideStore | None,
+    public_url: str | None,
+    language: str = "en",
+    link_host: str | None = None,
 ) -> list[Tool]:
     if store is None:
         return []
     words = strings(language)
 
     def link(*segments: str) -> str:
-        return lineup_link(public_url, *segments)
+        return lineup_link(public_url, *segments, link_host=link_host)
 
     async def describe_save(args: dict[str, Any]) -> str:
         guide = args.get("guide") if isinstance(args.get("guide"), dict) else {}

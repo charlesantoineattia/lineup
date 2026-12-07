@@ -16,6 +16,7 @@ from fastapi import APIRouter, Response
 from fastapi.responses import FileResponse, RedirectResponse
 
 from intelligent_home_agent.config import get_settings
+from intelligent_home_agent.link_host import on_link_host
 
 ROUTE = "/lineup"
 
@@ -60,12 +61,13 @@ def build_dir() -> Path:
     return Path(get_settings().lineup_web_dir)
 
 
-def lineup_link(public_url: str | None, *segments: str) -> str:
+def lineup_link(public_url: str | None, *segments: str, link_host: str | None = None) -> str:
     """A link into Lineup: ``lineup_link(url, "guide", id)`` is the twin of
     ``hub://guide/<id>``, which opens the native app where its universal links are set up
-    and this web app anywhere else. Without segments, Lineup's home."""
+    and this web app anywhere else. Without segments, Lineup's home. With a shared
+    ``link_host`` (``LINEUP_LINK_HOST``), the same link through that host."""
     path = "".join(f"/{quote(segment, safe='')}" for segment in segments)
-    return f"{(public_url or '').rstrip('/')}{ROUTE}{path or '/'}"
+    return on_link_host(f"{(public_url or '').rstrip('/')}{ROUTE}{path or '/'}", link_host)
 
 
 def _not_found() -> Response:

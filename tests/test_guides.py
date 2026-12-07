@@ -175,6 +175,21 @@ async def test_the_assistant_saves_lists_reads_and_updates_a_guide(tmp_path, ctx
         await tools["get_guide"].handler({"id": "nope"}, ctx)
 
 
+async def test_with_a_shared_link_host_the_guide_links_open_the_published_app(tmp_path, ctx):
+    store = GuideStore(tmp_path)
+    tools = {
+        t.name: t
+        for t in build_guide_tools(
+            store, "https://agent.example.com", link_host="lineup-agent.tech"
+        )
+    }
+    saved = await tools["save_guide"].handler({"guide": WORKOUT}, ctx)
+    shared = "https://lineup-agent.tech/h/agent.example.com"
+    assert saved["url"] == f"{shared}/guide/{WORKOUT_ID}"
+    listed = await tools["list_guides"].handler({}, ctx)
+    assert listed["app_url"] == f"{shared}/"
+
+
 def test_a_lineup_link_escapes_each_segment():
     assert lineup_link(None) == "/lineup/"
     assert lineup_link("https://agent.example.com/", "log", "a b/c") == (

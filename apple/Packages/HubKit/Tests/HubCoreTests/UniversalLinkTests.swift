@@ -64,4 +64,46 @@ struct UniversalLinkTests {
         #expect(hub("hub://pr/1") == nil)
         #expect(hub("https://hub.example.com/lineup/pr/1", host: "") == nil)
     }
+
+    let shared = "lineup-agent.tech"
+
+    func viaShared(_ text: String, paired: String = "hub.example.com") -> String? {
+        UniversalLink.hubURL(forShared: URL(string: text)!, host: shared, pairedHost: paired)?.absoluteString
+    }
+
+    @Test("A shared link to the paired hub is that hub's own link")
+    func sharedLinks() {
+        let cases: [(String, String)] = [
+            ("https://lineup-agent.tech/h/hub.example.com/pr/widgets-412-117f2240", "hub://pr/widgets-412-117f2240"),
+            ("https://lineup-agent.tech/h/hub.example.com/meals/2026-11-26?new=photo", "hub://meals/2026-11-26?new=photo"),
+            ("https://lineup-agent.tech/h/hub.example.com/session/s1?m=42", "hub://session/s1?m=42"),
+            ("https://lineup-agent.tech/h/Hub.Example.com/review/a%2Fb", "hub://review/a%2Fb"),
+            ("https://Lineup-Agent.tech/h/hub.example.com/guide/g1", "hub://guide/g1"),
+            ("https://lineup-agent.tech/h/hub.example.com", "hub://today"),
+            ("https://lineup-agent.tech/h/hub.example.com/", "hub://today"),
+        ]
+        for (link, deep) in cases {
+            #expect(viaShared(link) == deep, "\(link)")
+        }
+        #expect(viaShared("https://lineup-agent.tech/h/hub.example.com/pr/1", paired: "https://hub.example.com") == "hub://pr/1")
+        #expect(viaShared("https://lineup-agent.tech/h/hub.example.com/pr/1", paired: "HUB.example.com:8443") == "hub://pr/1")
+    }
+
+    @Test("Another hub, a pairing link, another host or form is refused")
+    func sharedRefusals() {
+        #expect(viaShared("https://lineup-agent.tech/h/evil.example/pr/1") == nil)
+        #expect(viaShared("https://lineup-agent.tech/h/hub.example.com.evil.example/pr/1") == nil)
+        #expect(viaShared("https://lineup-agent.tech/h/hub.example.com/pair?host=evil.example&code=K7M4P9X2QF") == nil)
+        #expect(viaShared("https://lineup-agent.tech/h/hub.example.com/%70air?host=evil.example&code=K7M4P9X2QF") == nil)
+        #expect(viaShared("https://evil.example/h/hub.example.com/pr/1") == nil)
+        #expect(viaShared("http://lineup-agent.tech/h/hub.example.com/pr/1") == nil)
+        #expect(viaShared("https://lineup-agent.tech:8443/h/hub.example.com/pr/1") == nil)
+        #expect(viaShared("https://user:pw@lineup-agent.tech/h/hub.example.com/pr/1") == nil)
+        #expect(viaShared("https://lineup-agent.tech/lineup/pr/1") == nil)
+        #expect(viaShared("https://lineup-agent.tech/hx/hub.example.com/pr/1") == nil)
+        #expect(viaShared("https://lineup-agent.tech/h/hub.example.com/pr1/x") == nil)
+        #expect(viaShared("https://lineup-agent.tech/h//pr/1") == nil)
+        #expect(viaShared("https://lineup-agent.tech/h/lineup-agent.tech/pr/1", paired: "lineup-agent.tech") == nil)
+        #expect(viaShared("https://lineup-agent.tech/h/hub.example.com/pr/1", paired: "") == nil)
+    }
 }

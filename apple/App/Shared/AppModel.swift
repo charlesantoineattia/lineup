@@ -250,7 +250,7 @@ final class AppModel {
     /// pairing link only ever leads to the confirmation screen, which shows its host. While
     /// onboarding is on screen any other link waits for it to close (`releaseHeldRoute()`).
     func open(_ url: URL) async {
-        switch DeepLink(url) {
+        switch DeepLink(url, pairedHost: savedHost) {
         case .route(let route):
             if router.cover?.isOnboarding == true {
                 heldRoute = route
