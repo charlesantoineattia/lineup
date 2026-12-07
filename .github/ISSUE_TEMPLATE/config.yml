@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/robinalexandre/lineup/security/advisories/new
+    about: Privately, through GitHub's form. Never in a public issue (see SECURITY.md).
+  - name: Frequently asked questions
+    url: https://github.com/robinalexandre/lineup/blob/main/docs/faq.md
+    about: Why AGPL, Home Assistant Assist, what the model costs, privacy, hardware.
+  - name: Setup guide
+    url: https://github.com/robinalexandre/lineup/blob/main/docs/setup.md
+    about: Every choice of an install, step by step, and one page per feature.

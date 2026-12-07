@@ -1,0 +1,32 @@
+name: I ran a feature for real
+description: A feature from the "Not verified yet" list, run against the real service, worked or not.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks: this is how the [Not verified yet](https://github.com/robinalexandre/lineup#not-verified-yet)
+        list gets shorter. Take out anything personal before posting.
+  - type: input
+    id: feature
+    attributes:
+      label: Feature
+      placeholder: Telegram, WhatsApp, Fastmail calendar, the remote browser...
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - It worked
+        - It partly worked
+        - It didn't work
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What you ran and what happened
+      description: The service, device or version, the commit you run, what you asked and what came back.
+    validations:
+      required: true

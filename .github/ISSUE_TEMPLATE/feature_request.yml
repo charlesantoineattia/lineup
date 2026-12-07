@@ -1,0 +1,29 @@
+name: Feature request
+description: Something Lineup could do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The situation and what you would ask the assistant, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: |
+        The service or device involved, whether it reads others' content or acts or writes
+        (it then waits for your go after a read), and anything it should never do.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you use today
+      description: Another tool, a Home Assistant automation, a workaround.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I could write it, following AGENTS.md's steps for a feature.

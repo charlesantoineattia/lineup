@@ -1,0 +1,21 @@
+name: Question
+description: How to set something up or how something works, after the docs and the FAQ.
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [FAQ](https://github.com/robinalexandre/lineup/blob/main/docs/faq.md) and the
+        [setup guide](https://github.com/robinalexandre/lineup/blob/main/docs/setup.md)
+        answer the common questions. Take out anything personal before posting.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What you tried
+      description: The docs page you followed, your setup (Docker or not, the model), what you saw.

@@ -1,0 +1,70 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please report it privately, through GitHub's form:
+**[Report a vulnerability](https://github.com/robinalexandre/lineup/security/advisories/new)**.
+Only the maintainer sees the report, and you can follow and discuss it there. Please don't
+open a public issue, pull request or discussion for it before a fix is out.
+
+A good report says which version (the commit), which settings and model, what you did, and
+what happened that the rules below should have prevented. A prompt that worked, the email
+or page that carried it, and the log lines are the most useful proof.
+
+## What to expect
+
+Lineup is maintained by one person, in their own time, with no paid support. A report is
+read and answered as soon as possible, on a best-effort basis; a confirmed issue is fixed in
+the open repository first, then disclosed in a GitHub advisory that credits you, unless you
+prefer not to be named. There is no bug bounty and no fixed deadline.
+
+Only the latest `main` is supported: fixes are not backported.
+
+## The security model, in short
+
+1. Once a request has read content written by others (an email, a web page, a file), every
+   tool that acts or writes is held back for the rest of that request.
+2. A held-back action is parked with its exact arguments and runs only on your next,
+   clean message that agrees, never on the model's say-so.
+3. Some actions always wait for your go (a connector's write, a deployment, a plan), and
+   locks and alarms need a yes in a later message; what deletes needs your own message.
+4. Text that leaves (a search, an address opened) is checked against what the request read,
+   and only public addresses are ever opened.
+5. These rules are flags on each tool, enforced in code (`tools/base.py`), not in the prompt.
+
+The details are in the README's [Security model](README.md#security-model), with a table
+of each feature's own rules and links to their pages; the tool flags behind them are in
+[AGENTS.md](AGENTS.md#tool-flags), and what leaves the server is in
+[docs/deployment.md](docs/deployment.md#data-that-leaves-the-server).
+
+## In scope
+
+- A way for content the agent reads (mail, calendar, a page, a file, a chat message from
+  someone else, a connector's answer) to make it act, write, send or delete without your
+  go, or to change what a parked action does.
+- A way to get private data out: through a search query, an address opened, a link, a
+  file, a message, a log or a push.
+- A guard of the table that does not hold: a write that runs after a read, a sensitive Home
+  Assistant domain confirmed in the same request, a door opened without proof, a standing
+  approval used beyond its folder or list.
+- Authentication and pairing: the API without its token, a device token used after it was
+  revoked, a pairing code that works twice or after it expired, a hub route reachable
+  without the right token.
+- A secret (an API key, a token, a password) written to a log, the journal, a note or a
+  push, or a file the agent keeps readable by other users.
+- The site (`site/`) and the shared-link page sending a visitor somewhere it should not.
+
+## Out of scope
+
+- A wrong or made-up answer from the model, with no action and no leak: models make
+  mistakes, and the rules are about what it can do, not what it says.
+- Anything that needs control of the server, the `.env`, the Home Assistant account or a
+  paired device already.
+- What you allowed: an action you said yes to, a site you listed as trusted, a standing
+  approval you set, a feature you turned on whose page says what it sends.
+- The services Lineup talks to (Home Assistant, a mail server, a model provider, WAHA,
+  Telegram): report those to their projects, unless Lineup uses them unsafely.
+- Missing rate limiting (on the [roadmap](README.md#roadmap)): put the agent behind
+  Tailscale, a tunnel or a login page, as [docs/setup.md](docs/setup.md#4-reaching-the-agent)
+  describes.
+- Denial of service by flooding, and reports from automated scanners with no working proof.
