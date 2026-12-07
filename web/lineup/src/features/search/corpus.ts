@@ -7,10 +7,12 @@
 
 import { useQueries } from '@tanstack/react-query';
 import type { HubClient } from '../../api/client';
+import type { Feature } from '../../api/about';
 import { hub } from '../../api/hub';
 import type { AssistantTask, Reminder, SessionSummary } from '../../api/overview';
 import type { Host, Instant, LocalDay, Space } from '../../api/types';
 import { useSession } from '../../auth/session';
+import { offers } from '../../shared/assistant';
 import { localDay } from '../sessions/model';
 
 export interface CorpusPR {
@@ -154,6 +156,17 @@ export const EMPTY_CORPUS: Corpus = {
 
 type Source = keyof Pick<Corpus, 'reminders' | 'handoffs' | 'tasks' | 'guides' | 'sessions'> | 'dev' | 'kb' | 'meals';
 
+const SOURCE_FEATURE: Record<Source, Feature> = {
+  dev: 'dev',
+  reminders: 'reminders',
+  handoffs: 'handoffs',
+  tasks: 'tasks',
+  guides: 'guides',
+  kb: 'knowledge',
+  meals: 'meals',
+  sessions: 'sessions',
+};
+
 interface SourceSpec {
   name: Source;
   path: string;
@@ -208,7 +221,8 @@ function fetchSource(client: HubClient, spec: SourceSpec, signal: AbortSignal): 
 export function useCorpus(enabled = true): { corpus: Corpus; loading: boolean; anyData: boolean } {
   const { session } = useSession();
   const today = localDay(new Date());
-  const specs = sources(today);
+  // A feature turned off on the hub is neither asked for nor searched.
+  const specs = sources(today).filter((spec) => offers(SOURCE_FEATURE[spec.name]));
   return useQueries({
     queries: specs.map((spec) => ({
       queryKey: ['search-corpus', spec.name, spec.query ?? null],

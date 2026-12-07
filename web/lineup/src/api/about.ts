@@ -1,7 +1,9 @@
 /**
  * What this server is (`GET /about`, docs/lineup-web.md): the assistant's name, the
  * languages it speaks, and the parts of the hub it offers. A server without the route
- * answers `404`: the app then keeps its defaults and shows every feature.
+ * answers `404`: the app then keeps its defaults and shows every feature. A feature the
+ * user turned off (docs/hub-api.md §2.5) is not listed: every screen, row, card and verb of
+ * it checks `offers()`. A demo or mock hub leaves `features` out to show everything.
  */
 
 import type { HubClient } from './client';
@@ -17,6 +19,7 @@ export const FEATURES = [
   'guides',
   'meals',
   'requests',
+  'jobs',
   'followups',
   'sentinel',
   'autonomy',

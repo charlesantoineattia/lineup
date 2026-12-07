@@ -5,7 +5,9 @@
 
 import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation, type RouteObject } from 'react-router';
+import type { Feature } from '../api/about';
 import { useSession } from '../auth/session';
+import { Offered } from '../features/settings/FeatureGate';
 import { devRoutes } from '../features/dev/routes';
 import { handoffsRoutes } from '../features/handoffs/routes';
 import { knowledgeRoutes } from '../features/knowledge/routes';
@@ -43,17 +45,25 @@ function NotFound() {
   );
 }
 
+/**
+ * A feature's routes, each showing "turned off on your hub" while `/about` does not list it
+ * (docs/hub-api.md §2.5), so a deep link to it never lands on a screen failing on 404.
+ */
+function gated(feature: Feature, routes: RouteObject[]): RouteObject[] {
+  return routes.map((route) => ({ ...route, element: <Offered feature={feature}>{route.element}</Offered> }));
+}
+
 export const shellRoutes: RouteObject[] = [
   ...todayRoutes,
-  ...devRoutes,
-  ...remindersRoutes,
-  ...handoffsRoutes,
-  ...sessionsRoutes,
-  ...sportRoutes,
-  ...mealsRoutes,
-  ...recipesRoutes,
-  ...tasksRoutes,
-  ...knowledgeRoutes,
+  ...gated('dev', devRoutes),
+  ...gated('reminders', remindersRoutes),
+  ...gated('handoffs', handoffsRoutes),
+  ...gated('sessions', sessionsRoutes),
+  ...gated('guides', sportRoutes),
+  ...gated('meals', mealsRoutes),
+  ...gated('guides', recipesRoutes),
+  ...gated('tasks', tasksRoutes),
+  ...gated('knowledge', knowledgeRoutes),
   ...timersRoutes,
   ...searchRoutes,
   ...settingsRoutes,

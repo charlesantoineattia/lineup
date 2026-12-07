@@ -57,7 +57,7 @@ export function RecipeOverview({
   const factor = base && servings !== null ? servings / base.count : 1;
 
   const menu: (MenuItem | 'divider')[] = [
-    ...(isRecipe ? [{ label: copy.action.addMeal, icon: 'meals' as const, onSelect: actions.addMeal, disabled: readOnly }] : []),
+    ...(isRecipe && offers('meals') ? [{ label: copy.action.addMeal, icon: 'meals' as const, onSelect: actions.addMeal, disabled: readOnly }] : []),
     { label: copy.action.edit, icon: 'pencil', onSelect: actions.edit, disabled: readOnly },
     ...(isRecipe && offers('requests') ? [{ label: copy.action.askAssistant, icon: 'sparkles' as const, onSelect: actions.askAssistant, disabled: readOnly }] : []),
     'divider',

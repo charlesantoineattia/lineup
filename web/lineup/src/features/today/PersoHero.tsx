@@ -14,6 +14,7 @@ import { mealsQuery } from '../../api/meals';
 import type { LastWorkout } from '../../api/overview';
 import { paths } from '../../app/links';
 import { Icon, type IconName } from '../../design/Icon';
+import { offers } from '../../shared/assistant';
 import { useNow } from '../../shared/hooks';
 import { cookingStore, latestCookingStep, savedRunStore } from '../../shared/persoState';
 import { remainingMs, timers as timerActions, useTimers } from '../../shared/timers';
@@ -34,31 +35,35 @@ export function PersoHero({ lastWorkout }: { lastWorkout: LastWorkout | null }) 
   const cookingSteps = cookingStore.use();
   const today = dayKey(now);
 
-  const guides = useQuery(guidesQuery(hub));
-  const meals = useQuery(mealsQuery(hub, today));
-  const summaries = guides.data?.data.guides ?? null;
+  // A feature turned off on the hub is neither asked for nor offered here.
+  const hasGuides = offers('guides');
+  const hasMeals = offers('meals');
+  const guides = useQuery({ ...guidesQuery(hub), enabled: hasGuides });
+  const meals = useQuery({ ...mealsQuery(hub, today), enabled: hasMeals });
+  const summaries = hasGuides ? (guides.data?.data.guides ?? null) : null;
   const programme = summaries ? recentProgramme(summaries, lastWorkout) : null;
   const plan = useQuery({ ...guideQuery(hub, programme?.id ?? ''), enabled: Boolean(programme) });
 
   const choice = useMemo(() => {
-    const latest = latestCookingStep(cookingSteps);
+    const latest = hasGuides ? latestCookingStep(cookingSteps) : null;
     // A recipe deleted since its step was kept no longer offers to resume.
     const cooking =
       latest && (!summaries || summaries.some((guide) => guide.id === latest.guideId))
         ? { guideId: latest.guideId, title: latest.title, step: latest.index + 1, steps: latest.total }
         : null;
-    const mealsLogged = meals.data ? new Set(meals.data.data.meals.map((meal) => meal.moment as string)) : null;
+    const mealsLogged =
+      hasMeals && meals.data ? new Set(meals.data.data.meals.map((meal) => meal.moment as string)) : null;
     const guide = plan.data?.guide;
     const sessions = guide && guide.id === programme?.id && isWorkout(guide) ? guide.sessions : null;
     return chooseHero({
-      savedRun,
+      savedRun: hasGuides ? savedRun : null,
       timers,
       cooking,
       mealsLogged,
       nextSession: nextSessionOf(programme, lastWorkout, sessions),
       now,
     });
-  }, [cookingSteps, summaries, meals.data, plan.data, programme, lastWorkout, savedRun, timers, now]);
+  }, [hasGuides, hasMeals, cookingSteps, summaries, meals.data, plan.data, programme, lastWorkout, savedRun, timers, now]);
 
   if (!choice) return null;
   return <PersoHeroCard choice={choice} now={Date.now()} />;

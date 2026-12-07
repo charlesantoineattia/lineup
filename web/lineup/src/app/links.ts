@@ -58,6 +58,7 @@ export const PAGES = {
   followUps: 'settings/followups',
   sentinel: 'settings/sentinel',
   approvals: 'settings/approvals',
+  features: 'settings/features',
 } as const;
 
 const enc = encodeURIComponent;
@@ -111,6 +112,7 @@ export const paths = {
   followUps: () => '/settings/followups',
   sentinel: () => '/settings/sentinel',
   approvals: () => '/settings/approvals',
+  features: () => '/settings/features',
 } as const;
 
 /**

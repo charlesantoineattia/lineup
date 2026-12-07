@@ -63,7 +63,7 @@ export function HandoffDetail({
   const kase = caseOf(handoff);
   const runs = runsByItself(handoff);
   const editable = !readOnly && handoff.state === 'open' && handoff.editable && !runs;
-  const offersAssistant = !readOnly && canSendToAssistant(handoff) && !sendingToAssistant;
+  const offersAssistant = !readOnly && canSendToAssistant(handoff) && !sendingToAssistant && offers('jobs');
   const offersAssistantMessage = canMessageAssistant(handoff) && offers('requests');
   const offersCommand = kase === 'openPlain';
   // Links are live only in a note a trusted computer signed (ARCHITECTURE §7).
