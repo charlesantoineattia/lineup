@@ -44,8 +44,8 @@ which is the boundary: it runs commands there freely, and nowhere else.
 |---|---|---|---|---|
 | The agent's tools (home, mail, calendar, notes...) | yes, every rule applies | yes, every rule applies | no | no |
 | Run commands, edit files | no | no | yes, in the coder container only | yes, in the coder container only |
-| Web search | in a run of its own that sees only the query (Claude Code's WebSearch) | in a run of its own that sees only the query (Codex's hosted search) | yes (WebFetch) | yes (Codex's hosted search) |
-| Open a web page | through the agent's `open_web_page` | through the agent's `open_web_page` | yes | through its search |
+| Web search | in a run of its own that sees only the query (Claude Code's WebSearch) | in a run of its own that sees only the query (Codex's hosted search), never beside the agent's tools | yes (WebFetch) | yes (Codex's hosted search) |
+| Open a web page | through the agent's `open_web_page`; in its search run, only addresses the question or the results hold | through the agent's `open_web_page`; in its search run, only addresses the question holds (Codex doesn't report its results' addresses, so opening one of them sends the search to the fallback) | yes | through its search |
 | Look at a picture the server's own runs show it (a camera snapshot) | yes (Claude Code's Read, on that file only) | yes (the picture attached to the message) | n/a | n/a |
 | Read a scanned PDF (drives' OCR) | yes (Read, on that file only) | no: the API takes it | n/a | n/a |
 | A file you send in the chat | no: the API takes that turn | no: the API takes that turn | n/a | n/a |

@@ -1,6 +1,6 @@
 ---
 source: docs/chatgpt-subscription.md
-source-sha256: 3aa281ed17ab36ba4b404ade6a4ccbd3077270f2c85fbc4ecd9354eaab83e926
+source-sha256: b9c2e4aa5a9908f2dcde7196ca3b81abf7e15f7dc13f114ce01b28479f7072e1
 ---
 
 # ChatGPT avec votre abonnement ChatGPT
@@ -125,7 +125,12 @@ abonnement Claude et rien de plus (toute la comparaison, le codeur compris :
   `web_search` de l'agent lance Codex avec sa recherche web hébergée allumée (OpenAI la fait
   tourner ; l'échange ne voit que la recherche, déjà vérifiée par les règles de l'agent, et
   sa réponse compte comme du contenu web lu, comme avec Claude) ; et une image que le serveur
-  demande au modèle de décrire (une photo de caméra) est jointe au message de Codex. Une
+  demande au modèle de décrire (une photo de caméra) est jointe au message de Codex. Dans
+  cet échange de recherche, Codex peut chercher, et ouvrir une page (ou y chercher) seulement
+  à une adresse que contient la question, 20 au plus, comme le WebFetch de Claude Code est
+  tenu : Codex signale une page au moment où il l'ouvre chez OpenAI, donc une autre adresse
+  arrête l'échange là et la recherche passe au relais, et une action d'un autre genre coupe
+  aussi l'abonnement. Sa recherche n'est jamais donnée à côté des outils de l'agent, et une
   recherche web dans tout autre échange arrête toujours l'échange et coupe l'abonnement. Un
   PDF scanné à lire va toujours à l'API.
 - Les outils de l'agent lui parviennent comme les outils côté client de son serveur

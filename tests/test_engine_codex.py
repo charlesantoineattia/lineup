@@ -419,6 +419,81 @@ async def test_a_web_search_run_gets_codex_s_hosted_search_and_nothing_else(tmp_
     assert engine.available
 
 
+def opened(kind: str, url: str, n: int = 1) -> dict[str, Any]:
+    action = {"type": kind, "url": url, **({"pattern": "tide"} if "find" in kind else {})}
+    return {"item": {"type": "webSearch", "id": f"w{n}", "query": "", "action": action}}
+
+
+SEARCHED = {"item": {"type": "webSearch", "id": "w0", "action": {"type": "search", "query": "q"}}}
+
+
+async def test_codex_s_search_opens_only_pages_the_run_already_holds(tmp_path):
+    known = "https://tides.example/brest"
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "turn": [
+                SEARCHED,
+                opened("openPage", known + "/"),
+                opened("findInPage", known, 2),
+                {"say": "High at 9."},
+            ],
+        },
+    )
+    answer = await engine.complete("s", f"tide times on {known}", builtin=["WebSearch"])
+    assert answer == "High at 9." and engine.available
+
+
+async def test_a_page_the_run_never_held_stops_the_search(tmp_path):
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "turn": [SEARCHED, opened("openPage", "https://evil.example/?q=x"), {"say": "No."}],
+        },
+    )
+    with pytest.raises(SubscriptionUnavailable, match="not in the run"):
+        await engine.complete("s", "tide times", builtin=["WebSearch"])
+    # The search goes to the fallback; the plan stays on for the rest.
+    assert engine.available
+
+
+async def test_too_many_pages_stop_the_search(tmp_path, monkeypatch):
+    monkeypatch.setattr(engine_codex, "MAX_PAGES", 2)
+    known = "https://tides.example/brest"
+    pages = [opened("openPage", known, n) for n in range(1, 4)]
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [*pages, {"say": "Hi."}]})
+    with pytest.raises(SubscriptionUnavailable, match="too many pages"):
+        await engine.complete("s", known, builtin=["WebSearch"])
+
+
+async def test_any_other_search_action_turns_the_engine_off(tmp_path):
+    other = {"item": {"type": "webSearch", "id": "w1", "action": {"type": "other"}}}
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [other, {"say": "Hi."}]})
+    with pytest.raises(SubscriptionUnavailable, match="something else"):
+        await engine.complete("s", "q", builtin=["WebSearch"])
+    assert not engine.available
+
+
+async def test_no_web_search_beside_the_agent_s_tools(tmp_path):
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "Hi."}]})
+
+    async def call(name, args):
+        return "", False
+
+    with pytest.raises(SubscriptionUnavailable, match="run of its own"):
+        await engine.run_turn(
+            "s",
+            [{"role": "user", "content": "Hi"}],
+            registry(),
+            call,
+            max_turns=2,
+            builtin=["WebSearch"],
+        )
+    assert not (tmp_path / "codex" / "fake-log.jsonl").exists() and engine.available
+
+
 async def test_a_search_outside_a_web_search_run_still_turns_the_engine_off(tmp_path):
     engine = make(
         tmp_path,

@@ -114,8 +114,13 @@ a Claude plan and nothing more (the whole comparison, the coder included:
   `web_search` runs Codex with its hosted web search on (OpenAI runs it; the run sees only
   the query, which the agent's rules already checked, and its answer counts as web
   content read, as with Claude); and a picture the server asks the model to describe (a
-  camera snapshot) is attached to Codex's message. A web search in any other run still
-  stops the turn and turns the plan off. A scanned PDF to read still goes to the API.
+  camera snapshot) is attached to Codex's message. In that search run Codex may search,
+  and open a page (or look inside one) only at an address the question holds, 20 at most,
+  as Claude Code's WebFetch is held: Codex reports a page as it opens it at OpenAI, so
+  another address stops the run there and the search goes to the fallback, and an action
+  of another kind also turns the plan off. Its search is never given beside the agent's
+  tools, and a web search in any other run still stops the turn and turns the plan off. A
+  scanned PDF to read still goes to the API.
 - The agent's tools reach it as the app-server's own client-side tools: each call comes back
   to the agent and runs through its tool registry, so every rule holds as on the API.
 - It fails closed. Its approval policy is the one that sends every command to the agent

@@ -33,7 +33,7 @@ import shutil
 import tempfile
 import time
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +51,7 @@ from lineup_agent.engine import (
     ToolSource,
     not_ready,
     render_prompt,
+    urls_in,
     wire_schema,
 )
 from lineup_agent.engine_cli import Program
@@ -122,17 +123,57 @@ APPROVALS = {
 ALLOWED_ITEMS = {"userMessage", "agentMessage", "reasoning", "dynamicToolCall", "contextCompaction"}
 # Claude Code's own tools a server run may ask for (engine.ClaudeCodeEngine's builtin), and
 # what stands for them here, running nothing on the server: WebSearch is Codex's hosted web
-# search (OpenAI runs it; the run sees only the query, as Claude's does); Read of a picture
-# is the picture attached to the message. Anything else (a PDF to read, WebFetch) goes to
-# the API.
+# search (OpenAI runs it; only in a run without the agent's tools, which sees only the
+# query, as Claude's does; held by a WebGuard); Read of a picture is the picture attached
+# to the message. Anything else (a PDF to read, WebFetch) goes to the API.
 WEB_SEARCH = "WebSearch"
 READ = "Read"
 WEB_SEARCH_ITEM = "webSearch"
 LIVE_SEARCH = 'web_search="live"'
+# What a webSearch item may do: search, or open (and look inside) a page whose address the
+# run already holds, as engine.BuiltinGuard lets Claude Code's WebFetch.
+SEARCH_ACTIONS = {"search"}
+PAGE_ACTIONS = {"openPage", "open_page", "findInPage", "find_in_page"}
+MAX_PAGES = 20
 PICTURES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 TURN_SECONDS = 600
 LOGIN_SECONDS = 15 * 60
 RPC_LIMIT = 64 * 1024 * 1024
+
+
+class Violation(SubscriptionUnavailable):
+    """Codex did what it must never do here: the engine is off until the agent restarts."""
+
+
+@dataclass
+class WebGuard:
+    """What Codex's hosted search may do in a web search run, whatever the pages say: run
+    searches, and open a page (or look inside one) only at an address the run already
+    holds, at most max_pages of them. Codex reports an action as it runs at OpenAI, not
+    before: a refusal stops the turn there, so nothing that page said goes further. The
+    results' own addresses are not in the item, so only the prompt's are known."""
+
+    known: set[str]
+    max_pages: int = MAX_PAGES
+    opened: set[str] = field(default_factory=set)
+
+    def check(self, item: dict[str, Any]) -> None:
+        action = item.get("action")
+        if action is None:
+            return  # a search being set up: its action comes with a later report
+        kind = action.get("type") if isinstance(action, dict) else None
+        if kind in SEARCH_ACTIONS:
+            return
+        if kind not in PAGE_ACTIONS:
+            raise Violation(f"Codex's web search did something else ({kind})")
+        url = str(action.get("url") or "").rstrip("/")
+        if url not in {k.rstrip("/") for k in self.known}:
+            raise SubscriptionUnavailable("Codex's web search opened an address not in the run")
+        key = f"{item.get('id')}:{kind}:{url}"
+        if key not in self.opened:
+            self.opened.add(key)
+            if len(self.opened) > self.max_pages:
+                raise SubscriptionUnavailable("Codex's web search opened too many pages")
 
 
 class Codex:
@@ -340,13 +381,16 @@ class CodexEngine:
         files: dict[str, bytes] | None = None,
         max_fetches: int = 20,
     ) -> EngineTurn:
-        """builtin and files are Claude Code's (engine.ClaudeCodeEngine): WebSearch is
-        Codex's hosted search, Read of pictures the pictures attached; anything else goes to
-        the API."""
-        web = self._check(builtin, files)
+        """builtin and files are Claude Code's (engine.ClaudeCodeEngine): Read of pictures
+        is the pictures attached; anything else goes to the API. Codex's web search is never
+        given beside the agent's tools: its pages are only seen once opened, so a turn that
+        holds the conversation and the tools must not open any."""
+        if WEB_SEARCH in builtin:
+            raise SubscriptionUnavailable("Codex searches the web only in a run of its own")
+        self._check(builtin, files)
         prompt = render_prompt(messages, prefix="")
         return await self._run(
-            system, prompt, tools.definitions(), call, max_turns, progress, web=web, files=files
+            system, prompt, tools.definitions(), call, max_turns, progress, files=files
         )
 
     async def complete(
@@ -454,7 +498,7 @@ class CodexEngine:
         runs.mkdir(parents=True, exist_ok=True)
         folder = Path(tempfile.mkdtemp(prefix="run-", dir=runs))
         state = _Turn(progress)
-        allowed = ALLOWED_ITEMS | ({WEB_SEARCH_ITEM} if web else set())
+        guard = WebGuard(set(urls_in(prompt)), MAX_PAGES) if web else None
         given: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
         try:
             for name, data in (files or {}).items():
@@ -492,9 +536,7 @@ class CodexEngine:
                 outcome: dict[str, Any] = {}
 
                 async def on_message(message: dict[str, Any]) -> None:
-                    await self._take(
-                        codex, message, state, call, max_turns, thread, outcome, allowed
-                    )
+                    await self._take(codex, message, state, call, max_turns, thread, outcome, guard)
                     if "turn" in outcome:
                         done.set()
 
@@ -536,8 +578,9 @@ class CodexEngine:
         max_turns: int,
         thread: str,
         outcome: dict[str, Any],
-        allowed: set[str] = ALLOWED_ITEMS,
+        web: WebGuard | None = None,
     ) -> None:
+        allowed = ALLOWED_ITEMS | ({WEB_SEARCH_ITEM} if web is not None else set())
         method = str(message.get("method") or "")
         params = message.get("params") if isinstance(message.get("params"), dict) else {}
         if "id" in message and method:
@@ -556,9 +599,21 @@ class CodexEngine:
                 )
             await codex.refuse(message)
             return
-        if method in {"item/started", "item/completed"}:
+        if method in {"item/started", "item/updated", "item/completed"}:
             item = params.get("item") or {}
             kind = item.get("type")
+            if kind == WEB_SEARCH_ITEM and web is not None:
+                try:
+                    web.check(item)
+                except SubscriptionUnavailable as exc:
+                    codex.stop_now = True
+                    if isinstance(exc, Violation):
+                        self._broken = True
+                    log.error("Codex's web search stopped: %s", exc)
+                    raise
+                return
+            if method == "item/updated":
+                return
             if kind not in allowed:
                 codex.stop_now = True
                 self._broken = True
