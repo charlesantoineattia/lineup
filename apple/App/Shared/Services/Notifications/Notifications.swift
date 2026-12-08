@@ -172,6 +172,8 @@ final class Notifications {
         let cleared = Set(refresh.cleared)
         removeDelivered { NotificationSweep.cleared(cleared, in: $0) }
         guard let model, case .paired = model.pairing else { return }
+        // The hub has not heard from this iPhone for hours (a lost phone, hub_lost_phone.py).
+        if refresh.changed.contains("location") { await model.location.ping() }
         await withDiscardingTaskGroup { group in
             for list in refresh.lists {
                 let refresh = Self.refresher(for: list, in: model)

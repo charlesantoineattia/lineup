@@ -222,7 +222,9 @@ def stay_words(stay: Stay, tz: ZoneInfo) -> dict[str, Any]:
     words = stay.named if stay.zone is None else None
     start = datetime.fromtimestamp(stay.start, UTC)
     end = datetime.fromtimestamp(stay.end, UTC)
-    if stay.zone is not None:
+    if stay.moving:
+        place = f"on the way ({stay.distance_m / 1000:.1f} km), between the stays around it"
+    elif stay.zone is not None:
         place = stay.zone["name"]
     elif words:
         place = ", ".join(
@@ -321,7 +323,8 @@ def build_location_tools(
                 result["first_after"] = stay_words(after, tz) if after else None
                 result["note"] = (
                     "No position at that very time: the user was between these two places "
-                    "(Lineup only reports moves of about 500 m and zone crossings). Say so."
+                    "(without its regular tracking, Lineup only reports moves of about 500 m, "
+                    "arrivals, departures and zone crossings). Say so."
                 )
         if start < oldest:
             result["kept_note"] = (

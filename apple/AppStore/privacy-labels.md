@@ -54,6 +54,10 @@ The publisher's relay, as it runs today (keep docs/privacy.md in step when it ch
 Every other type: **not collected**. In particular Location, Photos, Health and Fitness,
 User Content, Contacts, Browsing and Search History, Usage Data and Diagnostics are not
 collected: they go to the user's own server only, which the publisher cannot reach.
+Location includes regular tracking (a position about every 100 m in the background, with the
+battery level, `LocationService.swift`): every request goes through the paired hub's client,
+none to the publisher, the relay included. The hub's silent push that asks a quiet phone to
+report carries the word `location` only, never a position.
 
 Why declare the device ID at all: the relay keeps a hash of the token longer than serving
 one request. A hash of a push token is pseudonymous, not anonymous, so it is declared. It is

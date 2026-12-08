@@ -1,6 +1,6 @@
 ---
 source: docs/app-store.md
-source-sha256: 150064541fb8a190d9c3893f6fc8bd888bd25d6202f37cd8ef46ea8561fc1665
+source-sha256: 039cb0747d845bf829d1316e73e6b459fec14b0ebf909848a4dc29424bf1de9c
 ---
 
 # Publier Lineup sur l'App Store
@@ -81,7 +81,7 @@ jour le 16 octobre 2026). Refaites la recherche dans `apple/App`, `apple/Extensi
 | 2.3.3, 2.3.8, 2.3.14 Captures et visuels | L'app en usage, pour tous publics, sans promesse trompeuse | Prises sur les données de démo par `apple/AppStore/screenshots.sh` : de vrais écrans, des personnes et des dépôts fictifs |
 | 2.3.7 Nom, sous-titre, mots-clés | 30 caractères, nom unique, ni marque tierce ni nom d'une autre app | « Lineup » et « Lineup Assistant » sont pris : voir [le nom](#nom-et-sous-titre). `forbidden_words.txt` tient les marques tierces hors des textes |
 | 2.5.1 API publiques | Aucune API privée | Aucune en Release : le seul `dlsym` (captures Mac) ne compile qu'en Debug ; ni `NSSelectorFromString`, ni `NSClassFromString`, ni framework privé |
-| 2.5.4 Modes d'arrière-plan | Chaque mode déclaré sert à son usage | `location` était déclaré sans servir (les changements significatifs et la surveillance de régions n'ont besoin d'aucun mode) : retiré. `audio` joue les annonces vocales d'une séance guidée écran verrouillé ; `fetch` et `remote-notification` rafraîchissent les listes et les widgets |
+| 2.5.4 Modes d'arrière-plan | Chaque mode déclaré sert à son usage | `location` ne sert qu'une fonction visible de l'utilisateur, le « Suivi régulier » (désactivé par défaut, son propre interrupteur avec une note sur la batterie, l'indicateur bleu affiché pendant qu'il tourne) : l'historique de l'utilisateur avec les trajets courts, et une dernière position récente en cas de téléphone perdu, les deux sur le serveur de l'utilisateur. Les changements significatifs, les visites et la surveillance de régions n'ont besoin d'aucun mode. Les notes disent où est l'interrupteur. `audio` joue les annonces vocales d'une séance guidée écran verrouillé ; `fetch` et `remote-notification` rafraîchissent les listes et les widgets |
 | 2.5.6 Navigation web | WebKit pour tout navigateur intégré | Aucune vue web : les liens s'ouvrent dans Safari. Le navigateur à distance du serveur n'est jamais montré dans l'app |
 | 4.2 Fonctionnalité minimale | Plus qu'un site web, utile seule | App native iPhone et Mac (widgets, activités en direct, commandes, Raccourcis, barre des menus, copie hors ligne). Elle a besoin du serveur de l'utilisateur, et la démo montre tout sans lui |
 | 4.5.4 Notifications | Pas nécessaires au fonctionnement | L'app marche entièrement sans elles ; elles sont demandées à la dernière étape de l'accueil, facultatives |
@@ -355,10 +355,11 @@ All optional, asked when the feature is first used:
 - Photo library: attaching a photo to a meal.
 - Microphone: a voice message to the assistant.
 - Face ID: optional lock of the work space and of the position history.
-- Location: off by default, turned on by the user in Settings > Devices > Location. It uses region monitoring and significant location changes for the user's own places, never continuous tracking, and sends them only to the user's own hub.
+- Location: off by default, turned on by the user in Settings > Devices > Location (or the top of Places). It uses region monitoring for the user's own places, visits and significant location changes, and sends positions only to the user's own hub; the publisher receives none.
 - Local network: reaching a hub that runs at home.
 
 BACKGROUND MODES
+- location: used by one user-visible feature only, "Regular tracking" ("Suivi régulier"), a separate switch under Settings > Devices > Location, off by default, with a one-line battery note next to it. When the user turns it on, the app receives standard location updates in the background (about every 100 m, hundred-metre accuracy, paused by iOS when the phone stands still, blue status-bar indicator shown) so that the user's own location history, kept on their own server, includes short trips, and so that their server keeps a recent last known position of the phone: if the phone stops reporting for several hours (a setting, 6 h by default), the user's assistant tells them once, in their own chats on another device, with that last position and a pointer to Apple's Find My. The history and the last known position are in Places > My positions, behind Face ID. With the switch off, no background updates run. In the demo the switch shows once Location is on; nothing is sent.
 - audio: the spoken cues of a guided workout keep playing while the screen is locked (Personal > a workout programme > start the guided session, then lock the phone).
 - fetch and remote-notification: refresh the lists and widgets when the hub reports a change.
 Notifications are optional: the app works fully without them.
@@ -485,7 +486,8 @@ l'app parle anglais (`LINEUP_SHOT_LANGUAGE=en`).
 |---|---|
 | 2.1 : la revue ne passe pas le premier écran sans serveur ni compte | « Essayer la démo » sur le premier écran, toute l'app sur des données d'exemple ; les notes disent où elle est et proposent un hub de test réel |
 | 2.1 : la revue ne trouve pas une fonction que les notes ou la description nomment | Les notes passent chaque onglet en revue et disent où sont les Réglages, la sortie de la démo et la politique |
-| 2.5.4 : un mode d'arrière-plan qu'on ne voit pas servir | `location` retiré ; les notes disent comment entendre `audio` fonctionner |
+| 2.5.4 : un mode d'arrière-plan qu'on ne voit pas servir | `location` ne sert que l'interrupteur du suivi régulier, que les notes montrent et justifient (une fonction visible, désactivée par défaut) ; les notes disent comment entendre `audio` fonctionner |
+| 2.5.4 / 5.1.1 : la position en continu en arrière-plan | Désactivée par défaut derrière son propre interrupteur avec une note sur la batterie, l'indicateur bleu affiché, les données sur le serveur de l'utilisateur seulement, un but annoncé (son propre historique et un téléphone perdu) |
 | 5.1.1(i) : pas de politique de confidentialité dans l'app | Réglages › À propos y renvoie |
 | 5.1.2(i) : des données envoyées à une IA tierce sans le dire | L'app n'envoie rien à une IA ; À propos, la politique et les notes disent que le serveur de l'utilisateur appelle le fournisseur qu'il a choisi |
 | 4.2 : « l'app dépend d'un service externe et fait peu de choses seule » | La description dit que c'est l'app d'un serveur auto-hébergé, et la démo montre une app native complète |

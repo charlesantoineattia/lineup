@@ -237,6 +237,18 @@ class Strings:
     # The departure check as a task of home in Lineup's places: its title and what it does.
     departure_task_title: str
     departure_task_request: str
+    # A phone on regular tracking gone quiet (hub_lost_phone.py): its title, the message
+    # (device, hours, place, when, battery, link), the battery's words, the place when it is
+    # in none of the zones, the phone's name when the hub has none, and the message without
+    # any position.
+    lost_phone_title: str
+    lost_phone_text: str
+    lost_phone_battery: str
+    lost_phone_from_home: str
+    lost_phone_somewhere: str
+    lost_phone_device: str
+    lost_phone_unknown: str
+    lost_phone_short: str
     # Leaving home (departure.py): what was left, and each fix waiting for a go.
     departure_title: str
     departure_header: str
@@ -863,6 +875,28 @@ LANGUAGES: dict[str, Strings] = {
         departure_task_request=(
             "The assistant looks at what is still unlocked, on or playing and tells you; "
             "nothing is locked or turned off without your yes."
+        ),
+        lost_phone_title="Your phone is silent",
+        lost_phone_text=(
+            "{device} has sent nothing for {hours} h, with regular tracking on. Last known "
+            "position: {place}, {when}{battery}.\n{link}\n"
+            "If it is lost, Apple's Find My (the Find My app on another device, or "
+            "icloud.com/find) can make it ring, show where it is now, or lock it."
+        ),
+        lost_phone_battery=", battery {percent}%",
+        lost_phone_from_home="{km} km from {home}",
+        lost_phone_somewhere="see the map",
+        lost_phone_device="Your phone",
+        lost_phone_unknown=(
+            "{device} has sent nothing for {hours} h, with regular tracking on, and the "
+            "server has no position of it. If it is lost, Apple's Find My (the Find My app "
+            "on another device, or icloud.com/find) can make it ring, show where it is, or "
+            "lock it."
+        ),
+        lost_phone_short=(
+            "{device} has sent nothing for {hours} h, with regular tracking on: its last "
+            "known position is in Lineup, Places. If it is lost, Apple's Find My can make it "
+            "ring, show where it is now, or lock it."
         ),
         departure_title="Leaving home",
         departure_header="🏠 You left, but:",
@@ -1778,6 +1812,29 @@ LANGUAGES: dict[str, Strings] = {
         departure_task_request=(
             "L'assistant regarde ce qui est encore ouvert, allumé ou en lecture et te le "
             "dit ; rien n'est fermé ni éteint sans ton accord."
+        ),
+        lost_phone_title="Ton téléphone ne répond plus",
+        lost_phone_text=(
+            "{device} n'a rien envoyé depuis {hours} h, avec le suivi régulier activé. "
+            "Dernière position connue : {place}, {when}{battery}.\n{link}\n"
+            "S'il est perdu, Localiser d'Apple (l'app Localiser sur un autre appareil, ou "
+            "icloud.com/find) peut le faire sonner, montrer où il est maintenant ou le "
+            "verrouiller."
+        ),
+        lost_phone_battery=", batterie {percent} %",
+        lost_phone_from_home="à {km} km de {home}",
+        lost_phone_somewhere="voir la carte",
+        lost_phone_device="Ton téléphone",
+        lost_phone_unknown=(
+            "{device} n'a rien envoyé depuis {hours} h, avec le suivi régulier activé, et "
+            "le serveur n'a aucune position de lui. S'il est perdu, Localiser d'Apple (l'app "
+            "Localiser sur un autre appareil, ou icloud.com/find) peut le faire sonner, "
+            "montrer où il est ou le verrouiller."
+        ),
+        lost_phone_short=(
+            "{device} n'a rien envoyé depuis {hours} h, avec le suivi régulier activé : sa "
+            "dernière position connue est dans Lineup, Lieux. S'il est perdu, Localiser "
+            "d'Apple peut le faire sonner, montrer où il est maintenant ou le verrouiller."
         ),
         departure_title="Départ",
         departure_header="🏠 Tu es parti, mais :",

@@ -78,7 +78,9 @@ import type { Portrait } from '../api/portrait';
 import locationZones from './responses/location-zones.json';
 import locationTasks from './responses/location-tasks.json';
 import locationSettings from './responses/location-history-settings.json';
-import type { LocationSettings, LocationZone, ZoneTask } from '../api/location';
+import locationSettingsLostPhone from './responses/location-settings-lost-phone.json';
+import locationNow from './responses/location-now.json';
+import type { LocationNow, LocationSettings, LocationZone, ZoneTask } from '../api/location';
 import type { FollowUp, FollowUpSettings } from '../api/followups';
 import features from './responses/features.json';
 import toConnect from './responses/to-connect.json';
@@ -155,6 +157,8 @@ export const fixtures = {
   locationZones: locationZones as unknown as { zones: LocationZone[] },
   locationTasks: locationTasks as unknown as { tasks: ZoneTask[] },
   locationSettings: locationSettings as LocationSettings,
+  locationSettingsLostPhone: locationSettingsLostPhone as LocationSettings,
+  locationNow: locationNow as unknown as { location: LocationNow },
   // Réglages › Fonctionnalités: a hub with notes, push and a few features off
   features: features as unknown as { features: FeatureState[] },
   toConnect: toConnect as unknown as { count: number; items: ToConnect[] },

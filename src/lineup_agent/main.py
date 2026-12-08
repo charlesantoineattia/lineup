@@ -109,6 +109,7 @@ from lineup_agent.hub_kb import open_kb
 from lineup_agent.hub_kb import router as hub_kb_router
 from lineup_agent.hub_location import HubLocation, home_name, open_location
 from lineup_agent.hub_location import router as hub_location_router
+from lineup_agent.hub_lost_phone import LostPhoneWatch
 from lineup_agent.hub_mail import router as hub_mail_router
 from lineup_agent.hub_meals import router as hub_meals_router
 from lineup_agent.hub_notes import router as hub_notes_router
@@ -257,7 +258,7 @@ from lineup_agent.tools.assistant_notes import (
     RepoFolder,
     build_assistant_note_tools,
 )
-from lineup_agent.tools.base import JobGrant
+from lineup_agent.tools.base import JobGrant, request_context
 from lineup_agent.tools.browser import available as browser_available
 from lineup_agent.tools.capabilities import build_capability_tools
 from lineup_agent.tools.code_runner import build_code_tools
@@ -2145,6 +2146,44 @@ async def tell_user(app: FastAPI, title: str, text: str) -> None:
         await app.state.ntfy.send(title, text)
 
 
+async def tell_where(app: FastAPI, title: str, text: str, without_position: str) -> None:
+    """A line of the code's that says where the user or their phone is: in every main chat,
+    marked so a browser without its passkey check gets it hidden (hub_chat.AppChat.add);
+    only ``without_position`` goes to a push service, which is not the user's own."""
+    told = ToolContext(Conversation(id="positions"))
+    told.tells_positions = True
+    told.read_floor = "others"
+    token = request_context.set(told)
+    try:
+        if await main_chats(app).send(text):
+            return
+    finally:
+        request_context.reset(token)
+    if app.state.ntfy is not None:
+        await app.state.ntfy.send(title, without_position)
+
+
+def lost_phone_watch(app: FastAPI, location: HubLocation | None) -> LostPhoneWatch | None:
+    """The lost-phone watch, with the hub and a location store (hub_lost_phone.py)."""
+    settings: Settings = app.state.settings
+    if location is None or app.state.hub is None:
+        return None
+    title = strings(settings.language).lost_phone_title
+
+    def ping() -> None:
+        center = getattr(app.state, "hub_push", None)
+        if center is not None:
+            center.refresh_devices({"location"}, [])
+
+    return LostPhoneWatch(
+        location,
+        app.state.hub,
+        settings,
+        lambda text, short: tell_where(app, title, text, short),
+        ping,
+    )
+
+
 def build_task_folder(settings: Settings, http: httpx.AsyncClient) -> NoteFolder | None:
     if settings.tasks_store == "local":
         return LocalFolder(Path(tasks_path(settings)))
@@ -3336,6 +3375,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         background.append(app.state.mail_watch.run)
     if location is not None and location.history is not None:
         background.append(location.history.purge_forever)
+    # A phone on regular tracking gone quiet: one message with its last position.
+    if (lost_phone := lost_phone_watch(app, location)) is not None:
+        background.append(lost_phone.run)
     # Coding jobs, the coder's permission prompts and the nightly review (docs/jobs.md).
     app.state.coder_approvals = None
     job_runner = start_jobs(app, http, background)

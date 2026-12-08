@@ -175,35 +175,77 @@ public struct ZoneTaskResponse: Codable, Hashable, Sendable {
 
 public struct LocationZonesResponse: Codable, Hashable, Sendable {
     public var zones: [LocationZone]
+    /// The `source` values `PUT /location` takes; nil from an older hub, which knows
+    /// `significant`, `region` and `manual` only.
+    public var sources: [String]?
 
-    public init(zones: [LocationZone]) { self.zones = zones }
+    public init(zones: [LocationZone], sources: [String]? = nil) {
+        self.zones = zones
+        self.sources = sources
+    }
 }
 
-/// How the iPhone got a position: a significant location change, a zone's boundary, or the user.
+/// How the iPhone got a position: a significant location change, a zone's boundary, the user,
+/// regular tracking's updates, or a visit (an arrival or a departure iOS noticed).
 public enum LocationSource: String, Codable, Hashable, Sendable {
-    case significant, region, manual
+    case significant, region, manual, continuous, visit
+
+    /// The sources every hub takes.
+    public static let original: Set<String> = ["significant", "region", "manual"]
 }
 
-/// `PUT /location`: the position to keep, replacing the previous one.
+/// Whether regular tracking is on on the iPhone that sends a position (hub-api §15).
+public enum LocationTracking: String, Codable, Hashable, Sendable {
+    case regular, light
+}
+
+/// `PUT /location`: the position to keep, replacing the previous one. A visit carries its
+/// arrival and, once the iPhone left, its departure; `tracking` and `battery` are filled as the
+/// report leaves. An older hub ignores the fields it does not know.
 public struct LocationFix: Codable, Hashable, Sendable {
     public var latitude: Double
     public var longitude: Double
     public var accuracyM: Double?
     public var recordedAt: Date
     public var source: LocationSource
+    public var arrivedAt: Date?
+    public var departedAt: Date?
+    public var tracking: LocationTracking?
+    /// 0 to 1, as `UIDevice.batteryLevel` gives it.
+    public var battery: Double?
 
-    public init(latitude: Double, longitude: Double, accuracyM: Double?, recordedAt: Date, source: LocationSource) {
+    public init(
+        latitude: Double, longitude: Double, accuracyM: Double?, recordedAt: Date, source: LocationSource,
+        arrivedAt: Date? = nil, departedAt: Date? = nil, tracking: LocationTracking? = nil, battery: Double? = nil
+    ) {
         self.latitude = latitude
         self.longitude = longitude
         self.accuracyM = accuracyM
         self.recordedAt = recordedAt
         self.source = source
+        self.arrivedAt = arrivedAt
+        self.departedAt = departedAt
+        self.tracking = tracking
+        self.battery = battery
+    }
+
+    /// The fix as a hub that takes `sources` reads it: a source it does not know becomes
+    /// `significant` (a visit then reads as one position, at its departure or its arrival).
+    public func forHub(taking sources: Set<String>?) -> LocationFix {
+        guard !(sources ?? LocationSource.original).contains(source.rawValue) else { return self }
+        var plain = self
+        plain.source = .significant
+        plain.arrivedAt = nil
+        plain.departedAt = nil
+        return plain
     }
 
     enum CodingKeys: String, CodingKey {
-        case latitude, longitude, source
+        case latitude, longitude, source, tracking, battery
         case accuracyM = "accuracy_m"
         case recordedAt = "recorded_at"
+        case arrivedAt = "arrived_at"
+        case departedAt = "departed_at"
     }
 }
 
@@ -235,9 +277,12 @@ public struct LocationState: Codable, Hashable, Sendable {
         public var recordedAt: Date
         public var receivedAt: Date
         public var source: String
+        /// 0 to 1, when the iPhone sent it (a newer app).
+        public var battery: Double?
 
         public init(
-            latitude: Double, longitude: Double, accuracyM: Double?, recordedAt: Date, receivedAt: Date, source: String
+            latitude: Double, longitude: Double, accuracyM: Double?, recordedAt: Date, receivedAt: Date, source: String,
+            battery: Double? = nil
         ) {
             self.latitude = latitude
             self.longitude = longitude
@@ -245,10 +290,11 @@ public struct LocationState: Codable, Hashable, Sendable {
             self.recordedAt = recordedAt
             self.receivedAt = receivedAt
             self.source = source
+            self.battery = battery
         }
 
         enum CodingKeys: String, CodingKey {
-            case latitude, longitude, source
+            case latitude, longitude, source, battery
             case accuracyM = "accuracy_m"
             case recordedAt = "recorded_at"
             case receivedAt = "received_at"
@@ -381,12 +427,19 @@ public struct LocationStay: Codable, Hashable, Identifiable, Sendable {
     public var zone: Zone?
     /// Outside the zones, once the hub's OpenStreetMap lookup named it.
     public var address: PlaceWords?
+    /// The way from one stay to the next (brief stays in a row), never named; nil from an
+    /// older hub, which has no moves.
+    public var moving: Bool?
+    public var distanceM: Double?
+    /// The move's points, oldest first, `[latitude, longitude]` each.
+    public var path: [[Double]]?
 
     public var id: String { "\(Instant.format(start))|\(latitude)|\(longitude)" }
 
     public init(
         start: Date, end: Date, latitude: Double, longitude: Double, accuracyM: Double? = nil, count: Int = 1,
-        zone: Zone? = nil, address: PlaceWords? = nil
+        zone: Zone? = nil, address: PlaceWords? = nil, moving: Bool? = nil, distanceM: Double? = nil,
+        path: [[Double]]? = nil
     ) {
         self.start = start
         self.end = end
@@ -396,18 +449,25 @@ public struct LocationStay: Codable, Hashable, Identifiable, Sendable {
         self.count = count
         self.zone = zone
         self.address = address
+        self.moving = moving
+        self.distanceM = distanceM
+        self.path = path
     }
 
-    /// The place in words: the zone's name, else the address line; nil until named.
+    public var isMove: Bool { moving ?? false }
+
+    /// The place in words: the zone's name, else the address line; nil until named, and for a move.
     public var place: String? {
+        if isMove { return nil }
         if let zone { return zone.name }
         if let line = address?.line, !line.isEmpty { return line }
         return nil
     }
 
     enum CodingKeys: String, CodingKey {
-        case start, end, latitude, longitude, count, zone, address
+        case start, end, latitude, longitude, count, zone, address, moving, path
         case accuracyM = "accuracy_m"
+        case distanceM = "distance_m"
     }
 }
 
@@ -439,32 +499,48 @@ public struct LocationHistoryPage: Codable, Hashable, Sendable {
     }
 }
 
-/// `GET /location/settings`: how many days of positions the hub keeps (0: the last one only).
+/// `GET /location/settings`: how many days of positions the hub keeps (0: the last one only),
+/// and after how many hours of silence a phone on regular tracking is said lost (0: never; nil
+/// from an older hub, which has no such watch).
 public struct LocationHistorySettings: Codable, Hashable, Sendable {
     public var historyDays: Int
     public var defaultDays: Int
     public var maxDays: Int
+    public var lostPhoneHours: Int?
+    public var maxLostPhoneHours: Int?
 
-    public init(historyDays: Int, defaultDays: Int = 3, maxDays: Int = 366) {
+    public init(
+        historyDays: Int, defaultDays: Int = 3, maxDays: Int = 366, lostPhoneHours: Int? = nil,
+        maxLostPhoneHours: Int? = nil
+    ) {
         self.historyDays = historyDays
         self.defaultDays = defaultDays
         self.maxDays = maxDays
+        self.lostPhoneHours = lostPhoneHours
+        self.maxLostPhoneHours = maxLostPhoneHours
     }
 
     enum CodingKeys: String, CodingKey {
         case historyDays = "history_days"
         case defaultDays = "default_days"
         case maxDays = "max_days"
+        case lostPhoneHours = "lost_phone_hours"
+        case maxLostPhoneHours = "max_lost_phone_hours"
     }
 }
 
-/// `PUT /location/settings`.
+/// `PUT /location/settings`: either or both.
 public struct LocationHistorySettingsForm: Codable, Hashable, Sendable {
-    public var historyDays: Int
+    public var historyDays: Int?
+    public var lostPhoneHours: Int?
 
-    public init(historyDays: Int) { self.historyDays = historyDays }
+    public init(historyDays: Int? = nil, lostPhoneHours: Int? = nil) {
+        self.historyDays = historyDays
+        self.lostPhoneHours = lostPhoneHours
+    }
 
     enum CodingKeys: String, CodingKey {
         case historyDays = "history_days"
+        case lostPhoneHours = "lost_phone_hours"
     }
 }

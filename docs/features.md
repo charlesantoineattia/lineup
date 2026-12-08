@@ -190,7 +190,8 @@ Its state and position, locked or warmed up on your yes, unlocked only with proo
 Where you are and where you were, tasks when you arrive or leave, travel time, a home that moves, Find My.
 
 - **Where am I?**: your position, "where is my phone?", in words when you want street names. _Optional: the location feature and Lineup on your phone._ [More](location.md) <!-- tools: location, place_names; hub: location -->
-- **Where was I?**: the days you choose kept as stays, "where was I yesterday around 3 pm?", behind Face ID in the app and a passkey on the web. _Optional: the location feature._ [More](location.md) <!-- tools: location -->
+- **Where was I?**: the days you choose kept as stays and moves, short trips too with regular tracking, "where was I yesterday around 3 pm?", behind Face ID in the app and a passkey on the web. _Optional: the location feature._ [More](location.md) <!-- tools: location -->
+- **Lost phone**: with regular tracking, a word from the assistant when the phone goes quiet for hours, with its last position and battery. _Optional: the location feature and Lineup on your phone._ [More](location.md#a-lost-phone)
 - **Places and tasks on arrival**: your places (home, spots in season, those you name) and a task that runs when you arrive or leave. _Optional: the location feature, and tasks kept in GitHub to edit them in the app._ [More](location.md#tasks-on-arrival-or-departure)
 - **Travel time**: how long the drive from home takes, from OpenStreetMap, no account needed. _Built in._ [More](mail-calendar.md) <!-- tools: travel -->
 - **A home that moves**: your next homes with their dates; the weather, activities and alerts follow you. _Optional: your next homes in the settings._ [More](outdoor.md#ridexp-optional)

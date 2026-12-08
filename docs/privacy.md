@@ -109,7 +109,12 @@ your device's settings.
   hub only.
 - **Face ID or Touch ID**: to lock parts of the app. The check happens on your device.
 - **Location**: off by default. Once you turn it on, the app tells your hub when you arrive
-  at or leave the places you chose, and roughly where you are. It never follows your route.
+  at or leave the places you chose, when you arrive somewhere and leave again, and roughly
+  where you are. It follows your route only if you also turn on "Regular tracking", a
+  second switch, off by default: then it sends a position about every 100 m in the
+  background, with the battery level, so your history shows short trips and your hub knows
+  where your phone last was. Positions go to your hub only. If your phone goes quiet with
+  regular tracking on, your hub tells you so in your own chats, with that last position.
 - **Local network**: to reach your hub when it runs at home, on your network.
 
 ## The demo

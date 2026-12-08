@@ -70,7 +70,7 @@ Checked on 2026-12-08 against the [App Review Guidelines](https://developer.appl
 | 2.3.3, 2.3.8, 2.3.14 Screenshots and assets | The app in use, fit for all audiences, no misleading claims | Taken from the demo data by `apple/AppStore/screenshots.sh`: real screens, fictional people and repositories |
 | 2.3.7 Name, subtitle, keywords | 30 characters, unique name, no third-party marks or other apps' names | "Lineup" and "Lineup Assistant" are taken: see [the name](#name-and-subtitle). `forbidden_words.txt` keeps third-party marks out of the texts |
 | 2.5.1 Public APIs | No private API | None in Release: the one `dlsym` (Mac snapshots) compiles in Debug only; no `NSSelectorFromString`, `NSClassFromString` or private framework |
-| 2.5.4 Background modes | Each declared mode used for its purpose | `location` was declared without being used (significant changes and region monitoring need no background mode): removed. `audio` plays a guided workout's spoken cues with the screen locked; `fetch` and `remote-notification` refresh the lists and widgets |
+| 2.5.4 Background modes | Each declared mode used for its purpose | `location` serves one user-visible feature only, "Regular tracking" (off by default, its own switch with a battery note, the blue status-bar indicator shown while it runs): the user's own location history with short trips, and a recent last known position for a lost phone, both on the user's own server. Significant changes, visits and region monitoring need no background mode. The review notes say where the switch is. `audio` plays a guided workout's spoken cues with the screen locked; `fetch` and `remote-notification` refresh the lists and widgets |
 | 2.5.6 Web browsing | WebKit for any in-app browser | No web view: links open in Safari. The server's remote browser is never shown in the app |
 | 4.2 Minimum functionality | More than a website, useful on its own | Native iPhone and Mac app (widgets, Live Activities, controls, Shortcuts, menu bar, offline copy). It needs the user's server, and the demo shows everything without one |
 | 4.5.4 Push notifications | Not required for the app to work | The app works fully without them; they are asked for on the last onboarding step, optional |
@@ -339,10 +339,11 @@ All optional, asked when the feature is first used:
 - Photo library: attaching a photo to a meal.
 - Microphone: a voice message to the assistant.
 - Face ID: optional lock of the work space and of the position history.
-- Location: off by default, turned on by the user in Settings > Devices > Location. It uses region monitoring and significant location changes for the user's own places, never continuous tracking, and sends them only to the user's own hub.
+- Location: off by default, turned on by the user in Settings > Devices > Location (or the top of Places). It uses region monitoring for the user's own places, visits and significant location changes, and sends positions only to the user's own hub; the publisher receives none.
 - Local network: reaching a hub that runs at home.
 
 BACKGROUND MODES
+- location: used by one user-visible feature only, "Regular tracking" ("Suivi régulier"), a separate switch under Settings > Devices > Location, off by default, with a one-line battery note next to it. When the user turns it on, the app receives standard location updates in the background (about every 100 m, hundred-metre accuracy, paused by iOS when the phone stands still, blue status-bar indicator shown) so that the user's own location history, kept on their own server, includes short trips, and so that their server keeps a recent last known position of the phone: if the phone stops reporting for several hours (a setting, 6 h by default), the user's assistant tells them once, in their own chats on another device, with that last position and a pointer to Apple's Find My. The history and the last known position are in Places > My positions, behind Face ID. With the switch off, no background updates run. In the demo the switch shows once Location is on; nothing is sent.
 - audio: the spoken cues of a guided workout keep playing while the screen is locked (Personal > a workout programme > start the guided session, then lock the phone).
 - fetch and remote-notification: refresh the lists and widgets when the hub reports a change.
 Notifications are optional: the app works fully without them.
@@ -459,7 +460,8 @@ English pictures come from the same script once the app speaks English
 |---|---|
 | 2.1: the reviewer cannot get past the first screen without a server or an account | "Try the demo" on the first screen, the whole app on sample data; the notes say where it is and offer a live test hub |
 | 2.1: the reviewer cannot find a feature the notes or the description name | The notes walk through each tab and where Settings, the demo's exit and the policy are |
-| 2.5.4: a background mode the reviewer cannot see in use | `location` removed; the notes say how to hear `audio` working |
+| 2.5.4: a background mode the reviewer cannot see in use | `location` serves the regular tracking switch alone, which the notes point to and justify (a user-visible feature, off by default); the notes say how to hear `audio` working |
+| 2.5.4 / 5.1.1: continuous background location | Off by default behind its own switch with a battery note, the blue indicator shown, the data on the user's own server only, a stated purpose (the user's own history and a lost phone) |
 | 5.1.1(i): no privacy policy inside the app | Settings › About links it |
 | 5.1.2(i): data sent to a third-party AI without disclosure | The app sends nothing to an AI; About, the policy and the notes say the user's server calls the provider the user chose |
 | 4.2: "the app needs an external service and does little on its own" | The description says it is the app of a self-hosted server, and the demo shows a full native app |

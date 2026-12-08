@@ -35,6 +35,9 @@ const fr = {
     confirm: `Effacer les positions plus anciennes${NNBSP}?`,
     confirmDetail: 'Le hub efface tout de suite les positions au-delà de la nouvelle durée.',
     confirmAction: 'Réduire et effacer',
+    lostPhone: 'Téléphone perdu',
+    lostPhoneHours: (hours: number) => (hours === 0 ? 'Jamais' : `${hours}${NBSP}h`),
+    lostPhoneFooter: 'Avec le suivi régulier activé sur l’iPhone, si le téléphone n’envoie plus rien pendant ce temps, l’assistant te prévient une fois avec sa dernière position.',
   },
 
   origin: {
@@ -114,6 +117,9 @@ const en: typeof fr = {
     confirm: 'Erase older positions?',
     confirmDetail: 'The hub erases the positions beyond the new duration right away.',
     confirmAction: 'Shorten and erase',
+    lostPhone: 'Lost phone',
+    lostPhoneHours: (hours: number) => (hours === 0 ? 'Never' : `${hours}${NBSP}h`),
+    lostPhoneFooter: 'With regular tracking on in the iPhone app, if the phone sends nothing for this long, the assistant tells you once with its last position.',
   },
 
   origin: {
@@ -193,6 +199,9 @@ const es: typeof fr = {
     confirm: '¿Borrar las posiciones más antiguas?',
     confirmDetail: 'El hub borra al instante las posiciones que superan la nueva duración.',
     confirmAction: 'Reducir y borrar',
+    lostPhone: 'Teléfono perdido',
+    lostPhoneHours: (hours: number) => (hours === 0 ? 'Nunca' : `${hours}${NBSP}h`),
+    lostPhoneFooter: 'Con el seguimiento regular activado en la app del iPhone, si el teléfono no envía nada durante este tiempo, el asistente te avisa una vez con su última posición.',
   },
 
   origin: {
@@ -272,6 +281,9 @@ const zh: typeof fr = {
     confirm: '删除更早的位置？',
     confirmDetail: 'hub 会立即删除超出新时长的位置。',
     confirmAction: '缩短并删除',
+    lostPhone: '手机丢失',
+    lostPhoneHours: (hours: number) => (hours === 0 ? '从不' : `${hours} 小时`),
+    lostPhoneFooter: '在 iPhone 应用中开启定期跟踪后，如果手机在这段时间内没有发送任何内容，助手会提醒你一次，并附上它的最后位置。',
   },
 
   origin: {

@@ -240,10 +240,10 @@ struct SettingsDeviceRow: View {
 }
 
 #if os(iOS)
-/// Position: this iPhone tells the hub where it is, through iOS's significant changes and the
-/// hub's zones only; the hub alone gets it (with LOCATION_PLACE_NAMES, it asks a map
-/// service to name a spot outside the zones), and off deletes what it kept. In Réglages ›
-/// Appareils and atop the Lieux tab.
+/// Position: this iPhone tells the hub where it is, through iOS's significant changes, visits
+/// and the hub's zones, and with « Suivi régulier » every 100 m or so; the hub alone gets it
+/// (with LOCATION_PLACE_NAMES, it asks a map service to name a spot outside the zones), and
+/// off deletes what it kept. In Réglages › Appareils and atop the Lieux tab.
 struct LocationSharingSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -261,6 +261,17 @@ struct LocationSharingSection: View {
                         action: (SettingsCopy.string("settings.notifications.open_system"), {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }))
+                }
+                Toggle(
+                    isOn: Binding(
+                        get: { model.settings.device.regularTracking }, set: { model.location.setRegularTracking($0) })
+                ) {
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Label(SettingsCopy.string("settings.devices.location.regular"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                        Text(SettingsCopy.string("settings.devices.location.regular.detail"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 LabeledContent(SettingsCopy.string("settings.devices.location.zones"), value: "\(model.location.zoneCount)")
                 if let sent = model.location.lastSentAt {

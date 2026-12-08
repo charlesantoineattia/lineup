@@ -362,6 +362,8 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 |---|---|---|
 | `LOCATION_ENABLED` | `false` | The phone's last position and zone crossings, sent by Lineup (`HUB_ENABLED`), for `get_my_location` and the tasks that wait for an arrival or a departure (`on_zone`). Off: no location route nor tool. |
 | `LOCATION_HISTORY_DAYS` | `3` | Days of positions kept for the history (0 to 366), until the app changes it; 0 keeps the last position only. |
+| `LOCATION_LOST_PHONE_HOURS` | `6` | A phone with Lineup's regular tracking on that sends nothing for this many hours (0 to 72) is said lost, once, in the main chats with its last position, until the app changes it; 0 never ([lost phone](location.md#a-lost-phone)). |
+| `LOCATION_QUIET_START`, `LOCATION_QUIET_END` | `22`, `8` | The hours of the day when the lost-phone message waits. |
 | `LOCATION_HOME_NAME` | `Home` in `LANGUAGE` | The home zone's name. |
 | `LOCATION_ZONES` | `[]` | More places to watch, JSON: `[{"name","latitude","longitude","radius_m"}]` (100 to 5000 m, 300 by default). Home and the spots in season are zones already. |
 | `LOCATION_PLACE_NAMES` | `false` | Name a position outside your places (street, neighbourhood, town) with the Nominatim server of `NOMINATIM_URL`; each lookup sends that position there. |

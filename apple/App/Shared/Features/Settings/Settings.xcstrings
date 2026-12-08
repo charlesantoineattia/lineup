@@ -2371,25 +2371,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easy on the battery: iOS wakes Lineup on significant location changes and when you arrive at or leave your named places (home, spots). The hub keeps the last position, the latest arrivals and departures, and your positions for the time chosen in Places › Keep the history (3 days by default, up to 1 year), then erases them; “Last position only” keeps none. With place names turned on on the hub, it sends a position outside your places to a map service to name the spot. Turning the setting off erases what the hub kept."
+            "value" : "Easy on the battery: iOS wakes Lineup on significant location changes, when you arrive somewhere and leave, and when you arrive at or leave your named places (home, spots); regular tracking adds a position about every 100 m. The hub keeps the last position, the latest arrivals and departures, and your positions for the time chosen in Places › Keep the history (3 days by default, up to 1 year), then erases them; “Last position only” keeps none. With place names turned on on the hub, it sends a position outside your places to a map service to name the spot. Turning the setting off erases what the hub kept."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ahorra batería: iOS despierta Lineup con los cambios de ubicación importantes y al entrar o salir de tus lugares con nombre (casa, spots). El hub guarda la última posición, las últimas entradas y salidas, y tus posiciones durante el tiempo elegido en Lugares › Conservar el historial (3 días por defecto, hasta 1 año), y luego las borra; «Solo la última posición» no guarda ninguna. Con los nombres de lugares activados en el hub, envía una posición fuera de tus lugares a un servicio de mapas para nombrar el sitio. Desactivar el ajuste borra lo que el hub guardaba."
+            "value" : "Ahorra batería: iOS despierta Lineup con los cambios de ubicación importantes, cuando llegas a un sitio y te vas, y al entrar o salir de tus lugares con nombre (casa, spots); el seguimiento regular añade una posición cada 100 m aproximadamente. El hub guarda la última posición, las últimas entradas y salidas, y tus posiciones durante el tiempo elegido en Lugares › Conservar el historial (3 días por defecto, hasta 1 año), y luego las borra; «Solo la última posición» no guarda ninguna. Con los nombres de lugares activados en el hub, envía una posición fuera de tus lugares a un servicio de mapas para nombrar el sitio. Desactivar el ajuste borra lo que el hub guardaba."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Économe en batterie : iOS réveille Lineup aux changements de lieu importants et aux entrées et sorties de tes lieux nommés (maison, spots). Le hub garde la dernière position, les dernières entrées et sorties, et tes positions le temps choisi dans Lieux › Garder l’historique (3 jours par défaut, jusqu’à 1 an), puis les efface ; « Dernière position seulement » n’en garde aucune. Avec les noms de lieux activés sur le hub, il transmet une position hors de tes lieux à un service de cartes pour nommer l’endroit. Couper le réglage efface ce que le hub gardait."
+            "value" : "Économe en batterie : iOS réveille Lineup aux changements de lieu importants, à tes arrivées et départs, et aux entrées et sorties de tes lieux nommés (maison, spots) ; le suivi régulier, lui, envoie une position tous les 100 m environ. Le hub garde la dernière position, les dernières entrées et sorties, et tes positions le temps choisi dans Lieux › Garder l’historique (3 jours par défaut, jusqu’à 1 an), puis les efface ; « Dernière position seulement » n’en garde aucune. Avec les noms de lieux activés sur le hub, il transmet une position hors de tes lieux à un service de cartes pour nommer l’endroit. Couper le réglage efface ce que le hub gardait."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "省电：iOS 会在位置发生重大变化、以及你进出已命名的地点（家、spot）时唤醒 Lineup。hub 会保存最后位置、最近的进出记录，以及你在“地点 › 保留历史记录”中所选时长内的位置（默认 3 天，最长 1 年），之后将其删除；“仅最后位置”则不保留任何位置。如果 hub 上开启了地点名称，它会把你的地点之外的位置发给地图服务，以便为该处命名。关闭此设置会删除 hub 保存的内容。"
+            "value" : "省电：iOS 会在位置发生重大变化、你到达某处又离开、以及你进出已命名的地点（家、spot）时唤醒 Lineup；定期跟踪则大约每 100 米发送一个位置。hub 会保存最后位置、最近的进出记录，以及你在“地点 › 保留历史记录”中所选时长内的位置（默认 3 天，最长 1 年），之后将其删除；“仅最后位置”则不保留任何位置。如果 hub 上开启了地点名称，它会把你的地点之外的位置发给地图服务，以便为该处命名。关闭此设置会删除 hub 保存的内容。"
           }
         }
       }
@@ -9578,6 +9578,87 @@
             "value" : "1 年"
           }
         }
+      }
+    },
+    "settings.devices.location.regular" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Regular tracking" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Seguimiento regular" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Suivi régulier" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "定期跟踪" } }
+      }
+    },
+    "settings.devices.location.regular.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A position about every 100 m, even with Lineup closed: your short trips in the history, and a recent last position if you lose your phone. Uses more battery." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Una posición cada 100 m aproximadamente, incluso con Lineup cerrada: tus trayectos cortos en el historial, y una última posición reciente si pierdes el teléfono. Consume más batería." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une position tous les 100 m environ, même Lineup fermée : tes trajets courts dans l’historique, et une dernière position récente si tu perds ton téléphone. Consomme plus de batterie." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "大约每 100 米记录一个位置，即使 Lineup 已关闭：历史记录中会有你的短途行程，丢失手机时也有最近的最后位置。更耗电。" } }
+      }
+    },
+    "settings.positions.lastknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last known position" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Última posición conocida" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dernière position connue" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最后已知位置" } }
+      }
+    },
+    "settings.positions.battery %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "battery %lld%%" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "batería %lld %%" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "batterie %lld %%" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "电量 %lld%%" } }
+      }
+    },
+    "settings.positions.move" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "On the way" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "En camino" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "En déplacement" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "途中" } }
+      }
+    },
+    "settings.positions.lostphone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Lost phone" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Teléfono perdido" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Téléphone perdu" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手机丢失" } }
+      }
+    },
+    "settings.positions.lostphone.never" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Never" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Nunca" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Jamais" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从不" } }
+      }
+    },
+    "settings.positions.lostphone.hours %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "After %lld h without news" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Tras %lld h sin noticias" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Après %lld h sans nouvelles" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%lld 小时无消息后" } }
+      }
+    },
+    "settings.positions.lostphone.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "With regular tracking on, if your iPhone sends nothing for this long, the assistant tells you once, in your main chats, with its last known position, outside the quiet hours. Apple’s Find My is still the way to make it ring or lock it." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Con el seguimiento regular activado, si tu iPhone no envía nada durante este tiempo, el asistente te avisa una vez, en tus chats principales, con su última posición conocida, fuera de las horas de silencio. Buscar de Apple sigue siendo la forma de hacerlo sonar o bloquearlo." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Avec le suivi régulier activé, si ton iPhone n’envoie plus rien pendant ce temps, l’assistant te prévient une fois, sur tes discussions principales, avec sa dernière position connue, hors des heures calmes. Localiser d’Apple reste le moyen de le faire sonner ou de le verrouiller." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开启定期跟踪后，如果你的 iPhone 在这段时间内没有发送任何内容，助手会在安静时段之外，在你的主要聊天中提醒你一次，并附上它的最后已知位置。要让它响铃或锁定，仍需使用 Apple 的“查找”。" } }
       }
     },
     "settings.positions.last" : {

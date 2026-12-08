@@ -14,8 +14,11 @@ import {
 } from '../../api/location';
 import type { IconName } from '../../design/Icon';
 import { commonCopy, errorMessage } from '../../shared/copy';
+import { number } from '../../shared/format';
 import { listOf } from '../../shared/i18n';
 import { placesCopy as copy } from './copy';
+
+const NBSP = ' ';
 
 /** A failed call in words; `off` for a `404` (the hub's location off, or no tasks folder). */
 export function placesErrorText(error: unknown, off: string): string {
@@ -34,6 +37,37 @@ export function placesErrorText(error: unknown, off: string): string {
 /** The menu's durations, with the hub's own when it is none of them. */
 export function keptChoices(current: number): number[] {
   return [...new Set([0, 1, 3, 7, 14, 30, 90, 180, 365, current])].sort((a, b) => a - b);
+}
+
+/** The lost-phone menu's hours (0: never), with the hub's own when it is none of them. */
+export function lostPhoneChoices(current: number): number[] {
+  return [...new Set([0, 3, 6, 12, 24, 48, current])].sort((a, b) => a - b);
+}
+
+const EARTH_RADIUS_M = 6_371_000;
+
+function metresBetween(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad;
+  const dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(a));
+}
+
+/** The place a point lies in, the nearest centre when places overlap; null outside them all. */
+export function zoneAt(zones: LocationZone[], latitude: number, longitude: number): LocationZone | null {
+  let best: { zone: LocationZone; metres: number } | null = null;
+  for (const zone of zones) {
+    const metres = metresBetween(latitude, longitude, zone.latitude, zone.longitude);
+    if (metres <= zone.radius_m && (!best || metres < best.metres)) best = { zone, metres };
+  }
+  return best?.zone ?? null;
+}
+
+/** "850 m", "2,4 km", "36 km". */
+export function distanceText(metres: number): string {
+  if (metres < 1000) return `${number(Math.round(metres / 10) * 10)}${NBSP}m`;
+  return `${number(metres / 1000, metres < 10_000 ? 1 : 0)}${NBSP}km`;
 }
 
 export function zoneIcon(zone: LocationZone): IconName {

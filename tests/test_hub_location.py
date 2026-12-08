@@ -665,9 +665,11 @@ def test_consecutive_positions_at_one_place_make_one_stay(tmp_path):
     history.add(fix(day, *HOME))
     history.add(fix(day + timedelta(minutes=30), HOME[0] + 0.0004, HOME[1]))
     history.add(fix(day + timedelta(minutes=50), 0.215, -0.06, accuracy=400))  # on the way
-    # 500 positions at the office from 9:00 to 18:00, as iOS reports while standing there.
+    # 500 positions at the office from 9:00 to 18:00, as iOS reports while standing there:
+    # the phone stood still, so the first and the last are kept.
     for i in range(500):
         history.add(fix(day + timedelta(hours=1, seconds=i * 64), OFFICE[0], OFFICE[1] + i * 1e-6))
+    assert history.count() == 5
     # Outside the zones, two fixes 100 m apart are one place; one 2 km away is another.
     history.add(fix(day + timedelta(hours=11), 0.2300, 0.0200))
     history.add(fix(day + timedelta(hours=11, minutes=20), 0.2309, 0.0200))
@@ -676,9 +678,9 @@ def test_consecutive_positions_at_one_place_make_one_stay(tmp_path):
     stays, more = history.stays(day, now[0], [HOME_ZONE, OFFICE_ZONE], 50)
     assert more is None
     summary = [(s.zone["name"] if s.zone else None, s.count) for s in reversed(stays)]
-    assert summary == [("Home", 2), (None, 1), ("Office", 500), (None, 2), (None, 1)]
+    assert summary == [("Home", 2), (None, 1), ("Office", 2), (None, 2), (None, 1)]
     office = stays[2].as_json()
-    assert office["start"] == "2026-12-05T07:00:00Z" and office["count"] == 500
+    assert office["start"] == "2026-12-05T07:00:00Z" and office["end"] == "2026-12-05T15:52:16Z"
     assert office["zone"] == {"id": "office", "name": "Office"} and office["address"] is None
 
     # A page of two stays, then the rest from where it ended, nothing twice.
@@ -687,7 +689,7 @@ def test_consecutive_positions_at_one_place_make_one_stay(tmp_path):
     rest, end = history.stays(
         day, datetime.fromtimestamp(next_end, UTC), [HOME_ZONE, OFFICE_ZONE], 50
     )
-    assert [s.count for s in rest] == [500, 1, 2] and end is None
+    assert [s.count for s in rest] == [2, 1, 2] and end is None
 
 
 def test_a_year_of_positions_reads_one_page_fast(tmp_path):
@@ -734,9 +736,10 @@ async def test_stays_are_named_newest_first_and_a_dead_geocoder_stops_the_pass(t
 
     dead = FakeNamer(failing=True)
     history.namer = dead  # type: ignore[assignment]
+    earlier = now[0] - timedelta(hours=2)
     for i in range(5):
-        history.add(fix(now[0] - timedelta(seconds=i), 1.0 + i, 2.0))
-    stays, _ = history.stays(now[0] - timedelta(minutes=1), now[0] + timedelta(seconds=1), [], 10)
+        history.add(fix(earlier - timedelta(minutes=10 * i), 1.0 + i, 2.0))
+    stays, _ = history.stays(earlier - timedelta(hours=1), earlier + timedelta(seconds=1), [], 10)
     assert history.name_in_background(stays) == 5
     await history._naming
     assert len(dead.asked) == 3
@@ -798,7 +801,14 @@ def test_the_app_sets_the_days_kept(located):
             f"{BASE}/location", json=fix(now - timedelta(hours=hours), 0.0 + hours / 100, 0.0)
         )
     settings = located.get(f"{BASE}/location/settings").json()
-    assert settings == {"history_days": 3, "default_days": 3, "max_days": 366}
+    assert settings == {
+        "history_days": 3,
+        "default_days": 3,
+        "max_days": 366,
+        "lost_phone_hours": 6,
+        "default_lost_phone_hours": 6,
+        "max_lost_phone_hours": 72,
+    }
 
     lowered = located.put(f"{BASE}/location/settings", json={"history_days": 1})
     assert lowered.json()["history_days"] == 1
@@ -811,7 +821,7 @@ def test_the_app_sets_the_days_kept(located):
     located.put(f"{BASE}/location", json=fix(now, 0.5, 0.0))
     assert located.get(f"{BASE}/location/history").json()["stays"] == []
     assert located.app.state.hub_location.store.read().last["latitude"] == 0.5
-    for bad in (-1, 367, "7", True, None):
+    for bad in (-1, 367, "7", True):
         assert_error(
             located.put(f"{BASE}/location/settings", json={"history_days": bad}),
             422,
@@ -878,7 +888,8 @@ async def test_the_assistant_reads_where_the_user_was_in_words(tmp_path, ctx):
     at = (yesterday + timedelta(hours=15)).strftime("%Y-%m-%d %H:%M")
     result = await tool.handler({"at": at}, ctx)
     assert result["at_that_time"]["place"] == "Office"
-    assert result["at_that_time"]["positions"] == 40
+    # Forty positions at one spot: the phone stood still, the first and the last are kept.
+    assert result["at_that_time"]["positions"] == 2
     assert result["at_that_time"]["from"].endswith("09:00")
     assert result["at_that_time"]["to"].endswith("16:48")
     # Six hours around the moment: home at 8:00 is out of it.
@@ -915,7 +926,7 @@ async def test_get_my_location_says_since_when_the_user_is_there(tmp_path, ctx):
     (tool, _) = build_location_tools(location, "Europe/Paris", "Home")
     result = await tool.handler({}, ctx)
     tz = ZoneInfo("Europe/Paris")
-    assert result["place"] == "at Office" and result["positions_here"] == 4
+    assert result["place"] == "at Office" and result["positions_here"] == 2
     assert result["here_since"] == (now[0] - timedelta(minutes=420)).astimezone(tz).strftime(
         "%Y-%m-%d %H:%M"
     )

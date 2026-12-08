@@ -147,6 +147,20 @@ enum SettingsCopy {
         }
     }
 
+    /// When a silent phone is told: « Jamais », « Après 6 h sans nouvelles ».
+    static func lostPhoneHours(_ hours: Int) -> String {
+        hours == 0 ? string("settings.positions.lostphone.never") : string("settings.positions.lostphone.hours \(hours)")
+    }
+
+    /// « il y a 2 heures · batterie 18 % »: the last known position's age and the phone's battery.
+    static func lastKnown(_ last: LocationState.Last) -> String {
+        var parts = [last.recordedAt.formatted(.relative(presentation: .named).locale(.hub))]
+        if let battery = last.battery {
+            parts.append(string("settings.positions.battery \(Int((battery * 100).rounded()))"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
     /// « Du 23 nov. au 26 nov. · 42 séjours », and « … » while older pages still come.
     static func periodLine(from: Date, to: Date, stays: Int, more: Bool) -> String {
         let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(.hub)

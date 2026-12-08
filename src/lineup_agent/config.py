@@ -732,6 +732,12 @@ class Settings(BaseSettings):
     # Days of positions kept for Lineup's history and get_my_location_history, until the
     # app changes it; 0 keeps the last position only.
     location_history_days: int = Field(3, ge=0, le=366)
+    # A phone with Lineup's regular tracking on that tells the hub nothing for this many hours
+    # is said lost, once, in the main chats with its last position, until the app changes it;
+    # 0 never. Not during LOCATION_QUIET_START to LOCATION_QUIET_END (hours of the day).
+    location_lost_phone_hours: int = Field(6, ge=0, le=72)
+    location_quiet_start: int = Field(22, ge=0, le=23)
+    location_quiet_end: int = Field(8, ge=0, le=23)
     # The home zone's name (around HOME_LATITUDE/HOME_LONGITUDE). Empty: "Home" in LANGUAGE.
     location_home_name: str = ""
     # More places to watch, JSON: [{"name":"Office","latitude":0.0,"longitude":0.0,

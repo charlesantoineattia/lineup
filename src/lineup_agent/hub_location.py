@@ -1,10 +1,12 @@
 """Where the user is, from the Lineup app on their phone (docs/location.md, hub-api.md §15).
 
-The app sends a position when the phone reports a significant location change, and an enter
-or exit when it crosses one of the zones the hub names (home, the spots in season, the
-places of ``LOCATION_ZONES`` and the app's own). The hub keeps the last position and the
-latest zone transitions: a new position replaces the previous one, and the transitions list
-is cut to a few entries. That file is in the hub's folder.
+The app sends a position when the phone reports a significant location change or a visit (an
+arrival, a departure), every 100 m or so with its regular tracking on, and an enter or exit
+when it crosses one of the zones the hub names (home, the spots in season, the places of
+``LOCATION_ZONES`` and the app's own). The hub keeps the last position (with the phone's
+battery when sent), the latest zone transitions, and per phone whether its regular tracking
+is on (hub_lost_phone.py): a new position replaces the previous one, and the transitions
+list is cut to a few entries. That file is in the hub's folder.
 
 Apart, every position is also kept as many days as the user chose (hub_location_history.py),
 read as stays by Lineup (``GET /location/history``) and the assistant's
@@ -53,6 +55,7 @@ from lineup_agent.hub_cache import CachedFile, HubCache, cache_of
 from lineup_agent.hub_location_history import (
     HISTORY_DB,
     MAX_DAYS,
+    MAX_LOST_PHONE_HOURS,
     SETTINGS_FILE,
     HistorySettings,
     LocationHistory,
@@ -104,7 +107,12 @@ MAX_RADIUS_M = 5000
 NAME_LIMIT = 60
 # Positions this far from a zone's centre, beyond its radius, still read as "near" it.
 NEAR_M = 2000
-SOURCES = ("significant", "region", "manual")
+# How the phone got a position: a significant change, a zone's boundary, the app in front,
+# regular tracking's updates, a visit (an arrival or a departure). GET /location/zones lists
+# them, so an app maps the ones an older hub would refuse to "significant".
+SOURCES = ("significant", "region", "manual", "continuous", "visit")
+# Whether regular tracking is on on the phone that sent a position.
+TRACKING = ("regular", "light")
 # A transition the app could only send this late (offline, then retried) is kept, but the
 # zone tasks no longer run for it: a departure told hours later is no departure.
 LATE_TRANSITION = timedelta(minutes=30)
@@ -213,13 +221,19 @@ def _save(file: Path, data: Any) -> None:
 
 @dataclass
 class Location:
-    """What the hub keeps: the last position, and the latest zone transitions."""
+    """What the hub keeps: the last position, the latest zone transitions, and per phone
+    whether its regular tracking is on and what the lost-phone watch already did
+    (hub_lost_phone.py)."""
 
     last: dict[str, Any] | None = None
     transitions: list[Transition] | None = None
+    phones: dict[str, dict[str, Any]] | None = None
 
     def as_json(self) -> dict[str, Any]:
         return {"last": self.last, "transitions": self.transitions or []}
+
+    def kept(self) -> dict[str, Any]:
+        return {**self.as_json(), "phones": self.phones or {}}
 
 
 class LocationStore:
@@ -239,31 +253,55 @@ class LocationStore:
             return Location()
         last = data.get("last")
         transitions = data.get("transitions")
+        phones = data.get("phones")
         return Location(
             last if isinstance(last, dict) else None,
             [t for t in transitions if isinstance(t, dict)]
             if isinstance(transitions, list)
             else [],
+            {k: v for k, v in phones.items() if isinstance(v, dict)}
+            if isinstance(phones, dict)
+            else {},
         )
 
     def _write(self, location: Location) -> None:
         try:
-            _save(self._file, location.as_json())
+            _save(self._file, location.kept())
         except OSError as exc:
             log.exception("Could not write %s", self._file)
             raise HubError(503, "storage", "The hub could not keep the position.") from exc
 
     def record(self, fix: dict[str, Any]) -> bool:
         """Keeps a position unless the one kept was recorded later (iOS hands a cached,
-        older fix when the app starts watching): back, whether it was kept."""
+        older fix when the app starts watching, a visit comes late): back, whether it was
+        kept. Its phone's tracking and battery are kept either way."""
         location = self.read()
+        changed = _note_phone(location, fix)
         kept = _parse(location.last.get("recorded_at")) if location.last else None
         recorded = _parse(fix["recorded_at"])
-        if kept is not None and recorded is not None and recorded < kept:
-            return False
-        location.last = fix
+        newer = kept is None or recorded is None or recorded >= kept
+        if newer:
+            location.last = fix
+        elif (
+            location.last is not None
+            and "battery" in fix
+            and fix["device"] == location.last.get("device")
+        ):
+            location.last["battery"] = fix["battery"]
+        if newer or changed:
+            self._write(location)
+        return newer
+
+    def phone(self, device: str) -> dict[str, Any]:
+        return (self.read().phones or {}).get(device, {})
+
+    def mark_phone(self, device: str, **values: Any) -> None:
+        """What the lost-phone watch did for a phone (hub_lost_phone.py)."""
+        location = self.read()
+        phones = location.phones or {}
+        phones[device] = {**phones.get(device, {}), **values}
+        location.phones = phones
         self._write(location)
-        return True
 
     def transition(self, transition: Transition) -> Transition | None:
         """Keeps a zone transition, unless it repeats the zone's latest one (iOS may report
@@ -335,6 +373,20 @@ class HubLocation:
             self.history.clear()
 
 
+def _note_phone(location: Location, fix: dict[str, Any]) -> bool:
+    """Whether the phone's regular tracking is on, as its newest position says; back,
+    whether that changed."""
+    if "tracking" not in fix:
+        return False
+    phones = location.phones or {}
+    before = phones.get(fix["device"], {})
+    if before.get("tracking") == fix["tracking"]:
+        return False
+    phones[fix["device"]] = {**before, "tracking": fix["tracking"], "since": fix["received_at"]}
+    location.phones = phones
+    return True
+
+
 def _location(request: Request) -> HubLocation:
     location: HubLocation | None = getattr(request.app.state, "hub_location", None)
     if location is None:
@@ -380,20 +432,34 @@ def _instant(body: dict[str, Any], key: str) -> str:
 
 
 def fix_of(body: dict[str, Any], device: str) -> dict[str, Any]:
-    return {
+    """A position as kept. ``tracking``, ``battery`` and a visit's ``arrived_at`` and
+    ``departed_at`` only when the app sent them (an older app sends none)."""
+    source = choice_field(body, "source", SOURCES) if "source" in body else "significant"
+    fix = {
         "latitude": _number(body, "latitude", -90, 90, required=True),
         "longitude": _number(body, "longitude", -180, 180, required=True),
         "accuracy_m": _number(body, "accuracy_m", 0, 100_000, required=False),
         "recorded_at": _instant(body, "recorded_at"),
         "received_at": now_iso(),
-        "source": choice_field(body, "source", SOURCES) if "source" in body else "significant",
+        "source": source,
         "device": device,
     }
+    if "tracking" in body:
+        fix["tracking"] = choice_field(body, "tracking", TRACKING)
+    if body.get("battery") is not None:
+        fix["battery"] = _number(body, "battery", 0, 1, required=False)
+    if source == "visit":
+        for key in ("arrived_at", "departed_at"):
+            if body.get(key) is not None:
+                fix[key] = _instant(body, key)
+        if "recorded_at" not in body:
+            fix["recorded_at"] = fix.get("departed_at") or fix.get("arrived_at") or now_iso()
+    return fix
 
 
 @router.get("/location/zones")
 async def zones(request: Request, _me: AppDevice) -> Response:
-    return respond(request, {"zones": _location(request).zones()})
+    return respond(request, {"zones": _location(request).zones(), "sources": list(SOURCES)})
 
 
 def _refused(route: str, error: HubError) -> HubError:
@@ -475,6 +541,16 @@ async def _post_transition(request: Request, location: HubLocation, me: Device) 
     )
 
 
+@router.get("/location")
+async def get_location(request: Request, me: AppDevice) -> Response:
+    """The last known position (with the phone's battery when it sent it) and the latest
+    crossings: « Dernière position connue » in Lineup's places. A browser reads it only after
+    a passkey check, as the history (hub_passkeys.py)."""
+    location = _location(request)
+    check_positions(request, me)
+    return respond(request, {"location": location.store.read().as_json()})
+
+
 @router.delete("/location")
 async def delete_location(request: Request, _me: AppDevice) -> Response:
     _location(request).clear()
@@ -546,22 +622,40 @@ async def location_settings(request: Request, _me: AppDevice) -> Response:
 
 @router.put("/location/settings")
 async def set_location_settings(request: Request, me: AppDevice) -> Response:
-    """How many days of positions the hub keeps; lowered, the older ones go at once."""
+    """How many days of positions the hub keeps (lowered, the older ones go at once), and
+    after how many hours of silence a phone on regular tracking is said lost (0: never).
+    Each is optional; an older app sends ``history_days`` alone."""
     history = _history(_location(request))
     body = await read_json(request)
     days = body.get("history_days")
-    if isinstance(days, bool) or not isinstance(days, int) or not 0 <= days <= MAX_DAYS:
+    hours = body.get("lost_phone_hours")
+    if days is None and hours is None:
+        raise invalid("history_days", "history_days or lost_phone_hours is required.")
+    if days is not None and not _whole_up_to(days, MAX_DAYS):
         raise invalid("history_days", f"history_days must be a whole number from 0 to {MAX_DAYS}.")
-    before = history.days
-    dropped = history.set_days(days, me.id)
-    log.info(
-        "Location history kept %d day(s), was %d, by %s; %d position(s) deleted",
-        days,
-        before,
-        me.id,
-        dropped,
-    )
+    if hours is not None and not _whole_up_to(hours, MAX_LOST_PHONE_HOURS):
+        raise invalid(
+            "lost_phone_hours",
+            f"lost_phone_hours must be a whole number from 0 to {MAX_LOST_PHONE_HOURS}.",
+        )
+    if hours is not None:
+        history.settings.set_lost_phone_hours(hours, me.id)
+        log.info("Lost phone said after %d hour(s) of silence, by %s", hours, me.id)
+    if days is not None:
+        before = history.days
+        dropped = history.set_days(days, me.id)
+        log.info(
+            "Location history kept %d day(s), was %d, by %s; %d position(s) deleted",
+            days,
+            before,
+            me.id,
+            dropped,
+        )
     return respond(request, history.settings.as_json())
+
+
+def _whole_up_to(value: Any, high: int) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= high
 
 
 def open_location(
@@ -579,7 +673,11 @@ def open_location(
         places,
         LocationHistory(
             folder / HISTORY_DB,
-            HistorySettings(folder / SETTINGS_FILE, settings.location_history_days),
+            HistorySettings(
+                folder / SETTINGS_FILE,
+                settings.location_history_days,
+                settings.location_lost_phone_hours,
+            ),
         ),
         namer,
     )

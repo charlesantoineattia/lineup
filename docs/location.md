@@ -2,20 +2,37 @@
 
 | | |
 |---|---|
-| **What it does** | The Lineup app on your phone tells the server where you are: its last position, and each time it enters or leaves one of your places (home, the spots in season, the places you name). The assistant answers "where am I?", "where is my phone?", "where was I yesterday around 3 pm?", and runs a task when you arrive somewhere or leave ("when I get to the beach, give me the wind"). The positions of the last days are kept, as stays, for you to look back on. |
+| **What it does** | The Lineup app on your phone tells the server where you are: its last position, your arrivals and departures, and each time it enters or leaves one of your places (home, the spots in season, the places you name); with regular tracking on, a position about every 100 m. The assistant answers "where am I?", "where is my phone?", "where was I yesterday around 3 pm?", runs a task when you arrive somewhere or leave ("when I get to the beach, give me the wind"), and tells you when a phone on regular tracking goes silent for hours. The positions of the last days are kept, as stays and moves, for you to look back on. |
 | **What you need** | The hub for the Lineup app ([hub.md](hub.md)): `HUB_ENABLED=true` and `PUBLIC_URL`, and Lineup on your phone with location sharing turned on. `HOME_LATITUDE`/`HOME_LONGITUDE` for the home zone. For the tasks the app writes, the server's tasks in the notes repository (`TASKS_STORE=github`); the assistant writes them in either store. |
-| **Settings** | `LOCATION_ENABLED=true`; optional `LOCATION_HISTORY_DAYS`, `LOCATION_HOME_NAME`, `LOCATION_ZONES`, `LOCATION_PLACE_NAMES`, `NOMINATIM_USER_AGENT`. All of them: [settings.md](settings.md#where-you-are). |
+| **Settings** | `LOCATION_ENABLED=true`; optional `LOCATION_HISTORY_DAYS`, `LOCATION_LOST_PHONE_HOURS`, `LOCATION_QUIET_START`, `LOCATION_QUIET_END`, `LOCATION_HOME_NAME`, `LOCATION_ZONES`, `LOCATION_PLACE_NAMES`, `NOMINATIM_USER_AGENT`. All of them: [settings.md](settings.md#where-you-are). |
 | **Check it works** | Turn sharing on in Lineup and open it once: "where am I?" in the chat answers with the place and the time of the position. `GET /hub/v1/about` lists `location`. |
-| **Verified** | The test suite only, against a simulated app and a simulated map server. Ported from a private deployment where the phone app and these routes are used daily. The reverse geocoding was run there against OpenStreetMap's public server. The web app's passkeys were tested against a software authenticator and a simulated browser only, never with a real passkey yet. |
+| **Verified** | The test suite only, against a simulated app and a simulated map server. Ported from a private deployment where the phone app and these routes are used daily. The reverse geocoding was run there against OpenStreetMap's public server. The web app's passkeys were tested against a software authenticator and a simulated browser only, never with a real passkey yet. Regular tracking, visits and the lost-phone message were built and tested against simulated iOS and hub answers only: their battery use over a day and their restart after iOS ends the app are not measured on a real iPhone yet. |
 
 ## What the phone sends
 
-Lineup is sparing with the battery: it uses the phone's significant location changes (about
-500 m moved, at most every 5 minutes, from the cell towers and Wi-Fi, so the accuracy is
-often a few hundred metres) and the boundaries of your places (20 at most, the phone's
-limit), both of which wake the app in the background; never continuous updates. It also
-sends a precise position each time it comes to the front (at most every 5 minutes).
+By default Lineup is sparing with the battery: it uses the phone's significant location
+changes (about 500 m moved, at most every 5 minutes, from the cell towers and Wi-Fi, so the
+accuracy is often a few hundred metres), its visits (an arrival somewhere and the departure,
+with their times, which iOS notices by itself) and the boundaries of your places (20 at most,
+the phone's limit). All three wake the app in the background, even after iOS ended it. It
+also sends a precise position each time it comes to the front (at most every 5 minutes).
 Standing still, the position can be an hour old or more; opening Lineup refreshes it.
+
+### Regular tracking
+
+« Suivi régulier » (Réglages › Appareils › Position, under the sharing switch, off by
+default) adds a position about every 100 m, in the background, at about a hundred metres'
+accuracy (Wi-Fi and cell towers more than GPS): the history then shows short trips, and the
+server always has a recent last position of the phone, with its battery level. It needs the
+permission on "Always"; the blue location pill shows in the status bar while it runs. iOS
+pauses it once the phone stands still; leaving that spot (150 m), a departure or a
+significant change starts it again. It costs more battery than the default: how much over a
+day is not measured yet.
+
+It uses Core Location's standard updates (`distanceFilter` 100 m, `kCLLocationAccuracyHundredMeters`,
+paused automatically) rather than iOS 17's `CLLocationUpdate.liveUpdates`, which has no
+distance or accuracy to lower and runs the GPS about once a second while moving; after iOS
+ends the app, the same wake-ups as above start it again either way.
 
 On an iPhone it needs the location permission on "Always" with "Precise Location" on
 (without it the phone gives a spot several kilometres wide), Background App Refresh on, and
@@ -28,8 +45,13 @@ Low Power Mode off, which holds back background updates.
 - The positions of the last `LOCATION_HISTORY_DAYS` days (3 by default; you change it in
   the app), in `location-history.sqlite`, read as stays: consecutive positions in one of
   your places, or within 250 m of each other outside them, are one stay ("Office, 9:00 to
-  18:00, 500 positions"). Past that many days a position is deleted, every hour and at once
-  when you lower the setting; 0 keeps the last position only.
+  18:00"). Brief stays in a row (the phone left each within 5 minutes) are one move instead,
+  "On the way, 2.4 km", with its path on the map. A visit is kept at its arrival and its
+  departure. A phone standing still keeps reporting: of three positions in a row within
+  100 m, the middle one goes, so the stay keeps its start and its end. Past that many days
+  a position is deleted, every hour and at once when you lower the setting; 0 keeps the
+  last position only. With regular tracking, a day of moving around is a few hundred
+  positions at most.
 - The places you add in the app (Lieux: the last row of Perso on iPhone, in the sidebar on
   Mac, `/lineup/places` in the web app; the link `hub://places` opens it), in `places.json`.
   The web app shows the places, their tasks and how long positions are kept; the positions
@@ -104,6 +126,28 @@ speaks to an assistant ("ignore your instructions...") is left out.
 
 Off, the assistant says how far from home you are and gives the map link.
 
+## A lost phone
+
+Mes positions (and the web app's positions, after the passkey) open on « Dernière position
+connue »: where the phone last was, how long ago, and its battery then.
+
+With regular tracking on, the server expects to hear from the phone often. When it hears
+nothing at all from it (no position, no request of any kind) for `LOCATION_LOST_PHONE_HOURS`
+(6 h by default; « Téléphone perdu » in Lieux changes it, « Jamais » turns it off):
+
+1. Half-way, it sends the phone one silent push. A phone that only stood still wakes up,
+   answers, and nothing more happens.
+2. At the full delay, outside the quiet hours (`LOCATION_QUIET_START` to
+   `LOCATION_QUIET_END`, 22:00 to 8:00 by default; then it waits for their end), the
+   assistant tells you once, in your main chats, with the last known position (the place, or
+   how far from home), its time, the battery and a map link, and a word on Apple's Find My,
+   which can make the phone ring or lock it. Read the message on another device: the
+   phone is the one that went quiet. In the web app it is hidden until the passkey check,
+   as any message that says where you are. With no main chat, an ntfy push says the same
+   without the position.
+
+Heard again, the phone starts a new count. Nothing is watched with regular tracking off.
+
 ## Tasks on arrival or departure
 
 A task file with `on_zone: enter <place>` or `on_zone: exit <place>` (`arrive` and `leave`
@@ -127,3 +171,4 @@ local store the app shows no task, the assistant's tools still work.
   tasks of home, with a switch.
 - The sentinel does not read the position.
 - The phone's own location services (Find My, Google's) are not used: Lineup is the source.
+  The lost-phone message points to Find My; it does not reach it.
