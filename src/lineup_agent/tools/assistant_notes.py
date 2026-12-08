@@ -1226,7 +1226,9 @@ def build_assistant_note_tools(
             },
             handler=create_assistant_reminder,
             needs_clean_turn=True,
-            describe=describe_whole(s.assistant_reminder_label),
+            describe=describe_whole(
+                s.assistant_reminder_label, ("on", "until"), timezone, language
+            ),
             multiline_args=frozenset({"details", "title"}),
         ),
         Tool(

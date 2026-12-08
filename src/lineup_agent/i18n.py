@@ -94,6 +94,10 @@ class Strings:
     chat_reminders_not_created: str
     chat_choice_expired: str
     waiting_in_poll: str
+    # The same in the Lineup app's chat, where what waits is a card with a checkbox per
+    # action and buttons (hub_chat.py), and what it says once the user declined some there.
+    waiting_in_card: str
+    card_declined: str
     poll_name: str
     poll_validate: str
     poll_cancel: str
@@ -510,6 +514,23 @@ class Strings:
     # The wizard's last line (scripts/setup.py): where to keep the secrets out of .env.
     setup_secrets_hint: str
     decimal_separator: str
+    # Dates and times as people say them (when.py): weekdays from Monday, short month
+    # names from January, the 1st of a month, the days next to today, how the parts join,
+    # and examples for the prompt.
+    when_weekdays: tuple[str, ...]
+    when_months: tuple[str, ...]
+    when_first: str
+    when_today: str
+    when_tomorrow: str
+    when_yesterday: str
+    when_date: str  # {weekday} {day} {month}
+    when_date_year: str  # {weekday} {day} {month} {year}
+    when_hour: str  # {hour}
+    when_time: str  # {hour} {minute}
+    when_at: str  # {day} {time}
+    when_same_day: str  # {day} {start} {end}
+    when_span: str  # {start} {end}
+    when_examples: str
 
 
 LANGUAGES: dict[str, Strings] = {
@@ -572,7 +593,7 @@ LANGUAGES: dict[str, Strings] = {
         draft_change_attach="attach {files}",
         draft_change_remove="remove {files}",
         draft_no_change="nothing changes",
-        calendar_add_summary='Add to the calendar "{title}", from {start} to {end}{where}{notes}',
+        calendar_add_summary='Add to the calendar "{title}", {when}{where}{notes}',
         calendar_where=", at {location}",
         calendar_notes=" (notes: {notes})",
         draft_line='Draft saved: {to}, "{subject}"{files}',
@@ -597,6 +618,8 @@ LANGUAGES: dict[str, Strings] = {
         ),
         chat_choice_expired="This one is too old for me: ask me again.",
         waiting_in_poll="🕒 *Waiting for your go*, pick below 👇",
+        waiting_in_card="🕒 *Waiting for your go*: tick what you want me to do, then approve.",
+        card_declined="Declined, I won't do those.",
         poll_name="Which ones do I do? Tick, then Go",
         poll_validate="✅ Go",
         poll_cancel="❌ Cancel",
@@ -1309,6 +1332,41 @@ LANGUAGES: dict[str, Strings] = {
             "(docs/secrets.md)."
         ),
         decimal_separator=".",
+        when_weekdays=(
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+        ),
+        when_months=(
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
+        ),
+        when_first="1",
+        when_today="today",
+        when_tomorrow="tomorrow",
+        when_yesterday="yesterday",
+        when_date="{weekday} {day} {month}",
+        when_date_year="{weekday} {day} {month} {year}",
+        when_hour="{hour}:00",
+        when_time="{hour}:{minute}",
+        when_at="{day} at {time}",
+        when_same_day="{day} from {start} to {end}",
+        when_span="from {start} to {end}",
+        when_examples='"Saturday 28 Nov at 9:00", "tomorrow at 9:00", "today at 14:30"',
     ),
     "fr": Strings(
         name="French",
@@ -1329,7 +1387,7 @@ LANGUAGES: dict[str, Strings] = {
         briefing_phrases='"le briefing", "mon point du matin", "ma journée"',
         recap_phrases='"le récap", "le point du soir", "ma soirée"',
         detail_offer='"Tu veux le détail pour {spot} ?"',
-        number_examples="8h20, 13 nœuds, 1,5 m",
+        number_examples="8 h 20, 13 nœuds, 1,5 m",
         leave_example='"pars à huit heures vingt"',
         waiting_header="En attente de ton accord (« oui », ou « oui sauf 2 ») :",
         plan_summary="Plan : {plan}",
@@ -1372,9 +1430,7 @@ LANGUAGES: dict[str, Strings] = {
         draft_change_attach="joindre {files}",
         draft_change_remove="retirer {files}",
         draft_no_change="rien ne change",
-        calendar_add_summary=(
-            "Ajouter au calendrier « {title} », du {start} au {end}{where}{notes}"
-        ),
+        calendar_add_summary="Ajouter au calendrier « {title} », {when}{where}{notes}",
         calendar_where=", à {location}",
         calendar_notes=" (notes : {notes})",
         draft_line="Brouillon enregistré : {to}, « {subject} »{files}",
@@ -1401,6 +1457,10 @@ LANGUAGES: dict[str, Strings] = {
         ),
         chat_choice_expired="Celui-ci est trop ancien pour moi : redemande-moi.",
         waiting_in_poll="🕒 *En attente de ton accord*, choisis ci-dessous 👇",
+        waiting_in_card=(
+            "🕒 *En attente de ton accord* : coche ce que tu veux que je fasse, puis accepte."
+        ),
+        card_declined="Refusé, je ne les fais pas.",
         poll_name="Je fais lesquels ? Coche, puis Valider",
         poll_validate="✅ Valider",
         poll_cancel="❌ Annuler",
@@ -2158,6 +2218,33 @@ LANGUAGES: dict[str, Strings] = {
             "secrets (docs/secrets.md)."
         ),
         decimal_separator=",",
+        when_weekdays=("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"),
+        when_months=(
+            "janv.",
+            "févr.",
+            "mars",
+            "avr.",
+            "mai",
+            "juin",
+            "juil.",
+            "août",
+            "sept.",
+            "oct.",
+            "nov.",
+            "déc.",
+        ),
+        when_first="1er",
+        when_today="aujourd'hui",
+        when_tomorrow="demain",
+        when_yesterday="hier",
+        when_date="{weekday} {day} {month}",
+        when_date_year="{weekday} {day} {month} {year}",
+        when_hour="{hour} h",
+        when_time="{hour} h {minute}",
+        when_at="{day} à {time}",
+        when_same_day="{day} de {start} à {end}",
+        when_span="du {start} au {end}",
+        when_examples="« samedi 28 nov. à 9 h », « demain à 9 h », « aujourd'hui à 14 h 30 »",
     ),
 }
 

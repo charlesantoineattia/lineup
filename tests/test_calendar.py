@@ -77,7 +77,7 @@ class FakeCalendar:
         return self._events
 
 
-async def test_events_are_sorted_and_all_day_first(ctx):
+async def test_events_are_sorted_and_all_day_first(ctx, today):
     source = FakeCalendar(
         [
             CalendarEvent("Meeting", datetime(2026, 10, 14, 14, 0, tzinfo=PARIS), None, "Work"),
@@ -93,7 +93,17 @@ async def test_events_are_sorted_and_all_day_first(ctx):
 
     assert [e["title"] for e in result["events"]] == ["Jo's birthday", "Client call", "Meeting"]
     assert result["events"][1]["start"] == "2026-10-14T09:00+02:00"
+    # ISO for the code, and the words the model copies into its reply.
+    assert result["events"][1]["when"] == "Wednesday 14 Oct at 9:00"
+    assert result["events"][0]["when"] == "Wednesday 14 Oct"
     assert result["events"][0]["all_day"] is True
+    (french,) = build_calendar_tools(source, "Europe/Paris", "fr")
+    said = await french.handler({"date": "2026-10-14", "days": 1}, ctx)
+    assert [e["when"] for e in said["events"]] == [
+        "mercredi 14 oct.",
+        "mercredi 14 oct. à 9 h",
+        "mercredi 14 oct. à 14 h",
+    ]
     assert ctx.calendar_places == set()
     start, end = source.ranges[0]
     assert start == datetime(2026, 10, 14, tzinfo=PARIS)
@@ -150,7 +160,7 @@ class WritableCalendar:
         return []
 
 
-async def test_an_event_goes_to_the_default_calendar_in_local_time(ctx):
+async def test_an_event_goes_to_the_default_calendar_in_local_time(ctx, today):
     calendar = WritableCalendar()
     (tool,) = build_calendar_write_tools(calendar, "Europe/Paris")  # type: ignore[arg-type]
     result = await tool.handler(
@@ -164,7 +174,12 @@ async def test_an_event_goes_to_the_default_calendar_in_local_time(ctx):
     with pytest.raises(ToolError, match="YYYY-MM-DD"):
         await tool.handler({"title": "x", "start": "next Tuesday"}, ctx)
 
-    assert result == {"added_to": "Home", "title": "Dentist", "start": "2026-10-27T10:00+01:00"}
+    assert result == {
+        "added_to": "Home",
+        "title": "Dentist",
+        "start": "2026-10-27T10:00+01:00",
+        "when": "Tuesday 27 Oct from 10:00 to 11:00",
+    }
     timed = icalendar.Calendar.from_ical(calendar.added[0]).walk("VEVENT")[0]
     assert timed.decoded("dtstart") == datetime(2026, 10, 27, 10, 0, tzinfo=PARIS)
     assert timed.decoded("dtend") - timed.decoded("dtstart") == timedelta(hours=1)
@@ -175,24 +190,30 @@ async def test_an_event_goes_to_the_default_calendar_in_local_time(ctx):
     assert tool.proposable and tool.needs_clean_turn
 
 
-async def test_an_event_from_an_email_shows_every_detail_before_it_is_added():
+async def test_an_event_from_an_email_shows_every_detail_before_it_is_added(today):
     args = {
         "title": "Visit",
-        "start": "2026-10-27 18:00",
-        "end": "2026-10-27 19:30",
+        "start": "2026-11-28 18:00",
+        "end": "2026-11-28 19:30",
         "location": "North Beach",
         "notes": "Code 12",
     }
     (tool,) = build_calendar_write_tools(WritableCalendar(), "Europe/Paris")  # type: ignore[arg-type]
     (french,) = build_calendar_write_tools(WritableCalendar(), "Europe/Paris", "fr")  # type: ignore[arg-type]
 
+    # The date as people say it, never the ISO timestamp; and never "tomorrow", as the
+    # line may wait days for the user's go.
     assert await tool.summary(args) == (
-        'Add to the calendar "Visit", from 2026-10-27T18:00+01:00 to '
-        "2026-10-27T19:30+01:00, at North Beach (notes: Code 12)"
+        'Add to the calendar "Visit", Saturday 28 Nov from 18:00 to 19:30, at North Beach '
+        "(notes: Code 12)"
     )
     assert await french.summary(args) == (
-        "Ajouter au calendrier « Visit », du 2026-10-27T18:00+01:00 au "
-        "2026-10-27T19:30+01:00, à North Beach (notes : Code 12)"
+        "Ajouter au calendrier « Visit », samedi 28 nov. de 18 h à 19 h 30, à North Beach "
+        "(notes : Code 12)"
+    )
+    over_days = {"title": "Trip", "start": "2027-01-02", "end": "2027-01-05", "all_day": True}
+    assert await french.summary(over_days) == (
+        "Ajouter au calendrier « Trip », du samedi 2 janv. 2027 au lundi 4 janv. 2027"
     )
 
 
@@ -252,7 +273,7 @@ def scheduled_task_reading_mail():
     return ToolContext(Conversation(id="t", turn=1), tainted=True, scheduled=True)
 
 
-async def test_an_event_already_in_any_calendar_is_not_proposed_again():
+async def test_an_event_already_in_any_calendar_is_not_proposed_again(today):
     # A task read a booking confirmation and proposed the appointment the user had
     # already put in their calendar (another calendar than the default one).
     calendar = AgendaWithEvents([DENTIST])
@@ -266,6 +287,7 @@ async def test_an_event_already_in_any_calendar_is_not_proposed_again():
         "title": "Dr Smith",
         "start": "2026-11-26T11:45+01:00",
         "end": "2026-11-26T12:15+01:00",
+        "when": "yesterday from 11:45 to 12:15",
         "location": None,
         "calendar": "Family",
     }

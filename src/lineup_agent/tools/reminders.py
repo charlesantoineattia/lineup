@@ -26,6 +26,7 @@ from lineup_agent.tools.base import (
 )
 from lineup_agent.tools.calendar import format_when
 from lineup_agent.tools.likeness import same_name
+from lineup_agent.when import say_when
 
 if TYPE_CHECKING:
     from lineup_agent.icloud_web import ICloudWeb
@@ -361,6 +362,7 @@ def build_reminder_tools(source: ReminderSource, timezone: str, language: str = 
             "id": r.id,
             "title": r.title,
             "due": format_when(r.due, tz),
+            "when": say_when(r.due, tz, language) if r.due else None,
             "overdue": moment is not None and moment < now,
             "list": r.list_name,
             "notes": r.notes,
@@ -419,7 +421,11 @@ def build_reminder_tools(source: ReminderSource, timezone: str, language: str = 
         following = await source.complete(str(args.get("id") or ""))
         if following is None:
             return {"status": "done"}
-        return {"status": "done, it repeats", "next_due": format_when(following.due, tz)}
+        return {
+            "status": "done, it repeats",
+            "next_due": format_when(following.due, tz),
+            "next_when": say_when(following.due, tz, language) if following.due else None,
+        }
 
     async def already_open(args: dict[str, Any], _: ToolContext) -> dict[str, Any] | None:
         title = _title(args.get("title"))
@@ -460,7 +466,8 @@ def build_reminder_tools(source: ReminderSource, timezone: str, language: str = 
             return s.reminder_in_minutes.format(minutes=int(args["in_minutes"]))
         if not args.get("due"):
             return ""
-        return s.reminder_due.format(when=format_when(_parse_due(args["due"], tz), tz))
+        due = _parse_due(args["due"], tz)
+        return s.reminder_due.format(when=say_when(due, tz, language, relative=False))
 
     async def describe_create(args: dict[str, Any]) -> str:
         when = when_text(args)

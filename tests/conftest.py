@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import copy
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 import respx
@@ -49,6 +51,15 @@ def data_dir(monkeypatch, tmp_path):
     path = tmp_path / "agent-data"
     monkeypatch.setenv("DATA_DIR", str(path))
     return path
+
+
+@pytest.fixture
+def today(monkeypatch) -> datetime:
+    """Dates said to the user (when.py) as on Friday 27 Nov 2026 at 18:00, Paris time:
+    "tomorrow" and the year shown or not stay the same whatever day the tests run."""
+    now = datetime(2026, 11, 27, 18, 0, tzinfo=ZoneInfo("Europe/Paris"))
+    monkeypatch.setattr("lineup_agent.when._now", lambda tz: now.astimezone(tz))
+    return now
 
 
 @pytest.fixture

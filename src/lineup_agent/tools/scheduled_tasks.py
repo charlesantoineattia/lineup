@@ -42,6 +42,7 @@ from lineup_agent.tools.base import (
     ToolError,
     describe_whole,
 )
+from lineup_agent.when import say_when
 
 _TIMES = re.compile(r"^([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*$")
 
@@ -164,6 +165,11 @@ def build_task_tools(
                 "id": name.removesuffix(".md"),
                 "title": meta.get("title"),
                 "at": meta.get("on"),
+                # A repeating task's "on" is only its first day (2000-01-01 for the
+                # briefing): said for a task that runs once.
+                "when": say_when(meta["on"], timezone, language)
+                if meta.get("on") and not meta.get("every")
+                else None,
                 "every": meta.get("every") or None,
                 "times": meta.get("times") or None,
                 "on_zone": meta.get("on_zone") or None,
@@ -332,7 +338,7 @@ def build_task_tools(
             },
             handler=schedule_task,
             needs_clean_turn=True,
-            describe=describe_whole(s.task_label),
+            describe=describe_whole(s.task_label, ("at", "until"), timezone, language),
             multiline_args=frozenset({"request"}),
         ),
         Tool(
@@ -372,7 +378,7 @@ def build_task_tools(
             },
             handler=update_scheduled_task,
             needs_clean_turn=True,
-            describe=describe_whole(s.task_update_label),
+            describe=describe_whole(s.task_update_label, ("at", "until"), timezone, language),
             multiline_args=frozenset({"request"}),
             needs_user_request=True,
         ),

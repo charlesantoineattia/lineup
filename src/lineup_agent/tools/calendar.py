@@ -29,6 +29,7 @@ from lineup_agent.tools.base import (
     ToolError,
 )
 from lineup_agent.tools.likeness import alike, plain
+from lineup_agent.when import say_span
 
 MAX_EVENTS = 50
 # Two events on the same day starting this close are the same appointment.
@@ -313,7 +314,12 @@ def build_calendar_write_tools(
         start, end = event_times(args)
         ical = event_ical(title, start, end, args.get("location"), args.get("notes"))
         name = await calendar.add_event(ical)
-        return {"added_to": name, "title": title, "start": format_when(start, tz)}
+        return {
+            "added_to": name,
+            "title": title,
+            "start": format_when(start, tz),
+            "when": say_span(start, end, tz, language),
+        }
 
     async def already_there(args: dict[str, Any], _: ToolContext) -> dict[str, Any] | None:
         title = " ".join(str(args.get("title") or "").split())
@@ -331,6 +337,7 @@ def build_calendar_write_tools(
                 "title": found.title,
                 "start": format_when(found.start, tz),
                 "end": format_when(found.end, tz),
+                "when": say_span(found.start, found.end, tz, language),
                 "location": found.location,
                 "calendar": found.calendar,
             },
@@ -345,10 +352,10 @@ def build_calendar_write_tools(
         start, end = event_times(args)
         where = s.calendar_where.format(location=args["location"]) if args.get("location") else ""
         notes = s.calendar_notes.format(notes=args["notes"]) if args.get("notes") else ""
+        # Kept for days while it waits: the date itself, never "tomorrow".
         return s.calendar_add_summary.format(
             title=args.get("title"),
-            start=format_when(start, tz),
-            end=format_when(end, tz),
+            when=say_span(start, end, tz, language, relative=False),
             where=where,
             notes=notes,
         )
@@ -386,7 +393,7 @@ def build_calendar_write_tools(
     ]
 
 
-def build_calendar_tools(source: CalendarSource, timezone: str) -> list[Tool]:
+def build_calendar_tools(source: CalendarSource, timezone: str, language: str = "en") -> list[Tool]:
     tz = ZoneInfo(timezone)
 
     async def get_calendar_events(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
@@ -414,6 +421,7 @@ def build_calendar_tools(source: CalendarSource, timezone: str) -> list[Tool]:
                     "title": e.title,
                     "start": format_when(e.start, tz),
                     "end": format_when(e.end, tz),
+                    "when": say_span(e.start, e.end, tz, language),
                     "all_day": e.all_day,
                     "location": e.location,
                     "coordinates": list(e.coordinates) if e.coordinates else None,
