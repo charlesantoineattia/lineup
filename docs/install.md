@@ -11,14 +11,38 @@ by hand from there.
 - A server with **Ubuntu 24.04 or 22.04, or Debian 12**, and its root access (or a user
   with `sudo`). Any provider works: Hetzner, DigitalOcean, Hostinger, OVHcloud, Scaleway,
   Linode, or a computer at home.
-- **2 GB of memory** for the agent, **4 GB** with the optional containers (the remote
-  browser, the knowledge base). With less than 3.5 GB and no swap, the install adds a 2 GB
-  swap file, which the first build needs.
-- **20 GB of disk.**
+- **Memory and disk by what you want it to do**: [how big a server](#how-big-a-server),
+  below. With less than 3.5 GB of memory and no swap, the install adds a 2 GB swap file,
+  which the first build needs.
 - **Ports 80 and 443** open to the server (the provider's firewall, if you use one), for
   its HTTPS certificate and the page; and 22 for SSH.
 - An API key for the model you choose (step 2 of [setup.md](setup.md#2-the-model)), or
   your Claude subscription's token, or a local model.
+
+## How big a server
+
+Pick the size from what you want Lineup to do; you can move to a bigger plan later, the
+data stays. Measured on a server with everything on, at rest: the agent about 1.2 GB of
+memory, the knowledge base about 0.85 GB, the remote browser about 1 GB, the WhatsApp
+bridge 0.3 to 0.5 GB, the coding agent about 2.2 GB; some 6 GB used in all.
+
+| What you want | Memory | Processors | Disk | At Hostinger |
+|---|---|---|---|---|
+| **The essentials**: chat, mail, calendar, memory, dreams; the AI by API key or your Claude subscription | 4 GB | 1 to 2 vCPU | 20 GB | KVM 1 |
+| **Everything** (recommended): the essentials, plus WhatsApp, the knowledge base, the remote browser, several mailboxes | 8 GB | 2 vCPU | 40 GB | KVM 2 |
+| **With the coding agent**: coding jobs on your repositories, on top of everything | 16 GB | 4 vCPU | 80 GB | KVM 4 |
+
+- **Disk**: the agent's image is about 0.8 GB on disk (0.3 GB to download), the Claude
+  subscription's Claude Code included. The remote browser and the WhatsApp bridge are about
+  1 GB each to download, more once unpacked; the coding agent keeps clones of your
+  repositories and a cache of 5 GB at most (`CODER_CACHE_MAX_GB`). Leave room for what the
+  agent keeps (mail, documents, memory) and for the system's own updates.
+- **A local AI (Ollama)** is not recommended on a rented server: without a graphics card a
+  model answers slowly, and it needs 16 GB of memory or more on top of the rest. An API key
+  or your Claude subscription answers faster for less.
+- Hostinger's plans ([its VPS page](https://www.hostinger.com/vps-hosting), checked on
+  2026-12-08): KVM 1 is 1 vCPU, 4 GB, 50 GB of disk; KVM 2 is 2 vCPU, 8 GB, 100 GB; KVM 4
+  is 4 vCPU, 16 GB, 200 GB. Any provider works with the same numbers.
 
 ## With a terminal
 
@@ -106,9 +130,14 @@ rules:
 
 What is different from a server installed by `install.sh`:
 
-- **Models with an API key, or any OpenAI-compatible server.** The Claude subscription and
-  Ollama on the server need the install above: the published image has no Claude Code in
-  it, and nothing else runs next to it.
+- **Every model but Ollama.** An API key, any OpenAI-compatible server, or your **Claude
+  subscription**: the published image has Claude Code in it, and the page asks for the
+  token of `claude setup-token` exactly as on a server installed above (the same check,
+  kept only in the agent's settings file, never shown or logged). Ollama is not offered:
+  nothing else runs next to the image, and a small server without a graphics card could not
+  run a model well anyway ([how big a server](#how-big-a-server)).
+- **The settings file** is `root:10001` mode 640 (the agent runs as 10001 and reads it,
+  read-only), where a server installed above has it mode 600 for root alone.
 - **The page stops itself.** At the end of setup the warden stops reading what the page
   writes and empties its folder, but it cannot remove the page's container (that needs
   the Docker socket, which nothing gets here). A page that was taken over could keep
@@ -129,6 +158,12 @@ agent started with the token the warden made (`.env` `root:10001` 640), and **I'
 left `/setup` answering 404 with the page's volume empty; after a reboot the agent
 answered and the setup containers stayed down. Not run: Hostinger's Docker Manager itself.
 
+**The subscription on this path, 2026-12-08**: the image built with Claude Code in it for
+arm64 (0.8 GB, 0.3 GB compressed) started the agent from a read-only settings file with
+`ENGINE=subscription` and printed `engine: Claude subscription (...)`; the page's answers
+going through the warden to the agent's settings, the token in no log and no other file,
+by `tests/test_hostinger.py`. Not run: a real Claude plan answering on this path, amd64.
+
 ## The setup page
 
 At `https://<the server's address>/setup`, in English or French, phone or computer:
@@ -137,7 +172,7 @@ At `https://<the server's address>/setup`, in English or French, phone or comput
 2. **The AI**: an API key (Anthropic, OpenAI, Mistral, Gemini, Groq, OpenRouter, with a
    link to where each is made), your **Claude subscription** (run `claude setup-token` on
    a computer with a browser and paste the token, as in the terminal), a model on the
-   server with Ollama, or any OpenAI-compatible server.
+   server with Ollama (not on the Hostinger path), or any OpenAI-compatible server.
 3. **Home**: your town, looked up with Open-Meteo for the weather and travel times.
 4. **The app**: the Lineup app is the way to talk to it; guides, food journal and
    location are switched on here; Telegram as well, if you want it.
