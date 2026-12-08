@@ -113,6 +113,8 @@ describe('deep links', () => {
       paths.followUps(),
       paths.sentinel(),
       paths.approvals(),
+      paths.portraitFacts(),
+      paths.portraitGuesses(),
     ]) {
       expect(routeOf(path)?.path, path).not.toBe('*');
     }

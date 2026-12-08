@@ -1,6 +1,6 @@
 ---
 source: docs/dreams.md
-source-sha256: c22f4b7b626510d6bc39ec4c72208cc5f743212f44662e86191524afd0847871
+source-sha256: f86f4eb262f1541b14dd6faf95b0dadde779770cd49e2ec4134aa1f17558af11
 ---
 
 # Les rêves de la nuit
@@ -134,11 +134,18 @@ dernière n'est jamais raconté.
 
 L'écran Rêves de l'app ([hub-api.md](../hub-api.md) §22) montre le rêve de la nuit dernière,
 sa proposition à part, les faits qu'il garderait et, avec [ce que l'assistant apprend de vous](foresight.md),
-l'idée du matin, puis les nuits d'avant, jour par jour. Là, vous gardez ou écartez un rêve
-ou une idée (les nuits suivantes voient votre réponse), vous changez une proposition ou
-une idée en rappel avec le formulaire de l'app, et vous gardez un fait (le `remember` de
-la mémoire l'écrit, avec ses garde-fous) ou l'écartez ; le point du matin ne pose alors
-plus la question. Rien là ne démarre une tâche.
+l'idée du matin, puis les nuits d'avant, jour par jour. Toute réponse y est
+facultative :
+
+- **Utile / Pas utile** sur un rêve ou une idée n'enregistre rien ; cela dit seulement aux
+  nuits suivantes si cette piste vous a servi (`kept` / `dropped` dans l'API).
+- **Retenir / Pas besoin** sur un fait : Retenir l'écrit dans la mémoire que lit chaque
+  demande (le `remember` de la mémoire, avec ses garde-fous) ; dans les deux cas, le point
+  du matin ne pose plus la question.
+- Une proposition ou une idée peut devenir un rappel, dans le formulaire de l'app, que vous
+  enregistrez.
+
+Rien là ne démarre une tâche.
 
 ## Règles
 

@@ -68,10 +68,36 @@ const API = {
   ...persoApi(fixture),
 };
 
+// Portrait after months of use: twelve facts kept and eight guesses checked, so its lists end in
+// "Tout voir".
+function longPortrait() {
+  const answer = JSON.parse(fixture('portrait'));
+  const more = [
+    'Court le mardi et le jeudi soir',
+    'Ne mange pas de noix de cajou',
+    'Prend le train plutôt que la voiture pour Lyon',
+    'Fait ses comptes le premier du mois',
+    'Arrose le potager le soir',
+    'Appelle Jo le dimanche',
+    'Préfère les réunions le matin',
+    'Lit avant de dormir',
+    'Range le garage en ce moment',
+  ];
+  answer.memory.facts.push(
+    ...more.map((text, n) => ({ id: `f_${String(n).padStart(12, 'a')}`, text, since: `2026-11-${String(n + 10)}`, until: null })),
+  );
+  for (let n = 0; n < 5; n += 1) answer.guesses.recent.push({ ...answer.guesses.recent[n % answer.guesses.recent.length], day: '2026-11-22' });
+  return JSON.stringify(answer);
+}
+const LONG_PORTRAIT = { 'GET /hub/v1/portrait': longPortrait };
+
 // Portrait and Rêves, wide and at an iPhone's width (390 × 844); `-end` scrolled to the bottom.
 const NIGHT_SCREENS = [
   { name: 'portrait', path: '/lineup/portrait' },
   { name: 'portrait-end', path: '/lineup/portrait', scrollToEnd: true },
+  { name: 'portrait-long', path: '/lineup/portrait', api: LONG_PORTRAIT },
+  { name: 'portrait-long-end', path: '/lineup/portrait', scrollToEnd: true, api: LONG_PORTRAIT },
+  { name: 'portrait-facts', path: '/lineup/portrait/facts', api: LONG_PORTRAIT },
   { name: 'dreams', path: '/lineup/dreams' },
   { name: 'dreams-end', path: '/lineup/dreams', scrollToEnd: true },
 ];

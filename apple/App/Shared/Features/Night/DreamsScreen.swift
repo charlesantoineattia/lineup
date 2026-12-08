@@ -6,8 +6,9 @@ import SwiftUI
 /// Rêves (`hub://dreams`, docs/hub-api.md §22): what the assistant thought about at night, dated.
 /// Last night first, then the nights before, each named in words and holding only what it left:
 /// the dream (its proposal apart), what it learned about the user, the idea for the morning
-/// after, each with what the user can do with it. A dream or an idea is kept or dropped, or
-/// written into a reminder the user saves; what a night learned goes to Portrait only on
+/// after, each with what the user can do with it, none of it required. A dream or an idea is
+/// "Utile" or "Pas utile" (the hub's kept or dropped, which only steers the next nights), or
+/// written into a reminder the user saves; what a night learned goes to the memory only on
 /// "Retenir". Nothing here starts anything by itself.
 struct DreamsScreen: View {
     @Environment(AppModel.self) private var model
@@ -103,6 +104,9 @@ struct DreamsScreen: View {
                 Text(NightCopy.string("night.dreams.facts"))
                     .hubKickerStyle()
                 ForEach(night.facts) { fact in factRow(fact, night: night.night) }
+                if night.facts.contains(where: { $0.answer == nil || $0.answer == .unknown }) {
+                    note(NightCopy.string("night.keep.note \(name)"))
+                }
             }
             if let idea = night.idea {
                 ideaRows(idea, night: night.night)
@@ -110,7 +114,7 @@ struct DreamsScreen: View {
         } header: {
             Text(Formatters.nightTitle(night.night, today: today))
         } footer: {
-            if isFinal { SettingsFooter(NightCopy.string("night.dreams.footer \(name)")) }
+            if isFinal { SettingsFooter(NightCopy.string("night.dreams.footer")) }
         }
     }
 
@@ -146,16 +150,26 @@ struct DreamsScreen: View {
     }
 
     private func answerRow(_ answer: NightAnswer?, feminine: Bool, choose: @escaping (NightAnswer) -> Void) -> some View {
-        HStack(spacing: Spacing.s) {
-            NightAnswerButtons(answer: answer, busy: busy, choose: choose)
-            Spacer(minLength: 0)
-            if let word = NightCopy.answered(answer, feminine: feminine) {
-                Text(word)
-                    .font(.hub.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(spacing: Spacing.s) {
+                NightAnswerButtons(answer: answer, busy: busy, choose: choose)
+                Spacer(minLength: 0)
+                if let word = NightCopy.answered(answer, feminine: feminine) {
+                    Text(word)
+                        .font(.hub.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
             }
+            note(NightCopy.string("night.dreams.useful.note"))
         }
+    }
+
+    /// What an answer does, under its buttons.
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.hub.footnote)
+            .foregroundStyle(.secondary)
     }
 
     private func factRow(_ fact: NightFact, night: LocalDay) -> some View {
@@ -164,14 +178,16 @@ struct DreamsScreen: View {
                 .font(.hub.rowTitle)
             if let answer = fact.answer, answer != .unknown {
                 Label(
-                    NightCopy.string(answer == .kept ? "night.dreams.facts.kept" : "night.answer.dropped.m"),
+                    NightCopy.string(answer == .kept ? "night.dreams.facts.kept" : "night.dreams.facts.dropped"),
                     systemImage: answer == .kept ? "checkmark.circle.fill" : "xmark.circle"
                 )
                 .font(.hub.footnote)
                 .foregroundStyle(answer == .kept ? Color.hub.statusOkText : .secondary)
             } else {
                 NightAnswerButtons(
-                    answer: nil, keepTitle: NightCopy.string("night.keep.keep"), dropTitle: NightCopy.string("night.keep.drop"),
+                    answer: nil,
+                    keepTitle: NightCopy.string("night.keep.keep"), keepSymbol: "checkmark",
+                    dropTitle: NightCopy.string("night.keep.drop"), dropSymbol: "xmark",
                     busy: busy
                 ) { answer in
                     Task { await send(Routes.Dreams.answerFact(night, fact.id, answer)) }

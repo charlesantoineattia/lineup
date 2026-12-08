@@ -94,7 +94,9 @@ The app's Portrait screen ([hub-api.md](hub-api.md) §21) says what the agent kn
 today: the portrait that waits, line by line, the one you adopted, the memory's facts with
 the day each was written, and your habits as guessed then checked, in words rather than
 numbers. What a night learned and still waits for your yes is answered on the Dreams screen,
-night by night, which Portrait links to. There you
+night by night, which Portrait links to right under the portrait to read; answering is
+optional. The facts and the guesses checked show their five newest, and "Tout voir" opens
+the whole list, with a search past 20 facts. There you
 adopt the waiting portrait after dropping or rewording lines of it, refuse it, reword or
 forget a line of the adopted one or a fact of the memory. Each change is your tap; a
 portrait is adopted only as the app showed it whole, and a line you write keeps no link nor

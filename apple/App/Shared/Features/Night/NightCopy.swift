@@ -54,7 +54,8 @@ enum NightCopy {
         return string("night.dreams.told \(Formatters.onDay(day, today: today)) \(ages.clock(date))")
     }
 
-    /// Kept or dropped, in the gender of what was answered (a dream, an idea).
+    /// « Noté utile » or « Noté pas utile » (the hub's kept or dropped), in the gender of what
+    /// was answered (a dream, an idea).
     static func answered(_ answer: NightAnswer?, feminine: Bool) -> String? {
         switch answer {
         case .kept: string(feminine ? "night.answer.kept.f" : "night.answer.kept.m")

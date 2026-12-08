@@ -17,6 +17,12 @@ final class NightSnapshots: XCTestCase {
         try snapshotScreen(.settings(.dreams), named: "night-dreams")
     }
 
+    /// Portrait's long lists in full, behind "Tout voir".
+    func testPortraitLists() throws {
+        try snapshotScreen(.settings(.portraitFacts), named: "night-portrait-facts")
+        try snapshotScreen(.settings(.portraitGuesses), named: "night-portrait-guesses")
+    }
+
     func testEmptyHub() throws {
         let options = MockOptions(scenario: .empty, clock: .fixed(MockOptions.fixedNow))
         try snapshotScreen(.settings(.portrait), named: "night-portrait-empty", model: .preview(options))
@@ -125,6 +131,36 @@ final class NightNavigationTests: XCTestCase {
         XCTAssertTrue(NightCopy.string("night.portrait.intro \(French.before(.que, "Sam"))").hasPrefix("Ce que Sam sait de toi"))
         XCTAssertTrue(AssistantScreen.portrait.footer("Élise").hasPrefix("Ce qu’Élise sait de toi"))
         XCTAssertTrue(AssistantScreen.portrait.footer("Hugo").hasPrefix("Ce qu’Hugo sait de toi"))
+    }
+
+    /// A dream or an idea only steers the next nights: "Utile", never "Garder"; a fact is what
+    /// the memory keeps: "Retenir". Answering is optional, said once at the top.
+    func testEachAnswerSaysWhatItDoes() {
+        XCTAssertEqual(NightCopy.string("night.dreams.useful"), "Utile")
+        XCTAssertEqual(NightCopy.string("night.dreams.not_useful"), "Pas utile")
+        XCTAssertEqual(NightCopy.answered(.kept, feminine: false), "Noté utile")
+        XCTAssertEqual(NightCopy.answered(.dropped, feminine: true), "Notée pas utile")
+        XCTAssertEqual(NightCopy.string("night.dreams.useful.note"), "Sert seulement à orienter ses prochaines nuits.")
+        XCTAssertEqual(NightCopy.string("night.keep.keep"), "Retenir")
+        XCTAssertEqual(NightCopy.string("night.keep.drop"), "Pas besoin")
+        XCTAssertEqual(NightCopy.string("night.keep.note \("Sam")"), "Sam s’en souviendra à chaque demande.")
+        XCTAssertTrue(NightCopy.string("night.dreams.intro \("Sam")").hasSuffix("Tu peux ne rien répondre."))
+        XCTAssertEqual(NightCopy.string("night.keep.link \(2)"), "2 choses apprises la nuit, à retenir si tu veux")
+    }
+
+    /// Portrait shows the five facts written last; the rest wait behind "Tout voir", which opens
+    /// under the assistant like Portrait itself.
+    func testTheNewestFactsComeFirst() {
+        func fact(_ id: String, _ day: Int?) -> MemoryFact {
+            MemoryFact(id: id, text: id, since: day.map { LocalDay(year: 2026, month: 11, day: $0) }, until: nil)
+        }
+        let facts = [fact("a", 2), fact("b", nil), fact("c", 20), fact("d", 2), fact("e", nil)]
+        XCTAssertEqual(PortraitScreen.recentFirst(facts).map(\.id), ["c", "d", "a", "e", "b"])
+        XCTAssertEqual(Route.settings(.portraitFacts).features, [.portrait])
+        XCTAssertEqual(Route.settings(.portraitGuesses).features, [.portrait])
+        let phone = Router(layout: .tabs)
+        phone.reveal(.settings(.portraitFacts))
+        XCTAssertEqual(phone.tab, .assistant)
     }
 
     func testAReminderFromADreamStartsFromItsWords() {

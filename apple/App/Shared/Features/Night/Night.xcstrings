@@ -33,24 +33,24 @@
       "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Adopté %@" } } }
     },
     "night.answer.dropped.f" : {
+      "comment" : "Rêves, an idea the user found not useful (the hub's dropped).",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Écartée" } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Notée pas utile" } } }
     },
     "night.answer.dropped.m" : {
+      "comment" : "Rêves, a dream the user found not useful (the hub's dropped).",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Écarté" } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Noté pas utile" } } }
     },
     "night.answer.kept.f" : {
+      "comment" : "Rêves, an idea the user found useful (the hub's kept).",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Gardée" } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Notée utile" } } }
     },
     "night.answer.kept.m" : {
+      "comment" : "Rêves, a dream the user found useful (the hub's kept).",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Gardé" } } }
-    },
-    "night.dreams.drop" : {
-      "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Écarter" } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Noté utile" } } }
     },
     "night.dreams.dream" : {
       "comment" : "Rêves, the kicker above a night's dream.",
@@ -67,20 +67,25 @@
       "extractionState" : "manual",
       "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appris sur toi" } } }
     },
-    "night.dreams.facts.kept" : {
-      "comment" : "Rêves, a fact the user kept: it is now on Portrait.",
+    "night.dreams.facts.dropped" : {
+      "comment" : "Rêves, a fact the user chose not to remember.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Retenu dans ton portrait" } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pas retenu" } } }
     },
-    "night.dreams.footer %@" : {
-      "comment" : "Rêves, under the last night; the assistant's name.",
+    "night.dreams.facts.kept" : {
+      "comment" : "Rêves, a fact the user chose to remember: it is now in the memory, on Portrait.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien ne se fait tout seul. Garder ou écarter dit à %@ si la piste t’intéresse, et les nuits suivantes en tiennent compte. « Retenir » ajoute la phrase à ton portrait." } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Retenu" } } }
+    },
+    "night.dreams.footer" : {
+      "comment" : "Rêves, under the last night.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien ne se fait tout seul. Ce que tu retiens apparaît dans Portrait, sous « Retenu sur toi »." } } }
     },
     "night.dreams.footer.list %@" : {
       "comment" : "The assistant's screens, under Rêves; the assistant's name.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce à quoi %@ a pensé la nuit, daté : un rêve, une idée pour le matin, ce qui a été appris sur toi. À garder ou à écarter." } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce à quoi %@ a pensé la nuit, daté : un rêve, une idée pour le matin, ce qui a été appris sur toi. Tu réponds si tu veux." } } }
     },
     "night.dreams.idea" : {
       "extractionState" : "manual",
@@ -97,15 +102,16 @@
     "night.dreams.intro %@" : {
       "comment" : "Rêves, the line at the top; the assistant's name.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce à quoi %@ a repensé pendant la nuit, à partir de ta journée, et ce que tu peux en faire." } } }
-    },
-    "night.dreams.keep" : {
-      "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Garder" } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce à quoi %@ a repensé pendant la nuit, à partir de ta journée, et ce que tu peux en faire. Tu peux ne rien répondre." } } }
     },
     "night.dreams.none_last" : {
       "extractionState" : "manual",
       "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien cette nuit qui valait d’être raconté." } } }
+    },
+    "night.dreams.not_useful" : {
+      "comment" : "Rêves, the button on a dream or an idea that tells the next nights it was not useful.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pas utile" } } }
     },
     "night.dreams.proposal" : {
       "extractionState" : "manual",
@@ -123,6 +129,16 @@
       "comment" : "Rêves, when the briefing told the dream: Raconté aujourd’hui à 7 h 05.",
       "extractionState" : "manual",
       "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Raconté %1$@ à %2$@" } } }
+    },
+    "night.dreams.useful" : {
+      "comment" : "Rêves, the button on a dream or an idea that tells the next nights it was useful.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Utile" } } }
+    },
+    "night.dreams.useful.note" : {
+      "comment" : "Rêves, under the Utile / Pas utile buttons: the answer stores nothing, it only steers the next nights.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sert seulement à orienter ses prochaines nuits." } } }
     },
     "night.error.answered" : {
       "extractionState" : "manual",
@@ -234,26 +250,33 @@
       "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Très probable" } } }
     },
     "night.keep.drop" : {
+      "comment" : "Rêves, a fact a night learned: leave it out of the memory.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Écarter" } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pas besoin" } } }
     },
     "night.keep.keep" : {
+      "comment" : "Rêves, a fact a night learned: write it into the memory every request reads.",
       "extractionState" : "manual",
       "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Retenir" } } }
     },
     "night.keep.link %lld" : {
-      "comment" : "Portrait, a row opening Rêves where what the nights learned waits for the user's answer.",
+      "comment" : "Portrait, a row opening Rêves where what the nights learned can be remembered; answering is optional.",
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "variations" : {
             "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld chose apprise la nuit attend ta réponse" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld choses apprises la nuit attendent ta réponse" } }
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld chose apprise la nuit, à retenir si tu veux" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld choses apprises la nuit, à retenir si tu veux" } }
             }
           }
         }
       }
+    },
+    "night.keep.note %@" : {
+      "comment" : "Rêves, under the Retenir / Pas besoin buttons; the assistant's name.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ s’en souviendra à chaque demande." } } }
     },
     "night.line.actions %@" : {
       "extractionState" : "manual",
@@ -297,11 +320,21 @@
     },
     "night.memory.footer" : {
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce que tu as demandé de retenir, ou accepté de garder. Relu avant chaque réponse ; une phrase reformulée compte d’aujourd’hui." } } }
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce que tu as demandé de retenir, dans la discussion ou dans Rêves. Relu avant chaque réponse ; une phrase reformulée compte d’aujourd’hui." } } }
     },
     "night.memory.header" : {
       "extractionState" : "manual",
       "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Retenu sur toi" } } }
+    },
+    "night.memory.no_match" : {
+      "comment" : "Retenu sur toi in full, nothing matches the search.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien ne correspond." } } }
+    },
+    "night.memory.search" : {
+      "comment" : "Retenu sur toi in full, the search field's prompt.",
+      "extractionState" : "manual",
+      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chercher dans ce qui est retenu" } } }
     },
     "night.memory.since %@" : {
       "comment" : "Portrait, when a fact was kept: Retenu hier, Retenu le 2 octobre.",

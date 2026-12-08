@@ -13,8 +13,6 @@ export const nightCopy = {
   save: 'Enregistrer',
   keep: 'Garder',
   drop: 'Écarter',
-  kept: 'Gardé',
-  dropped: 'Écarté',
   reword: 'Reformuler',
   forget: 'Oublier',
   undo: 'Annuler',
@@ -62,7 +60,7 @@ export const nightCopy = {
     forgotten: 'Portrait oublié',
 
     memory: 'Retenu sur toi',
-    memoryFooter: `Ce que tu as demandé de retenir, ou accepté de garder. Relu avant chaque réponse${NB}; une phrase reformulée compte d’aujourd’hui.`,
+    memoryFooter: `Ce que tu as demandé de retenir, dans la discussion ou dans Rêves. Relu avant chaque réponse${NB}; une phrase reformulée compte d’aujourd’hui.`,
     memoryEmpty: 'Rien de retenu pour l’instant. Dis « retiens que… » dans la discussion.',
     memoryUnavailable: 'Ce qui est retenu n’a pas pu être lu pour l’instant. Réessaie dans un moment.',
     factSince: (when: string) => `Retenu ${when}`,
@@ -71,8 +69,10 @@ export const nightCopy = {
     forgetFactMessage: `Elle ne sera plus retenue${NB}: aucune réponse ne s’en servira.`,
     factForgotten: 'Phrase oubliée',
     factReworded: 'Phrase reformulée',
+    searchFacts: 'Chercher dans ce qui est retenu',
+    noMatch: 'Rien ne correspond.',
     toKeepLink: (count: number) =>
-      count < 2 ? `${count} chose apprise la nuit attend ta réponse` : `${count} choses apprises la nuit attendent ta réponse`,
+      count < 2 ? `${count} chose apprise la nuit, à retenir si tu veux` : `${count} choses apprises la nuit, à retenir si tu veux`,
 
     habits: 'Tes habitudes',
     record: (hits: number, checked: number, days: number) => `Vu juste ${hits} fois sur ${checked} ces ${days} derniers jours`,
@@ -93,7 +93,7 @@ export const nightCopy = {
   dreams: {
     title: 'Rêves',
     get intro() {
-      return `Ce à quoi ${assistantName()} a repensé pendant la nuit, à partir de ta journée, et ce que tu peux en faire.`;
+      return `Ce à quoi ${assistantName()} a repensé pendant la nuit, à partir de ta journée, et ce que tu peux en faire. Tu peux ne rien répondre.`;
     },
     off: 'Les rêves sont coupés sur ton hub.',
     lastNightEmpty: 'Rien cette nuit qui valait d’être raconté.',
@@ -101,8 +101,13 @@ export const nightCopy = {
       return `Pas encore de rêve. Chaque nuit, ${assistantName()} repense à ta journée${NB}; quand il en ressort quelque chose d’utile, ça arrive ici et dans le briefing du matin.`;
     },
     get footer() {
-      return `Rien ne se fait tout seul. Garder ou écarter dit à ${assistantName()} si la piste t’intéresse, et les nuits suivantes en tiennent compte. « Retenir » ajoute la phrase à ton portrait.`;
+      return `Rien ne se fait tout seul. Ce que tu retiens apparaît dans Portrait, sous « Retenu sur toi ».`;
     },
+    useful: 'Utile',
+    notUseful: 'Pas utile',
+    notedUseful: 'Noté utile',
+    notedNotUseful: 'Noté pas utile',
+    usefulNote: 'Sert seulement à orienter ses prochaines nuits.',
     dream: 'Le rêve',
     told: (when: string, time: string) => `Raconté ${when} à ${time}`,
     notTold: 'Pas encore raconté',
@@ -110,14 +115,18 @@ export const nightCopy = {
     toReminder: 'En faire un rappel',
     facts: 'Appris sur toi',
     retain: 'Retenir',
+    noNeed: 'Pas besoin',
+    get retainNote() {
+      return `${assistantName()} s’en souviendra à chaque demande.`;
+    },
     idea: 'Une idée pour toi',
     ideaTaken: 'Tu l’as reprise dans la journée.',
     ideaNotTaken: 'Tu ne l’as pas reprise dans la journée.',
-    dreamKept: 'Rêve gardé',
-    dreamDropped: 'Rêve écarté',
-    ideaKept: 'Idée gardée',
-    ideaDropped: 'Idée écartée',
-    factKept: 'Retenu dans ton portrait',
-    factDropped: 'Écarté',
+    dreamKept: 'Rêve noté utile',
+    dreamDropped: 'Rêve noté pas utile',
+    ideaKept: 'Idée notée utile',
+    ideaDropped: 'Idée notée pas utile',
+    factKept: 'Retenu',
+    factDropped: 'Pas retenu',
   },
 };
