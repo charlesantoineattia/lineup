@@ -230,7 +230,7 @@ FeatureState = {
   tools, its watch) stops at the next start.
 - The assistant's own features, with no screen in the app, are listed too, never in
   `GET /about`: `dreams`, `foresight` (`DREAMS_ENABLED`, `FORESIGHT_ENABLED`),
-  `memory_notes` (`MEMORY_NOTES`, the memory on the knowledge map), `workouts`
+  `mail_realtime` (`MAIL_REALTIME`, new mail told as it arrives), `memory_notes` (`MEMORY_NOTES`, the memory on the knowledge map), `workouts`
   (Withings), `investments` (Trade Republic), `car`, `cameras`, `router`, `leaving_home`
   and `leaving_home_wifi` (the departure check started by the home zone or the Wi-Fi,
   `DEPARTURE_ON_LEAVING_HOME`, `DEPARTURE_WIFI_MINUTES`), `voice_replies` (ElevenLabs) and

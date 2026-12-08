@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **What it does** | Reads your mailboxes (IMAP), calendars (CalDAV) and contacts' birthdays (CardDAV). When you allow it: email drafts, flags, filing, and new calendar events. It never sends or deletes an email. |
+| **What it does** | Reads your mailboxes (IMAP), calendars (CalDAV) and contacts' birthdays (CardDAV), and tells you about an email that matters as soon as it arrives. When you allow it: email drafts, flags, filing, and new calendar events. It never sends or deletes an email. |
 | **What you need** | A provider that offers these standards with an app password: iCloud, Gmail (mail), Fastmail, Nextcloud, most hosts. Not Outlook.com, Microsoft 365 or Google Calendar, which need OAuth. |
-| **Settings** | `MAIL_ACCOUNTS`, `CALDAV_URL` / `CALDAV_USERNAME` / `CALDAV_PASSWORD`, `CALDAV_WRITE`, `CARDDAV_URL`; the wizard's `mail` and `calendar` items. All of them: [settings.md](settings.md#mail-and-calendar). |
-| **Check it works** | `get_recent_emails` and `get_calendar_events` are in the startup log's tools; ask "what's on today?", "any email from my bank this week?". |
-| **Verified** | Run against the real service: iCloud (mail, calendar, contacts) and Gmail (mail). Not run: Fastmail, Nextcloud and other servers ([below](#what-was-tried)). |
+| **Settings** | `MAIL_ACCOUNTS`, `MAIL_REALTIME`, `CALDAV_URL` / `CALDAV_USERNAME` / `CALDAV_PASSWORD`, `CALDAV_WRITE`, `CARDDAV_URL`; the wizard's `mail` and `calendar` items. All of them: [settings.md](settings.md#mail-and-calendar). |
+| **Check it works** | `get_recent_emails` and `get_calendar_events` are in the startup log's tools; ask "what's on today?", "any email from my bank this week?". With `MAIL_REALTIME`, the log says `Mail watch: <account> is now idle` for each inbox watched. |
+| **Verified** | Run against the real service: iCloud (mail, calendar, contacts) and Gmail (mail). Not run: Fastmail, Nextcloud and other servers ([below](#what-was-tried)). The mail watch (IDLE) was only run against a fake IMAP server in the tests. |
 
 The agent reads your mailboxes over IMAP, your calendars over CalDAV and your contacts'
 birthdays over CardDAV. These are open standards: any provider that offers them with a
@@ -88,6 +88,7 @@ One JSON list on one line, one object per account:
 | `address` | the username | The From address of drafts, when you log in with a user name that is not your address. |
 | `mailbox` | `INBOX` | The inbox. |
 | `drafts`, `sent`, `trash` | found by itself | The exact folder names, only when the agent picks the wrong ones (see "Special folders"). |
+| `realtime` | `true` | `false` leaves this account out of [new mail as it arrives](#new-mail-as-it-arrives): its mail is then only read by your tasks and when you ask. |
 
 ### Providers
 
@@ -162,6 +163,57 @@ time. The follow-ups are kept in `DATA_DIR/followups.json`; `FOLLOW_UPS=false` t
 them off.
 
 Without a chat there are no follow-ups: the question needs an answer you tap.
+
+### New mail as it arrives
+
+**In plain words.** Your mail server tells the agent the moment an email lands in your
+inbox, so an email that matters (someone waiting for an answer, money, a deadline, an
+appointment, a parcel) reaches you within a minute instead of at the next briefing.
+Newsletters and notifications are never told, and when nothing matters you hear
+nothing. Anything the email suggests doing (a draft, filing it, an event) is only
+proposed: it waits for your go, as after any email. Your own tasks (the briefing, a
+task that files invoices) keep running as before, and never tell you again about an
+email you already heard of.
+
+It is on by default with a mailbox and a way to reach you (a chat or ntfy), between
+07:00 and 22:00 (`MAIL_REALTIME_FROM_HOUR`, `MAIL_REALTIME_TO_HOUR`); what arrives at
+night is left to your tasks, the morning briefing first. `MAIL_REALTIME=false` turns it
+off, `"realtime":false` in an account leaves that one out. With the hub, the Lineup app
+lists it among the features (`mail_realtime`) and can turn it off for the next start.
+
+**How it works.** For each account, the agent keeps one IMAP connection open on the
+inbox, read-only (`EXAMINE`), in `IDLE` (RFC 2177): the server pushes `EXISTS` when a
+message arrives. The agent then asks for the new UIDs and their `Message-ID` only, waits
+20 seconds so a burst arrives as one, and hands the account and id of each (never their
+text) to the same run a repeating task gets: it starts *tainted*, reads them with
+`read_email`, and answers `NOTHING_NEW` when none matters, which sends nothing.
+
+- **One connection per account**, on top of the four the agent may open to read (Gmail
+  allows 15). It sleeps in the socket: no polling. `IDLE` is renewed every 24 minutes,
+  under the 29 the RFC lets a server drop an idle client after.
+- **Drops and restarts.** A lost connection is opened again after 5 seconds, then twice
+  as long each time up to 30 minutes; a refused login is tried again an hour later. The
+  last message seen is kept in `DATA_DIR/mail-watch.json`: after a restart, what
+  arrived in the meantime is told, when the agent was away less than 12 hours (older
+  mail is left to your tasks). At most 20 emails per run.
+- **Fallback.** A server without `IDLE`, or that refuses it, is left to your tasks alone
+  (the log says so) and tried again a day later. Nothing changes for the tasks.
+- **Never twice.** `DATA_DIR/mail-told.json` keeps, for two weeks, each email by
+  `Message-ID` (its inbox id when it has none): the ones the watch handled, and the ones
+  a task's `get_recent_emails` listed first. In a task's run, an email the watch already
+  handled comes marked `told_in_real_time`, so the task does not report it again, and
+  still files it when that is the task's job; an email a task saw first is not told
+  again by the watch.
+- **Credentials** go to the server in the `LOGIN` command only; no log line carries the
+  login, the password or the server's answer to a refused login.
+
+| Provider | Push over IMAP (`IDLE`) | Notes |
+|---|---|---|
+| iCloud Mail | yes | App-specific password, as for reading. |
+| Gmail | yes | App password; IMAP must be on in Gmail's settings. Gmail's own push (Pub/Sub) needs a Google Cloud project and OAuth: not used, IDLE gives the same minute. |
+| Fastmail, Yahoo, most hosts (Dovecot, Cyrus) | yes | App password. |
+| Outlook.com, Hotmail, Microsoft 365 | yes, but | The server has IDLE, but only takes an OAuth login (XOAUTH2), which the agent does not have yet: not readable at all for now. Microsoft Graph's change notifications would need an app registration, OAuth and a public HTTPS webhook. |
+| A server without `IDLE` | no | Left to your tasks, as before. |
 
 ## Calendar
 

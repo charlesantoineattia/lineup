@@ -274,6 +274,9 @@ class Strings:
     # The titles of the briefing and the recap when they run by themselves (tasks.py).
     morning_briefing_title: str
     evening_recap_title: str
+    # The run for mail as it arrives (mail_watch.py): its title and the user's request.
+    new_mail_title: str
+    new_mail_request: str
     # The user's servers at a hosting provider (tools/hosting.py): an action as the user
     # reads it before giving their go, and what a compose file asks for that gives a
     # container power over the host.
@@ -685,6 +688,12 @@ LANGUAGES: dict[str, Strings] = {
         ),
         morning_briefing_title="Morning briefing",
         evening_recap_title="Evening recap",
+        new_mail_title="New mail",
+        new_mail_request=(
+            "Tell me about the emails that just arrived, only those that matter: a real person "
+            "waiting for an answer, money, deadlines, appointments, deliveries. Never "
+            "newsletters or notifications, and nothing when none matters."
+        ),
         lock_door_summary='Lock the door "{name}" (Nuki)',
         unlock_door_summary='Unlock the door "{name}" (Nuki)',
         car_default_name="the car",
@@ -1163,6 +1172,10 @@ LANGUAGES: dict[str, Strings] = {
                 "Email follow-ups",
                 "I ask you what to do about an email nobody answered",
             ),
+            "mail_realtime": (
+                "New mail as it arrives",
+                "I tell you about an email that matters as soon as it lands",
+            ),
             "sentinel": (
                 "Home sentinel",
                 "motion while you are away, low batteries, devices offline",
@@ -1492,6 +1505,12 @@ LANGUAGES: dict[str, Strings] = {
         ),
         morning_briefing_title="Briefing du matin",
         evening_recap_title="Récap du soir",
+        new_mail_title="Nouveaux mails",
+        new_mail_request=(
+            "Dis-moi ce qui compte dans les mails qui viennent d'arriver : une vraie personne "
+            "qui attend une réponse, de l'argent, des échéances, des rendez-vous, des colis. "
+            "Jamais les newsletters ni les notifications, et rien quand rien ne compte."
+        ),
         lock_door_summary="Verrouiller la porte « {name} » (Nuki)",
         unlock_door_summary="Déverrouiller la porte « {name} » (Nuki)",
         car_default_name="la voiture",
@@ -2010,6 +2029,10 @@ LANGUAGES: dict[str, Strings] = {
             "follow_ups": (
                 "Relances de mails",
                 "je te demande quoi faire d'un mail resté sans réponse",
+            ),
+            "mail_realtime": (
+                "Nouveaux mails en temps réel",
+                "je te parle d'un mail qui compte dès qu'il arrive",
             ),
             "sentinel": (
                 "Sentinelle",

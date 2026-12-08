@@ -175,9 +175,11 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `MAIL_ACCOUNTS` | `[]` | IMAP accounts, a JSON list of `name`, `host`, `username`, `password`; optional `port` (993), `mailbox`, `write` (drafts, flags, filing), `address`, `drafts`, `sent`, `trash`. |
+| `MAIL_ACCOUNTS` | `[]` | IMAP accounts, a JSON list of `name`, `host`, `username`, `password`; optional `port` (993), `mailbox`, `write` (drafts, flags, filing), `address`, `drafts`, `sent`, `trash`, `realtime` (`true`; `false` leaves the account out of the watch below). |
 | `DELIVERIES_ENABLED` | `true` | With a mailbox: parcels noted from shipping emails. |
 | `FOLLOW_UPS`, `FOLLOW_UP_DAYS` | `true`, `5` | With an account that writes and a chat: when nobody answered an email you sent, ask after that many days whether to draft a reminder ([follow-ups](mail-calendar.md#follow-ups)). |
+| `MAIL_REALTIME` | `true` | With a mailbox and a chat or ntfy: watch each inbox (IMAP IDLE) and tell what matters as soon as it arrives ([new mail as it arrives](mail-calendar.md#new-mail-as-it-arrives)). |
+| `MAIL_REALTIME_FROM_HOUR`, `MAIL_REALTIME_TO_HOUR` | `7`, `22` | The hours new mail is told as it arrives; outside them it is left to your tasks (the morning briefing). |
 | `CALDAV_URL`, `CALDAV_USERNAME`, `CALDAV_PASSWORD` | unset | The calendar server and an app password. |
 | `CALDAV_CALENDARS` | all | Only these calendars, by name. |
 | `CALDAV_WRITE`, `CALDAV_DEFAULT_CALENDAR` | `false`, the server's | Let the agent add events, and to which calendar. |
@@ -270,6 +272,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `memory-copy/` | With `MEMORY_STORE=github`: the copy used while GitHub can't be reached (`MEMORY_COPY_DIR`). |
 | `standing-approvals.json` | The writes you let run without asking, those counted toward asking, those you said no to. |
 | `followups.json` | The emails followed up, and where each stands. |
+| `mail-watch.json`, `mail-told.json` | With `MAIL_REALTIME`: the last message seen in each inbox, and the emails already handled as they arrived or by a task (two weeks), so none is told twice. |
 | `sentinel.json` | The sentinel's rules, what it saw last and its latest alerts. |
 | `journal/` | One line per request, one file per day. |
 | `dreams.json` | The night dreams, the facts they would keep, and when each was told. |

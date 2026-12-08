@@ -736,6 +736,10 @@ def ask_mail(p: Prompter, env: dict[str, str]) -> None:
     while p.yes("Add another mailbox?", False):
         accounts.append(ask_mailbox(p, len(accounts) + 1))
     env["MAIL_ACCOUNTS"] = json.dumps(accounts)
+    p.say("  The agent can also hear from the server the moment an email lands (IMAP IDLE),")
+    p.say("  and tell you only what matters, through the chat or ntfy, from 07:00 to 22:00.")
+    if not p.yes("Tell you about important new mail as it arrives?", True):
+        env["MAIL_REALTIME"] = "false"
 
 
 def ask_github(p: Prompter, env: dict[str, str]) -> None:
@@ -1382,6 +1386,7 @@ GROUPS = [
         "Mail and calendar (docs/mail-calendar.md)",
         [
             "MAIL_ACCOUNTS",
+            "MAIL_REALTIME",
             "CALDAV_URL",
             "CALDAV_USERNAME",
             "CALDAV_PASSWORD",
