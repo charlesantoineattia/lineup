@@ -1,4 +1,5 @@
 import AVFoundation
+import HubCore
 import HubDesign
 import SwiftUI
 
@@ -38,7 +39,7 @@ struct WorkoutSettings: View {
                 if settings.preferences.voice {
                     Picker(selection: settings.device(\.voiceIdentifier)) {
                         Text(SettingsCopy.string("settings.workout.voice.system")).tag(String?.none)
-                        ForEach(SettingsVoicePreview.frenchVoices, id: \.identifier) { voice in
+                        ForEach(SettingsVoicePreview.voices, id: \.identifier) { voice in
                             Text(SettingsVoicePreview.name(of: voice)).tag(String?.some(voice.identifier))
                         }
                     } label: {
@@ -109,9 +110,9 @@ final class SettingsVoicePreview: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.delegate = self
     }
 
-    static var frenchVoices: [AVSpeechSynthesisVoice] {
+    static var voices: [AVSpeechSynthesisVoice] {
         AVSpeechSynthesisVoice.speechVoices()
-            .filter { $0.language.hasPrefix("fr") }
+            .filter { $0.language.hasPrefix(HubLanguage.languageCode) }
             .sorted { ($0.quality.rawValue, $0.name) > ($1.quality.rawValue, $1.name) }
     }
 
@@ -130,7 +131,7 @@ final class SettingsVoicePreview: NSObject, AVSpeechSynthesizerDelegate {
             return
         }
         let utterance = AVSpeechUtterance(string: SettingsCopy.string("settings.workout.voice.sample"))
-        utterance.voice = identifier.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? AVSpeechSynthesisVoice(language: "fr-FR")
+        utterance.voice = identifier.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? Speech.defaultVoice
         utterance.rate = Float(rate)
         isSpeaking = true
         synthesizer.speak(utterance)

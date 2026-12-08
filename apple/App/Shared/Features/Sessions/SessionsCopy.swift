@@ -7,7 +7,7 @@ import SwiftUI
 /// The words of Sessions (`Sessions.xcstrings`), and the small formatting the screens share.
 enum SessionsCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Sessions", locale: .hub)
+        String(localized: key, table: "Sessions", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     /// A key built at run time ("sessions.filter.period.week"), with no argument in it.
@@ -70,7 +70,7 @@ enum SessionsCopy {
 
     /// "Indexé depuis le 1er oct." with the French ordinal for the first of the month.
     static func indexedSince(_ day: LocalDay, today: LocalDay) -> String {
-        let text = day.day == 1
+        let text = day.day == 1 && HubLanguage.isFrench
             ? Formatters.dayAndMonth(day, today: today).replacingOccurrences(of: "1 ", with: "1er ", options: .anchored)
             : Formatters.dayAndMonth(day, today: today)
         return string("sessions.footer.indexed_since \(text)")

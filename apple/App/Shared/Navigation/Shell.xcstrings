@@ -1,126 +1,2288 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
-    "shell.app.name" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lineup" } } } },
-    "shell.banner.demo" : { "comment" : "en: Demo: sample data, nothing is sent.", "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Démo : données d’exemple, rien n’est envoyé." } } } },
-    "shell.banner.demo.action" : { "comment" : "en: Leave the demo", "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Quitter la démo" } } } },
-    "shell.banner.unpaired" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cet appareil n’est pas encore appairé." } } } },
-    "shell.banner.unpaired.action" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appairer cet appareil" } } } },
-    "shell.compose" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau" } } } },
-    "shell.compose.handoff" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau handoff" } } } },
-    "shell.compose.log" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance faite" } } } },
-    "shell.compose.meal_photo" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Photo du repas" } } } },
-    "shell.compose.meal_text" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Noter un repas" } } } },
-    "shell.compose.reminder" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau rappel" } } } },
-    "shell.compose.timer" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau minuteur" } } } },
-    "shell.day.today" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "aujourd’hui" } } } },
-    "shell.day.yesterday" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "hier" } } } },
-    "shell.feature.chat" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Discussion" } } } },
-    "shell.feature.dev" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pull requests" } } } },
-    "shell.feature.handoffs" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Handoffs" } } } },
-    "shell.feature.knowledge" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Savoir" } } } },
-    "shell.feature.meals" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Journal alimentaire" } } } },
-    "shell.feature.onboarding" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bienvenue" } } } },
-    "shell.feature.recipes" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recettes" } } } },
-    "shell.feature.reminders" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappels" } } } },
-    "shell.feature.runner" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Séance" } } } },
-    "shell.feature.search" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recherche" } } } },
-    "shell.feature.sessions" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sessions" } } } },
-    "shell.feature.settings" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réglages" } } } },
-    "shell.feature.sport" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sport" } } } },
-    "shell.feature.tasks" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tâches de l’assistant" } } } },
-    "shell.feature.timers" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteurs" } } } },
-    "shell.feature.today" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aujourd’hui" } } } },
-    "shell.hub.offline_perso" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Hors ligne : les guides gardés s’ouvrent quand même." } } } },
-    "shell.hub.perso" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Perso" } } } },
-    "shell.hub.pro" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pro" } } } },
-    "shell.links.pair_refused" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Un lien d’appairage s’ouvre depuis l’appareil photo ou un lien reçu, jamais depuis l’app." } } } },
-    "shell.place.chat" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Discussion" } } } },
-    "shell.place.chat.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Écrire ou parler à l’assistant" } } } },
-    "shell.place.guides" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Guides" } } } },
-    "shell.place.guides.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes guides pas à pas" } } } },
-    "shell.place.handoffs" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Handoffs" } } } },
-    "shell.place.handoffs.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le travail passé d’un ordinateur à l’autre" } } } },
-    "shell.place.assistant" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Assistant" } } } },
-    "shell.place.assistant.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Relances, Sentinelle et Autorisations" } } } },
-    "shell.place.issues" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Issues" } } } },
-    "shell.place.issues.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les issues que tu suis" } } } },
-    "shell.place.knowledge" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Savoir" } } } },
-    "shell.place.knowledge.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes fiches et leurs liens" } } } },
-    "shell.place.meals" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Journal alimentaire" } } } },
-    "shell.place.meals.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Repas et estimations de l’assistant" } } } },
-    "shell.place.persoReminders" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappels" } } } },
-    "shell.place.persoReminders.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes rappels Perso" } } } },
-    "shell.place.pipelines" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pipelines" } } } },
-    "shell.place.pipelines.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les exécutions que tu suis" } } } },
-    "shell.place.places" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lieux" } } } },
-    "shell.place.places.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ta position et les lieux surveillés" } } } },
-    "shell.place.proReminders" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappels" } } } },
-    "shell.place.proReminders.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes rappels Pro" } } } },
-    "shell.place.pullRequests" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pull requests" } } } },
-    "shell.place.pullRequests.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes PR et leur CI" } } } },
-    "shell.place.recipes" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recettes" } } } },
-    "shell.place.recipes.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes recettes, pas à pas" } } } },
-    "shell.place.reviews" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Revues demandées" } } } },
-    "shell.place.reviews.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les PR qui attendent ta revue" } } } },
-    "shell.place.sessions" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sessions" } } } },
-    "shell.place.sessions.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "L’historique de tes sessions" } } } },
-    "shell.place.sport" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sport" } } } },
-    "shell.place.sport.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Programmes et historique des séances" } } } },
-    "shell.place.tasks" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tâches de l’assistant" } } } },
-    "shell.place.tasks.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce que l’assistant fait pour toi" } } } },
-    "shell.place.timers" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteurs" } } } },
-    "shell.place.timers.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes minuteurs" } } } },
-    "shell.place.today" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aujourd’hui" } } } },
-    "shell.place.today.about" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce qui t’attend" } } } },
-    "shell.placeholder.soon" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bientôt." } } } },
-    "shell.settings" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réglages" } } } },
-    "shell.summary.attention %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld à traiter" } } } },
-    "shell.summary.failed %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld en échec" } } } },
-    "shell.summary.groups %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld groupe" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld groupes" } } } } } } },
-    "shell.summary.guides %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld guide" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld guides" } } } } } } },
-    "shell.summary.handoffs.none" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun handoff ouvert" } } } },
-    "shell.summary.issues %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld mise à jour" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld mises à jour" } } } } } } },
-    "shell.summary.issues.none" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien de nouveau" } } } },
-    "shell.summary.last_workout %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "dernière séance %@" } } } },
-    "shell.summary.meals %lld %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aujourd’hui · %1$lld repas · %2$lld g prot" } } } },
-    "shell.summary.meals.short %lld %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld repas · %2$lld g prot" } } } },
-    "shell.summary.meals.none" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien de noté aujourd’hui" } } } },
-    "shell.summary.mine %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld à toi" } } } },
-    "shell.summary.needs_you %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld élément à traiter" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld éléments à traiter" } } } } } } },
-    "shell.summary.notes %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld fiche" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld fiches" } } } } } } },
-    "shell.summary.now %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld maintenant" } } } },
-    "shell.summary.open %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld ouvert" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld ouverts" } } } } } } },
-    "shell.summary.pipelines.last %@ %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dernier : %1$@ %2$@" } } } },
-    "shell.summary.run.canceled" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "annulé" } } } },
-    "shell.summary.run.failed" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "échoué" } } } },
-    "shell.summary.run.partial" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "réussi en partie" } } } },
-    "shell.summary.run.succeeded" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "réussi" } } } },
-    "shell.summary.pipelines.none" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien en cours" } } } },
-    "shell.summary.programmes %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld programme" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld programmes" } } } } } } },
-    "shell.summary.prs.none" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucune PR suivie" } } } },
-    "shell.summary.recipes %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld recette" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld recettes" } } } } } } },
-    "shell.summary.reminders.none" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun rappel" } } } },
-    "shell.summary.reviews %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld PR attend ta revue" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld PR attendent ta revue" } } } } } } },
-    "shell.summary.reviews.none" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucune revue demandée" } } } },
-    "shell.summary.running %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld en cours" } } } },
-    "shell.summary.sessions.last %@ %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dernière : %1$@, %2$@" } } } },
-    "shell.summary.tasks %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld aujourd’hui" } } } },
-    "shell.summary.tasks.none" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien de prévu aujourd’hui" } } } },
-    "shell.summary.upcoming %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld à venir" } } } },
-    "shell.summary.waiting %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld en attente" } } } },
-    "shell.sync.failed %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Synchro en échec · %@" } } } },
-    "shell.sync.unpaired" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Non appairé" } } } },
-    "shell.sync.fresh %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À jour · %@" } } } },
-    "shell.tab.assistant" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Assistant" } } } },
-    "shell.tab.perso" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Perso" } } } },
-    "shell.tab.pro" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pro" } } } },
-    "shell.tab.search" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recherche" } } } },
-    "shell.tab.today" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aujourd’hui" } } } },
-    "shell.timers.running %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "variations" : { "plural" : { "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld en cours" } }, "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld en cours" } } } } } } },
-    "shell.toolbar.inspector" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Inspecteur" } } } },
-    "shell.toolbar.refresh" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Actualiser" } } } },
-    "shell.toolbar.search" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rechercher dans Lineup" } } } }
+    "shell.app.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup"
+          }
+        }
+      }
+    },
+    "shell.banner.demo" : {
+      "comment" : "en: Demo: sample data, nothing is sent.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo: sample data, nothing is sent."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démo : données d’exemple, rien n’est envoyé."
+          }
+        }
+      }
+    },
+    "shell.banner.demo.action" : {
+      "comment" : "en: Leave the demo",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave the demo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter la démo"
+          }
+        }
+      }
+    },
+    "shell.banner.unpaired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device isn’t paired yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil n’est pas encore appairé."
+          }
+        }
+      }
+    },
+    "shell.banner.unpaired.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair this device"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appairer cet appareil"
+          }
+        }
+      }
+    },
+    "shell.compose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau"
+          }
+        }
+      }
+    },
+    "shell.compose.handoff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New handoff"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau handoff"
+          }
+        }
+      }
+    },
+    "shell.compose.log" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séance faite"
+          }
+        }
+      }
+    },
+    "shell.compose.meal_photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meal photo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo du repas"
+          }
+        }
+      }
+    },
+    "shell.compose.meal_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log a meal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noter un repas"
+          }
+        }
+      }
+    },
+    "shell.compose.reminder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New reminder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau rappel"
+          }
+        }
+      }
+    },
+    "shell.compose.timer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New timer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau minuteur"
+          }
+        }
+      }
+    },
+    "shell.day.today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aujourd’hui"
+          }
+        }
+      }
+    },
+    "shell.day.yesterday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yesterday"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hier"
+          }
+        }
+      }
+    },
+    "shell.feature.chat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discussion"
+          }
+        }
+      }
+    },
+    "shell.feature.dev" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull requests"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull requests"
+          }
+        }
+      }
+    },
+    "shell.feature.handoffs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoffs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoffs"
+          }
+        }
+      }
+    },
+    "shell.feature.knowledge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knowledge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Savoir"
+          }
+        }
+      }
+    },
+    "shell.feature.meals" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food journal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal alimentaire"
+          }
+        }
+      }
+    },
+    "shell.feature.onboarding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenue"
+          }
+        }
+      }
+    },
+    "shell.feature.recipes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recettes"
+          }
+        }
+      }
+    },
+    "shell.feature.reminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rappels"
+          }
+        }
+      }
+    },
+    "shell.feature.runner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séance"
+          }
+        }
+      }
+    },
+    "shell.feature.search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche"
+          }
+        }
+      }
+    },
+    "shell.feature.sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        }
+      }
+    },
+    "shell.feature.settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages"
+          }
+        }
+      }
+    },
+    "shell.feature.sport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        }
+      }
+    },
+    "shell.feature.tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant’s tasks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tâches de l’assistant"
+          }
+        }
+      }
+    },
+    "shell.feature.timers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuteurs"
+          }
+        }
+      }
+    },
+    "shell.feature.today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui"
+          }
+        }
+      }
+    },
+    "shell.hub.offline_perso" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline: saved guides still open."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors ligne : les guides gardés s’ouvrent quand même."
+          }
+        }
+      }
+    },
+    "shell.hub.perso" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perso"
+          }
+        }
+      }
+    },
+    "shell.hub.pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
+          }
+        }
+      }
+    },
+    "shell.links.pair_refused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pairing link opens from the camera or a link you received, never from inside the app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un lien d’appairage s’ouvre depuis l’appareil photo ou un lien reçu, jamais depuis l’app."
+          }
+        }
+      }
+    },
+    "shell.place.assistant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant"
+          }
+        }
+      }
+    },
+    "shell.place.assistant.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow-ups, Sentinel and Approvals"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relances, Sentinelle et Autorisations"
+          }
+        }
+      }
+    },
+    "shell.place.chat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discussion"
+          }
+        }
+      }
+    },
+    "shell.place.chat.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write or talk to the assistant"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrire ou parler à l’assistant"
+          }
+        }
+      }
+    },
+    "shell.place.guides" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guides"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guides"
+          }
+        }
+      }
+    },
+    "shell.place.guides.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your step-by-step guides"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes guides pas à pas"
+          }
+        }
+      }
+    },
+    "shell.place.handoffs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoffs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoffs"
+          }
+        }
+      }
+    },
+    "shell.place.handoffs.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work passed from one computer to another"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le travail passé d’un ordinateur à l’autre"
+          }
+        }
+      }
+    },
+    "shell.place.issues" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issues"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issues"
+          }
+        }
+      }
+    },
+    "shell.place.issues.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The issues you follow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les issues que tu suis"
+          }
+        }
+      }
+    },
+    "shell.place.knowledge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knowledge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Savoir"
+          }
+        }
+      }
+    },
+    "shell.place.knowledge.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your notes and their links"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes fiches et leurs liens"
+          }
+        }
+      }
+    },
+    "shell.place.meals" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food journal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal alimentaire"
+          }
+        }
+      }
+    },
+    "shell.place.meals.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals and the assistant’s estimates"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repas et estimations de l’assistant"
+          }
+        }
+      }
+    },
+    "shell.place.persoReminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rappels"
+          }
+        }
+      }
+    },
+    "shell.place.persoReminders.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Perso reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes rappels Perso"
+          }
+        }
+      }
+    },
+    "shell.place.pipelines" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines"
+          }
+        }
+      }
+    },
+    "shell.place.pipelines.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The runs you follow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les exécutions que tu suis"
+          }
+        }
+      }
+    },
+    "shell.place.places" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Places"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lieux"
+          }
+        }
+      }
+    },
+    "shell.place.places.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your location and the places being watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta position et les lieux surveillés"
+          }
+        }
+      }
+    },
+    "shell.place.proReminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rappels"
+          }
+        }
+      }
+    },
+    "shell.place.proReminders.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Pro reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes rappels Pro"
+          }
+        }
+      }
+    },
+    "shell.place.pullRequests" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull requests"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull requests"
+          }
+        }
+      }
+    },
+    "shell.place.pullRequests.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your PRs and their CI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes PR et leur CI"
+          }
+        }
+      }
+    },
+    "shell.place.recipes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recettes"
+          }
+        }
+      }
+    },
+    "shell.place.recipes.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your recipes, step by step"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes recettes, pas à pas"
+          }
+        }
+      }
+    },
+    "shell.place.reviews" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review requests"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revues demandées"
+          }
+        }
+      }
+    },
+    "shell.place.reviews.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PRs waiting for your review"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les PR qui attendent ta revue"
+          }
+        }
+      }
+    },
+    "shell.place.sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        }
+      }
+    },
+    "shell.place.sessions.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session history"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’historique de tes sessions"
+          }
+        }
+      }
+    },
+    "shell.place.sport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        }
+      }
+    },
+    "shell.place.sport.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmes and session history"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmes et historique des séances"
+          }
+        }
+      }
+    },
+    "shell.place.tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant’s tasks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tâches de l’assistant"
+          }
+        }
+      }
+    },
+    "shell.place.tasks.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the assistant does for you"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que l’assistant fait pour toi"
+          }
+        }
+      }
+    },
+    "shell.place.timers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuteurs"
+          }
+        }
+      }
+    },
+    "shell.place.timers.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your timers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes minuteurs"
+          }
+        }
+      }
+    },
+    "shell.place.today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui"
+          }
+        }
+      }
+    },
+    "shell.place.today.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s ahead of you"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui t’attend"
+          }
+        }
+      }
+    },
+    "shell.placeholder.soon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coming soon."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bientôt."
+          }
+        }
+      }
+    },
+    "shell.settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages"
+          }
+        }
+      }
+    },
+    "shell.summary.attention %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld to handle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld à traiter"
+          }
+        }
+      }
+    },
+    "shell.summary.failed %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld failing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en échec"
+          }
+        }
+      }
+    },
+    "shell.summary.groups %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld group"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld groups"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld groupe"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld groupes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.summary.guides %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld guide"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld guides"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld guide"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld guides"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.summary.handoffs.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No open handoffs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun handoff ouvert"
+          }
+        }
+      }
+    },
+    "shell.summary.issues %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld update"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld updates"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mise à jour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mises à jour"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.summary.issues.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing new"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien de nouveau"
+          }
+        }
+      }
+    },
+    "shell.summary.last_workout %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "last session %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dernière séance %@"
+          }
+        }
+      }
+    },
+    "shell.summary.meals %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today · meals: %1$lld · %2$lld g protein"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui · %1$lld repas · %2$lld g prot"
+          }
+        }
+      }
+    },
+    "shell.summary.meals.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing logged today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien de noté aujourd’hui"
+          }
+        }
+      }
+    },
+    "shell.summary.meals.short %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals: %1$lld · %2$lld g protein"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld repas · %2$lld g prot"
+          }
+        }
+      }
+    },
+    "shell.summary.mine %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld for you"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld à toi"
+          }
+        }
+      }
+    },
+    "shell.summary.needs_you %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item to handle"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items to handle"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld élément à traiter"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld éléments à traiter"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.summary.notes %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld note"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notes"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fiche"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fiches"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.summary.now %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld now"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld maintenant"
+          }
+        }
+      }
+    },
+    "shell.summary.open %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ouvert"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ouverts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.summary.pipelines.last %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last: %1$@ %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernier : %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "shell.summary.pipelines.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing running"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien en cours"
+          }
+        }
+      }
+    },
+    "shell.summary.programmes %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld programme"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld programmes"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld programme"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld programmes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.summary.prs.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tracked PRs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune PR suivie"
+          }
+        }
+      }
+    },
+    "shell.summary.recipes %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recipe"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recipes"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recette"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recettes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.summary.reminders.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun rappel"
+          }
+        }
+      }
+    },
+    "shell.summary.reviews %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld PR waits for your review"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld PRs wait for your review"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld PR attend ta revue"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld PR attendent ta revue"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.summary.reviews.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No review requests"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune revue demandée"
+          }
+        }
+      }
+    },
+    "shell.summary.run.canceled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cancelled"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "annulé"
+          }
+        }
+      }
+    },
+    "shell.summary.run.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "failed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "échoué"
+          }
+        }
+      }
+    },
+    "shell.summary.run.partial" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "partly succeeded"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "réussi en partie"
+          }
+        }
+      }
+    },
+    "shell.summary.run.succeeded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "succeeded"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "réussi"
+          }
+        }
+      }
+    },
+    "shell.summary.running %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld running"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en cours"
+          }
+        }
+      }
+    },
+    "shell.summary.sessions.last %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last: %1$@, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière : %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "shell.summary.tasks %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld aujourd’hui"
+          }
+        }
+      }
+    },
+    "shell.summary.tasks.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing planned today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien de prévu aujourd’hui"
+          }
+        }
+      }
+    },
+    "shell.summary.upcoming %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld upcoming"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld à venir"
+          }
+        }
+      }
+    },
+    "shell.summary.waiting %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld waiting"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en attente"
+          }
+        }
+      }
+    },
+    "shell.sync.failed %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync failed · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchro en échec · %@"
+          }
+        }
+      }
+    },
+    "shell.sync.fresh %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to date · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À jour · %@"
+          }
+        }
+      }
+    },
+    "shell.sync.unpaired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not paired"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non appairé"
+          }
+        }
+      }
+    },
+    "shell.tab.assistant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant"
+          }
+        }
+      }
+    },
+    "shell.tab.perso" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perso"
+          }
+        }
+      }
+    },
+    "shell.tab.pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
+          }
+        }
+      }
+    },
+    "shell.tab.search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche"
+          }
+        }
+      }
+    },
+    "shell.tab.today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui"
+          }
+        }
+      }
+    },
+    "shell.timers.running %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld running"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld running"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld en cours"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld en cours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shell.toolbar.inspector" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspector"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspecteur"
+          }
+        }
+      }
+    },
+    "shell.toolbar.refresh" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiser"
+          }
+        }
+      }
+    },
+    "shell.toolbar.search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Lineup"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher dans Lineup"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }

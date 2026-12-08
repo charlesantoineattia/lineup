@@ -31,9 +31,10 @@ activity, reminders and handoffs, session history) and the Guides PWA. This file
 definitive design spec. The API it talks to is in `docs/hub-api.md`, the code structure in
 `apple/ARCHITECTURE.md`.
 
-Everything here is English except UI copy, which is French (tutoiement, as in the PWA).
-French strings are quoted exactly as they ship. No emoji appears in the UI: icons are SF
-Symbols.
+Everything here is English except UI copy, which is quoted in French (tutoiement, as in the
+PWA) exactly as it ships. The app also ships in English, following the device's language
+(ARCHITECTURE §11); the English words are the web app's where both say the same thing. No
+emoji appears in the UI: icons are SF Symbols.
 
 Status: a spec, not yet rendered. Hex values and sizes are exact starting values and must
 be checked on the Simulator in light, dark and at a large Dynamic Type size before a

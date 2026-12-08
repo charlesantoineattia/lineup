@@ -7,7 +7,7 @@ import SwiftUI
 /// The words of Handoffs (`Handoffs.xcstrings`), and the French dates both of A11's screens use.
 enum HandoffsCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Handoffs", locale: .hub)
+        String(localized: key, table: "Handoffs", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static func toast(_ change: HandoffsStore.Change) -> String {

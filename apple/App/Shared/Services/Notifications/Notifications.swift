@@ -132,7 +132,7 @@ final class Notifications {
         let registration = PushRegistration(
             apnsToken: deviceToken, environment: Self.environment,
             bundleID: Bundle.main.bundleIdentifier ?? "org.example.lineup",
-            locale: "fr-FR", categories: preferences.categories,
+            locale: HubLanguage.locale.identifier(.bcp47), categories: preferences.categories,
             hideWorkTitles: preferences.hideWorkTitles, badge: preferences.badge)
         do {
             let answer = try await model.repository.client.send(Routes.Devices.registerPush(registration))

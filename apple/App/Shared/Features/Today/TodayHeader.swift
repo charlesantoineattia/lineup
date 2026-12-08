@@ -47,7 +47,8 @@ struct TodayHeader: View {
     static func kicker(_ date: Date) -> String {
         var style = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
         style.locale = .hub
-        return date.formatted(style).lowercased()
+        let text = date.formatted(style)
+        return HubLanguage.isFrench ? text.lowercased() : text
     }
 }
 

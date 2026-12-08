@@ -6,7 +6,7 @@ import HubDesign
 /// The words of the Sport screens (`Sport.xcstrings`, ARCHITECTURE §10).
 enum SportCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Sport", locale: .hub)
+        String(localized: key, table: "Sport", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static var title: String { string("sport.title") }

@@ -6,7 +6,7 @@ import HubDesign
 /// phrases come from `HubCore`, shared with the widgets and the menu bar.
 enum TodayCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Today", locale: .hub)
+        String(localized: key, table: "Today", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static var title: String { string("today.title") }

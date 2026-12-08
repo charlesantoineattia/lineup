@@ -1,4 +1,5 @@
 import AppIntents
+import enum HubCore.HubLanguage
 import HubIntents
 import SwiftUI
 import WidgetKit
@@ -39,6 +40,7 @@ struct AttentionWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: HubIntents.Kind.attention, intent: SpaceWidgetIntent.self, provider: AttentionProvider()) { entry in
             AttentionEntryView(entry: entry)
+                .environment(\.locale, HubLanguage.locale)
         }
         .configurationDisplayName(WidgetCopy.string("widgets.gallery.attention.name"))
         .description(WidgetCopy.string("widgets.gallery.attention.description"))
@@ -98,6 +100,7 @@ struct RemindersWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: HubIntents.Kind.reminders, intent: SpaceWidgetIntent.self, provider: RemindersProvider()) { entry in
             RemindersEntryView(entry: entry)
+                .environment(\.locale, HubLanguage.locale)
         }
         .configurationDisplayName(WidgetCopy.string("widgets.gallery.reminders.name"))
         .description(WidgetCopy.string("widgets.gallery.reminders.description"))
@@ -161,6 +164,7 @@ struct MealsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: HubIntents.Kind.meals, provider: MealsProvider()) { entry in
             MealsEntryView(entry: entry)
+                .environment(\.locale, HubLanguage.locale)
         }
         .configurationDisplayName(WidgetCopy.string("widgets.gallery.meals.name"))
         .description(WidgetCopy.string("widgets.gallery.meals.description"))
@@ -221,6 +225,7 @@ struct WorkoutWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: HubIntents.Kind.workout, provider: WorkoutProvider()) { entry in
             WorkoutEntryView(entry: entry)
+                .environment(\.locale, HubLanguage.locale)
         }
         .configurationDisplayName(WidgetCopy.string("widgets.gallery.workout.name"))
         .description(WidgetCopy.string("widgets.gallery.workout.description"))

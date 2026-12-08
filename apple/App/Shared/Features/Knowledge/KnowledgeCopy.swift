@@ -5,7 +5,7 @@ import HubDesign
 /// The words of Savoir (`Knowledge.xcstrings`, DESIGN §7.12).
 enum KnowledgeCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Knowledge", locale: .hub)
+        String(localized: key, table: "Knowledge", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static func key(_ key: String) -> String {

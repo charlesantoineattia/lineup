@@ -4,72 +4,254 @@
     "workout.effort.label" : {
       "comment" : "Spoken name of the ten-segment effort track.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ressenti" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ressenti"
+          }
+        }
+      }
     },
     "workout.effort.unrated" : {
       "comment" : "Spoken value of an effort track nobody touched yet.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "pas noté" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not rated"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pas noté"
+          }
+        }
+      }
     },
     "workout.effort.value %lld %@" : {
       "comment" : "Spoken value of the effort track: the rating and its word.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld sur 10, %2$@" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld out of 10, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld sur 10, %2$@"
+          }
+        }
+      }
     },
     "workout.feeling.label" : {
       "comment" : "The five-level picker of how the whole session felt.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ressenti global" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overall feeling"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ressenti global"
+          }
+        }
+      }
     },
     "workout.pill.note %lld" : {
       "comment" : "Spoken effort pill of a round with a note and no rating.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %lld, note seulement" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %lld, note only"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour %lld, note seulement"
+          }
+        }
+      }
     },
     "workout.pill.rated %lld %lld" : {
       "comment" : "Spoken effort pill: the round and its rating.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %1$lld, effort %2$lld" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %1$lld, effort %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour %1$lld, effort %2$lld"
+          }
+        }
+      }
     },
     "workout.pill.rated-note %lld %lld" : {
       "comment" : "Spoken effort pill: the round, its rating and a note.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %1$lld, effort %2$lld, avec une note" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %1$lld, effort %2$lld, with a note"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour %1$lld, effort %2$lld, avec une note"
+          }
+        }
+      }
     },
     "workout.pill.unrated %lld" : {
       "comment" : "Spoken effort pill of a round not rated yet.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tour %lld, pas noté" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %lld, not rated"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour %lld, pas noté"
+          }
+        }
+      }
     },
     "workout.round.short %lld" : {
       "comment" : "Short round label in an effort pill: T for Tour.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "T%lld" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "R%lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T%lld"
+          }
+        }
+      }
     },
     "workout.sheet.clear" : {
       "comment" : "Effort sheet: remove the rating and the note of this round.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Effacer" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer"
+          }
+        }
+      }
     },
     "workout.sheet.hint" : {
       "comment" : "Effort sheet: how to use the track, under it.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Touche un chiffre ou glisse le long de la barre." } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a number or slide along the bar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche un chiffre ou glisse le long de la barre."
+          }
+        }
+      }
     },
     "workout.sheet.note" : {
       "comment" : "Effort sheet: placeholder of the free note.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une note sur ce tour (facultatif)" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A note on this round (optional)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une note sur ce tour (facultatif)"
+          }
+        }
+      }
     },
     "workout.sheet.save" : {
       "comment" : "Effort sheet: keep the rating and the note.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Noter" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noter"
+          }
+        }
+      }
     },
     "workout.sheet.skip" : {
       "comment" : "Effort sheet: close without rating.",
       "extractionState" : "manual",
-      "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Passer" } } }
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -1,23 +1,26 @@
 import Foundation
 
-/// The French words of Aujourd'hui that the widgets and the menu bar share with the app, read
+/// The words of Aujourd'hui that the widgets and the menu bar share with the app, read
 /// from `Resources/TodayCore.xcstrings`.
 enum TodayText {
     static func string(_ value: String.LocalizationValue) -> String {
-        String(localized: value, table: "TodayCore", bundle: .module, locale: CoreText.french)
+        String(localized: value, table: "TodayCore", bundle: Bundle.module.inAppLanguage, locale: CoreText.locale)
     }
 
-    /// "9 h", "17 h 30".
+    /// "9 h", "17 h 30" in French; the platform's clock time elsewhere ("9:00 AM").
     static func time(_ time: LocalTime) -> String {
-        time.minute == 0
+        guard HubLanguage.isFrench else { return Formatters.clockTime(time) }
+        return time.minute == 0
             ? string("today.time.hours \(time.hour)")
             : string("today.time.hours-minutes \(time.hour) \(String(format: "%02d", time.minute))")
     }
 
-    /// "14:32", the time of a check.
+    /// "14:32", the time of a check ("2:32 PM" where the locale says so).
     static func clock(_ date: Date, in timeZone: TimeZone) -> String {
-        var style = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
-        style.locale = CoreText.french
+        var style = HubLanguage.isFrench
+            ? Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+            : Date.FormatStyle.dateTime.hour().minute()
+        style.locale = CoreText.locale
         style.timeZone = timeZone
         return date.formatted(style)
     }
@@ -30,10 +33,11 @@ enum TodayText {
         case 1: return string("today.day.tomorrow")
         case -6...6:
             var style = Date.FormatStyle.dateTime.weekday(.wide)
-            style.locale = CoreText.french
+            style.locale = CoreText.locale
             style.timeZone = .gmt
             style.calendar = .gregorianGMT
-            return day.noon(in: .gmt).formatted(style).lowercased()
+            let weekday = day.noon(in: .gmt).formatted(style)
+            return HubLanguage.isFrench ? weekday.lowercased() : weekday
         default:
             return Formatters.dayAndMonth(day, today: today)
         }

@@ -1048,7 +1048,27 @@ project); TestFlight drops notes over 1,000 bytes.
 
 ## 11. Languages
 
-The copy is French only for now: every catalog (`*.xcstrings`) has `fr` and `sourceLanguage: fr`,
-and `Locale.hub` pins French formatting. Adding English means an `en` entry for every key of
-the 25 catalogs and making `Locale.hub` follow the device; nothing in the code assumes French
-otherwise. The hub's `GET /about` reports its `languages`, which the app does not use yet.
+The app speaks French and English (`HubLanguage.supported`). Every catalog keeps
+`sourceLanguage: fr` and has an entry for each supported language, the App Intents'
+`Localizable.xcstrings`, the Siri phrases' `AppShortcuts.xcstrings` and each app's
+`InfoPlist.xcstrings` included; `CatalogTests` fails on a key missing a language or whose
+arguments differ from French.
+
+- **Which language.** `HubLanguage` (HubCore) takes the one `Bundle.main` picked from the
+  person's languages, so Settings › Lineup › Language works, and English when none of theirs
+  is offered (`developmentLanguage: en`). Every lookup reads `Bundle.inAppLanguage`, the
+  bundle's `.lproj` for that language, so the package's tables always agree with the app's.
+- **Formats.** `Locale.hub` is the app's language with the person's region: dates, numbers,
+  plurals and lists come from the platform (`formatted(.list(type: .and))`, not "et"). Only
+  French keeps its own clock times ("18 h 30", `Formatters.time`); elsewhere they are the
+  locale's ("6:30 PM"). Scenes, widgets and Live Activities set `.environment(\.locale, .hub)`.
+- **Grammar.** `French.before` (« d’Alma », « qu’Alma ») is French only; copy that puts the
+  assistant's name after a word goes through `AssistantName.of`/`.that`, which give "Alma’s"
+  in English and the bare name in other languages, as the web's `assistantPossessive` does.
+- **Hub.** The app sends its language as `?lang=` (features, main channels) and as the push
+  registration's `locale`; text the hub writes stays in the hub's language.
+- **Tests.** A process with no catalog of the app's (`swift test`) speaks French, the
+  language the tests were written in; `HubLanguage.$pinned.withValue("en") { … }` reads
+  another one in a test. The snapshot and UI test schemes run in French (`language: fr`).
+- **Not translated.** The palette's and the menu bar's quick reminders ("rappel demain 9h")
+  parse French words only; the other languages' placeholders do not promise them.

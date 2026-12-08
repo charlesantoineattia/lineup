@@ -104,10 +104,7 @@ public struct WhatsWaitingIntent: AppIntent {
         var text = WidgetCopy.sentence(model.count)
         let titles = model.rows.prefix(3).map(\.title)
         if !titles.isEmpty {
-            let list = titles.count == 1
-                ? titles[0]
-                : titles.dropLast().joined(separator: ", ") + WidgetCopy.string("widgets.spoken.and \(titles.last ?? "")")
-            text += " " + list + "."
+            text += " " + titles.formatted(.list(type: .and).locale(HubLanguage.locale)) + "."
         } else if let upcoming = model.upcoming {
             text += " " + WidgetCopy.string("widgets.next_reminder \(WidgetCopy.when(upcoming.at, now: model.now))") + "."
         }

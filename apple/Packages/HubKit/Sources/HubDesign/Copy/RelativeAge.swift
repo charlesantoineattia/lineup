@@ -1,7 +1,7 @@
 import Foundation
 import HubCore
 
-/// Relative ages in French, from the `Common` table: "2 h", "il y a 4 min", "hier".
+/// Relative ages in the app's language, from the `Common` table: "2 h", "il y a 4 min", "hier".
 public struct RelativeAge: Sendable {
     public var calendar: Calendar
 
@@ -85,11 +85,12 @@ public struct RelativeAge: Sendable {
         return CommonCopy.string("duration.days \(hours / 24)")
     }
 
-    /// "14:32", "09:05".
+    /// "14:32", "09:05"; "2:32 PM" where the locale says so.
     public func clock(_ date: Date) -> String {
-        var style = Date.FormatStyle(locale: .hub, calendar: calendar)
-            .hour(.twoDigits(amPM: .omitted))
-            .minute(.twoDigits)
+        let base = Date.FormatStyle(locale: .hub, calendar: calendar)
+        var style = HubLanguage.isFrench
+            ? base.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+            : base.hour().minute()
         style.timeZone = calendar.timeZone
         return date.formatted(style)
     }
@@ -106,7 +107,7 @@ public struct RelativeAge: Sendable {
 }
 
 extension Calendar {
-    /// The French Gregorian calendar in the device's time zone, weeks starting on Monday.
+    /// The Gregorian calendar of the app's locale in the device's time zone, weeks starting on Monday.
     public static var hub: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = .hub

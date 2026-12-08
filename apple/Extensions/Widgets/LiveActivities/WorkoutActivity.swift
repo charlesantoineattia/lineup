@@ -1,5 +1,6 @@
 #if os(iOS)
     import ActivityKit
+    import HubCore
     import HubDesign
     import HubIntents
     import SwiftUI
@@ -11,6 +12,7 @@
         var body: some WidgetConfiguration {
             ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
                 WorkoutActivityView(attributes: context.attributes, state: context.state, isStale: context.isStale)
+                    .environment(\.locale, HubLanguage.locale)
                     .activitySystemActionForegroundColor(Color.hub.tint)
                     .widgetURL(context.attributes.url)
             } dynamicIsland: { context in

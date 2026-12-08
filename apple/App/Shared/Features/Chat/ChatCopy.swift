@@ -6,12 +6,12 @@ import HubDesign
 /// The chat's words (`Chat.xcstrings`).
 enum ChatCopy {
     static func string(_ key: String) -> String {
-        String(localized: String.LocalizationValue(key), table: "Chat", locale: .hub)
+        String(localized: String.LocalizationValue(key), table: "Chat", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     /// A key with arguments, plurals included.
     static func text(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Chat", locale: .hub)
+        String(localized: key, table: "Chat", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static func status(_ status: ChatItemStatus) -> String {

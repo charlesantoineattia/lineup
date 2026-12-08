@@ -35,13 +35,17 @@ struct HandoffRow: View {
         handoff.contextParts(showsRepo: showsRepo)
     }
 
-    /// Notes are often written in English: VoiceOver reads those titles with an English voice.
+    /// Notes are written in English or French whatever the app's language: VoiceOver reads a
+    /// title in the other one with that language's voice.
     static func language(of text: String) -> Locale.Language? {
         let french = ["é", "è", "à", "ç", "ê", " le ", " la ", " les ", " des ", " du ", " de ", " un ", " une "]
         let lowered = " \(text.lowercased()) "
-        if french.contains(where: lowered.contains) { return nil }
+        if french.contains(where: lowered.contains) {
+            return HubLanguage.isFrench ? nil : Locale.Language(identifier: "fr")
+        }
         let english = [" the ", " and ", " to ", " of ", " with ", " fix ", " write ", " continue ", " add ", " update "]
-        return english.contains(where: lowered.contains) ? Locale.Language(identifier: "en") : nil
+        guard english.contains(where: lowered.contains), HubLanguage.current != "en" else { return nil }
+        return Locale.Language(identifier: "en")
     }
 }
 

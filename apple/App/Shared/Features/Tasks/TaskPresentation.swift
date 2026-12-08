@@ -5,7 +5,7 @@ import HubDesign
 /// The words of Tâches de l’assistant (`Tasks.xcstrings`).
 enum TasksCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Tasks", locale: .hub)
+        String(localized: key, table: "Tasks", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static func toast(_ change: TasksStore.Change) -> String {
@@ -59,9 +59,9 @@ enum TasksCopy {
         guard !numbers.isEmpty, numbers.count == days.count else { return every }
         let names = numbers.sorted().map { number in
             let key: String = "tasks.weekday.\(number)"
-            return String(localized: String.LocalizationValue(key), table: "Tasks", locale: .hub)
+            return String(localized: String.LocalizationValue(key), table: "Tasks", bundle: Bundle.main.inAppLanguage, locale: .hub)
         }
-        let list = names.count == 1 ? names[0] : names.dropLast().joined(separator: ", ") + string("tasks.list.and") + names.last!
+        let list = names.formatted(.list(type: .and).locale(.hub))
         return string("tasks.repeat.weekdays \(list)")
     }
 }

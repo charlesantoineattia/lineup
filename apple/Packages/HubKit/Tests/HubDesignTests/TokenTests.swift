@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
+import enum HubCore.HubLanguage
 @testable import HubDesign
 
 @Suite("Colour tokens")
@@ -136,8 +137,11 @@ struct RGB {
 
 @Suite("Common strings")
 struct CommonStringTests {
-    @Test("The shared table ships in French")
+    @Test("The shared table ships in French and English")
     func cancel() {
-        #expect(String(localized: "common.cancel", table: "Common", bundle: .hubDesign) == "Annuler")
+        #expect(CommonCopy.cancel == "Annuler")
+        HubLanguage.$pinned.withValue("en") {
+            #expect(CommonCopy.cancel == "Cancel")
+        }
     }
 }

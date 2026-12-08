@@ -1,20 +1,15 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
-    "widgets.ask.failed" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ton message n’a pas pu être traité. Réessaie dans Lineup." } } } },
-    "widgets.ask.locked" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "C’est envoyé, je te réponds dans Lineup." } } } },
-    "widgets.ask.later %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "C’est envoyé. %@ te répond dans Lineup." } } } },
-    "widgets.ask.open" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvrir la discussion pour les voir ?" } } } },
-    "widgets.ask.outbox %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Message à %@" } } } },
-    "widgets.ask.prompt %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Que veux-tu dire à %@ ?" } } } },
-    "widgets.ask.queued" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pas de réseau : ton message partira dès que possible." } } } },
-    "widgets.ask.waiting.many %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld actions attendent ton accord dans Lineup." } } } },
-    "widgets.ask.waiting.one" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une action attend ton accord dans Lineup." } } } },
-    "widgets.assistant.default" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "l’assistant" } } } },
-    "widgets.control.talk %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Parler à %@" } } } },
     "reason.changes_from_us" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes requested"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26,6 +21,12 @@
     "reason.ci_fix" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI to fix"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37,6 +38,12 @@
     "reason.ci_green" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI green"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48,6 +55,12 @@
     "reason.ci_requeue" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI to rerun"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -59,6 +72,12 @@
     "reason.closed" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70,6 +89,12 @@
     "reason.commented" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New comment"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -81,6 +106,12 @@
     "reason.conflict_fix" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict to resolve"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -92,6 +123,12 @@
     "reason.due" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To do"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -103,6 +140,12 @@
     "reason.estimated" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals estimated"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -114,6 +157,12 @@
     "reason.failed" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -125,6 +174,12 @@
     "reason.merge" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready to merge"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -136,6 +191,12 @@
     "reason.merged" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merged"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -147,6 +208,12 @@
     "reason.needs_you" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for your answer"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -158,6 +225,12 @@
     "reason.open_elsewhere" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open on another computer"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -169,6 +242,12 @@
     "reason.review_requested" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review requested"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -180,6 +259,12 @@
     "reason.run_done" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline done"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -191,6 +276,12 @@
     "reason.run_failed" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline failed"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -202,6 +293,12 @@
     "reason.running" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -213,6 +310,12 @@
     "reason.unknown" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -224,6 +327,12 @@
     "reason.unread_comment" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New comment"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -235,6 +344,12 @@
     "reason.updated" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -246,6 +361,12 @@
     "reason.voted" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New vote"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -254,9 +375,185 @@
         }
       }
     },
+    "widgets.ask.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your message couldn’t be processed. Try again in Lineup."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton message n’a pas pu être traité. Réessaie dans Lineup."
+          }
+        }
+      }
+    },
+    "widgets.ask.later %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent. %@ will reply in Lineup."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est envoyé. %@ te répond dans Lineup."
+          }
+        }
+      }
+    },
+    "widgets.ask.locked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent. I’ll reply in Lineup."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est envoyé, je te réponds dans Lineup."
+          }
+        }
+      }
+    },
+    "widgets.ask.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the chat to see them?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la discussion pour les voir ?"
+          }
+        }
+      }
+    },
+    "widgets.ask.outbox %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message to %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message à %@"
+          }
+        }
+      }
+    },
+    "widgets.ask.prompt %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do you want to tell %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que veux-tu dire à %@ ?"
+          }
+        }
+      }
+    },
+    "widgets.ask.queued" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No network: your message will go out as soon as possible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de réseau : ton message partira dès que possible."
+          }
+        }
+      }
+    },
+    "widgets.ask.waiting.many %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld actions are waiting for your approval in Lineup."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld actions attendent ton accord dans Lineup."
+          }
+        }
+      }
+    },
+    "widgets.ask.waiting.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One action is waiting for your approval in Lineup."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une action attend ton accord dans Lineup."
+          }
+        }
+      }
+    },
+    "widgets.assistant.default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the assistant"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’assistant"
+          }
+        }
+      }
+    },
     "widgets.attention.name" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To handle"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -268,6 +565,12 @@
     "widgets.checked_at %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last checked at %@."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -279,6 +582,12 @@
     "widgets.control.meal_photo" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meal photo"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -290,6 +599,12 @@
     "widgets.control.new_reminder" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New reminder"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301,6 +616,12 @@
     "widgets.control.resume_workout" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume session"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -309,9 +630,32 @@
         }
       }
     },
+    "widgets.control.talk %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talk to %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parler à %@"
+          }
+        }
+      }
+    },
     "widgets.control.timer" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 min timer"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -323,6 +667,12 @@
     "widgets.count.caption.many" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "things waiting"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -334,6 +684,12 @@
     "widgets.count.caption.one" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "thing waiting"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -342,64 +698,15 @@
         }
       }
     },
-    "widgets.work.ref" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Azure DevOps"
-          }
-        }
-      }
-    },
-    "widgets.work.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PR Azure DevOps"
-          }
-        }
-      }
-    },
-    "widgets.work.title.build" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pipeline Azure DevOps"
-          }
-        }
-      }
-    },
-    "widgets.work.title.issue" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ticket Azure DevOps"
-          }
-        }
-      }
-    },
-    "widgets.work.title.other" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Élément Azure DevOps"
-          }
-        }
-      }
-    },
     "widgets.data_time %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data from %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -411,6 +718,12 @@
     "widgets.gallery.attention.description" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s waiting for you, by space, with reminders to tick off."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -422,6 +735,12 @@
     "widgets.gallery.attention.name" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To handle"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -433,6 +752,12 @@
     "widgets.gallery.meals.description" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today’s protein and energy against your target."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -444,6 +769,12 @@
     "widgets.gallery.meals.name" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -455,6 +786,12 @@
     "widgets.gallery.reminders.description" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today’s reminders, ticked off in one tap."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -466,6 +803,12 @@
     "widgets.gallery.reminders.name" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today’s reminders"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -477,6 +820,12 @@
     "widgets.gallery.workout.description" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your week of sport and the next session."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -488,6 +837,12 @@
     "widgets.gallery.workout.name" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -499,6 +854,12 @@
     "widgets.hour %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld:00"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -510,6 +871,12 @@
     "widgets.hour.minutes %lld %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld:%2$@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -521,6 +888,12 @@
     "widgets.inline.next %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · next reminder %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -532,6 +905,12 @@
     "widgets.meals.count %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals: %lld"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -543,6 +922,12 @@
     "widgets.meals.energy" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -551,31 +936,15 @@
         }
       }
     },
-    "widgets.meals.kcal.band.short %lld %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld–%2$lld kcal"
-          }
-        }
-      }
-    },
-    "widgets.meals.protein.band.short %lld %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld–%2$lld g"
-          }
-        }
-      }
-    },
     "widgets.meals.kcal.band %lld %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/ %1$lld to %2$lld kcal"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -584,9 +953,32 @@
         }
       }
     },
+    "widgets.meals.kcal.band.short %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld–%2$lld kcal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld–%2$lld kcal"
+          }
+        }
+      }
+    },
     "widgets.meals.kcal.value %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -598,6 +990,12 @@
     "widgets.meals.name" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meals"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -609,6 +1007,12 @@
     "widgets.meals.none" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No meals"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -620,6 +1024,12 @@
     "widgets.meals.photo" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -631,6 +1041,12 @@
     "widgets.meals.photo.label" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo of the meal"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -642,6 +1058,12 @@
     "widgets.meals.protein" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -653,6 +1075,12 @@
     "widgets.meals.protein.band %lld %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/ %1$lld to %2$lld g"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -661,9 +1089,32 @@
         }
       }
     },
+    "widgets.meals.protein.band.short %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld–%2$lld g"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld–%2$lld g"
+          }
+        }
+      }
+    },
     "widgets.meals.protein.inline %lld %lld %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld g prot. · target %2$lld–%3$lld"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -675,6 +1126,12 @@
     "widgets.meals.protein.value %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -686,6 +1143,24 @@
     "widgets.more %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld more"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "variations" : {
             "plural" : {
@@ -709,6 +1184,12 @@
     "widgets.next_reminder %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next reminder %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -720,6 +1201,12 @@
     "widgets.outbox.reminder_done %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder “%@” done"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -731,6 +1218,12 @@
     "widgets.outbox.reminder_new %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New reminder “%@”"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -742,6 +1235,12 @@
     "widgets.prs_to_handle %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PRs to handle: %lld"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -753,6 +1252,12 @@
     "widgets.reminder.done %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark “%@” as done"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -761,9 +1266,32 @@
         }
       }
     },
+    "widgets.reminder.pending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waiting for network"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en attente du réseau"
+          }
+        }
+      }
+    },
     "widgets.reminders.due_count %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld to do"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -775,6 +1303,12 @@
     "widgets.reminders.empty" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to do today."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -786,6 +1320,12 @@
     "widgets.reminders.empty.rest" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing else today."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -794,20 +1334,15 @@
         }
       }
     },
-    "widgets.reminder.pending" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en attente du réseau"
-          }
-        }
-      }
-    },
     "widgets.reminders.name" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today’s reminders"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -819,6 +1354,12 @@
     "widgets.reminders.name.short" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -830,6 +1371,12 @@
     "widgets.reminders.next %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next: %1$@, %2$@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -841,6 +1388,12 @@
     "widgets.reminders.now" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -852,6 +1405,12 @@
     "widgets.reminders.overdue" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overdue"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -863,6 +1422,12 @@
     "widgets.reminders.repeats" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeats"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -874,6 +1439,12 @@
     "widgets.reminders.today" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -885,6 +1456,12 @@
     "widgets.sentence.many %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld things are waiting for you."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -896,6 +1473,12 @@
     "widgets.sentence.none" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing is waiting for you."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -907,6 +1490,12 @@
     "widgets.sentence.one" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One thing is waiting for you."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -918,6 +1507,12 @@
     "widgets.session.untitled" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untitled session"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -929,6 +1524,12 @@
     "widgets.source.notes" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -940,6 +1541,12 @@
     "widgets.source_stamp %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -951,6 +1558,12 @@
     "widgets.space_count %lld %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld %2$@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -962,6 +1575,12 @@
     "widgets.spoken.and %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " and %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -973,6 +1592,12 @@
     "widgets.spotlight.guide" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guide"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -984,6 +1609,12 @@
     "widgets.spotlight.programme" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programme"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -995,6 +1626,12 @@
     "widgets.spotlight.recipe" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1006,6 +1643,12 @@
     "widgets.spotlight.reminder" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1017,6 +1660,12 @@
     "widgets.spotlight.session" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1028,6 +1677,12 @@
     "widgets.to_handle %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld to handle"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1039,6 +1694,12 @@
     "widgets.turned_off.detail" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn it back on in Lineup, Settings › Features."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1050,6 +1711,12 @@
     "widgets.turned_off.title" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turned off on your hub"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1061,6 +1728,12 @@
     "widgets.unavailable.detail" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Lineup to refresh."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1072,6 +1745,12 @@
     "widgets.unavailable.title" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data unavailable"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1083,6 +1762,12 @@
     "widgets.unpaired.detail" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Lineup to connect it to your hub."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1094,6 +1779,12 @@
     "widgets.unpaired.title" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair the app"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1105,6 +1796,12 @@
     "widgets.weekday.letter.0" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "M"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1116,6 +1813,12 @@
     "widgets.weekday.letter.1" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1127,6 +1830,12 @@
     "widgets.weekday.letter.2" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1138,6 +1847,12 @@
     "widgets.weekday.letter.3" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1149,6 +1864,12 @@
     "widgets.weekday.letter.4" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1160,6 +1881,12 @@
     "widgets.weekday.letter.5" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1171,6 +1898,12 @@
     "widgets.weekday.letter.6" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1182,6 +1915,12 @@
     "widgets.weekday.name.0" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monday"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1193,6 +1932,12 @@
     "widgets.weekday.name.1" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuesday"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1204,6 +1949,12 @@
     "widgets.weekday.name.2" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wednesday"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1215,6 +1966,12 @@
     "widgets.weekday.name.3" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thursday"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1226,6 +1983,12 @@
     "widgets.weekday.name.4" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Friday"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1237,6 +2000,12 @@
     "widgets.weekday.name.5" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saturday"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1248,6 +2017,12 @@
     "widgets.weekday.name.6" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunday"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1259,6 +2034,12 @@
     "widgets.when.day %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1270,6 +2051,12 @@
     "widgets.when.today %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "at %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1281,6 +2068,12 @@
     "widgets.when.today_plain" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "for today"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1292,6 +2085,12 @@
     "widgets.when.tomorrow %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tomorrow at %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1300,9 +2099,100 @@
         }
       }
     },
+    "widgets.work.ref" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps"
+          }
+        }
+      }
+    },
+    "widgets.work.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps PR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR Azure DevOps"
+          }
+        }
+      }
+    },
+    "widgets.work.title.build" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps pipeline"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline Azure DevOps"
+          }
+        }
+      }
+    },
+    "widgets.work.title.issue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps ticket"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ticket Azure DevOps"
+          }
+        }
+      }
+    },
+    "widgets.work.title.other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps item"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Élément Azure DevOps"
+          }
+        }
+      }
+    },
     "widgets.workout.action %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1314,6 +2204,12 @@
     "widgets.workout.name" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1325,6 +2221,12 @@
     "widgets.workout.no_programme" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No workout programme."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1336,6 +2238,12 @@
     "widgets.workout.resume" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1347,6 +2255,12 @@
     "widgets.workout.sessions.many" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sessions"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1358,6 +2272,12 @@
     "widgets.workout.sessions.one" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "session"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1369,6 +2289,12 @@
     "widgets.workout.start" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1380,6 +2306,12 @@
     "widgets.workout.week %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions: %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1391,6 +2323,12 @@
     "widgets.workout.week.none" : {
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sessions this week"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",

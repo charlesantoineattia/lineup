@@ -5,12 +5,12 @@ import HubDesign
 /// The French words of the Dev screens, from `Dev.xcstrings` (ARCHITECTURE §10).
 enum DevCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Dev", locale: .hub)
+        String(localized: key, table: "Dev", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     /// A key built at run time (`dev.section.<name>`), with no argument.
     static func named(_ key: String) -> String {
-        String(localized: String.LocalizationValue(key), table: "Dev", locale: .hub)
+        String(localized: String.LocalizationValue(key), table: "Dev", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     // MARK: Waiting phrases (DESIGN §6.2)

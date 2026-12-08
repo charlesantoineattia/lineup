@@ -4,7 +4,7 @@ import HubCore
 /// The words of the workout components (`Workout.xcstrings` in HubDesign).
 public enum WorkoutCopy {
     public static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Workout", bundle: .module, locale: .hub)
+        String(localized: key, table: "Workout", bundle: Bundle.module.inAppLanguage, locale: .hub)
     }
 
     public static var effortLabel: String { string("workout.effort.label") }

@@ -5,7 +5,7 @@ import HubDesign
 /// The words of the widgets, controls and intents (`Widgets.xcstrings`, ARCHITECTURE §10).
 public enum WidgetCopy {
     public static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Widgets", bundle: .module, locale: .hub)
+        String(localized: key, table: "Widgets", bundle: Bundle.module.inAppLanguage, locale: .hub)
     }
 
     /// The Today sentence (DESIGN §5): "Rien ne t'attend.", "Une chose t'attend.",
@@ -25,11 +25,13 @@ public enum WidgetCopy {
 
     /// The context phrase of an overview row ("CI à réparer").
     public static func reason(_ reason: AttentionReason) -> String {
-        reason == .unknown ? "" : String(localized: String.LocalizationValue(reason.copyKey), table: "Widgets", bundle: .module, locale: .hub)
+        reason == .unknown ? "" : String(localized: String.LocalizationValue(reason.copyKey), table: "Widgets", bundle: Bundle.module.inAppLanguage, locale: .hub)
     }
 
-    /// "14 h", "19 h 30": the spoken-style time of the Lock Screen line.
+    /// "14 h", "19 h 30": the spoken-style time of the Lock Screen line; the platform's clock
+    /// time outside French ("7:30 PM").
     public static func hour(_ date: Date, calendar: Calendar = .hub) -> String {
+        guard HubLanguage.isFrench else { return RelativeAge(calendar: calendar).clock(date) }
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         let hour = parts.hour ?? 0
         let minute = parts.minute ?? 0

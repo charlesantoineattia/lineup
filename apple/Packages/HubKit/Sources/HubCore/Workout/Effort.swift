@@ -90,7 +90,7 @@ public enum QuickNote: String, CaseIterable, Sendable {
     }
 
     private func matches(_ part: String) -> Bool {
-        part.compare(text, options: .caseInsensitive, locale: CoreText.french) == .orderedSame
+        part.compare(text, options: .caseInsensitive, locale: CoreText.locale) == .orderedSame
     }
 
     private static func parts(of note: String) -> [String] {

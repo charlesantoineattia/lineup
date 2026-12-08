@@ -6,12 +6,12 @@ import HubDesign
 /// compose menu, the Mac toolbar and sidebar foot.
 enum ShellCopy {
     static func string(_ key: String) -> String {
-        String(localized: String.LocalizationValue(key), table: "Shell", locale: .hub)
+        String(localized: String.LocalizationValue(key), table: "Shell", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     /// A key with arguments, plurals included: `text("shell.summary.notes \(count)")`.
     static func text(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Shell", locale: .hub)
+        String(localized: key, table: "Shell", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static var soon: String { string("shell.placeholder.soon") }

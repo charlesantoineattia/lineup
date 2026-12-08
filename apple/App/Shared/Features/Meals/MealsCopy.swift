@@ -6,7 +6,7 @@ import HubDesign
 /// The words of the food journal (`Meals.xcstrings`), and the French number formats it shows.
 enum MealsCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Meals", locale: .hub)
+        String(localized: key, table: "Meals", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     /// "Repas de 12:40", the outbox entry's label in Réglages › Données.

@@ -5,7 +5,7 @@ import HubDesign
 /// The menu bar extra's own words (`MenuBarExtra.xcstrings`).
 enum MenuBarCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "MenuBarExtra", locale: .hub)
+        String(localized: key, table: "MenuBarExtra", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static func sentence(count: Int) -> String {

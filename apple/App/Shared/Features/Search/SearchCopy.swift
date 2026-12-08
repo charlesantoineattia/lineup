@@ -1,18 +1,19 @@
 import Foundation
 import HubAPI
+import HubCore
 import HubDesign
 
 /// The words of Recherche, the palette and the Mac menus (`Search.xcstrings`).
 enum SearchCopy {
     /// A word by its key, which may be built at run time (`search.group.<name>`).
     static func string(_ key: String) -> String {
-        String(localized: String.LocalizationValue(key), table: "Search", locale: .hub)
+        String(localized: String.LocalizationValue(key), table: "Search", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     /// A phrase with arguments: `format("search.context.steps \(count)")` reads the key
     /// `search.context.steps %lld`.
     static func format(_ value: String.LocalizationValue) -> String {
-        String(localized: value, table: "Search", locale: .hub)
+        String(localized: value, table: "Search", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     /// The shared error copy for a failed call (DESIGN §10).

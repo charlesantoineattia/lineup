@@ -11,11 +11,11 @@ import Observation
 
 enum OnboardingCopy {
     static func string(_ key: String) -> String {
-        String(localized: String.LocalizationValue(key), table: "Onboarding", locale: .hub)
+        String(localized: String.LocalizationValue(key), table: "Onboarding", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static func text(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Onboarding", locale: .hub)
+        String(localized: key, table: "Onboarding", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 }
 
