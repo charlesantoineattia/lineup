@@ -63,6 +63,8 @@ struct TodayActions {
     var confirm: @MainActor (TodayConfirmation) -> Void = { _ in }
     /// Called just before a row is taken away, so the selection can move to its neighbour.
     var willClear: @MainActor (AttentionItem) -> Void = { _ in }
+    /// The same for several rows at once ("Tout marquer lu").
+    var willClearAll: @MainActor ([AttentionItem]) -> Void = { _ in }
     /// Bumped after each write, for the light haptic.
     var onWrite: @MainActor () -> Void = {}
 
@@ -114,8 +116,9 @@ struct TodayActions {
                         delegate(item, kind: .pr, mode: item.hasFailingCI ? .diagnose : .fix),
                     ])
             }
-            if item.reason == .merged || item.reason == .closed { return ([], []) }
-            let read = item.unread ? [quick(.markDone, .markRead, on: item, primary: true)] : []
+            let read = item.unread || isNews(item) ? [quick(.markDone, .markRead, on: item, primary: true)] : []
+            // A merged or closed PR: reading it ends its record, so nothing else is offered.
+            if item.reason == .merged || item.reason == .closed { return (read, []) }
             // A followed PR whose review is asked: the review request's own delegation.
             var review = item.reason == .reviewRequested ? [delegate(item, kind: .pr, mode: .review)] : []
             if item.hasFailingCI { review.append(diagnose(item)) }
@@ -148,7 +151,7 @@ struct TodayActions {
             }
         case .issue:
             return (
-                item.unread || item.reason == .commented || item.reason == .updated
+                item.unread || isNews(item) || item.reason == .commented || item.reason == .updated
                     ? [quick(.markDone, .markRead, on: item, primary: true)] : [],
                 [quick(.delete, .unfollow, on: item)])
         case .reminder:
@@ -191,6 +194,11 @@ struct TodayActions {
             guard TodayMapping.route(for: item) != nil else { return ([], []) }
             return ([openAction(item, primary: true)], [])
         }
+    }
+
+    /// A row of "Nouveautés": what "Marquer comme lu" is for, whatever its unread flag says.
+    private func isNews(_ item: AttentionItem) -> Bool {
+        overview.state.value?.news.contains { $0.id == item.id } == true
     }
 
     // MARK: Building blocks
@@ -250,7 +258,8 @@ struct TodayActions {
 
     func run(_ action: OverviewStore.QuickAction, on item: AttentionItem, repeating: Bool = false) {
         guard overview.canHide(item, for: action) else { return }
-        // "Lu" keeps the row in place everywhere but "Nouveautés", so the selection stays on it.
+        // "Marquer comme lu" keeps the row in place everywhere but "Nouveautés", so the selection
+        // stays on it.
         let leaves = !action.onlyMarksRead || overview.state.value?.news.contains { $0.id == item.id } == true
         if leaves { willClear(item) }
         overview.hide(item, for: action)
@@ -270,21 +279,61 @@ struct TodayActions {
                 toasts.show(ToastItem(CommonCopy.pendingSend, symbol: "arrow.triangle.2.circlepath", symbolColor: .secondary))
             }
         } catch {
-            let message = TodayMapping.writeFailure(error)
-            let symbol = "exclamationmark.triangle.fill"
-            if Self.retriesWrite(error) {
-                showWhenFree(
-                    ToastItem(
-                        message, symbol: symbol, symbolColor: .hub.statusAttention, actionTitle: CommonCopy.retry,
-                        action: { run(action, on: item, repeating: repeating) }))
-            } else {
-                showWhenFree(ToastItem(message, symbol: symbol, symbolColor: .hub.statusAttention))
+            await failed(error) { run(action, on: item, repeating: repeating) }
+        }
+    }
+
+    /// A write that did not go through: its rows are back, the toast says why and offers to try
+    /// again when that can work.
+    private func failed(_ error: APIError, retry: @escaping @MainActor () -> Void) async {
+        let message = TodayMapping.writeFailure(error)
+        let symbol = "exclamationmark.triangle.fill"
+        if Self.retriesWrite(error) {
+            showWhenFree(
+                ToastItem(
+                    message, symbol: symbol, symbolColor: .hub.statusAttention, actionTitle: CommonCopy.retry,
+                    action: retry))
+        } else {
+            showWhenFree(ToastItem(message, symbol: symbol, symbolColor: .hub.statusAttention))
+        }
+        // Closed or changed elsewhere: the next overview shows it as it is now.
+        switch error {
+        case .notFound, .changedElsewhere: await overview.refresh()
+        default: break
+        }
+    }
+
+    // MARK: "Tout marquer lu"
+
+    /// The rows of a "Nouveautés" list that "Tout marquer lu" reads; the header offers it only
+    /// when there is one.
+    static func readableNews(_ items: [AttentionItem]) -> [AttentionItem] {
+        items.filter(OverviewStore.readsInBulk)
+    }
+
+    /// The header of "Nouveautés": every PR, issue and run row listed leaves at once behind one
+    /// undo toast, then one write reads them all. Rows that arrive meanwhile stay unread.
+    func markAllNewsRead(_ items: [AttentionItem]) {
+        let readable = Self.readableNews(items).filter { overview.canHide($0, for: .markRead) }
+        guard !readable.isEmpty else { return }
+        willClearAll(readable)
+        let taken = overview.hideNews(readable)
+        onWrite()
+        toasts.show(
+            ToastItem(
+                TodayCopy.string("today.toast.news_read"), symbol: "checkmark.circle.fill", symbolColor: .hub.statusOk,
+                action: { overview.unhideNews(taken) },
+                onExpire: { Task { @MainActor in await commitNewsRead(taken) } }))
+    }
+
+    private func commitNewsRead(_ items: [AttentionItem]) async {
+        do throws(APIError) {
+            let outcome = try await overview.sendNewsRead(items, label: TodayCopy.sectionName(.news))
+            if outcome == .queued, toasts.current == nil {
+                toasts.show(ToastItem(CommonCopy.pendingSend, symbol: "arrow.triangle.2.circlepath", symbolColor: .secondary))
             }
-            // Closed or changed elsewhere: the next overview shows it as it is now.
-            switch error {
-            case .notFound, .changedElsewhere: await overview.refresh()
-            default: break
-            }
+        } catch {
+            await failed(error) { markAllNewsRead(items) }
         }
     }
 

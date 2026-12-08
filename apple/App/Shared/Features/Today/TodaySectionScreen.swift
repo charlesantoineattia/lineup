@@ -43,6 +43,13 @@ struct TodaySectionScreen: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .toolbar {
+            if section == .news, let value = overview.state.value {
+                ToolbarItem(placement: .primaryAction) {
+                    TodayReadAllButton(items: items(in: value), actions: actions)
+                }
+            }
+        }
         .refreshable { await overview.refresh(scope: model.scope) }
         .sensoryFeedback(.impact(weight: .light), trigger: writes)
         .confirmationDialog(
@@ -118,15 +125,17 @@ struct TodaySectionScreen: View {
             repeats: { item in reminders.todayRepeats(item, in: overview.state.value) },
             reminderTime: { item in reminders.todayTime(item, in: overview.state.value) },
             confirm: { confirmation = $0 },
-            willClear: { item in moveSelection(awayFrom: item) },
+            willClear: { item in moveSelection(awayFrom: [item]) },
+            willClearAll: { items in moveSelection(awayFrom: items) },
             onWrite: { writes += 1 })
     }
 
-    private func moveSelection(awayFrom item: AttentionItem) {
-        guard selection == item.id, let value = overview.state.value else { return }
+    private func moveSelection(awayFrom leaving: [AttentionItem]) {
+        let gone = Set(leaving.map(\.id))
+        guard let selected = selection, gone.contains(selected), let value = overview.state.value else { return }
         let ids = items(in: value).map(\.id)
-        guard let index = ids.firstIndex(of: item.id) else { return }
-        selection = ids.indices.contains(index + 1) ? ids[index + 1] : ids.indices.contains(index - 1) ? ids[index - 1] : nil
+        guard let index = ids.firstIndex(of: selected) else { return }
+        selection = ids[(index + 1)...].first { !gone.contains($0) } ?? ids[..<index].last { !gone.contains($0) }
     }
 
     private func items(in value: Overview) -> [AttentionItem] {

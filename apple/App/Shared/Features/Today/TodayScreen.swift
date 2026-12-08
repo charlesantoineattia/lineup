@@ -373,7 +373,20 @@ struct TodayInbox: View {
                 seeAll(section, count: items.count)
             }
         } header: {
-            header(title)
+            if section == .news {
+                newsHeader(items)
+            } else {
+                header(title)
+            }
+        }
+    }
+
+    /// "Nouveautés", with "Tout marquer lu" at its end while a PR, an issue or a run is listed.
+    private func newsHeader(_ items: [AttentionItem]) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+            header("today.section.news")
+            Spacer(minLength: 0)
+            TodayReadAllButton(items: items, actions: actions)
         }
     }
 
@@ -646,7 +659,8 @@ struct TodayInbox: View {
             repeats: { item in reminders.todayRepeats(item, in: overview.state.value) },
             reminderTime: { item in reminders.todayTime(item, in: overview.state.value) },
             confirm: { confirmation = $0 },
-            willClear: { item in moveSelection(awayFrom: item) },
+            willClear: { item in moveSelection(awayFrom: [item]) },
+            willClearAll: { items in moveSelection(awayFrom: items) },
             onWrite: { writes += 1 })
     }
 
@@ -738,17 +752,19 @@ struct TodayInbox: View {
         selection.flatMap(item(forRow:))
     }
 
-    /// Before a selected row leaves, the selection moves to the next row (the previous one at
-    /// the end), so the inbox keeps being cleared from the keyboard. On a single iPhone pane
-    /// the detail is pushed over the list and stays.
-    private func moveSelection(awayFrom item: AttentionItem) {
+    /// Before a selected row leaves, the selection moves to the next row that stays (the previous
+    /// one at the end), so the inbox keeps being cleared from the keyboard. On a single iPhone
+    /// pane the detail is pushed over the list and stays.
+    private func moveSelection(awayFrom items: [AttentionItem]) {
         #if os(iOS)
         guard paneContext.isSplit else { return }
         #endif
-        guard selection == item.id else { return }
+        let leaving = Set(items.map(\.id))
+        guard let selected = selection, leaving.contains(selected) else { return }
         let rows = orderedRows
-        guard let index = rows.firstIndex(where: { $0.id == item.id }) else { return }
-        let neighbour = rows.indices.contains(index + 1) ? rows[index + 1] : rows.indices.contains(index - 1) ? rows[index - 1] : nil
+        guard let index = rows.firstIndex(where: { $0.id == selected }) else { return }
+        let neighbour = rows[(index + 1)...].first { !leaving.contains($0.id) }
+            ?? rows[..<index].last { !leaving.contains($0.id) }
         selection = neighbour?.id
         #if os(iOS)
         if let neighbour, let route = neighbour.route {

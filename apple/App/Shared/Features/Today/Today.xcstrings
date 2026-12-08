@@ -272,7 +272,18 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lu"
+            "value": "Marquer comme lu"
+          }
+        }
+      }
+    },
+    "today.action.read_all": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout marquer lu"
           }
         }
       }
@@ -625,6 +636,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tâche annulée"
+          }
+        }
+      }
+    },
+    "today.toast.news_read": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveautés marquées comme lues"
           }
         }
       }
