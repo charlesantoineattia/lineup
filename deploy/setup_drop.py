@@ -21,7 +21,9 @@ page, and leaves only the code's link in status/pair.json for the page to show.
 
 warden: the same in a container, for a Compose-only deploy with no root helper
 (deploy/hostinger.yml; class Warden); with --gates, --switches and --files it also turns
-the optional services on and off, for as long as it runs (class Gates).
+the optional services on and off, for as long as it runs (class Gates), and with --updates
+checks the agent's ask for a release and hands it to the updater (class UpdateRelay,
+deploy/updater.py).
 
 Standard library only: it runs on the host, before anything is installed.
 """
@@ -483,6 +485,8 @@ SERVICES_MARK = "# Optional services, kept by the warden (deploy/setup_drop.py, 
 # Settings the warden learns once a service runs (the linked WhatsApp number).
 LEARNT = ("WHATSAPP_CHAT_ID",)
 _SERVICE_NAME = re.compile(r"[a-z]{1,30}")
+# The agent's ask for a release, beside the services' switches (UpdateRelay).
+UPDATE_ASK = "update"
 _WHATSAPP_ID = re.compile(r"\d{6,15}@c\.us")
 
 
@@ -521,8 +525,10 @@ class Gates:
         opener=urllib.request.urlopen,
         clock=time.time,
         log=None,
+        updates: UpdateRelay | None = None,
     ) -> None:
         self.gates, self.switches, self.config, self.files = gates, switches, config, files
+        self.updates = updates
         self.address = address
         self.agent_uid, self.agent_gid = agent_uid, agent_gid
         self.opener, self.clock = opener, clock
@@ -544,6 +550,8 @@ class Gates:
             raise Refused(f"{self.switches}: a link")
         os.chown(self.switches, self.agent_uid, self.agent_gid)
         os.chmod(self.switches, 0o700)
+        if self.updates is not None:
+            self.updates.prepare()
 
     def on(self) -> dict[str, bool]:
         return {s.name: os.path.lexists(self.gates / s.name / "on") for s in OPTIONAL}
@@ -651,6 +659,9 @@ class Gates:
             except FileNotFoundError:
                 continue
             try:
+                if name == UPDATE_ASK and self.updates is not None:
+                    self.updates.ask(read_dropped(entry, self.agent_uid).strip())
+                    continue
                 if name not in OPTIONAL_BY_NAME or not _SERVICE_NAME.fullmatch(name):
                     raise Refused(f"{name[:40]!r}: not a service")
                 answer = read_dropped(entry, self.agent_uid).strip()
@@ -696,6 +707,8 @@ class Gates:
     def tick(self) -> None:
         self.take_requests()
         self.learn_whatsapp_number()
+        if self.updates is not None:
+            self.updates.relay_status()
 
 
 class Warden:
@@ -872,6 +885,161 @@ class Warden:
             self.sleep(interval)
 
 
+# --- The server's updates (docs/updates.md) ---------------------------------------------------
+#
+# The agent asks for a release, ``v<MAJOR.MINOR.PATCH>`` and nothing else; root's side (this
+# warden on the Hostinger path, deploy/self_update.py on a server of deploy/install.sh) checks
+# it against the project's published releases before anything is fetched.
+
+REPOSITORY = "robinalexandre/lineup"
+RELEASES_URL = f"https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"
+RELEASE_TAG = re.compile(r"v(\d{1,4})\.(\d{1,4})\.(\d{1,4})")
+UPDATES_A_DAY = 3
+
+
+def version_of(text: str) -> tuple[int, int, int] | None:
+    found = RELEASE_TAG.fullmatch("v" + text) if isinstance(text, str) and text else None
+    return (int(found.group(1)), int(found.group(2)), int(found.group(3))) if found else None
+
+
+def code_version(folder: Path) -> str:
+    """The release the code in ``folder`` says it is (src/lineup_agent/__init__.py)."""
+    try:
+        text = (folder / "src" / "lineup_agent" / "__init__.py").read_text()
+    except OSError:
+        return ""
+    found = re.search(r'^__version__ = "(\d+\.\d+\.\d+)"$', text, flags=re.M)
+    return found.group(1) if found else ""
+
+
+def published(opener=urllib.request.urlopen) -> list[str]:
+    """The versions of the project's published releases (no draft, no pre-release)."""
+    request = urllib.request.Request(  # noqa: S310 (a fixed https URL)
+        RELEASES_URL, headers={"Accept": "application/vnd.github+json"}
+    )
+    with opener(request, timeout=20) as response:
+        releases = json.loads(response.read(2_000_000))
+    found = []
+    for release in releases if isinstance(releases, list) else []:
+        if not isinstance(release, dict) or release.get("draft") or release.get("prerelease"):
+            continue
+        tag = RELEASE_TAG.fullmatch(str(release.get("tag_name") or ""))
+        if tag:
+            found.append(".".join(tag.groups()))
+    return found
+
+
+def check_release(version: str, current: str, opener=urllib.request.urlopen) -> None:
+    """Refused unless ``version`` is a published release, later than ``current`` and of its
+    major version (a new major is installed by hand)."""
+    wanted, now = version_of(version), version_of(current)
+    if wanted is None or now is None:
+        raise Refused(f"{version!r} or the running {current!r} is not a version")
+    if wanted[0] != now[0] or wanted <= now:
+        raise Refused(f"{version} is not a later release of {now[0]}.x than {current}")
+    try:
+        releases = published(opener)
+    except (OSError, ValueError) as error:
+        raise Refused(f"the releases could not be read ({type(error).__name__})") from error
+    if version not in releases:
+        raise Refused(f"{version} is not a published release")
+
+
+class Tries:
+    """The updates tried in the last day, kept in root's own file: UPDATES_A_DAY at most."""
+
+    def __init__(self, path: Path, clock=time.time) -> None:
+        self.path, self.clock = path, clock
+
+    def recent(self) -> list[float]:
+        try:
+            kept = json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            kept = []
+        day = self.clock() - 86400
+        return (
+            [t for t in kept if isinstance(t, int | float) and t > day]
+            if isinstance(kept, list)
+            else []
+        )
+
+    def allowed(self) -> bool:
+        return len(self.recent()) < UPDATES_A_DAY
+
+    def add(self) -> None:
+        write_root_file(self.path, json.dumps([*self.recent(), self.clock()]) + "\n", 0o600)
+
+
+class UpdateRelay:
+    """The warden's part of an update on the Hostinger path: the agent's ask (``update`` in
+    its switches folder, read as hostile by ``Gates``) checked here, then handed to the
+    updater, the one container with the Docker socket (deploy/updater.py), as a file of
+    root's in their shared volume; the updater's status copied for the agent to read
+    (``update.json`` next to its .env)."""
+
+    def __init__(
+        self,
+        queue: Path,
+        config: Path,
+        code: Path = Path("/app"),
+        *,
+        agent_gid: int = PAGE_UID,
+        opener=urllib.request.urlopen,
+        clock=time.time,
+        log=None,
+    ) -> None:
+        self.queue, self.config, self.code = queue, config, code
+        self.agent_gid = agent_gid
+        self.opener, self.clock = opener, clock
+        self.tries = Tries(queue / "tries.json", clock)
+        self.log = log or (lambda text: print(f"setup-warden: {text}", flush=True))
+        self._relayed = b""
+
+    def prepare(self) -> None:
+        self.queue.mkdir(parents=True, exist_ok=True)
+        if self.queue.is_symlink():
+            raise Refused(f"{self.queue}: a link")
+        os.chown(self.queue, 0, 0)
+        os.chmod(self.queue, 0o700)
+
+    def ask(self, text: str) -> None:
+        """The agent's ask, ``v<version>``: handed on once checked, else logged."""
+        try:
+            if not RELEASE_TAG.fullmatch(text):
+                raise Refused("update: not v<MAJOR.MINOR.PATCH>")
+            if os.path.lexists(self.queue / "request"):
+                raise Refused("an update is already waiting")
+            if not self.tries.allowed():
+                raise Refused(f"{UPDATES_A_DAY} updates tried in a day already")
+            check_release(text[1:], code_version(self.code), self.opener)
+        except Refused as error:
+            self.log(f"refused the agent's update: {error}")
+            return
+        self.tries.add()
+        write_root_file(self.queue / "request", text + "\n", 0o600)
+        self.log(f"update to {text[1:]} handed to the updater")
+
+    def relay_status(self) -> None:
+        """The updater's status, as the agent reads it; only when it changed."""
+        try:
+            data = (self.queue / "status.json").read_bytes()[:4096]
+        except OSError:
+            return
+        if data == self._relayed:
+            return
+        try:
+            status = json.loads(data)
+        except ValueError:
+            return
+        if not isinstance(status, dict):
+            return
+        kept = {k: status.get(k) for k in ("state", "version", "from", "reason", "at")}
+        write_root_file(
+            self.config / "update.json", json.dumps(kept) + "\n", 0o640, group=self.agent_gid
+        )
+        self._relayed = data
+
+
 def read_address(path: Path) -> str:
     address = path.read_text().strip()
     ipv4 = r"(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}"
@@ -906,6 +1074,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--gates", type=Path, help="warden: the optional services' gates")
     parser.add_argument("--switches", type=Path, help="warden: the agent's asks for them")
     parser.add_argument("--files", type=Path, help="warden: the image's files they run with")
+    parser.add_argument("--updates", type=Path, help="warden: the folder shared with the updater")
     parser.add_argument("--drop", type=Path)
     parser.add_argument("--address")
     parser.add_argument("--out", type=Path, help="apply: the .env to write")
@@ -935,7 +1104,10 @@ def main(argv: list[str] | None = None) -> int:
             address = read_address(args.address_file)
             gates = None
             if args.gates and args.switches and args.files:
-                gates = Gates(args.gates, args.switches, args.config, args.files, address)
+                updates = UpdateRelay(args.updates, args.config) if args.updates else None
+                gates = Gates(
+                    args.gates, args.switches, args.config, args.files, address, updates=updates
+                )
             return Warden(args.drop, args.status, args.config, address, gates=gates).run()
         elif args.what == "pair":
             if not (args.env and args.status and args.marker):

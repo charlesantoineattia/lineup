@@ -13,6 +13,7 @@ import { LANGUAGES, LANGUAGE_NAMES, browserLanguage, hubLanguage, languageChoice
 import { PasskeysSection } from '../passkeys/PasskeysSection';
 import { settingsCopy as copy } from './copy';
 import { MainChannelsSection } from './MainChannelsSection';
+import { UpdatesSection } from './UpdatesSection';
 import './settings.css';
 
 export function SettingsScreen() {
@@ -64,6 +65,7 @@ export function SettingsScreen() {
         </nav>
       </div>
       <MainChannelsSection />
+      <UpdatesSection />
       {links.length > 0 ? (
         <div className="settings__group">
           <h2 className="t-section-header">{copy.assistant.title}</h2>

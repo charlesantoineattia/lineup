@@ -87,7 +87,7 @@ write_files:
   - path: /etc/lineup/install.env
     permissions: "0644"
     content: |
-      LINEUP_REF=main
+      # LINEUP_REF=main
 runcmd:
   - [sh, -c, "curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh | sh"]
 ```
@@ -133,6 +133,10 @@ rules:
   ([knowledge.md](knowledge.md)), about 0.6 GB of memory at rest. The setup page's "Sync
   with a Git repository" is not offered here: set `KB_REPO` and `KB_GITHUB_TOKEN` in Docker
   Manager's environment of the project instead.
+- **Updates**: the images are the latest release of the major version (`:1`). A new
+  release is proposed in your chat; once you say yes, the `updater` container, the only one
+  with the Docker socket, installs it and rolls back if the agent does not answer
+  ([updates.md](updates.md#the-hostinger-path-why-the-updater-has-the-docker-socket)).
 
 ### WhatsApp and the remote browser
 
@@ -366,12 +370,14 @@ already there:
 3. Installs Docker with Docker's own script ([get.docker.com](https://get.docker.com)), if
    `docker compose` is not there yet, from a temporary folder of its own.
 4. Adds a 2 GB swap file on a server with less than 3.5 GB of memory and no swap.
-5. Clones the code into `/opt/lineup` (`main`, or the release you name).
+5. Clones the code into `/opt/lineup`: the latest release (read from GitHub's releases
+   page), or the release or branch you name.
 6. Finds the server's address (the one it goes out with), unless you gave one; for a
    private address, asks how HTTPS comes ([a server at home](#a-server-at-home)).
 7. Installs the `lineup` command (`/usr/local/bin/lineup`), a message at login while setup
-   is not done, `lineup.service`, which starts Lineup at every boot, and
-   `lineup-apply.path`, which takes the setup page's answers.
+   is not done, `lineup.service`, which starts Lineup at every boot,
+   `lineup-apply.path`, which takes the setup page's answers, and `lineup-update.path`,
+   which installs a release once you said yes to it ([updates.md](updates.md)).
 8. Opens the setup page: Caddy and the page, in a plain Python container with the code
    mounted read-only, so it opens in seconds while the agent's image is fetched later.
 
@@ -389,7 +395,7 @@ Settings, in the environment or in `/etc/lineup/install.env`:
 | Setting | Default | |
 |---|---|---|
 | `LINEUP_DIR` | `/opt/lineup` | Where the code and `.env` go. |
-| `LINEUP_REF` | `main` | A branch or a release tag (`v1.2.3`). |
+| `LINEUP_REF` | the latest release | A release tag (`v1.2.3`) or a branch. Unset, the newest published release, read from GitHub (`main` if GitHub cannot be read): its images are published, and the server's [updates](updates.md) follow releases. `main`, for developers: the newest code, updated by hand with `lineup update`. |
 | `LINEUP_REPO` | the project's | Your own copy of the repository. |
 | `LINEUP_SWAP` | `2G` | The swap file's size; `0` for none. |
 | `LINEUP_ADDRESS` | its own IPv4 | The name or IP address the certificate and the page are for. |
@@ -416,7 +422,8 @@ Run as root (`sudo lineup ...`):
 | `lineup logs` | The agent's log, as it goes (Ctrl-C to stop). |
 | `lineup diagnose` | A file to share when stuck (below), in `/root`, readable by root only. |
 | `lineup start`, `lineup stop` | Start or stop it. |
-| `lineup update` | Fetches the newest code of the branch and the newest images, restarts. On a release tag, `git -C /opt/lineup checkout v1.2.3` first: the images follow it. |
+| `lineup update` | On a release (the default): the newest release of its major version, checked against the project's releases, started with its images, and rolled back if the agent does not answer as that release within five minutes ([updates.md](updates.md)). On a branch: its newest code and the newest images, restarted. |
+| `lineup self-update` | Run by `lineup-update.path` when you tapped Install in the chat or the app: the same as `lineup update` on a release, for the release you said yes to. |
 | `--build` | After `start`, `update` or `setup --terminal`: builds the images here from the code instead of pulling them, this once (`LINEUP_BUILD=yes`: always). |
 
 Everything else works as in [setup.md](setup.md): `cd /opt/lineup` and use `scripts/dc`,

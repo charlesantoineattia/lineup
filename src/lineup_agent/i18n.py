@@ -555,6 +555,25 @@ class Strings:
     when_same_day: str  # {day} {start} {end}
     when_span: str  # {start} {end}
     when_examples: str
+    # Updates of the server (self_update.py, docs/updates.md)
+    update_title: str
+    update_proposal: str  # {version} {notes}
+    update_install: str
+    update_later: str
+    update_installing: str  # {version}
+    update_auto: str  # {version} {notes}
+    update_by_hand: str  # {version} {notes} {link}
+    update_declined: str  # {current}
+    update_done: str  # {version}
+    update_rolled_back: str  # {version} {previous} {reason}
+    update_failed: str  # {version} {reason}
+    update_reason_download: str
+    update_reason_unhealthy: str
+    update_reason_refused: str
+    update_reason_busy: str
+    update_broken: str  # {version} {link}
+    update_reason_unknown: str
+    update_gone: str  # {version}
 
 
 LANGUAGES: dict[str, Strings] = {
@@ -1421,6 +1440,31 @@ LANGUAGES: dict[str, Strings] = {
         when_same_day="{day} from {start} to {end}",
         when_span="from {start} to {end}",
         when_examples='"Saturday 28 Nov at 9:00", "tomorrow at 9:00", "today at 14:30"',
+        update_title="Update",
+        update_proposal="Lineup {version} is ready for your server. What's new:\n{notes}\n"
+        "Install it now? It takes a few minutes, and I'll tell you when it's done.",
+        update_install="Install",
+        update_later="Not now",
+        update_installing="Installing {version}. I'll be away for a few minutes and tell you "
+        "when it's done.",
+        update_auto="Lineup {version} is out: installing it now, as you chose. What's new:\n"
+        "{notes}",
+        update_by_hand="Lineup {version} is out. What's new:\n{notes}\nThis server is updated "
+        "by hand: {link}",
+        update_declined="OK, I'm staying on {current}. You can install it later from Lineup, "
+        "in Settings.",
+        update_done="Done: I'm now running Lineup {version}.",
+        update_rolled_back="The update to {version} didn't work ({reason}), so I went back to "
+        "{previous}. Nothing is lost.",
+        update_failed="I couldn't update to {version} ({reason}). Nothing changed.",
+        update_reason_download="the download failed",
+        update_reason_unhealthy="the new version didn't answer in time",
+        update_reason_refused="the server refused the request",
+        update_reason_busy="another update was running",
+        update_broken="The update to {version} didn't work, and going back to the version "
+        "before failed too: the server needs a look ({link}).",
+        update_reason_unknown="an unexpected error",
+        update_gone="Version {version} is no longer the one to install: nothing was done.",
     ),
     "fr": Strings(
         name="French",
@@ -2332,6 +2376,31 @@ LANGUAGES: dict[str, Strings] = {
         when_same_day="{day} de {start} à {end}",
         when_span="du {start} au {end}",
         when_examples="« samedi 28 nov. à 9 h », « demain à 9 h », « aujourd'hui à 14 h 30 »",
+        update_title="Mise à jour",
+        update_proposal="Lineup {version} est prêt pour ton serveur. Les nouveautés :\n{notes}\n"
+        "Je l'installe maintenant ? Ça prend quelques minutes, et je te dis quand c'est fait.",
+        update_install="Installer",
+        update_later="Pas maintenant",
+        update_installing="J'installe la {version}. Je m'absente quelques minutes et je te "
+        "dis quand c'est fait.",
+        update_auto="Lineup {version} est sorti : je l'installe maintenant, comme tu l'as "
+        "choisi. Les nouveautés :\n{notes}",
+        update_by_hand="Lineup {version} est sorti. Les nouveautés :\n{notes}\nCe serveur se "
+        "met à jour à la main : {link}",
+        update_declined="D'accord, je reste en {current}. Tu pourras l'installer plus tard "
+        "depuis Lineup, dans Réglages.",
+        update_done="C'est fait : je tourne maintenant avec Lineup {version}.",
+        update_rolled_back="La mise à jour vers la {version} n'a pas marché ({reason}), alors "
+        "je suis revenu à la {previous}. Rien n'est perdu.",
+        update_failed="Je n'ai pas pu passer à la {version} ({reason}). Rien n'a changé.",
+        update_reason_download="le téléchargement a échoué",
+        update_reason_unhealthy="la nouvelle version n'a pas répondu à temps",
+        update_reason_refused="le serveur a refusé la demande",
+        update_reason_busy="une autre mise à jour était en cours",
+        update_broken="La mise à jour vers la {version} n'a pas marché, et le retour à la "
+        "version d'avant a échoué aussi : le serveur a besoin d'un coup d'œil ({link}).",
+        update_reason_unknown="une erreur inattendue",
+        update_gone="La {version} n'est plus celle à installer : rien n'a été fait.",
     ),
 }
 

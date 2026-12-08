@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: a63eb3f38c32b8288e3e5a7dcbe7216f975ca7b58bd970f024fe9e586d2c343e
+source-sha256: 3d8b6696b3977cc8f5f994a88d7f23bc94ff2bde1c8c46e1d9ac906e271302a8
 ---
 
 # Installer sur un serveur, en une commande
@@ -98,7 +98,7 @@ write_files:
   - path: /etc/lineup/install.env
     permissions: "0644"
     content: |
-      LINEUP_REF=main
+      # LINEUP_REF=main
 runcmd:
   - [sh, -c, "curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh | sh"]
 ```
@@ -147,6 +147,11 @@ ci-dessus y est un conteneur, avec les mêmes règles :
   ([knowledge.md](knowledge.md)), environ 0,6 Go de mémoire au repos. « Synchroniser avec
   un dépôt Git » n'est pas proposé sur la page ici : réglez plutôt `KB_REPO` et
   `KB_GITHUB_TOKEN` dans l'environnement du projet de Docker Manager.
+- **Mises à jour** : les images sont la dernière version publiée de la version majeure
+  (`:1`). Une nouvelle version vous est proposée dans la discussion ; une fois que vous dites
+  oui, le conteneur `updater`, le seul qui a le socket Docker, l'installe et revient en
+  arrière si l'agent ne répond pas
+  ([updates.md](updates.md#le-chemin-hostinger--pourquoi-lupdater-a-le-socket-docker)).
 
 ### WhatsApp et le navigateur à distance
 
@@ -410,13 +415,16 @@ ce qui est déjà là :
    si `docker compose` n'est pas encore là, depuis un dossier temporaire à lui.
 4. Ajoute un fichier de swap de 2 Go sur un serveur avec moins de 3,5 Go de mémoire et
    sans swap.
-5. Clone le code dans `/opt/lineup` (`main`, ou la version que vous indiquez).
+5. Clone le code dans `/opt/lineup` : la dernière version publiée (lue sur la page des
+   versions de GitHub), ou la version ou la branche que vous indiquez.
 6. Trouve l'adresse du serveur (celle avec laquelle il sort), sauf si vous en avez donné
    une ; pour une adresse privée, demande d'où vient le HTTPS
    ([un serveur à la maison](#un-serveur-à-la-maison)).
 7. Installe la commande `lineup` (`/usr/local/bin/lineup`), un message à la connexion tant
    que l'installation n'est pas finie, `lineup.service`, qui démarre Lineup à chaque
-   démarrage, et `lineup-apply.path`, qui prend les réponses de la page d'installation.
+   démarrage, `lineup-apply.path`, qui prend les réponses de la page d'installation, et
+   `lineup-update.path`, qui installe une version une fois que vous avez dit oui
+   ([updates.md](updates.md)).
 8. Ouvre la page d'installation : Caddy et la page, dans un simple conteneur Python avec le
    code monté en lecture seule, pour qu'elle s'ouvre en quelques secondes pendant que
    l'image de l'agent est téléchargée plus tard.
@@ -436,7 +444,7 @@ Les réglages, dans l'environnement ou dans `/etc/lineup/install.env` :
 | Réglage | Par défaut | |
 |---|---|---|
 | `LINEUP_DIR` | `/opt/lineup` | Où vont le code et `.env`. |
-| `LINEUP_REF` | `main` | Une branche ou une version (`v1.2.3`). |
+| `LINEUP_REF` | la dernière version | Une version (`v1.2.3`) ou une branche. Vide : la dernière version publiée, lue sur GitHub (`main` si GitHub ne répond pas) ; ses images sont publiées, et les [mises à jour](updates.md) du serveur suivent les versions. `main`, pour qui développe : le code le plus récent, mis à jour à la main avec `lineup update`. |
 | `LINEUP_REPO` | celui du projet | Votre propre copie du dépôt. |
 | `LINEUP_SWAP` | `2G` | La taille du fichier de swap ; `0` pour aucun. |
 | `LINEUP_ADDRESS` | son IPv4 | Le nom ou l'adresse IP pour lesquels sont le certificat et la page. |
@@ -463,7 +471,8 @@ En root (`sudo lineup ...`) :
 | `lineup logs` | Le journal de l'agent, au fil de l'eau (Ctrl-C pour arrêter). |
 | `lineup diagnose` | Un fichier à transmettre en cas de blocage (ci-dessous), dans `/root`, lisible par root seulement. |
 | `lineup start`, `lineup stop` | Le démarrer ou l'arrêter. |
-| `lineup update` | Récupère le code le plus récent de la branche et les images les plus récentes, redémarre. Sur une version, `git -C /opt/lineup checkout v1.2.3` d'abord : les images la suivent. |
+| `lineup update` | Sur une version (par défaut) : la dernière version de sa version majeure, vérifiée sur la liste des versions du projet, démarrée avec ses images, et annulée si l'agent ne répond pas en tant que cette version dans les cinq minutes ([updates.md](updates.md)). Sur une branche : son code et ses images les plus récents, redémarrés. |
+| `lineup self-update` | Lancée par `lineup-update.path` quand vous avez touché Installer dans la discussion ou l'app : la même chose que `lineup update` sur une version, pour la version que vous avez acceptée. |
 | `--build` | Après `start`, `update` ou `setup --terminal` : construit les images ici à partir du code au lieu de les télécharger, cette fois-ci (`LINEUP_BUILD=yes` : toujours). |
 
 Tout le reste marche comme dans [setup.md](setup.md) : `cd /opt/lineup` puis

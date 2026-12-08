@@ -1,0 +1,25 @@
+{
+  "version": "1.3.0",
+  "notes": {
+    "en": [
+      "On a Hostinger server, turn WhatsApp and the remote browser on or off with one tap in the app.",
+      "Link WhatsApp by scanning a code shown in the app.",
+      "The remote browser opens from a one-time link, valid ten minutes."
+    ],
+    "fr": [
+      "Sur un serveur Hostinger, allume ou coupe WhatsApp et le navigateur à distance d’un geste dans l’app.",
+      "Lie WhatsApp en scannant un code affiché dans l’app.",
+      "Le navigateur à distance s’ouvre avec un lien à usage unique, valable dix minutes."
+    ],
+    "es": [
+      "En un servidor de Hostinger, activa o desactiva WhatsApp y el navegador remoto con un toque en la app.",
+      "Vincula WhatsApp escaneando un código que muestra la app.",
+      "El navegador remoto se abre con un enlace de un solo uso, válido diez minutos."
+    ],
+    "zh-Hans": [
+      "在 Hostinger 服务器上，只需在应用中轻点一下即可开启或关闭 WhatsApp 和远程浏览器。",
+      "扫描应用中显示的二维码即可关联 WhatsApp。",
+      "远程浏览器通过一次性链接打开，有效期十分钟。"
+    ]
+  }
+}

@@ -65,9 +65,11 @@ def test_it_runs_the_published_image_pinned_to_its_major_version():
     assert "type=semver,pattern={{major}}" in meta["with"]["tags"]
 
 
-def test_no_container_gets_the_host():
+def test_no_container_gets_the_host_but_the_updater_its_socket():
     for name, service in SERVICES.items():
         for volume in service.get("volumes", []):
+            if name == "updater" and volume == "/var/run/docker.sock:/var/run/docker.sock":
+                continue
             source = volume.split(":")[0]
             assert not source.startswith(("/", ".", "~")), f"{name}: {volume}"  # named only
             assert "docker.sock" not in volume
@@ -75,6 +77,32 @@ def test_no_container_gets_the_host():
         assert service.get("pid") != "host"
     # Only the address finder sees the host's network, to read its own address.
     assert [n for n, s in SERVICES.items() if s.get("network_mode") == "host"] == ["address"]
+
+
+def test_the_updater_holds_the_socket_with_no_network_and_one_input():
+    """The one container that is root on the server (deploy/updater.py): nothing reaches it
+    but a file of the warden's; it reaches nothing but the socket."""
+    updater = SERVICES["updater"]
+    assert updater["network_mode"] == "none" and "ports" not in updater
+    assert sorted(updater["volumes"]) == [
+        "/var/run/docker.sock:/var/run/docker.sock",
+        "update_queue:/updates",
+    ]
+    assert updater["read_only"] is True and updater["cap_drop"] == ["ALL"]
+    assert "cap_add" not in updater and "no-new-privileges:true" in updater["security_opt"]
+    assert updater["command"] == ["python", "-I", "/app/deploy/updater.py", "--queue", "/updates"]
+    # The queue is the warden's and the updater's only: never the agent's, never the page's.
+    sharing = [
+        name
+        for name, service in SERVICES.items()
+        if any("update_queue" in volume for volume in service.get("volumes", []))
+    ]
+    assert sorted(sharing) == ["updater", "warden"]
+    warden = SERVICES["warden"]["command"]
+    assert warden[warden.index("--updates") + 1] == "/updates"
+    agent = SERVICES["agent"]["environment"]
+    assert agent["SELF_UPDATE_REQUESTS"] == agent["SERVICE_SWITCHES_DIR"]
+    assert agent["SELF_UPDATE_STATUS"] == "/app/config/update.json"
 
 
 def test_each_part_runs_as_its_own_user_with_what_it_needs_only():

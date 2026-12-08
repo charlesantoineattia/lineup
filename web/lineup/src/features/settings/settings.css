@@ -195,6 +195,17 @@
 .main-channel--off .t-headline {
   color: var(--label-secondary);
 }
+/* Réglages › Mises à jour */
+.update {
+  display: grid;
+  gap: var(--space-xs);
+  justify-items: start;
+  padding: var(--space-s) var(--space-m);
+}
+.update__notes {
+  margin: 0;
+  padding-inline-start: var(--space-m);
+}
 .assistant-status {
   font-size: var(--text-caption);
   font-weight: 600;

@@ -169,6 +169,8 @@ from lineup_agent.pet_alerts import PetAlerts
 from lineup_agent.progress import Tracker
 from lineup_agent.prompts import PromptConfig
 from lineup_agent.review import NightlyReview, lessons, review_note, reviewed_day
+from lineup_agent.self_update import SelfUpdate, open_self_update
+from lineup_agent.self_update import router as self_update_router
 from lineup_agent.sentinel import (
     HomeAssistantPresence,
     Sentinel,
@@ -1290,6 +1292,35 @@ def sentinel_outbox(app: FastAPI, sentinel: Sentinel) -> SentinelOutbox:
 
     main.answers(answer)
     return SentinelOutbox(text, poll, picture)
+
+
+def start_self_update(app: FastAPI, http: httpx.AsyncClient, background: list) -> SelfUpdate:
+    """The server's updates (self_update.py): a release proposed in the main chats with an
+    Install button, else said as a push; the first tap in any chat taken, no turn of the
+    agent. Looked for in the background."""
+    settings: Settings = app.state.settings
+    title = strings(settings.language).update_title
+    main = main_chats(app)
+
+    async def ask(question: str, options: list[str]) -> str | None:
+        if main.first is None:
+            await tell_user(app, title, question)
+            return ""
+        return await main.ask(question, options)
+
+    async def tell(text: str) -> None:
+        await tell_user(app, title, text)
+
+    updates = open_self_update(settings, http, ask, tell, current=__version__)
+
+    async def answer(
+        session: ChatSession, question_id: str, choice_id: str, selected: list[str]
+    ) -> str | None:
+        return await updates.answer(question_id, selected)
+
+    main.answers(answer)
+    background.append(updates.run)
+    return updates
 
 
 def build_pet_alerts(settings: Settings, devices: dict) -> PetAlerts | None:
@@ -3310,6 +3341,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     job_runner = start_jobs(app, http, background)
     # The night's dream, told by the morning briefing (docs/dreams.md).
     app.state.dreamer = start_dreams(app, http, background)
+    # The server's updates, on the user's say-so (docs/updates.md).
+    app.state.self_update = start_self_update(app, http, background)
     # What the night learns of the user, told by the briefing too; it runs after the dream.
     foresight = getattr(registry, "foresight", None)
     app.state.foresight = foresight if app.state.dreamer is not None else None
@@ -3464,6 +3497,7 @@ app.include_router(hub_mail_router)
 app.include_router(hub_portrait_router)
 app.include_router(hub_dreams_router)
 app.include_router(hub_sentinel_router)
+app.include_router(self_update_router)
 app.include_router(hub_guides_router)
 app.include_router(hub_meals_router)
 app.include_router(hub_location_router)

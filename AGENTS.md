@@ -144,6 +144,11 @@ src/lineup_agent/
                     (deploy/hostinger.yml): the agent asks it, and starts again when its
                     .env changes; hub_whatsapp.py links WhatsApp from the app's QR code,
                     browser_door.py is the browser page's door there (one-time links)
+  self_update.py    the server's updates on the user's say-so (docs/updates.md): a release
+                    looked for once a day, proposed in the main chats with its notes
+                    (release_notes.py), asked of the server's root side (deploy/self_update.py,
+                    or the warden and the updater on the Hostinger path), how it went told
+                    once; GET/PUT /updates and POST /updates/install for the app
   hub_portrait.py   what the assistant learned of the user, in Lineup: the portrait line by
                     line, the memory's facts, the guesses (docs/hub-api.md §21);
                     hub_dreams.py its nights, dreams and ideas kept or dropped (§22)
@@ -399,6 +404,8 @@ and `profile.json` (the guesses, ideas and the portrait).
 are built: `hub_features.with_choices`).
 `HUB_DIR/main-channels.json` (the main chats chosen in the app, over `MAIN_CHANNELS`) and
 `main-chat-questions.json` (each code question's copy per main chat, and who answered).
+`self-update.json` (the updates' mode, the last release found, those proposed, declined or
+failed, the last result told: self_update.py).
 `standing-approvals.json`, `memory-copy/`, `followups.json`, `mail-watch.json` and
 `mail-told.json` (the mail watch: last message seen, emails already handled),
 `mail-folder-index.json` and `mail-folder-suggestions.json` (folder suggestions: who is

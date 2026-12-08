@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: c87fceedb487f4e4f328f7e7f58917ffe74741f96527fad3980e5e3605c43aea
+source-sha256: c6efd2d4f5b9b657306d737e165e03de14e849f3644c12009892ec8174512c87
 ---
 
 # Lineup
@@ -125,7 +125,7 @@ Tout est éteint tant que vous ne l'avez pas configuré, et l'assistant ne conna
 qui est allumé.
 
 <!-- features:start -->
-222 fonctions en 18 catégories, chacune en une ligne ici :
+223 fonctions en 18 catégories, chacune en une ligne ici :
 
 - **Il apprend à vous connaître** (12) : Avec le temps, il apprend comment vous vivez et travaillez, en fait plus avant que vous demandiez et vous demande moins : une pensée chaque matin, des habitudes qu'il vérifie face à ce que vous avez vraiment fait, des idées, de petites tâches qu'il propose de faire seul quand vous dites toujours oui, un portrait de vous que vous lisez puis adoptez ou écartez. Tout reste sur votre ordinateur.<br><img src="../images/features/learns.webp" width="420" alt="Il apprend à vous connaître">
 - **Il se souvient, et vous voyez tout** (14) : Il retient ce que vous lui dites, garde la trace de vos conversations passées et cherche dans vos propres notes avant de dire qu'il ne sait pas. Tout ce qu'il sait tient dans des fichiers que vous pouvez lire et ranger, et dans l'app sous forme de carte.<br><img src="../images/features/memory.webp" width="420" alt="Il se souvient, et vous voyez tout">
@@ -143,10 +143,10 @@ qui est allumé.
 - **Travail et code** (17) : Pour qui code : pull requests et dépôts, des tâches de code qui finissent en pull request, une veille de sécurité, vos sessions Claude Code, des passations qui se lancent seules, vos serveurs.<br><img src="../images/features/code.webp" width="420" alt="Travail et code">
 - **Argent** (3) : Vos placements, en lecture seule, et toute banque ou outil de comptabilité doté d'un serveur MCP.
 - **Apps et services** (3) : Notes d'Apple et la connexion iCloud, tout service doté d'un serveur MCP.
-- **Sécurité** (10) : Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire agir, chaque écriture est montrée d'abord, mot pour mot, et serrures, suppressions et monde extérieur attendent votre oui.<br><img src="../images/features/security.webp" width="420" alt="Sécurité">
+- **Sécurité** (11) : Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire agir, chaque écriture est montrée d'abord, mot pour mot, et serrures, suppressions et monde extérieur attendent votre oui.<br><img src="../images/features/security.webp" width="420" alt="Sécurité">
 - **Auto-hébergement** (18) : Un assistant d'installation, n'importe quel modèle ou votre abonnement Claude, Docker partout, Tailscale ou votre propre domaine, les secrets dans Doppler, mises à jour et sauvegardes en une commande.
 
-**[Les 222 fonctions, une ligne chacune](../features.fr.md)**, aussi sur [lineup-agent.tech](https://lineup-agent.tech/fr/features/).
+**[Les 223 fonctions, une ligne chacune](../features.fr.md)**, aussi sur [lineup-agent.tech](https://lineup-agent.tech/fr/features/).
 <!-- features:end -->
 
 L'app native sur l'iPhone et le Mac : [construisez-la vous-même](#lapp-native-lineup)
@@ -236,6 +236,7 @@ Chaque fonction ajoute ses propres règles par-dessus, décrites sur sa page :
 | [La discussion de l'app](../hub-api.md#20-chat) | Seules les apps appairées l'atteignent. Ce qui attend votre accord ne s'exécute que sur l'approbation explicite, par une app, de la version exacte de chaque action (numéro et révision, usage unique, 14 jours) ; là, les mots d'un message n'approuvent jamais. Les fichiers et les messages vocaux comptent comme les mots d'autrui et rendent la demande non sûre, comme dans les autres discussions. |
 | [Discussions](chat.md) | Vous seul atteignez l'agent : une seule discussion WhatsApp, ou les discussions privées Telegram que vous avez listées. Un message transféré ou cité, un fichier, les messages d'un groupe sont les mots d'autrui. Avec les réponses vocales allumées, la partie parlée d'une réponse part chez ElevenLabs ; un message vocal transféré ne reçoit jamais de réponse à voix haute. |
 | [Connecteurs](../connectors.md#what-the-agent-may-do) | Lire rend la demande non sûre ; une écriture attend toujours, montrée avec ses arguments exacts ; avec `writes: off`, les outils d'écriture n'existent pas. |
+| [Mises à jour](updates.md#ce-que-fait-le-serveur) | L'agent n'installe rien : quand vous touchez le bouton, il laisse un numéro de version, que la partie root vérifie sur la liste des versions publiées du projet (plus récente, même version majeure, trois essais par jour) avant de l'installer et de la vérifier, avec retour en arrière en cas d'échec. Aucun outil du modèle ne peut en demander une. Chez Hostinger, le seul conteneur qui a le socket Docker n'a pas de réseau et une courte liste d'appels Docker autorisés. |
 | [Hébergement](../hosting.md#what-the-agent-may-and-may-not-do) | Une liste fixe de chemins d'API. Un redémarrage demande une demande claire de votre part ; un déploiement attend toujours, montré en entier. Aucune suppression. |
 | [Placements](investments.md#ce-que-lagent-peut-faire-et-ne-peut-pas-faire) | En lecture seule dans le code : seuls les abonnements de lecture et les GET passent ; les ordres, les retraits et les plans d'épargne sont refusés avant de partir. Le numéro de téléphone et le code PIN ne sont jamais ni journalisés ni écrits ; la session n'est gardée que chiffrée. Après une lecture, aucun nouveau site ne s'ouvre et une recherche attend ; lire les transactions rend la demande non sûre. |
 | [Apps d'Apple](apple.md) | L'agent garde une session, jamais le mot de passe ; une connexion refaite depuis la discussion prend le mot de passe sur une page à usage unique de l'agent lui-même, jamais dans la discussion, et jamais depuis une tâche programmée. Après une lecture de Localiser, aucun nouveau site ne s'ouvre et une recherche attend, pour qu'une position ne puisse pas sortir. |
@@ -387,6 +388,10 @@ encore été essayé avec le vrai service**, repris des pages des fonctions :
 
 - **Telegram** : écrit d'après la documentation de la Bot API, testé seulement face à une
   imitation.
+- **Mises à jour du serveur** : la proposition, l'installation, la vérification et le
+  retour en arrière ont tourné seulement face à un GitHub, un clone, une pile et une API
+  Docker simulés ; la première vraie version après elles sera leur premier vrai essai
+  ([updates.md](updates.md)).
 - **Abonnement ChatGPT** : Codex a été installé et piloté pour de vrai face à un remplaçant
   de l'API d'OpenAI ; un vrai forfait ChatGPT et sa connexion par code d'appareil n'ont pas
   encore été essayés.

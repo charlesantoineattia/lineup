@@ -1,0 +1,37 @@
+{
+  "version": "1.2.0",
+  "notes": {
+    "en": [
+      "Your assistant can now run on a ChatGPT plan, with no extra key to buy.",
+      "Lineup on the web speaks English as well as French.",
+      "A server at home gets a secure address through Tailscale, or stays on your home network if you prefer.",
+      "Setting up offers every feature, sorted into ten clear groups.",
+      "On the web, your passkey unlocks your location history.",
+      "Today follows GitHub on its own, and news can be marked read in one tap."
+    ],
+    "fr": [
+      "Ton assistant peut maintenant tourner avec un forfait ChatGPT, sans clé en plus à acheter.",
+      "Lineup sur le web parle anglais en plus du français.",
+      "Un serveur à la maison obtient une adresse sécurisée grâce à Tailscale, ou reste sur ton réseau local si tu préfères.",
+      "La configuration propose toutes les fonctionnalités, rangées en dix groupes clairs.",
+      "Sur le web, ta clé d’accès déverrouille l’historique de tes positions.",
+      "Aujourd’hui suit GitHub tout seul, et les nouvelles se marquent comme lues d’un geste."
+    ],
+    "es": [
+      "Tu asistente ya puede funcionar con un plan de ChatGPT, sin comprar ninguna clave extra.",
+      "Lineup en la web habla inglés además de francés.",
+      "Un servidor en casa obtiene una dirección segura con Tailscale, o se queda en tu red local si lo prefieres.",
+      "La configuración ofrece todas las funciones, ordenadas en diez grupos claros.",
+      "En la web, tu llave de acceso desbloquea tu historial de ubicaciones.",
+      "Hoy sigue a GitHub por sí solo, y las novedades se marcan como leídas con un toque."
+    ],
+    "zh-Hans": [
+      "你的助手现在可以使用 ChatGPT 套餐运行，无需另外购买密钥。",
+      "网页版 Lineup 除法语外也支持英语。",
+      "家里的服务器可以通过 Tailscale 获得安全地址，也可以按你的选择只在家庭网络中使用。",
+      "设置流程提供全部功能，并分成十个清晰的组。",
+      "在网页上，通行密钥可解锁你的位置历史。",
+      "“今日”会自动跟进 GitHub 的变化，动态一点即可标为已读。"
+    ]
+  }
+}

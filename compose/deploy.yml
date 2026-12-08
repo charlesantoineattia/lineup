@@ -11,6 +11,14 @@ services:
       # callers. The agent's port stays on 127.0.0.1, where a caller is the Docker gateway,
       # never trusted.
       FORWARDED_ALLOW_IPS: 10.89.231.10
+      # The server's updates (docs/updates.md): the agent leaves a release's version in its
+      # requests folder, root takes it (deploy/self_update.py, lineup-update.path) and says
+      # how it went in its own folder, read-only here.
+      SELF_UPDATE_REQUESTS: /app/update/request
+      SELF_UPDATE_STATUS: /app/update/status/update.json
+    volumes:
+      - ${LINEUP_UPDATE_STATE:-/var/lib/lineup/update}/request:/app/update/request
+      - ${LINEUP_UPDATE_STATE:-/var/lib/lineup/update}/status:/app/update/status:ro
 
   caddy:
     image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b

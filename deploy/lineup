@@ -10,7 +10,9 @@
 #   lineup status            what runs, and whether the agent answers
 #   lineup logs              the agent's log (follows it; Ctrl-C to stop)
 #   lineup diagnose          a file to share when stuck, with no secret in it
-#   lineup update            fetch the newest code of the branch and images, restart
+#   lineup update            on a release: the newest release (checked, rolled back if it
+#                            does not answer); on a branch: its newest code and images
+#   lineup self-update       what the agent asked for (lineup-update.path runs it)
 #   lineup configured        exit 0 once .env is written
 # The images are pulled, never built here; start, update and setup --terminal take --build
 # to build them from the code instead (LINEUP_BUILD=yes in lineup.conf: always).
@@ -23,6 +25,12 @@ STATE=/var/lib/lineup/setup
 DROP=$STATE/drop
 STATUS=$STATE/status
 PAGE_UID=10001
+# The updates (docs/updates.md): the agent (uid 10001) writes only into request/, which root
+# reads as hostile (deploy/self_update.py); it reads root's status/.
+UPDATE=/var/lib/lineup/update
+REQUESTS=$UPDATE/request
+UPDATE_STATUS=$UPDATE/status
+AGENT_UID=10001
 if [ -r "$CONF" ]; then
   LINEUP_DIR=$(sed -n 's/^LINEUP_DIR=//p' "$CONF")
   LINEUP_ADDRESS=$(sed -n 's/^LINEUP_ADDRESS=//p' "$CONF")
@@ -91,11 +99,41 @@ stack_env() {
   fi
 }
 
+update_dirs() {
+  # Made before the agent starts: Docker would make a missing one root's, and the agent
+  # could not ask.
+  install -d -m 755 -o root -g root "$UPDATE"
+  [ -d "$REQUESTS" ] && [ ! -L "$REQUESTS" ] \
+    || { rm -f "$REQUESTS"; install -d -m 700 -o "$AGENT_UID" -g "$AGENT_UID" "$REQUESTS"; }
+  install -d -m 750 -o root -g "$AGENT_UID" "$UPDATE_STATUS"
+}
+
+update_units() {
+  # A server installed before the updates gets their units at its next start.
+  changed=""
+  for unit in lineup-update.path lineup-update.service; do
+    if ! cmp -s "deploy/$unit" "/etc/systemd/system/$unit" 2>/dev/null; then
+      install -m 644 "deploy/$unit" "/etc/systemd/system/$unit" && changed=yes
+    fi
+  done
+  if [ -n "$changed" ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl enable --now lineup-update.path >/dev/null 2>&1 || true
+  fi
+}
+
+on_release() {
+  # The clone sits on a release tag (no branch): updates follow releases.
+  ! git symbolic-ref -q HEAD >/dev/null 2>&1
+}
+
 start() {
   if ! configured; then
     say "not set up yet: run  sudo lineup setup"
     return 0
   fi
+  update_dirs
+  update_units
   stack_env "${1:-}"
   if building "${1:-}"; then
     scripts/dc up -d --build
@@ -404,18 +442,34 @@ case "$command" in
     ;;
   update)
     need_root update
-    git pull --ff-only
-    if building "${2:-}"; then
-      start --build
+    if on_release; then
+      # A release's clone follows releases: the newest one, checked and rolled back if
+      # the agent does not answer (deploy/self_update.py), with that release's images.
+      update_dirs
+      python3 deploy/self_update.py latest --status "$UPDATE_STATUS" --dir "$LINEUP_DIR"
     else
-      # The newest images of their tags; one that cannot be pulled is built by start.
-      stack_env
-      scripts/dc pull --quiet --ignore-pull-failures || true
-      start
+      git pull --ff-only
+      if building "${2:-}"; then
+        start --build
+      else
+        # The newest images of their tags; one that cannot be pulled is built by start.
+        stack_env
+        scripts/dc pull --quiet --ignore-pull-failures || true
+        start
+      fi
     fi
     ;;
+  self-update)
+    # Run by lineup-update.path when the agent asked for a release: the request is read as
+    # hostile, the version checked against the project's releases, the install checked and
+    # rolled back if the agent does not answer (deploy/self_update.py).
+    need_root self-update
+    update_dirs
+    python3 deploy/self_update.py take --requests "$REQUESTS" --status "$UPDATE_STATUS" \
+      --dir "$LINEUP_DIR"
+    ;;
   *)
-    sed -n '2,13p;15,16p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,15p;17,18p' "$0" | sed 's/^# \{0,1\}//'
     [ "$command" = help ] || exit 2
     ;;
 esac

@@ -14,8 +14,8 @@ write_files:
   - path: /etc/lineup/install.env
     permissions: "0644"
     content: |
-      # A release tag (v1.2.3) instead of main, to stay on it.
-      LINEUP_REF=main
+      # Unset: the latest release, which the server's updates follow. main: the newest code.
+      # LINEUP_REF=main
       # LINEUP_SETUP_HASH=<the SHA-256 of a setup secret, 64 hexadecimal characters>
       # LINEUP_ADDRESS=<a name pointing to this server, instead of its IP address>
 runcmd:

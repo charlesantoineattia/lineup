@@ -13,9 +13,9 @@
 # - warden:  root's side (deploy/setup_drop.py warden): reads the drop volume as hostile,
 #            takes the answers once, writes the agent's settings with a token of its own,
 #            mints the pairing codes within 30 minutes and closes setup after. Then, for as
-#            long as it runs, turns the optional services on and off (below). Root in its
-#            container, without the dangerous capabilities, with no host path and no
-#            Docker socket.
+#            long as it runs, turns the optional services on and off (below) and checks the
+#            agent's ask for a release before the updater gets it. Root in its container,
+#            without the dangerous capabilities, with no host path and no Docker socket.
 # - agent:   waits for its settings, then starts; reads them read-only, and starts again
 #            by itself when the warden changes them.
 # - files:   copies the image's files the optional services run with into a volume.
@@ -23,13 +23,16 @@
 #            notes kept on this server, in a volume the agent writes and kb reads
 #            (compose/kb.yml, the same start). KB_REPO and KB_GITHUB_TOKEN in Docker
 #            Manager's environment index a notes repository instead.
+# - updater: installs a release the user said yes to (docs/updates.md). The only container
+#            with the Docker socket, and so root on the server: no network, one input
+#            written by the warden, and a short list of Docker calls (deploy/updater.py).
 #
 # The optional services (WhatsApp, the remote browser) are created with the rest, each held
 # at its gate: an entrypoint that idles (a shell and `sleep`, under 1 MB) until the warden
 # puts "on" in that service's own gate volume, read-only there, then runs the image's own
 # command; "on" gone, it stops it, and Docker starts the idle gate again. Chosen on the setup
 # page or switched in the app (the agent asks the warden, which checks the name against its
-# fixed list). Nothing gets the Docker socket: a switch runs or stops what this file
+# fixed list). A switch never reaches the Docker socket: it runs or stops what this file
 # declares, as it declares it (docs/design/one-click-deploy.md, "Optional services").
 #
 # Runs the published image (docs/setup.md, "A prebuilt image"); nothing is built here.
@@ -204,6 +207,8 @@ services:
       - /switches
       - --files
       - /files
+      - --updates
+      - /updates
     <<: *locked
     # Only what giving each folder to its user and reading the page's files needs.
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
@@ -216,6 +221,7 @@ services:
       - gate_whatsapp:/gates/whatsapp
       - gate_browser:/gates/browser
       - lineup_files:/files:ro
+      - update_queue:/updates
     # The image's check is the agent's: not this container's.
     healthcheck:
       disable: true
@@ -260,6 +266,10 @@ services:
       LINEUP_WEB_DIR: /app/web/lineup/dist
       # Where it asks the warden for an optional service (one file per service).
       SERVICE_SWITCHES_DIR: /app/switches
+      # And for a release, once the user said yes (docs/updates.md): "update" beside the
+      # switches; the warden's answer next to .env.
+      SELF_UPDATE_REQUESTS: /app/switches
+      SELF_UPDATE_STATUS: /app/config/update.json
       BROWSER_DOWNLOADS_DIR: /app/browser-downloads
       KB_URL: http://kb:8800
       KB_STORE_DIR: /app/kb-store
@@ -333,6 +343,26 @@ services:
     # The agent reaches it on a network with no way out; the model (and a notes
     # repository) come through the other.
     networks: [kb, kb_egress]
+    restart: unless-stopped
+
+  # The updates (docs/updates.md, deploy/updater.py): the one container with the Docker
+  # socket, which is root on this server. It has no network, and its only input is a file of
+  # the warden's in the volume they share: a release's version, which the warden checked
+  # against the project's published releases. It pulls that release of this image and
+  # recreates files, warden and agent from it, and puts the old ones back if the agent is
+  # not healthy within five minutes. Every Docker call it makes is checked against a short
+  # list: this image only, this project's three services only, no exec, no build.
+  updater:
+    image: *image
+    user: "0:0"
+    command: [python, -I, /app/deploy/updater.py, --queue, /updates]
+    <<: *locked
+    network_mode: none
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - update_queue:/updates
+    healthcheck:
+      disable: true
     restart: unless-stopped
 
   # --- Optional services, each at its gate (above) ----------------------------------------
@@ -484,6 +514,7 @@ volumes:
   agent_switches:
   gate_whatsapp:
   gate_browser:
+  update_queue:
   waha_sessions:
   browser_profile:
   browser_downloads:

@@ -1,6 +1,6 @@
 ---
 source: docs/setup.md
-source-sha256: 3ab5fc8495beda74f293e0766115f02fc24cb3410a110693524f4bf50772cc51
+source-sha256: 8f5fa32a84b6c9750ea704c9c7ae1f8462dfbd6ce3f7be9fe72ee8dae2db2ea4
 ---
 
 # L'installation, pas à pas
@@ -15,12 +15,16 @@ obtenir) :
 ```bash
 git clone https://github.com/robinalexandre/lineup.git
 cd lineup
+git checkout "$(git tag -l 'v*' --sort=-v:refname | head -n 1)"   # the latest release
 python3 scripts/setup.py        # asks steps 2 to 5, writes .env
 scripts/dc up -d --build        # the first build takes a few minutes
 curl -s --retry 10 --retry-all-errors --retry-delay 2 localhost:8000/health
 ```
 
-La dernière ligne attend que l'agent démarre, puis affiche `{"status":"ok",...}`.
+La dernière ligne attend que l'agent démarre, puis affiche `{"status":"ok",...}`. La
+troisième prend la dernière version publiée, que suivent les images publiées et les mises à
+jour ([updates.md](updates.md)) ; sans elle, vous avez le code le plus récent de `main`,
+pour qui développe.
 [clean-install.md](clean-install.md) montre ce parcours fait de zéro sur un Ubuntu 24.04
 tout neuf, avec ce qu'il a affiché.
 
@@ -397,8 +401,11 @@ Si quelque chose ne va pas :
 | `The model server answered 404` | `LLM_MODEL` n'est pas un modèle de ce fournisseur, ou il manque le `/v1` à `LLM_BASE_URL`. |
 | L'adresse Tailscale n'a pas de certificat | Activez les certificats HTTPS dans les réglages DNS du tailnet, puis redémarrez le conteneur d'appoint. |
 
-**Mettre à jour** : `git pull && scripts/dc up -d --build`, ou `scripts/update.sh`, qui
-fait les deux et laisse tourner le conteneur coder des tâches de code s'il n'a pas changé
+**Mettre à jour** : sur une version publiée, `git fetch --tags`, `git checkout` du tag `v`
+le plus récent comme plus haut, puis `scripts/dc up -d --build` ; l'assistant vous prévient
+dans la discussion quand une version sort ([updates.md](updates.md)). Sur `main` :
+`git pull && scripts/dc up -d --build`, ou `scripts/update.sh`, qui fait les deux et laisse
+tourner le conteneur coder des tâches de code s'il n'a pas changé
 ([jobs.md](../jobs.md#updating-without-ending-its-sessions)) (sans Docker : `git pull`,
 `pip install ".[documents]"` avec les extras que vous utilisez, puis redémarrez).
 
@@ -480,6 +487,7 @@ comment vérifier que ça marche, et ce qui a été vérifié ou non avec le vra
 | Tâches | « rappelle-moi demain à dix heures », « chaque lundi dis-moi… », le point du matin tout seul chaque matin | une discussion ou `NTFY_URL` (étape 5) | [tasks.md](tasks.md) |
 | Des notes pour vos sessions de code | des rappels et des notes de passation dans un dépôt, les pull requests qui vous attendent, vos dépôts lus | un jeton GitHub, un dépôt de notes | [tasks.md](tasks.md#le-dépôt-de-notes) |
 | Accords permanents | le mail que vous rangez dans le même dossier chaque mois, ou la liste de rappels que vous cochez, faits sans demander une fois que vous l'avez dit ; éteint par défaut | des mails ou les Rappels Apple, une discussion | [standing-approvals.md](standing-approvals.md) |
+| Mises à jour | chaque nouvelle version proposée dans votre discussion principale, avec ses nouveautés et un bouton Installer, installée, vérifiée et annulée d'elle-même si elle échoue ; allumé par défaut (`SELF_UPDATE=ask`) | un serveur de `deploy/install.sh` ou du lien Hostinger ; une discussion | [updates.md](updates.md) |
 
 ### Discussions
 

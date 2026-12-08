@@ -452,6 +452,14 @@ app ──PUT /features/whatsapp──▶ agent ──/switches/whatsapp "on"─
 | WAHA or Chrome, taken over | What they could anyway (the WhatsApp session, the browser's profile); read their own gate (their own key) | Turn themselves or another service on (gates are read-only in them, each service sees its own); reach the warden, which listens on nothing |
 | The warden, taken over (root in its container) | Edit the agent's settings, turn the two services on or off, read the gates | Touch the host or Docker: no socket, no host path, read-only root, `CapEff` limited to `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `no-new-privileges` |
 
+**Updates, the one exception.** Installing a release must pull an image and recreate
+containers, which only Docker does. So since 1.4 one container, `updater`, holds the
+socket: no network, its only input a version the warden checked against the project's
+releases, and every Docker call checked against a short list (`deploy/updater.py`). Why
+not Hostinger's own API instead (its tokens carry the whole account's rights), and its
+threat model: [updates.md](../updates.md#the-hostinger-path-why-the-updater-has-the-docker-socket).
+The switches above still never reach it.
+
 What a gate cannot do: anything the Compose file does not declare. A switch never
 creates a container, pulls an image, adds a mount, a port or a capability, or changes a
 command; the worst a switch can do is run, as declared, a service the user could have

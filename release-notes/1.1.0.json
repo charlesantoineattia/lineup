@@ -1,0 +1,33 @@
+{
+  "version": "1.1.0",
+  "notes": {
+    "en": [
+      "Choose which chats I write to you in (the Lineup app, WhatsApp or Telegram), right from the app’s settings.",
+      "A server at Hostinger can now run on your Claude subscription, and the site helps you pick its size.",
+      "Tapping the chat’s title opens your assistant’s card.",
+      "Sections your server doesn’t offer leave the app’s bar, and Places opens on every screen.",
+      "Clearer help when a server’s setup page can’t open, and a diagnostic file that’s safer to share."
+    ],
+    "fr": [
+      "Choisis dans quelles discussions je t’écris (l’app Lineup, WhatsApp ou Telegram), depuis les réglages de l’app.",
+      "Un serveur chez Hostinger peut maintenant tourner avec ton abonnement Claude, et le site t’aide à choisir sa taille.",
+      "Toucher le titre de la discussion ouvre la fiche de ton assistant.",
+      "Les sections que ton serveur ne propose pas quittent la barre de l’app, et Lieux s’ouvre partout.",
+      "Une aide plus claire quand la page de configuration d’un serveur ne s’ouvre pas, et un fichier de diagnostic plus sûr à partager."
+    ],
+    "es": [
+      "Elige en qué chats te escribo (la app Lineup, WhatsApp o Telegram), desde los ajustes de la app.",
+      "Un servidor en Hostinger ya puede funcionar con tu suscripción de Claude, y la web te ayuda a elegir su tamaño.",
+      "Al tocar el título del chat se abre la ficha de tu asistente.",
+      "Las secciones que tu servidor no ofrece salen de la barra de la app, y Lugares se abre en todas partes.",
+      "Ayuda más clara cuando la página de configuración de un servidor no abre, y un archivo de diagnóstico más seguro de compartir."
+    ],
+    "zh-Hans": [
+      "在应用设置中选择我给你发消息的聊天（Lineup 应用、WhatsApp 或 Telegram）。",
+      "Hostinger 上的服务器现在可以使用你的 Claude 订阅运行，网站也会帮你选择合适的规格。",
+      "点击聊天标题即可打开助手的名片。",
+      "服务器未提供的板块不再出现在应用栏中，“地点”在所有页面都能打开。",
+      "服务器的设置页面打不开时提示更清楚，诊断文件也更便于安全分享。"
+    ]
+  }
+}
