@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: d767ff3f3d7aaeabaff9b8b54b0131307165080303ce0b32d9c568ebeb0d3caa
+source-sha256: 4731e12f1d01520bd5e5c87f5bd0a4500c2cbd1c6a2fe84aea8c2728e7d666e7
 ---
 
 # Lineup
@@ -90,6 +90,14 @@ a été fait de zéro sur un Ubuntu 24.04 tout neuf :
 machine ; dès la première version publiée,
 [une image toute prête](setup.md#une-image-toute-prête) pour amd64 et arm64 pourra
 remplacer cette construction.
+
+Sur un nouveau serveur Debian ou Ubuntu, une seule commande fait tout cela, Docker compris,
+et démarre Lineup à chaque démarrage ; ou collez un seul bloc dans le formulaire de
+l'hébergeur quand vous créez le serveur : [docs/install.md](../install.md).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh | sudo sh
+```
 
 L'assistant d'installation demande l'essentiel (un nom, un modèle, où vous habitez, comment
 il pilote la maison : vos appareils directement, Home Assistant, les deux ou aucun ;

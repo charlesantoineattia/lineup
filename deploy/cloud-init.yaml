@@ -1,0 +1,16 @@
+#cloud-config
+# Lineup on a new server, at any provider that takes a cloud config ("user data",
+# "cloud-init") when the server is made: paste this whole block into that field
+# (docs/install.md says where, per provider). It holds no secret: whatever runs on the
+# server can read it back, and the provider keeps it.
+#
+# The server installs Docker and Lineup by itself in a few minutes (its log:
+# /var/log/cloud-init-output.log), then waits for `sudo lineup setup`.
+write_files:
+  - path: /etc/lineup/install.env
+    permissions: "0644"
+    content: |
+      # A release tag (v1.2.3) instead of main, to stay on it.
+      LINEUP_REF=main
+runcmd:
+  - [sh, -c, "curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh | sh"]

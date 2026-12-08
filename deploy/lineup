@@ -1,0 +1,112 @@
+#!/bin/sh
+# Lineup on a server installed by deploy/install.sh (docs/install.md). Run as root:
+#   lineup setup       the questions (scripts/setup.py, writes .env), then start
+#   lineup start       start what is set up (lineup.service runs it at every boot)
+#   lineup stop        stop it
+#   lineup status      what runs, and whether the agent answers
+#   lineup logs        the agent's log (follows it; Ctrl-C to stop)
+#   lineup update      fetch the newest code of the branch or release, rebuild, restart
+#   lineup configured  exit 0 once .env is written
+set -eu
+
+CONF=/etc/lineup/lineup.conf
+if [ -r "$CONF" ]; then
+  LINEUP_DIR=$(sed -n 's/^LINEUP_DIR=//p' "$CONF")
+fi
+LINEUP_DIR=${LINEUP_DIR:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}
+cd "$LINEUP_DIR"
+
+say() { printf '%s\n' "lineup: $*"; }
+fail() { printf '%s\n' "lineup: $*" >&2; exit 1; }
+
+configured() { grep -q '^AGENT_API_TOKEN=.' .env 2>/dev/null; }
+
+need_root() {
+  [ "$(id -u)" = 0 ] || fail "run it as root: sudo lineup $1"
+}
+
+health() {
+  # The agent's own check, from inside its container: it answers whichever way it is
+  # reached from outside.
+  scripts/dc exec -T agent python -c \
+    "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)" \
+    >/dev/null 2>&1
+}
+
+wait_healthy() {
+  tries=0
+  until health; do
+    tries=$((tries + 1))
+    [ "$tries" -lt "${1:-60}" ] || return 1
+    sleep 5
+  done
+}
+
+start() {
+  if ! configured; then
+    say "not set up yet: run  sudo lineup setup"
+    return 0
+  fi
+  if [ "${1:-}" = --build ]; then
+    scripts/dc up -d --build --remove-orphans
+  else
+    # At boot: the images are there; a missing one (a first start cut short) is built.
+    scripts/dc up -d --remove-orphans || scripts/dc up -d --build --remove-orphans
+  fi
+}
+
+command=${1:-status}
+case "$command" in
+  configured)
+    configured
+    ;;
+  setup)
+    need_root setup
+    if configured; then
+      say "already set up. The wizard can add features to it (choose add), or start over."
+    fi
+    python3 scripts/setup.py --env .env
+    chmod 600 .env 2>/dev/null || true
+    configured || fail "no .env written: nothing started. Run sudo lineup setup again."
+    say "building and starting (the first build takes a few minutes)"
+    start --build
+    if wait_healthy 60; then
+      say "the agent answers."
+    else
+      fail "the agent does not answer yet: sudo lineup logs says why."
+    fi
+    ;;
+  start)
+    need_root start
+    if [ "${2:-}" = --boot ] && ! configured; then
+      # Said on the console and in the journal at every boot until it is set up.
+      say "installed in $LINEUP_DIR but not set up: log in and run  sudo lineup setup"
+      exit 0
+    fi
+    start
+    ;;
+  stop)
+    need_root stop
+    scripts/dc stop
+    ;;
+  status)
+    if ! configured; then
+      say "installed in $LINEUP_DIR, not set up: sudo lineup setup"
+      exit 0
+    fi
+    scripts/dc ps
+    if health; then say "the agent answers."; else say "the agent does not answer."; fi
+    ;;
+  logs)
+    scripts/dc logs --tail 200 -f agent
+    ;;
+  update)
+    need_root update
+    git pull --ff-only
+    start --build
+    ;;
+  *)
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    [ "$command" = help ] || exit 2
+    ;;
+esac

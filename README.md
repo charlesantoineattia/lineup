@@ -77,6 +77,14 @@ was run from scratch on a clean Ubuntu 24.04: [the run, step by step](docs/clean
 The image is built on your machine; from the first release on, a
 [prebuilt one](docs/setup.md#a-prebuilt-image) for amd64 and arm64 can replace that build.
 
+On a new Debian or Ubuntu server, one command does all of it, Docker included, and starts
+Lineup at every boot; or paste one block into your provider's form when you make the
+server: [docs/install.md](docs/install.md).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh | sudo sh
+```
+
 The wizard asks for the essentials (a name, a model, where you live, how it controls the
 home: your devices directly, Home Assistant, both or neither; how you reach it, how you
 talk to it), then offers the optional features in one menu you can leave empty. Run it again later to add one.
