@@ -39,6 +39,8 @@ export const DEEP_LINKS = {
   portrait: 'portrait',
   /** What the assistant thought about at night (§22). */
   dreams: 'dreams',
+  /** The chat with the assistant (the `chat.reply` and `chat.proposal` pushes link here). */
+  chat: 'chat',
 } as const;
 
 export type DeepLinkKind = keyof typeof DEEP_LINKS;

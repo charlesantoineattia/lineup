@@ -88,6 +88,7 @@ describe('deep links', () => {
       ['pair', paths.pair(), 'hub://pair'],
       ['portrait', paths.portrait(), 'hub://portrait'],
       ['dreams', paths.dreams(), 'hub://dreams'],
+      ['chat', paths.chat(), 'hub://chat'],
     ];
     for (const [, built, link] of cases) expect(built).toBe(webPathOf(link));
     expect(cases.map(([kind]) => kind).sort()).toEqual(Object.keys(DEEP_LINKS).sort());

@@ -230,7 +230,9 @@ final class DevStoreTests: XCTestCase {
         XCTAssertEqual(line.rowExcerpt, "Could you rename it?")
         let bot = ChangeLine(Change(kind: .comment, text: "", author: "renovate", bot: true))
         XCTAssertEqual(bot.rowHeadline, "Commentaire de renovate (bot)")
-        XCTAssertEqual(ChangeLine(Change(kind: .comment, text: "", author: "sam")).rowHeadline, "Commentaire d’sam")
+        // "de" elides before a vowel only: "d’erin", but "de sam".
+        XCTAssertEqual(ChangeLine(Change(kind: .comment, text: "", author: "erin")).rowHeadline, "Commentaire d’erin")
+        XCTAssertEqual(ChangeLine(Change(kind: .comment, text: "", author: "sam")).rowHeadline, "Commentaire de sam")
         XCTAssertEqual(ChangeLine(Change(kind: .comment, text: "", author: "erin"), issue: true).rowHeadline, "nouveau commentaire d’erin")
     }
 
