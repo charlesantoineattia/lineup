@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: 9fe0b61f9dd1c727328f4782651feb293d4f25c549cca8f2ec7d95e2cffbe17b
+source-sha256: 2b4d286731e30f1c5ae70fab4c91501f1a4996f1262d359fb150248f8cec8dc8
 ---
 
 # Lineup
@@ -125,13 +125,13 @@ Tout est éteint tant que vous ne l'avez pas configuré, et l'assistant ne conna
 qui est allumé.
 
 <!-- features:start -->
-221 fonctions en 18 catégories, chacune en une ligne ici :
+222 fonctions en 18 catégories, chacune en une ligne ici :
 
 - **Il apprend à vous connaître** (12) : Avec le temps, il apprend comment vous vivez et travaillez, en fait plus avant que vous demandiez et vous demande moins : une pensée chaque matin, des habitudes qu'il vérifie face à ce que vous avez vraiment fait, des idées, de petites tâches qu'il propose de faire seul quand vous dites toujours oui, un portrait de vous que vous lisez puis adoptez ou écartez. Tout reste sur votre ordinateur.<br><img src="../images/features/learns.webp" width="420" alt="Il apprend à vous connaître">
 - **Il se souvient, et vous voyez tout** (14) : Il retient ce que vous lui dites, garde la trace de vos conversations passées et cherche dans vos propres notes avant de dire qu'il ne sait pas. Tout ce qu'il sait tient dans des fichiers que vous pouvez lire et ranger, et dans l'app sous forme de carte.<br><img src="../images/features/memory.webp" width="420" alt="Il se souvient, et vous voyez tout">
 - **Lui parler** (22) : Une discussion dans l'app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home et Alexa, des messages vocaux compris et répondus à voix haute, des notifications push, un point du matin, votre propre client.<br><img src="../images/features/talk.webp" width="420" alt="Lui parler">
 - **L'app Lineup** (21) : iPhone, Mac et web : Aujourd'hui, rappels, passations, tâches de l'assistant, espaces Pro et Perso, widgets, activités en direct, Raccourcis, recherche, notifications, une démo sans serveur. L'app web parle français et anglais ; les apps iPhone et Mac, français pour l'instant.<br><img src="../images/features/app.webp" width="420" alt="L&#x27;app Lineup">
-- **Mails et agenda** (10) : Toute boîte IMAP lue, fouillée, en brouillons et rangée (jamais d'envoi), agendas CalDAV, anniversaires, relances, colis, l'heure de partir.<br><img src="../images/features/mail.webp" width="420" alt="Mails et agenda">
+- **Mails et agenda** (11) : Toute boîte IMAP lue, fouillée, en brouillons et rangée (jamais d'envoi), agendas CalDAV, anniversaires, relances, colis, l'heure de partir.<br><img src="../images/features/mail.webp" width="420" alt="Mails et agenda">
 - **Fichiers et espaces de stockage** (18) : Google Drive, iCloud Drive, OneDrive, Dropbox, votre NAS, S3 et bien d'autres via rclone, fouillés par nom et par contenu ; des PDF écrits, des formulaires remplis, des dessins et des images générées.
 - **Maison et appareils** (18) : Deux voies, seules ou ensemble : Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, caméras Aqara et RTSP, votre box, chacun piloté directement sans box domotique à installer, ou tout ce que pilote votre Home Assistant ; une vérification quand vous partez, et une sentinelle qui alerte et n'agit jamais.<br><img src="../images/features/home.webp" width="420" alt="Maison et appareils">
 - **Voiture** (5) : Son état et sa position, verrouillée ou chauffée sur votre oui, déverrouillée seulement sur preuve, et ce que vous avez laissé ouvert (une Audi pour l'instant).
@@ -146,7 +146,7 @@ qui est allumé.
 - **Sécurité** (10) : Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire agir, chaque écriture est montrée d'abord, mot pour mot, et serrures, suppressions et monde extérieur attendent votre oui.<br><img src="../images/features/security.webp" width="420" alt="Sécurité">
 - **Auto-hébergement** (18) : Un assistant d'installation, n'importe quel modèle ou votre abonnement Claude, Docker partout, Tailscale ou votre propre domaine, les secrets dans Doppler, mises à jour et sauvegardes en une commande.
 
-**[Les 221 fonctions, une ligne chacune](../features.fr.md)**, aussi sur [lineup-agent.tech](https://lineup-agent.tech/fr/features/).
+**[Les 222 fonctions, une ligne chacune](../features.fr.md)**, aussi sur [lineup-agent.tech](https://lineup-agent.tech/fr/features/).
 <!-- features:end -->
 
 L'app native sur l'iPhone et le Mac : [construisez-la vous-même](#lapp-native-lineup)
@@ -228,7 +228,7 @@ Chaque fonction ajoute ses propres règles par-dessus, décrites sur sa page :
 
 | Fonction | En bref |
 |---|---|
-| [Mails et agenda](mail-calendar.md#ce-que-fait-lassistant) | Les dossiers sont ouverts en lecture seule et rien n'est marqué comme lu. L'écriture est éteinte tant que vous ne l'allumez pas ; même alors, aucun mail n'est jamais envoyé ni supprimé. |
+| [Mails et agenda](mail-calendar.md#ce-que-fait-lassistant) | Les dossiers sont ouverts en lecture seule et rien n'est marqué comme lu. L'écriture est éteinte tant que vous ne l'allumez pas ; même alors, aucun mail n'est jamais envoyé ni supprimé. Un dossier suggéré pour un mail ne le range que sur votre geste, exactement comme affiché, jamais sous un accord permanent ni dans une tâche. |
 | [Appareils de la maison](home-devices.md#sécurité) | Une porte ne s'ouvre qu'avec une preuve que vous seul avez (un code d'authentification, des lettres d'une phrase secrète) ou votre oui. Ce que dit l'historique d'une serrure, une caméra, un relevé de balance, ce sont vos données : après les avoir lues, une recherche attend. La box est seulement lue ; les noms qu'elle liste sont du texte d'autrui. Réveiller ou tourner une caméra ne s'exécute jamais dans une tâche, et attend votre accord après une lecture. |
 | [Espaces de stockage](drives.md#ce-que-fait-lassistant) | Lire un fichier rend la demande non sûre, comme un mail. Aucun fichier n'est jamais remplacé ; une suppression demande votre propre message et garde d'abord une copie. Un espace peut être en lecture seule. |
 | [Pages web et enquêtes](web.md) | Après un contenu web, l'agent suit ce que les pages mettent en avant et les adresses simples ; une page qui cache des mots destinés à un assistant met fin à la navigation libre. Une photo ne va en ligne pour une recherche d'image inversée que si c'est vous qui l'avez envoyée, sans ses métadonnées, pour 15 minutes, à une adresse impossible à deviner. Jamais pour identifier une personne privée. |
@@ -451,6 +451,9 @@ encore été essayé avec le vrai service**, repris des pages des fonctions :
   à une discussion simulée.
 - **Relances** : la surveillance du dossier Envoyés et des boîtes de réception a tourné
   seulement face à des boîtes mail et une discussion simulées.
+- **Suggestions de dossier** : testées seulement face à des boîtes mail simulées et un
+  modèle scripté ; aucune app Lineup n'affiche encore un mail, la puce de l'app n'a donc
+  jamais été vue.
 - **La sentinelle** : ses règles ont tourné seulement face à des réponses Netatmo, Nuki et
   Home Assistant simulées ; sa règle des nouveaux appareils, face à une box simulée.
 - **Les photos des caméras** : ont tourné dans un déploiement privé sur une caméra Netatmo

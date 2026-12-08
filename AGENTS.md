@@ -113,6 +113,9 @@ src/lineup_agent/
   mail_watch.py     new mail as it arrives: one IMAP IDLE connection per mailbox, the new
                     ids handed to a repeating task's run; MailTold keeps it and the tasks
                     from telling one email twice
+  mail_folders.py   a folder suggested for the email the user reads (history of the
+                    folders, names, one model call), parked for the user's go in the chat;
+                    hub_mail.py serves it to Lineup (docs/hub-api.md §23)
   guides.py         workout programmes, recipes and step-by-step guides, and the sessions
                     logged (GuideStore, docs/guides.md); hub_guides.py serves them to Lineup
   meals.py          the food journal, its background estimates and each day's advice
@@ -370,7 +373,9 @@ are built: `hub_features.with_choices`).
 `HUB_DIR/main-channels.json` (the main chats chosen in the app, over `MAIN_CHANNELS`) and
 `main-chat-questions.json` (each code question's copy per main chat, and who answered).
 `standing-approvals.json`, `memory-copy/`, `followups.json`, `mail-watch.json` and
-`mail-told.json` (the mail watch: last message seen, emails already handled), `guides/` (unless `GUIDES_DIR`), `meals/` (unless
+`mail-told.json` (the mail watch: last message seen, emails already handled),
+`mail-folder-index.json` and `mail-folder-suggestions.json` (folder suggestions: who is
+filed where, the senders dismissed), `guides/` (unless `GUIDES_DIR`), `meals/` (unless
 `MEALS_DIR`). In the hub's folder, with `LOCATION_ENABLED`: `location.json`, `places.json`,
 `location-history.sqlite`, `location-settings.json`.
 `pet-alerts.json`, `departure.json` (the departure under way, Lineup's switch of the check),

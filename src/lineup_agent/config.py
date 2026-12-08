@@ -610,6 +610,12 @@ class Settings(BaseSettings):
     mail_realtime: bool = True
     mail_realtime_from_hour: int = Field(7, ge=0, le=23)
     mail_realtime_to_hour: int = Field(22, ge=1, le=24)
+    # Folder suggestions (docs/mail-calendar.md): when the user reads an email, one of their
+    # own folders is proposed for it, from where that sender's emails were filed, else by
+    # name, else by one small model call; nothing moves without their tap. Needs an account
+    # with "write". The model for that call; empty: LLM_MODEL.
+    mail_folder_suggestions: bool = True
+    mail_folder_model: str = ""
 
     # --- Travel time from home (OpenStreetMap: Nominatim + OSRM, no key) ---------------
     travel_enabled: bool = True

@@ -108,13 +108,13 @@ model costs, what leaves your server, the hardware and platforms it runs on.
 Everything is off until you configure it, and the assistant only knows about what is on.
 
 <!-- features:start -->
-221 features in 18 categories, each in a line here:
+222 features in 18 categories, each in a line here:
 
 - **It gets to know you** (12): Over time it learns how you live and work, does more before you ask and asks you less: a thought each morning, habits it checks against what you really did, ideas, small jobs it offers to do by itself once you keep saying yes, a portrait of you that you read and adopt or drop. All of it stays on your computer.<br><img src="docs/images/features/learns.webp" width="420" alt="It gets to know you">
 - **It remembers, and you see it all** (14): It remembers what you tell it, keeps track of your past conversations and searches your own notes before it says it doesn't know. Everything it knows sits in files you can read and tidy, and in the app as a map.<br><img src="docs/images/features/memory.webp" width="420" alt="It remembers, and you see it all">
 - **Talk to it** (22): A chat in the app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home and Alexa, voice notes understood and answered aloud, push notifications, a morning briefing, your own client.<br><img src="docs/images/features/talk.webp" width="420" alt="Talk to it">
 - **The Lineup app** (21): iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro and Perso spaces, widgets, Live Activities, Shortcuts, search, notifications, a demo with no server. The web app speaks French and English; the iPhone and Mac apps French for now.<br><img src="docs/images/features/app.webp" width="420" alt="The Lineup app">
-- **Mail & calendar** (10): Any IMAP mailbox read, searched, drafted and filed (never sent), CalDAV calendars, birthdays, follow-ups, parcels, when to leave.<br><img src="docs/images/features/mail.webp" width="420" alt="Mail &amp; calendar">
+- **Mail & calendar** (11): Any IMAP mailbox read, searched, drafted and filed (never sent), CalDAV calendars, birthdays, follow-ups, parcels, when to leave.<br><img src="docs/images/features/mail.webp" width="420" alt="Mail &amp; calendar">
 - **Files & drives** (18): Google Drive, iCloud Drive, OneDrive, Dropbox, your NAS, S3 and many more through rclone, searched by name and content; PDFs written, forms filled, drawings and generated pictures.
 - **Home & devices** (18): Two ways, alone or together: Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP cameras, your router, each driven directly with no hub to install, or whatever your Home Assistant controls; a check when you leave, and a sentinel that alerts and never acts.<br><img src="docs/images/features/home.webp" width="420" alt="Home &amp; devices">
 - **Car** (5): Its state and position, locked or warmed up on your yes, unlocked only with proof, and what you left open (an Audi so far).
@@ -129,7 +129,7 @@ Everything is off until you configure it, and the assistant only knows about wha
 - **Security** (10): Enforced in the code, whatever the model is told: what it reads can't make it act, every write is shown first, word for word, and locks, deletes and the outside world wait for your yes.<br><img src="docs/images/features/security.webp" width="420" alt="Security">
 - **Self-hosting** (18): A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
 
-**[All 221 features, one line each](docs/features.md)**, also on [lineup-agent.tech](https://lineup-agent.tech/en/features/).
+**[All 222 features, one line each](docs/features.md)**, also on [lineup-agent.tech](https://lineup-agent.tech/en/features/).
 <!-- features:end -->
 
 The native app on the iPhone and the Mac: [build it yourself](#the-native-lineup-app) for
@@ -201,7 +201,7 @@ Each feature adds its own rules on top, described on its page:
 
 | Feature | In short |
 |---|---|
-| [Mail and calendar](docs/mail-calendar.md#what-the-agent-does) | Folders are opened read-only and nothing is marked read. Writing is off until you turn it on; even then no email is ever sent or deleted. |
+| [Mail and calendar](docs/mail-calendar.md#what-the-agent-does) | Folders are opened read-only and nothing is marked read. Writing is off until you turn it on; even then no email is ever sent or deleted. A folder suggested for an email moves it only on your tap, exactly as shown, never under a standing approval nor in a task. |
 | [Home devices](docs/home-devices.md#safety) | A door opens only with proof only you have (an authenticator code, letters of a secret phrase) or your yes. What a lock's log, a camera, a scale report is your data: after reading it a search waits. The router is only read; the names it lists are others' text. Waking or turning a camera never runs in a task, and waits for your go after a read. |
 | [File drives](docs/drives.md#what-the-agent-does) | Reading a file taints like an email. No file is ever replaced; a deletion needs your own message and keeps a copy first. A drive can be read-only. |
 | [Web pages and investigations](docs/web.md) | After web content, the agent follows what pages put forward and plain addresses; a page that hides words for an assistant ends free navigation. A photo goes online for a reverse image search only if you sent it, without its metadata, for 15 minutes at an unguessable address. Never to identify a private person. |
@@ -409,6 +409,8 @@ was **not run against the real service** yet, collected from the feature pages:
   simulated chat only.
 - **Follow-ups**: the watch over the Sent folder and the inboxes ran against simulated
   mailboxes and a simulated chat only.
+- **Folder suggestions**: ran against simulated mailboxes and a scripted model only; no
+  Lineup app shows an email yet, so the app's chip was never seen.
 - **The sentinel**: its rules ran against simulated Netatmo, Nuki and Home Assistant
   answers only; its new-device rule against a simulated router.
 - **The cameras' pictures**: ran in a private deployment on one Netatmo camera and one

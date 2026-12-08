@@ -11,8 +11,9 @@ a message as seen. Drafts are appended to the Drafts folder and nothing is ever 
 user reviews them in their mail app and sends them. A draft can be changed (saved anew,
 the old one put in the trash) or put in the trash, always on the user's go. A received
 email can be flagged, so the user sees which ones the agent acted on, or filed into one
-of the user's own folders when they ask; none is ever deleted or put in the trash. The
-emails the user sent can be searched and read, never flagged or filed.
+of the user's own folders when they ask, or on their tap when the code suggested the folder
+(mail_folders.py); none is ever deleted or put in the trash. The emails the user sent can be
+searched and read, never flagged or filed.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ import imaplib
 import re
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
@@ -142,6 +143,8 @@ _slots: dict[tuple[str, str], threading.BoundedSemaphore] = {}
 _slots_lock = threading.Lock()
 # Gmail search for All Mail: what is in no other searched folder, never sent or drafts.
 _ALL_MAIL_FILTER = 'X-GM-RAW "-in:sent -in:drafts -in:chats -in:inbox -in:trash -in:spam"'
+# What a folder suggestion learns from each email already filed (mail_folders.py).
+_FILED_PART = "BODY.PEEK[HEADER.FIELDS (FROM MESSAGE-ID)]"
 
 
 @dataclass(frozen=True)
@@ -178,6 +181,11 @@ class MailSource(Protocol):
     ) -> list[MailSummary]: ...
 
     async def message(self, uid: str) -> dict[str, Any]: ...
+
+
+# A folder proposed for an email the user reads: (account, id, ctx) -> the note for the
+# model, or "" when nothing is proposed.
+Suggest = Callable[[str, str, ToolContext], Awaitable[str]]
 
 
 class _TextExtractor(HTMLParser):
@@ -902,6 +910,39 @@ class ImapMailbox:
         new_folder_name(name)  # an odd name is refused before any login
         return await self._run(self._create, name)
 
+    async def head(self, uid: str) -> bytes:
+        """The start of an email (its headers and first lines), without its attachments."""
+        split_id(uid, self._account.mailbox)
+        raw = await self._run(self._fetch_one, uid, f"BODY.PEEK[]<0.{_PARTIAL_BYTES}>")
+        if raw is None:
+            raise ToolError("No email with this id: it may have been moved or deleted.")
+        return raw
+
+    def _filed(self, per_folder: int) -> dict[str, Any]:
+        with self._session(timeout=60) as imap:
+            folders = self._list(imap)
+            filed: dict[str, list[bytes]] = {}
+            for folder in folders:
+                if not folder.files_mail:
+                    continue
+                try:
+                    _select(imap, folder.name, readonly=True)
+                    newest = sorted(search_uids(imap, "ALL"), key=int)[-per_folder:]
+                except imaplib.IMAP4.error:
+                    continue
+                heads: list[bytes] = []
+                if newest:
+                    _, data = imap.uid("FETCH", b",".join(newest), f"({_FILED_PART})")
+                    heads = [item[1] for item in data if isinstance(item, tuple)]
+                filed[folder.name] = heads
+        delimiter = next((f.delimiter for f in folders if f.delimiter), "/")
+        return {"delimiter": delimiter, "folders": filed}
+
+    async def filed(self, per_folder: int) -> dict[str, Any]:
+        """What was filed in each of the user's own folders: the From and Message-ID
+        headers of its newest ``per_folder`` emails, and the folders' separator."""
+        return await self._run(self._filed, per_folder)
+
     async def headline(self, uid: str) -> tuple[str, str]:
         """The email's subject and who sent it, for the user to see which one moves."""
         split_id(uid, self._account.mailbox)
@@ -1554,10 +1595,13 @@ TOLD_NOTE = (
 
 
 def build_email_tools(
-    sources: list[MailSource], timezone: str, told: MailTold | None = None
+    sources: list[MailSource],
+    timezone: str,
+    told: MailTold | None = None,
+    suggest: Suggest | None = None,
 ) -> list[Tool]:
     """``told``: the emails the mail watch handled (mail_watch.py), kept apart in scheduled
-    runs."""
+    runs. ``suggest``: proposes a folder for an email the user reads (mail_folders.py)."""
     if not sources:
         return []
     tz = ZoneInfo(timezone)
@@ -1567,9 +1611,14 @@ def build_email_tools(
         name = str(args.get("account") or "")
         if name.casefold() not in by_name:
             raise ToolError(f"Unknown account {name}. Accounts: {[s.name for s in sources]}")
-        message = await by_name[name.casefold()].message(str(args.get("id") or ""))
+        source = by_name[name.casefold()]
+        uid = str(args.get("id") or "")
+        message = await source.message(uid)
         kept = [ctx.conversation.keep_file(f).filename for f in message.pop("files", [])]
-        return {**message, "kept_files": kept}
+        result = {**message, "kept_files": kept}
+        if suggest is not None and (note := await suggest(source.name, uid, ctx)):
+            result["folder_suggestion"] = note
+        return result
 
     def selected(args: dict[str, Any]) -> list[MailSource]:
         if name := args.get("account"):

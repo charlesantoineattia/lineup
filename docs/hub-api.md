@@ -1926,6 +1926,7 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `GET /main-channels`, `PUT /main-channels` | `app` | §20.8 |
 | `GET /portrait`, `POST /portrait/adopt`, `/drop`, `DELETE /portrait/adopted`, `PATCH`/`DELETE /portrait/items/{id}`, `PATCH`/`DELETE /portrait/facts/{id}` | `app` | §21 |
 | `GET /dreams`, `POST /dreams/{night}/answer`, `/facts/{id}`, `/idea` | `app` | §22 |
+| `GET /mail/{account}/{id}/folder-suggestion`, `POST …/accept`, `POST …/dismiss` | `app` | §23 |
 
 ## 14. Knowledge base
 
@@ -2703,3 +2704,46 @@ Night = {
 - **Kept** in `DATA_DIR/dreams.json` (90 nights) and `DATA_DIR/foresight.json` (120 days).
 - **Limits**: 30 writes a minute per device (`429` with `Retry-After`). Each write sends
   the other devices a silent refresh naming `dreams` and `portrait`.
+
+## 23. Mail folder suggestions
+
+Where an email of an inbox belongs among the user's own folders (`hub_mail.py`, over
+`mail_folders.py`; [mail-calendar.md](mail-calendar.md#folder-suggestions)): the app reading
+an email shows the suggestion under its header, « Ranger dans « Sam Lee » ? » with Accept and
+a cross. Nothing moves without that tap, and Accept runs exactly the suggestion shown.
+
+- **Feature detection.** Served while `GET /about` lists `mail_folders` (a mailbox with
+  `"write":true`, `MAIL_FOLDER_SUGGESTIONS` on, not turned off in the app: `PUT
+  /features/mail_folders` switches it at once). An app that does not find it, or gets
+  `404` from these routes (an older server), shows no chip; an older app never asks.
+- **Ids.** `{account}` is the account's name as in `MAIL_ACCOUNTS` (any case), `{id}` the
+  email's id in that account's inbox, the UID alone (`get_recent_emails`' id): an email
+  in another folder, the sent emails' or a draft's id answers `404`.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /mail/{account}/{id}/folder-suggestion` | `?lang=` or `Accept-Language` for `label` | `{"suggestion": Suggestion \| null}`. `null` when nothing is sure enough: a newsletter, a notification or a no-reply sender, the user's own email, one already filed, a sender dismissed in the last 30 days, no history and no model. `502 upstream` when the mailbox can't be read. The answer is kept an hour per email |
+| `POST /mail/{account}/{id}/folder-suggestion/accept` | `{"id": "<Suggestion.id>"}` | `{"filed": {"folder": "Tenants/Sam Lee", "account": "iCloud", "created": bool, "result": {...}}}`: the folder made first when `create`, then the email filed (between accounts: copied, checked, archived where the server can). `409 suggestion_changed` when the id is not the suggestion the server makes now (ask again); `409 not_filed` when the mailbox refused (the folder is gone, the email moved), with the reason in `detail` |
+| `POST /mail/{account}/{id}/folder-suggestion/dismiss` | `{"id": "<Suggestion.id>"}` | `{"suggestion": null}`: no suggestion for that sender's emails for 30 days. `409 suggestion_changed` as above |
+
+```json
+Suggestion = {
+  "id": "3f9a1c2b7d4e5f60",          // send it back to accept or dismiss exactly this one
+  "folder": "Tenants/Sam Lee",       // the server's name; for a new one, its path with "/"
+  "name": "Sam Lee",                 // its last part, as the chip shows it
+  "account": "iCloud",               // the folder's account: another one than the email's
+                                     // when it files across accounts
+  "create": false,                   // true: the folder is made first, under a parent that
+                                     // already holds sub-folders
+  "reason": "thread" | "sender" | "domain" | "name" | "model",
+  "label": "Ranger dans « Sam Lee » ?" // in the asked language, ready to show
+}
+```
+
+- **Copy.** `label` is the whole question in the asked language (English and French), with
+  the account in brackets when the folder is in another one. An app may write its own from
+  `name`, `account` and `create`.
+- **In the chat** the same suggestion is a card (§20.5) of the reply that showed the email:
+  `create_email_folder` then `move_email`; declining the move dismisses the sender too.
+- **Kept**: who is filed where in `DATA_DIR/mail-folder-index.json` (read again daily), the
+  dismissals in `DATA_DIR/mail-folder-suggestions.json`.

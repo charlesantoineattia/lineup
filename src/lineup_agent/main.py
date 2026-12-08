@@ -61,6 +61,7 @@ from lineup_agent.conversations import (
     Conversation,
     ConversationStore,
     FileStore,
+    Proposal,
 )
 from lineup_agent.deliver import Delivery, NtfyReports, Outbox, ReportChannel
 from lineup_agent.departure import CAR_NOTE, Departure, Report
@@ -108,6 +109,7 @@ from lineup_agent.hub_kb import open_kb
 from lineup_agent.hub_kb import router as hub_kb_router
 from lineup_agent.hub_location import HubLocation, home_name, open_location
 from lineup_agent.hub_location import router as hub_location_router
+from lineup_agent.hub_mail import router as hub_mail_router
 from lineup_agent.hub_meals import router as hub_meals_router
 from lineup_agent.hub_notes import router as hub_notes_router
 from lineup_agent.hub_overview import router as hub_overview_router
@@ -157,6 +159,7 @@ from lineup_agent.llm import (
     build_llm_client,
 )
 from lineup_agent.loop_watchdog import LoopWatchdog
+from lineup_agent.mail_folders import FolderSuggestions
 from lineup_agent.mail_watch import Arrival, MailTold, MailWatch, new_mail_request
 from lineup_agent.main_channels import MainChats, MainReports, open_main_chats
 from lineup_agent.main_channels import router as main_channels_router
@@ -204,6 +207,7 @@ from lineup_agent.tools import (
     RemoteBrowser,
     Router,
     Tool,
+    ToolContext,
     ToolError,
     ToolRegistry,
     TurnedDown,
@@ -693,8 +697,16 @@ def build_registry(
     mailboxes = [ImapMailbox(account) for account in settings.mail_accounts]
     # What the mail watch handled as it arrived, kept apart in the tasks' runs (lifespan).
     registry.mail_told = MailTold(Path(settings.data_dir) / "mail-told.json") if mailboxes else None
-    registry.extend(build_email_tools(mailboxes, settings.timezone, registry.mail_told))
     writable = [m for m in mailboxes if m.writable]
+    registry.folder_suggestions = build_folder_suggestions(settings, writable, llm)
+    suggest = None
+    if (suggestions := registry.folder_suggestions) is not None:
+        registry.jobs.append(suggestions.keep_index)
+
+        async def suggest(account: str, uid: str, ctx: ToolContext) -> str:
+            return await suggestions.in_chat(account, uid, ctx, registry.get)
+
+    registry.extend(build_email_tools(mailboxes, settings.timezone, registry.mail_told, suggest))
     registry.extend(build_draft_tools(writable, settings.language))
     registry.followups = None
     if settings.follow_ups and writable and settings.chat_enabled:
@@ -936,6 +948,43 @@ def build_registry(
     registry.extend(build_capability_tools(registry, settings.language, settings.assistant_name))
     log.info("tools: %s", ", ".join(d["name"] for d in registry.definitions()))
     return registry
+
+
+def on_declined(registry: object) -> Callable[[list[Proposal]], None] | None:
+    """What the writes the user turned down (or let expire) change: a standing approval's
+    count starts from zero again, a folder suggestion turned down leaves its sender alone."""
+    hooks: list[Callable[[list[Proposal]], None]] = []
+    if isinstance(autonomy := getattr(registry, "autonomy", None), Autonomy):
+        hooks.append(autonomy.reset)
+    if isinstance(suggestions := getattr(registry, "folder_suggestions", None), FolderSuggestions):
+        hooks.append(suggestions.declined)
+    if not hooks:
+        return None
+
+    def declined(proposals: list[Proposal]) -> None:
+        for hook in hooks:
+            hook(proposals)
+
+    return declined
+
+
+def build_folder_suggestions(
+    settings: Settings, writable: list[ImapMailbox], llm: LLMClient
+) -> FolderSuggestions | None:
+    """The folders suggested for the emails the user reads (mail_folders.py): with a mailbox
+    the agent may file in, even while switched off, so the app's switch turns them on at
+    once (live_switches)."""
+    if not writable:
+        return None
+    model = settings.mail_folder_model or settings.llm_model
+    return FolderSuggestions(
+        list(writable),
+        Path(settings.data_dir),
+        llm=SubscriptionFirst(subscription_engine(settings, model), llm),
+        model=model,
+        language=settings.language,
+        enabled=settings.mail_folder_suggestions,
+    )
 
 
 def build_meals(settings: Settings, llm: LLMClient, guides: GuideStore | None) -> MealStore | None:
@@ -2466,6 +2515,7 @@ def start_hub(
     app.state.followups = getattr(registry, "followups", None)
     app.state.sentinel = getattr(registry, "sentinel", None)
     app.state.reachable_repos = getattr(registry, "reachable_repos", None)
+    app.state.folder_suggestions = getattr(registry, "folder_suggestions", None)
     serve_guides(app, getattr(registry, "guides", None))
     serve_meals(app, getattr(registry, "meals", None))
     # What runs, for GET /hub/v1/about: it lists what of it the user did not turn off
@@ -2477,6 +2527,8 @@ def start_hub(
         for name in ("autonomy", "followups", "sentinel", "guides", "meals")
         if getattr(app.state, name) is not None
     }
+    if app.state.folder_suggestions is not None:
+        features.add("mail_folders")
     if (held := switches(app)) is not None:
         held.live.update(live_switches(app, settings, registry))
     if app.state.hub_cache is not None:
@@ -2543,7 +2595,7 @@ def live_switches(
     """What the app's switches (hub_features.py) start or stop while the server runs; each
     answers whether nothing is left for the next start. The guides and the meals start for
     the app at once (the assistant's own tools for them come with the next start); standing
-    approvals stop applying at once."""
+    approvals and folder suggestions stop applying at once."""
     granted = getattr(registry, "autonomy", None)
 
     def guides(on: bool) -> bool:
@@ -2567,7 +2619,14 @@ def live_switches(
             registry.autonomy = granted if on else None
         return True
 
-    return {"guides": guides, "meals": meals, "autonomy": autonomy}
+    def mail_folders(on: bool) -> bool:
+        suggestions = getattr(registry, "folder_suggestions", None)
+        if suggestions is None:
+            return not on
+        suggestions.enabled = on
+        return True
+
+    return {"guides": guides, "meals": meals, "autonomy": autonomy, "mail_folders": mail_folders}
 
 
 def start_dev(
@@ -3161,9 +3220,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.withings_login = getattr(registry, "withings_login", None)
     hub_tasks = start_hub(app, settings, http, registry)
     autonomy = getattr(registry, "autonomy", None)
-    if isinstance(autonomy, Autonomy):
-        # A write turned down or let expire counts its kind from zero again.
-        app.state.store.on_declined = autonomy.reset
+    app.state.store.on_declined = on_declined(registry)
     try:
         if restored := restore_conversations(app.state.store, settings):
             log.info("%d chat conversation(s) restored", restored)
@@ -3372,6 +3429,7 @@ app.include_router(hub_browser_door_router)
 app.include_router(hub_push_router)
 app.include_router(hub_autonomy_router)
 app.include_router(hub_followups_router)
+app.include_router(hub_mail_router)
 app.include_router(hub_portrait_router)
 app.include_router(hub_dreams_router)
 app.include_router(hub_sentinel_router)

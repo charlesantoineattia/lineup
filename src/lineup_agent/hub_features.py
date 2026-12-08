@@ -358,6 +358,18 @@ FEATURES: tuple[Feature, ...] = (
         requires=_writable_mail,
     ),
     Feature(
+        "mail_folders",
+        "MAIL_FOLDER_SUGGESTIONS",
+        {"en": "Folder suggestions for emails", "fr": "Suggestions de dossier pour les mails"},
+        _wizard("Needs a mailbox with write access", "Il faut une boîte mail en écriture"),
+        _about(
+            "The email you read gets one of your folders, filed on your tap.",
+            "Le mail que tu lis se voit proposer un de tes dossiers, rangé d'un tap.",
+        ),
+        paths=("/mail",),
+        requires=lambda s: any(account.write for account in s.mail_accounts),
+    ),
+    Feature(
         "sentinel",
         "SENTINEL",
         {"en": "Home sentinel", "fr": "Sentinelle de la maison"},

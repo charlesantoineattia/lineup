@@ -54,6 +54,23 @@ const DECIDED = msg(11, {
   ],
 });
 
+// An email shown in the chat, and the folder the code suggests for it (mail_folders.py):
+// the summaries are the server's own, as with_waiting writes them in French.
+const FOLDER = [
+  msg(1, { role: 'user', text: 'Montre-moi le dernier mail de Sam Lee', device: 'd_1' }),
+  msg(2, {
+    turn: 't_1',
+    text: 'Sam Lee t’envoie la **quittance de loyer de décembre** et demande si le chauffe-eau a été réparé. Je te propose de le ranger avec ses autres mails.',
+  }),
+  msg(3, {
+    kind: 'proposals',
+    turn: 't_1',
+    items: [
+      { number: 1, rev: rev(1), summary: 'Ranger dans le dossier « Locataires/Sam Lee » (iCloud) le mail de Gmail « Quittance de décembre » de Sam Lee <sam@example.com>', read: 'others', status: 'pending', note: null },
+    ],
+  }),
+];
+
 const THREAD = {
   id: 'lineup',
   label: 'Lineup',
@@ -78,10 +95,25 @@ const PROPOSALS = [1, 2].map((number) => ({
   expires_at: at(20_000),
 }));
 
+const FOLDER_PROPOSALS = [
+  {
+    thread: 'lineup',
+    number: 1,
+    rev: rev(1),
+    summary: FOLDER[2].items[0].summary,
+    tool: 'move_email',
+    kind: 'write',
+    read: 'others',
+    message: 'm_3',
+    created_at: at(3),
+    expires_at: at(20_000),
+  },
+];
+
 const sse = (event, data, id) => `${id ? `id: ${id}\n` : ''}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
 export function chatApi(variant = 'thread') {
-  const messages = variant === 'decided' ? [...MESSAGES.slice(0, 5), DECIDED] : MESSAGES;
+  const messages = variant === 'decided' ? [...MESSAGES.slice(0, 5), DECIDED] : variant === 'folder' ? FOLDER : MESSAGES;
   const thread = variant === 'working' ? { ...THREAD, working: true, turn: 't_3', since: at(34), progress: 'Je lis la page de l’offre…' } : THREAD;
   const shown = variant === 'working' ? messages.slice(0, 7) : messages;
   return {
@@ -91,7 +123,8 @@ export function chatApi(variant = 'thread') {
         threads: [thread, { id: 'whatsapp', label: 'WhatsApp', working: false, turn: null, since: null, progress: null, pending: 1 }],
       }),
     'GET /hub/v1/chat/messages': () => JSON.stringify({ messages: shown, before: null }),
-    'GET /hub/v1/chat/proposals': () => JSON.stringify({ proposals: variant === 'thread' ? PROPOSALS : [] }),
+    'GET /hub/v1/chat/proposals': () =>
+      JSON.stringify({ proposals: variant === 'thread' ? PROPOSALS : variant === 'folder' ? FOLDER_PROPOSALS : [] }),
     'GET /hub/v1/chat/events': () => ({
       contentType: 'text/event-stream',
       body: sse('state', { working: thread.working, turn: thread.turn, since: thread.since, progress: thread.progress }),
@@ -103,4 +136,5 @@ export const CHAT_SCREENS = [
   { name: 'chat', path: '/lineup/chat', variant: 'thread', narrow: true },
   { name: 'chat-working', path: '/lineup/chat', variant: 'working', narrow: false },
   { name: 'chat-decided', path: '/lineup/chat', variant: 'decided', narrow: false },
+  { name: 'chat-folder', path: '/lineup/chat', variant: 'folder', narrow: true },
 ];

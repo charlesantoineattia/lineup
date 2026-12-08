@@ -1,6 +1,6 @@
 ---
 source: docs/mail-calendar.md
-source-sha256: 05eb1409bb711957aff805e7121e28c42be12493e50b45ca1df2a91e2796ab00
+source-sha256: 959d36a974fe7c40133addf41b7c5bcae4e39e6478b4bf84002d808b0bab8573
 ---
 
 # Mails, agenda et contacts
@@ -241,6 +241,62 @@ d'exécution qu'une tâche récurrente : elle démarre *non sûre*, les lit avec
 | Fastmail, Yahoo, la plupart des hébergeurs (Dovecot, Cyrus) | oui | Mot de passe d'application. |
 | Outlook.com, Hotmail, Microsoft 365 | oui, mais | Le serveur a IDLE, mais n'accepte qu'une connexion OAuth (XOAUTH2), que l'assistant n'a pas encore : illisible pour l'instant. Les notifications de changement de Microsoft Graph demanderaient l'enregistrement d'une application, OAuth et un webhook HTTPS public. |
 | Un serveur sans `IDLE` | non | Laissé à vos tâches, comme avant. |
+
+### Suggestions de dossier
+
+**En clair.** Quand vous lisez un mail de votre boîte de réception, l'assistant vous
+propose l'un de vos dossiers pour lui : « Ranger dans « Sam Lee » ? », ou « Créer
+« Locataires/Jo Park » et y ranger ? » quand il revient clairement à une nouvelle personne
+à côté des dossiers que vous tenez déjà pour d'autres comme elle. Un geste le range (en
+créant d'abord le dossier), un geste l'écarte ; rien ne bouge sans votre geste, et un
+expéditeur écarté n'a plus de suggestion pendant 30 jours. Les newsletters, les
+notifications et les adresses « no-reply » n'en ont jamais.
+
+**Où vous la voyez.** Dans la discussion, quand l'assistant vous montre un mail (il l'a lu
+avec `read_email` à votre demande), la suggestion attend sous sa réponse comme toute action
+après un mail : la carte de l'app (Tout accepter le range, le dossier créé d'abord), un
+choix dans WhatsApp ou Telegram, ou « oui » dans un nouveau message. Refusée là, son
+expéditeur est écarté. L'app Lineup peut aussi demander la suggestion d'un mail et
+l'afficher sous l'en-tête du mail avec Accepter et une croix
+([API du hub §23](../hub-api.md#23-mail-folder-suggestions)). Aucune des apps n'a encore
+d'écran qui affiche un mail : la route est là pour lui.
+
+**Comment le dossier est choisi**, le moins coûteux d'abord, et rien quand aucune étape
+n'est sûre :
+
+1. **Le fil** : un mail précédent de la même conversation est dans un dossier.
+2. **L'expéditeur** : la plupart (60 %) des mails de cette adresse que vous avez rangés
+   sont dans un même dossier.
+3. **Le domaine**, sauf celui d'un fournisseur public (Gmail, iCloud, Outlook…) : au
+   moins deux de ses mails, dont 70 % dans un même dossier.
+4. **Un nom** : un seul dossier porte le nom de l'expéditeur (« Sam Lee » pour Sam Lee) ou
+   de son domaine (« Acme » pour acme.example).
+5. **Le modèle, une fois**, pour le reste : avec la liste de vos dossiers et l'expéditeur,
+   l'objet et les 300 premiers caractères du mail, il répond l'un des dossiers, un nouveau
+   sous-dossier d'un dossier qui en contient déjà, ou rien (la plupart des mails).
+   `MAIL_FOLDER_MODEL` choisit le modèle, `LLM_MODEL` sinon ; avec un abonnement Claude,
+   l'appel passe par l'abonnement.
+
+Ce qui a été rangé où est lu dans vos dossiers eux-mêmes, une fois par jour : les en-têtes
+`From` et `Message-ID` des 200 mails les plus récents de chaque dossier de chaque compte
+en `"write":true`, gardés dans `DATA_DIR/mail-folder-index.json`. Un mail Gmail peut se
+voir proposer un dossier iCloud : il est alors rangé comme `move_email` le fait entre deux
+comptes (copié, vérifié, archivé dans Gmail). Seuls les mails d'une boîte de réception ont
+une suggestion, jamais un mail déjà rangé, ni les vôtres.
+
+**Ce que l'assistant peut faire, et ce qu'il ne fait pas.** La suggestion est calculée par
+le code et, pour la dernière étape seulement, à partir de ce que le modèle répond sur le
+mail, qui est écrit par quelqu'un d'autre : sa réponse ne peut nommer que l'un de vos
+dossiers ou un nouveau sous-dossier à côté de ceux qui existent, et elle ne s'exécute que
+sur votre geste, exactement comme affichée. Dans la discussion, elle attend comme toute
+écriture après une lecture (`create_email_folder`, puis `move_email`) : jamais sous un
+accord permanent, jamais dans une tâche planifiée, au plus une par demande. Toutes les
+règles du classement restent : jamais la corbeille, les indésirables, les envoyés ni les
+brouillons, rien n'est supprimé.
+
+`MAIL_FOLDER_SUGGESTIONS=false` les éteint ; avec le hub, l'app Lineup les liste parmi les
+fonctions (`mail_folders`) et les allume ou les éteint aussitôt. Les expéditeurs écartés
+sont gardés dans `DATA_DIR/mail-folder-suggestions.json`.
 
 ## Agenda
 
