@@ -121,7 +121,7 @@ private_address() {
 
 close_page() {
   # The page and what it could write go; root's mark that answers were taken stays.
-  setup_compose rm -sf setup >/dev/null 2>&1 || true
+  [ -z "${LINEUP_ADDRESS:-}" ] || setup_compose rm -sf setup >/dev/null 2>&1 || true
   rm -rf "$DROP"
   rm -f "$STATUS/pair.json" "$STATUS/pair-count" "$STATUS/given.sha256" "$STATUS/apply-status" \
     "$STATUS/diagnostic.txt"
@@ -133,6 +133,11 @@ close_later() {
   systemd-run --quiet --collect --on-active=1800 --unit="lineup-setup-close-$(date +%s)" \
     "$(readlink -f "$0")" setup-close >/dev/null 2>&1 \
     || say "could not schedule the page's closing: run  sudo lineup setup-close  in 30 minutes"
+}
+
+close_pending() {
+  # close_later's timer, still waiting.
+  systemctl list-timers --all --no-legend 'lineup-setup-close-*' 2>/dev/null | grep -q .
 }
 
 diagnose_for_page() {
@@ -258,8 +263,10 @@ case "$command" in
       fi
       exit 0
     fi
-    if [ -d "$DROP" ] && [ -n "$(find "$STATUS/applied" -mmin +30 2>/dev/null)" ]; then
-      # A reboot during the pairing window outlived it: the page goes.
+    if [ -d "$DROP" ] && [ -e "$STATUS/applied" ] && { [ "${2:-}" = --boot ] \
+      || [ -n "$(find "$STATUS/applied" -mmin +30 2>/dev/null)" ] || ! close_pending; }; then
+      # The answers are in and the pairing window is over, or nothing would close the page
+      # any more: close_later's timer lives in memory, so a reboot always ends the window.
       close_page
     fi
     start

@@ -101,6 +101,29 @@ def test_a_private_address_is_told_it_gets_no_certificate(address, private):
     assert (result.returncode == 0) is private
 
 
+@pytest.mark.parametrize(
+    ("timers", "pending"), [("", False), ("Tue … lineup-setup-close-1.timer", True)]
+)
+def test_the_page_is_closed_once_nothing_would_close_it(tmp_path, timers, pending):
+    """close_later's timer is a transient unit: a reboot drops it, so a start at boot after
+    the answers closes the page, as does any start once the timer is gone or the window over."""
+    script = (DEPLOY / "lineup").read_text()
+    start = script[script.index("  start)") : script.index("  stop)")]
+    assert '[ -d "$DROP" ] && [ -e "$STATUS/applied" ] && { [ "${2:-}" = --boot ]' in start
+    assert "-mmin +30" in start and "! close_pending; }; then" in start
+    assert start.index("close_page") < start.index("\n    start\n")
+    assert '[ -z "${LINEUP_ADDRESS:-}" ] || setup_compose rm -sf setup' in script
+    function = re.search(r"^close_pending\(\) \{\n.*?^\}\n", script, re.S | re.M)
+    assert function
+    fake = tmp_path / "systemctl"
+    fake.write_text(f"#!/bin/sh\nprintf '%s' '{timers}'\n")
+    fake.chmod(0o755)
+    result = subprocess.run(
+        ["sh", "-c", f"{function.group()}close_pending"], env={"PATH": f"{tmp_path}:/usr/bin:/bin"}
+    )
+    assert (result.returncode == 0) is pending
+
+
 def test_the_service_runs_the_command_the_install_links():
     unit = (DEPLOY / "lineup.service").read_text()
     script = (DEPLOY / "install.sh").read_text()

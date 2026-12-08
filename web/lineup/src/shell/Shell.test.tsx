@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { devFixtures } from '../features/dev/testFixtures';
+import { aboutStore } from '../shared/assistant';
 import { fixtures } from '../test/fixtures';
 import { mockFetch, renderApp, signIn } from '../test/renderApp';
 
@@ -47,6 +48,27 @@ describe('Shell', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('3 choses t’attendent.');
     await userEvent.keyboard('{Control>}1{/Control}');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('13 choses t’attendent.');
+  });
+
+  it('leaves a space the hub serves nothing of out of the picker, as out of the sidebar', async () => {
+    window.localStorage.setItem('lineup.scope', 'pro');
+    aboutStore.set({ assistant_name: 'Sam', languages: ['fr'], features: ['chat', 'guides', 'meals'] });
+    signIn();
+    mockFetch({ 'GET /hub/v1/overview': { body: fixtures.overview } });
+    renderApp('/today');
+    const picker = await screen.findByRole('radiogroup', { name: /./ });
+    expect(within(picker).getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Tout', 'Perso']);
+    // "Pro", remembered from before, falls back on Tout: no choice is left unchecked.
+    await waitFor(() => expect(within(picker).getByRole('radio', { name: 'Tout' })).toHaveAttribute('aria-checked', 'true'));
+    expect(window.localStorage.getItem('lineup.scope')).toBe('all');
+    const sidebar = screen.getByRole('complementary', { name: 'Barre latérale' });
+    expect(within(sidebar).queryByRole('button', { name: 'Pro' })).toBeNull();
+    expect(within(sidebar).getByRole('button', { name: 'Perso' })).toBeInTheDocument();
+    within(picker).getByRole('radio', { name: 'Tout' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(within(picker).getByRole('radio', { name: 'Perso' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(within(picker).getByRole('radio', { name: 'Tout' })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('moves between rows with J and K', async () => {

@@ -295,16 +295,25 @@ come back; a server not set up yet opens its page again, with a new code on its 
 you ([scripts/diagnose.py](../scripts/diagnose.py)); when the start fails during setup, the
 setup page offers the same file to download. It says what runs (the machine, the
 versions, the containers), every setting's name with a value only for the choices (the
-provider, the model, on or off), and the log lines that say how it runs: errors,
-warnings, what is on and off. No secret by construction: a value of `.env` is never
-shown, the logs keep no line about what the assistant read or was told, and what is left
-loses anything that looks like a key or token, e-mail, IP and hardware (MAC) addresses,
-URL queries and anything in quotes; the times of the log lines stay. It is plain text: read it before you send it.
+provider, the model, on or off), the features (what the agent serves now, and for each
+feature whether the app's switch in `features.json` or `.env` decides it), and the log
+lines that say how it runs: errors, warnings, what is on and off, and Caddy's certificate
+lines (what failed, for which issuer, when it tries again). No secret by construction: a
+value of `.env` is never shown, the logs keep no line about what the assistant read or
+was told, and what is left loses anything that looks like a key or token, e-mail, IP and
+hardware (MAC) addresses, URL queries and anything in quotes (but in Caddy's certificate
+errors, which hold no one's words); the times of the log lines stay. It is plain text:
+read it before you send it.
 
 **To remove it**: `sudo lineup stop`, `sudo systemctl disable lineup.service
 lineup-apply.path`, then delete `/opt/lineup`, `/etc/lineup`, `/var/lib/lineup`,
 `/usr/local/bin/lineup`, `/etc/systemd/system/lineup*` and `/etc/update-motd.d/99-lineup`.
 The data stays in Docker's volumes (`docker volume ls`) until you remove them.
+
+**`intelligent-home-agent` in Docker's lists** (containers, volumes, the image): that is
+the Compose project's name from before the project was called Lineup
+([docker-compose.yml](../docker-compose.yml)). It stays, since renaming it would leave
+every existing server's data behind in volumes under the old name.
 
 ## Tested
 
