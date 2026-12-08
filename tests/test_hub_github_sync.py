@@ -10,7 +10,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from lineup_agent import hub_dev, hub_github_sync
+from lineup_agent import hub_dev, hub_github_sync, hub_overview
 from lineup_agent.github_limits import SEARCH, GitHubLimits
 from lineup_agent.hub_cache import HubCache
 from lineup_agent.hub_github import HubGitHub, record_name
@@ -488,6 +488,83 @@ async def test_a_tracked_pr_asking_the_users_review_has_its_row_from_the_pr_itse
     await wired.github.refresh("poll")
     assert wired.sync.section["reviews"] == []
     assert not next(p for p in wired.view().prs if p["url"] == URL)["review_requested"]
+
+
+async def _theirs_under_review(tmp_path) -> Wiring:
+    """PR 412 is someone else's, followed because the user is in it, and its review is
+    asked of the user; the search lists no review request (it is refused later on)."""
+    files = {
+        **sync_files(),
+        RECORD: json.dumps({**ENTRY, "note": "involves you", "auto": "involved"}),
+    }
+    wiring = Wiring(tmp_path, files)
+    pull = wiring.host.pulls[("acme", "widgets", 412)]
+    pull.update(user={"login": "jane"}, requested_reviewers=[{"login": "ana"}])
+    wiring.host.requested = []
+    await wiring.cache.refresh("startup")
+    return wiring
+
+
+def _review_rows(wiring: Wiring) -> list[tuple[str, str]]:
+    """What "À traiter" shows of PR 412: (kind, reason) of its rows."""
+    ctx = hub_dev.Context(wiring.clock(), ZoneInfo("Europe/Paris"), [], False)
+    sections = hub_overview.dev_sections(wiring.view(), ctx)
+    return [(i["kind"], i["reason"]) for i in sections["attention"] if i["ref"] == "widgets #412"]
+
+
+async def _reviewed_then_answered(wiring: Wiring) -> None:
+    """The user reviews (GitHub takes them out of the requested reviewers), then the author
+    answers their comment."""
+    await wiring.github.refresh("poll")
+    assert _review_rows(wiring) == [("pr", "review_requested")]
+    wiring.host.pulls[("acme", "widgets", 412)]["requested_reviewers"] = []
+    wiring.host.reviews[412] = [
+        {"id": 20, "user": {"login": "ana"}, "state": "COMMENTED", "body": ""}
+    ]
+    wiring.host.review_comments[412] = [
+        {"id": 21, "user": {"login": "ana"}, "body": "Rename it?", "path": "a.py"}
+    ]
+    wiring.clock.now += timedelta(minutes=3)
+    await wiring.github.refresh("poll")
+    assert wiring.sync.section["reviews"] == [] and _review_rows(wiring) == []
+    wiring.host.review_comments[412].append(
+        {"id": 22, "user": {"login": "jane"}, "body": "Fixed in 1a2b3c4.", "path": "a.py"}
+    )
+    wiring.clock.now += timedelta(minutes=3)
+    await wiring.github.refresh("poll")
+    assert wiring.record()["unread"] == ["new comment by jane on a.py: Fixed in 1a2b3c4."]
+    assert _review_rows(wiring) == []
+
+
+async def test_a_review_asked_again_comes_back_at_the_next_poll(tmp_path):
+    wiring = await _theirs_under_review(tmp_path)
+    await _reviewed_then_answered(wiring)
+    # "Re-request review": the user is asked again; their first review stays on the PR,
+    # and the search is refused meanwhile.
+    wiring.host.pulls[("acme", "widgets", 412)]["requested_reviewers"] = [{"login": "ana"}]
+    wiring.host.refuse["search/issues!"] = (403, "API rate limit exceeded")
+    wiring.clock.now += timedelta(minutes=3)
+    await wiring.github.refresh("poll")
+    assert [r["url"] for r in wiring.sync.section["reviews"]] == [URL]
+    assert _review_rows(wiring) == [("pr", "review_requested")]
+    await wiring.http.aclose()
+
+
+async def test_a_review_asked_again_comes_back_with_its_webhook_at_once(tmp_path):
+    wiring = await _theirs_under_review(tmp_path)
+    await _reviewed_then_answered(wiring)
+    wiring.host.pulls[("acme", "widgets", 412)]["requested_reviewers"] = [{"login": "ana"}]
+    wiring.host.refuse["search/issues!"] = (403, "API rate limit exceeded")
+    wiring.clock.now += timedelta(seconds=30)
+    payload = _pr_payload(URL, "jane", requested_reviewers=[{"login": "ana"}])
+    await kicked(
+        wiring,
+        "pull_request",
+        _delivery("pull_request", action="review_requested", pull_request=payload),
+    )
+    assert [r["url"] for r in wiring.sync.section["reviews"]] == [URL]
+    assert _review_rows(wiring) == [("pr", "review_requested")]
+    await wiring.http.aclose()
 
 
 async def test_the_users_own_reply_on_github_reads_what_came_before_it(wired):
