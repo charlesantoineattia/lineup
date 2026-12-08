@@ -202,6 +202,8 @@
     "error_answer_features": "Something chosen is not offered on this server: reload the page.",
     "error_generic": "Something went wrong. Try again.",
     "error_locked": "This session ended: reload the page.",
+    "plain_http_title": "Not encrypted.",
+    "plain_http_text": "On your home network, the connection is not encrypted: someone on the same Wi-Fi could see what you exchange, the pairing code included. Avoid a shared Wi-Fi.",
     "footer": "This page is served by your own server and closes for good once setup is done."
   },
   "fr": {
@@ -407,6 +409,8 @@
     "error_answer_features": "Un choix n'est pas proposé sur ce serveur : rechargez la page.",
     "error_generic": "Quelque chose n'a pas marché. Réessayez.",
     "error_locked": "Cette session est terminée : rechargez la page.",
+    "plain_http_title": "Non chiffré.",
+    "plain_http_text": "Sur votre réseau local, la connexion n'est pas chiffrée : quelqu'un sur le même Wi-Fi pourrait voir vos échanges, dont le code d'appairage. À éviter sur un Wi-Fi partagé.",
     "footer": "Cette page est servie par votre propre serveur et se ferme pour de bon une fois l'installation finie."
   }
 }

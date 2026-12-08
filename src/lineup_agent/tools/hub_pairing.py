@@ -58,6 +58,7 @@ def build_hub_pairing_tools(
     store: HubStore, public_url: str, timezone: str, language: str = "en"
 ) -> list[Tool]:
     host = urlsplit(public_url).netloc
+    plain_http = urlsplit(public_url).scheme == "http"
     if not host:
         log.warning("PUBLIC_URL %r has no host: no hub pairing link from the chat", public_url)
         return []
@@ -94,7 +95,7 @@ def build_hub_pairing_tools(
                 "type": PAIR_ACTION,
                 "kind": kind,
                 "code": minted.code,
-                "url": pair_url(host, minted.code),
+                "url": pair_url(host, minted.code, plain_http=plain_http),
                 "until": until,
             }
         )

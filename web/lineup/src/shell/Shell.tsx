@@ -140,6 +140,12 @@ export function Shell() {
             {offline ? <Icon name="offline" size={12} /> : null}
             {syncLine}
           </p>
+          {plainHttp(window.location) ? (
+            <p className="sidebar__plain-http t-caption" title={shellCopy.plainHttp.detail}>
+              <Icon name="warning" size={12} />
+              {shellCopy.plainHttp.badge}
+            </p>
+          ) : null}
         </div>
       </aside>
       {drawerOpen ? <div className="shell__scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" /> : null}
@@ -197,6 +203,12 @@ export function Shell() {
       <TimerAlarms />
     </div>
   );
+}
+
+/** Served without HTTPS: a home server its owner chose to reach in plain HTTP on the home
+ * network (docs/install.md). A development server on this computer is not one. */
+export function plainHttp(location: Pick<Location, 'protocol' | 'hostname'>): boolean {
+  return location.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
 }
 
 function SidebarGroup({

@@ -81,6 +81,10 @@ SESSION_TTL = 3600  # the one session the secret opens, from the moment it opens
 PAIRING_TTL = 30 * 60  # after setup is applied, to pair the app
 MAX_BODY = 64 * 1024
 COOKIE = "__Host-lineup-setup"
+# Over plain HTTP (a home server whose owner chose no HTTPS, compose/deploy-http.yml) a
+# browser drops a "Secure" cookie, and "__Host-" needs one: this name, without it.
+PLAIN_COOKIE = "lineup-setup"
+PAIR_LINK = r"hub://pair\?host=[A-Za-z0-9.:%\[\]-]+&code=[A-Z0-9-]+(&scheme=http)?"
 # What the page offers: the wizard's providers, minus LM Studio (a desktop app, never on a
 # server). A test keeps this in step with setup.MODELS.
 PROVIDERS = [
@@ -407,11 +411,13 @@ class Setup:
         open_url: Callable[..., object] = urllib.request.urlopen,
         providers: list[str] = PROVIDERS,
         unavailable: Collection[str] = (),
+        plain_http: bool = False,
     ) -> None:
         if not re.match(r"^https?://", agent_url):
             raise ValueError("the agent's address is an http(s) URL")
         self.providers = providers
         self.unavailable = tuple(unavailable)
+        self.plain_http = plain_http
         self.dir = state
         self.address = address
         self.agent_url = agent_url.rstrip("/")
@@ -622,6 +628,8 @@ class Setup:
             "keyless": sorted(wizard.KEYLESS),
             "address": self.address,
             "groups": groups_offered(self.unavailable),
+            # The page warns that nothing typed here is encrypted.
+            "plain_http": self.plain_http,
         }
 
     def apply(self, answers: dict) -> tuple[int, dict]:
@@ -710,13 +718,14 @@ class Setup:
         return data[: 512 * 1024] or None
 
     def _shown_pair(self, link: str, expires_at: object) -> tuple[int, dict]:
-        if not re.fullmatch(r"hub://pair\?host=[A-Za-z0-9.:%\[\]-]+&code=[A-Z0-9-]+", link):
+        if not re.fullmatch(PAIR_LINK, link):
             return 503, {"error": "agent"}
         with self.lock:
             self.pair_link = link
+        scheme = "http" if self.plain_http else "https"
         return 200, {
             "link": link,
-            "web_link": f"https://{self.address}/lineup/pair?{link.split('?', 1)[1]}",
+            "web_link": f"{scheme}://{self.address}/lineup/pair?{link.split('?', 1)[1]}",
             "expires_at": expires_at,
         }
 
@@ -817,7 +826,7 @@ class Handler(BaseHTTPRequestHandler):
     def _cookie(self) -> str | None:
         for part in self.headers.get("Cookie", "").split(";"):
             name, _, value = part.strip().partition("=")
-            if name == COOKIE:
+            if name == (PLAIN_COOKIE if self.app.plain_http else COOKIE):
                 return value
         return None
 
@@ -898,7 +907,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"", "text/plain")
 
     def _made_here(self) -> dict:
-        return {"code_on_server": self.app._path("setup-code").exists()}
+        return {
+            "code_on_server": self.app._path("setup-code").exists(),
+            "plain_http": self.app.plain_http,
+        }
 
     def do_POST(self) -> None:  # noqa: N802
         if self._gone():
@@ -919,10 +931,16 @@ class Handler(BaseHTTPRequestHandler):
             if status != 200:
                 self._json(status, data)
                 return
-            cookie = (
-                f"{COOKIE}={data['sid']}; Path=/; Max-Age={SESSION_TTL}; Secure; HttpOnly; "
-                "SameSite=Strict"
-            )
+            if self.app.plain_http:
+                cookie = (
+                    f"{PLAIN_COOKIE}={data['sid']}; Path=/; Max-Age={SESSION_TTL}; HttpOnly; "
+                    "SameSite=Strict"
+                )
+            else:
+                cookie = (
+                    f"{COOKIE}={data['sid']}; Path=/; Max-Age={SESSION_TTL}; Secure; HttpOnly; "
+                    "SameSite=Strict"
+                )
             self._json(
                 200,
                 {"csrf": data["csrf"], **self.app.defaults()},
@@ -1004,6 +1022,13 @@ def main(argv: list[str] | None = None) -> int:
         "Ollama); a restart of this container is the owner's way to a new code",
     )
     parser.add_argument("--address-file", type=Path, help="read the address from this file")
+    parser.add_argument(
+        "--plain-http",
+        action="store_true",
+        default=os.environ.get("LINEUP_SETUP_PLAIN_HTTP") == "1",
+        help="served without HTTPS on the home network (compose/deploy-http.yml): a cookie a "
+        "browser keeps over HTTP, and a warning on the page",
+    )
     args = parser.parse_args(argv)
     address = args.address
     if args.address_file:
@@ -1020,6 +1045,7 @@ def main(argv: list[str] | None = None) -> int:
         trust_proxy=frozenset(args.trust_proxy or ()),
         providers=COMPOSE_ONLY_PROVIDERS if args.compose_only else PROVIDERS,
         unavailable=COMPOSE_ONLY_UNAVAILABLE if args.compose_only else (),
+        plain_http=args.plain_http,
     )
     again = "restart this container" if args.compose_only else "sudo lineup setup --new-code"
     if setup.state.get("done") or (setup.status / "closed").exists():
@@ -1035,7 +1061,8 @@ def main(argv: list[str] | None = None) -> int:
         say(f"closed ({reason}): {again} opens it again")
         return 0
     else:
-        say(f"the setup page is open for an hour: https://{address}/setup")
+        scheme = "http" if args.plain_http else "https"
+        say(f"the setup page is open for an hour: {scheme}://{address}/setup")
         if code:
             # Shown here on purpose, to whoever reads the server's log: the design's way
             # in when no browser made the secret. Spent once setup is applied.

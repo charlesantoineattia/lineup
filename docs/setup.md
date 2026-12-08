@@ -270,6 +270,13 @@ How to choose:
 - You already run a reverse proxy (nginx, a NAS's built-in one): keep the default and
   point the proxy to `127.0.0.1:8000`.
 
+On a server installed by [install.md](install.md), its own Caddy reaches it; on a private
+address, the install asks instead between Tailscale (recommended, a real certificate on a
+`.ts.net` name) and no HTTPS on the home network, an explicit choice with its risk
+([a server at home](install.md#a-server-at-home)). The Lineup app takes plain HTTP for a
+home network's address only (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` to `172.31.x.x`) and
+shows **Non chiffré** in Settings while it is paired that way.
+
 With a public address, the bearer token is the only thing between the internet and your
 home: keep the generated one (43 random characters), and don't share the Siri Shortcut
 files, which contain it.

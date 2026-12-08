@@ -116,6 +116,8 @@ public actor HubClient: HubClientProtocol {
         /// A value with a scheme (`http://localhost:8000`) is taken as is, for a development server:
         /// `http` is accepted for a loopback host, and for any host in a debug build. A bare loopback
         /// host (`localhost:8000`) is a development server too, so it gets `http`.
+        /// `http` is accepted too for an IPv4 address of a home network (`http://192.168.1.20`): a
+        /// home server its owner chose to reach without HTTPS (docs/install.md), never a public one.
         public init?(host: String, appVersion: String = "dev") {
             let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
             let hasScheme = trimmed.contains("://")
@@ -131,7 +133,7 @@ public actor HubClient: HubClientProtocol {
             if !hasScheme && Self.isLoopback(name) { scheme = "http" }
             switch scheme {
             case "https": break
-            case "http" where Self.isLoopback(name) || Self.allowsPlainHTTP: break
+            case "http" where Self.isLoopback(name) || Self.isHomeNetwork(name) || Self.allowsPlainHTTP: break
             default: return nil
             }
             var base = URLComponents()
@@ -146,6 +148,23 @@ public actor HubClient: HubClientProtocol {
         static func isLoopback(_ host: String) -> Bool {
             ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host.lowercased())
         }
+
+        /// 10/8, 172.16/12, 192.168/16 and link-local 169.254/16: the only addresses the server's
+        /// install serves plain HTTP on (deploy/install.sh), and the ranges the apps' Info.plist
+        /// lets ATS load over HTTP (`NSExceptionDomains`, iOS 17 and macOS 14 and later).
+        public static func isHomeNetwork(_ host: String) -> Bool {
+            guard host.wholeMatch(of: /\d+\.\d+\.\d+\.\d+/) != nil else { return false }
+            let parts = host.split(separator: ".").compactMap { Int($0) }
+            guard parts.count == 4, parts.allSatisfy({ $0 <= 255 }) else { return false }
+            switch (parts[0], parts[1]) {
+            case (10, _), (192, 168), (169, 254): return true
+            case (172, 16...31): return true
+            default: return false
+            }
+        }
+
+        /// Reached without HTTPS: the app says so where it shows the server.
+        public var isEncrypted: Bool { baseURL.scheme == "https" }
 
         static func isValidHost(_ host: String) -> Bool {
             if host.hasPrefix("[") {

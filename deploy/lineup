@@ -24,8 +24,13 @@ PAGE_UID=10001
 if [ -r "$CONF" ]; then
   LINEUP_DIR=$(sed -n 's/^LINEUP_DIR=//p' "$CONF")
   LINEUP_ADDRESS=$(sed -n 's/^LINEUP_ADDRESS=//p' "$CONF")
+  LINEUP_HTTPS=$(sed -n 's/^LINEUP_HTTPS=//p' "$CONF")
   ACME_CA=$(sed -n 's/^ACME_CA=//p' "$CONF")
 fi
+# How HTTPS comes (deploy/install.sh): Caddy's public certificate, a tailnet name through
+# Tailscale, or none on the home network (lan-http).
+LINEUP_HTTPS=${LINEUP_HTTPS:-public}
+TS_ENV=/etc/lineup/tailscale.env
 LINEUP_DIR=${LINEUP_DIR:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}
 cd "$LINEUP_DIR"
 
@@ -68,12 +73,68 @@ start() {
   fi
 }
 
-# The setup page's stack: Caddy and the page, before .env exists.
+# The setup page's stack: Caddy (or Tailscale) and the page, before .env exists.
 setup_compose() {
   [ -n "${LINEUP_ADDRESS:-}" ] || fail "no address for this server in $CONF (LINEUP_ADDRESS)"
-  AGENT_DOMAIN=$LINEUP_ADDRESS ACME_CA=${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory} \
-    LINEUP_SETUP_STATE=$STATE docker compose -f docker-compose.yml -f compose/deploy.yml \
+  case "$LINEUP_HTTPS" in
+    tailscale) way="-f compose/deploy-tailscale.yml" ;;
+    lan-http) way="-f compose/deploy-http.yml" ;;
+    *) way="" ;;
+  esac
+  # The auth key, while Tailscale has not signed in yet: root's file, never in .env.
+  key=$(sed -n 's/^TS_AUTHKEY=//p' "$TS_ENV" 2>/dev/null || true)
+  # shellcheck disable=SC2086
+  TS_AUTHKEY=$key AGENT_DOMAIN=$LINEUP_ADDRESS \
+    ACME_CA=${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory} \
+    LINEUP_SETUP_STATE=$STATE docker compose -f docker-compose.yml -f compose/deploy.yml $way \
     --profile setup "$@"
+}
+
+# What serves HTTPS (or HTTP) in front of the page and the agent.
+front() {
+  if [ "$LINEUP_HTTPS" = tailscale ]; then echo tailscale; else echo caddy; fi
+}
+
+tailscale_up() {
+  # The server signs in to the user's tailnet (an auth key, or the link Tailscale writes in
+  # its log, shown here) and takes its tailnet name as its address.
+  setup_compose up -d tailscale >/dev/null 2>&1 || setup_compose up -d tailscale
+  shown=""
+  tries=0
+  while :; do
+    status=$(setup_compose exec -T tailscale tailscale status --json 2>/dev/null \
+      | python3 deploy/setup_drop.py tailscale-status 2>/dev/null) || status=""
+    # shellcheck disable=SC2086
+    set -- $status
+    state=${1:-} name=${2:-} certs=${3:-}
+    if [ "$state" = Running ] && [ -n "$name" ] && [ "$name" != - ]; then
+      break
+    fi
+    if [ "$state" = NeedsLogin ] && [ -z "$shown" ]; then
+      link=$(setup_compose logs tailscale 2>/dev/null \
+        | grep -o 'https://login.tailscale.com/a/[A-Za-z0-9]*' | tail -n 1)
+      if [ -n "$link" ]; then
+        say "sign this server in to your Tailscale network: open this link in a browser"
+        say "    $link"
+        say "(waiting for it, up to 15 minutes)"
+        shown=yes
+      fi
+    fi
+    tries=$((tries + 1))
+    [ "$tries" -lt 180 ] || fail "Tailscale did not sign in: sudo lineup setup tries again"
+    sleep 5
+  done
+  rm -f "$TS_ENV"
+  if [ "$certs" != yes ]; then
+    say "your tailnet gives no HTTPS certificates yet: in the Tailscale admin console, DNS,"
+    say "turn on MagicDNS and HTTPS Certificates, then run  sudo lineup setup  again."
+    exit 1
+  fi
+  if [ "$name" != "${LINEUP_ADDRESS:-}" ]; then
+    sed -i "s/^LINEUP_ADDRESS=.*/LINEUP_ADDRESS=$name/" "$CONF"
+    LINEUP_ADDRESS=$name
+    say "this server is $name on your tailnet"
+  fi
 }
 
 open_page() {
@@ -89,22 +150,32 @@ open_page() {
   [ -d "$DROP" ] && [ ! -L "$DROP" ] || { rm -f "$DROP"; install -d -m 700 -o "$PAGE_UID" -g "$PAGE_UID" "$DROP"; }
   # Compose reads .env even for the page: an empty one, root's only, until setup fills it.
   [ -e .env ] || install -m 600 /dev/null .env
-  setup_compose up -d --force-recreate setup caddy >/dev/null 2>&1 \
-    || setup_compose up -d --force-recreate setup caddy
+  [ "$LINEUP_HTTPS" != tailscale ] || tailscale_up
+  setup_compose up -d --force-recreate setup >/dev/null 2>&1 \
+    || setup_compose up -d --force-recreate setup
+  setup_compose up -d "$(front)" >/dev/null 2>&1 || setup_compose up -d "$(front)"
   tries=0
   until [ -s "$DROP/state.json" ] || [ "$tries" -ge 30 ]; do
     tries=$((tries + 1))
     sleep 1
   done
-  say "the setup page is open for an hour:  https://$LINEUP_ADDRESS/setup"
+  scheme=https
+  [ "$LINEUP_HTTPS" != lan-http ] || scheme=http
+  say "the setup page is open for an hour:  $scheme://$LINEUP_ADDRESS/setup"
   if code=$(python3 deploy/setup_drop.py code --drop "$DROP" 2>/dev/null); then
     say "its setup code (typed on the page; also in  sudo lineup setup-code):  $code"
   fi
-  if private_address "$LINEUP_ADDRESS"; then
+  if [ "$LINEUP_HTTPS" = tailscale ]; then
+    say "open it on a phone or computer signed in to the same Tailscale network; the Lineup"
+    say "app pairs from there too."
+  elif [ "$LINEUP_HTTPS" = lan-http ]; then
+    say "not encrypted: on the home network only, and anyone on the same Wi-Fi could see what"
+    say "you exchange, the setup and pairing codes included. Avoid a shared Wi-Fi."
+  elif private_address "$LINEUP_ADDRESS"; then
     say "but $LINEUP_ADDRESS is a private address: no public certificate can name it, so"
-    say "browsers and the app will refuse the connection (a TLS error, not a wait). Give this"
-    say "server a public name (LINEUP_ADDRESS in $CONF), or answer here instead, where Tailscale"
-    say "or a tunnel can reach it from your phone:  sudo lineup setup --terminal"
+    say "browsers and the app will refuse the connection (a TLS error, not a wait). Run the"
+    say "install again to choose Tailscale or no HTTPS on the home network (docs/install.md),"
+    say "or give this server a public name (LINEUP_ADDRESS in $CONF)."
   else
     say "the browser may say the connection failed for a minute or two, while the address"
     say "gets its certificate: reload then."
@@ -212,7 +283,8 @@ case "$command" in
       else
         echo building >"$STATUS/apply-status"
         if python3 deploy/setup_drop.py apply --drop "$DROP" --address "$LINEUP_ADDRESS" \
-          ${ACME_CA:+--acme-ca "$ACME_CA"} --out "$LINEUP_DIR/.env" --marker "$STATUS/applied" \
+          ${ACME_CA:+--acme-ca "$ACME_CA"} --https "$LINEUP_HTTPS" \
+          --out "$LINEUP_DIR/.env" --marker "$STATUS/applied" \
           >"$STATUS/apply.log" 2>&1 \
           && close_later \
           && scripts/dc up -d --build >>"$STATUS/apply.log" 2>&1; then

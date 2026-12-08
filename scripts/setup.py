@@ -99,8 +99,11 @@ COMPOSE_FILES = {
 # browser).
 COMPOSE_ORDER = [
     "prebuilt",
-    # A server installed by deploy/install.sh: its own Caddy, never with caddy.yml.
+    # A server installed by deploy/install.sh: its own Caddy, never with caddy.yml; on a
+    # private address, Tailscale in its place, or Caddy in plain HTTP on the home network.
     "deploy",
+    "deploy-tailscale",
+    "deploy-http",
     "caddy",
     "traefik",
     "tailscale",

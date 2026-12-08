@@ -16,7 +16,7 @@
     "onboarding.confirm.action" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appairer" } } } },
     "onboarding.confirm.code" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Code" } } } },
     "onboarding.confirm.device" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cet appareil" } } } },
-    "onboarding.confirm.insecure" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Connexion non chiffrée : réservé à un serveur de développement." } } } },
+    "onboarding.confirm.insecure" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Connexion non chiffrée : sur le réseau local seulement. Quelqu’un sur le même Wi-Fi pourrait voir tes échanges, dont le code d’appairage. À éviter sur un Wi-Fi partagé." } } } },
     "onboarding.confirm.other" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Utiliser un autre code" } } } },
     "onboarding.confirm.replaces %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cet appareil est déjà appairé avec %@. Appairer remplace cet appairage." } } } },
     "onboarding.confirm.server" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Serveur" } } } },

@@ -28,6 +28,7 @@ Standard library only: it runs on the host, before anything is installed.
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -112,16 +113,40 @@ ROOTS_OWN = {
     "PUBLIC_URL": None,
 }
 AGENT = "http://127.0.0.1:8000"
+# The agent's pairing link (lineup_agent.hub.pair_url); "scheme=http" for a server the owner
+# chose to reach in plain HTTP on the home network.
+PAIR_LINK = r"hub://pair\?host=[A-Za-z0-9.:%\[\]-]+&code=[A-Z0-9-]+(&scheme=http)?"
 # After the answers are taken, as the page's own (scripts/setup_web.py, PAIRING_TTL);
 # deploy/lineup closes the page at its end (lineup setup-close).
 PAIRING_WINDOW = 30 * 60
 MAX_CODES = 10
 # deploy/hostinger.yml: the page runs as its own uid there, apart from the agent's 10001.
 HOSTINGER_PAGE_UID = 10003
+# How the server's HTTPS comes (LINEUP_HTTPS in /etc/lineup/lineup.conf, docs/install.md):
+# a public certificate for its address (Caddy), a tailnet name and its certificate
+# (Tailscale), or none, on the home network only (plain HTTP, the owner's explicit choice).
+HTTPS_MODES = {
+    "public": [],
+    "tailscale": ["compose/deploy-tailscale.yml"],
+    "lan-http": ["compose/deploy-http.yml"],
+}
+# The home network's addresses: plain HTTP is served on these and nowhere else.
+HOME_NETWORKS = [
+    ipaddress.ip_network(net)
+    for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16")
+]
 
 
 class Refused(ValueError):
     """The page's file is not taken: why, never with a value."""
+
+
+def on_home_network(address: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    return any(ip in net for net in HOME_NETWORKS)
 
 
 def read_dropped(path: Path, uid: int = PAGE_UID) -> str:
@@ -196,18 +221,30 @@ def checked(text: str, address: str) -> dict[str, str]:
     return env
 
 
-def render(env: dict[str, str], address: str, acme_ca: str | None = None) -> str:
+def check_https(https: str, address: str) -> None:
+    """Plain HTTP only on the home network: never for a public address."""
+    if https not in HTTPS_MODES:
+        raise Refused(f"--https: one of {', '.join(HTTPS_MODES)}")
+    if https == "lan-http" and not on_home_network(address):
+        raise Refused("plain HTTP is for an address of the home network only")
+
+
+def render(
+    env: dict[str, str], address: str, acme_ca: str | None = None, https: str = "public"
+) -> str:
     """.env as root writes it: the page's checked settings, then root's own, the agent's
     API token included, made here."""
-    files = ["docker-compose.yml", "compose/deploy.yml"]
+    check_https(https, address)
+    files = ["docker-compose.yml", "compose/deploy.yml", *HTTPS_MODES[https]]
     if env.get("LLM_PROVIDER") == "ollama" and "LLM_BASE_URL" not in env:
         files.append("compose/ollama.yml")
+    scheme = "http" if https == "lan-http" else "https"
     own = {
         "AGENT_API_TOKEN": secrets.token_urlsafe(32),
         "COMPOSE_PATH_SEPARATOR": ":",
         "COMPOSE_FILE": ":".join(files),
         "AGENT_DOMAIN": address,
-        "PUBLIC_URL": f"https://{address}",
+        "PUBLIC_URL": f"{scheme}://{address}",
     }
     # The image's optional parts, from the checked settings that need them.
     extras = ["documents"]
@@ -264,6 +301,7 @@ def apply(
     *,
     out_group: int | None = None,
     compose_only: bool = False,
+    https: str = "public",
 ) -> None:
     """Takes the page's answers once: refused when they were taken already (the marker)
     or the server is set up (.env with a token). ``out_group``: .env readable by that group
@@ -283,7 +321,7 @@ def apply(
         if compose_only and env.get("WHISPER_MODEL"):
             raise Refused("voice messages need a server installed by deploy/install.sh")
         mode = 0o600 if out_group is None else 0o640
-        write_root_file(out, render(env, address, acme_ca), mode, group=out_group)
+        write_root_file(out, render(env, address, acme_ca, https), mode, group=out_group)
         write_root_file(marker, time.strftime("%Y-%m-%dT%H:%M:%SZ\n", time.gmtime()), 0o644)
     finally:
         # Taken or refused, never read again.
@@ -340,7 +378,7 @@ def pair(
     except (OSError, ValueError) as error:
         raise Refused(f"the agent minted no pairing code ({type(error).__name__})") from error
     link = str(minted.get("pair_url", ""))
-    if not re.fullmatch(r"hub://pair\?host=[A-Za-z0-9.:%\[\]-]+&code=[A-Z0-9-]+", link):
+    if not re.fullmatch(PAIR_LINK, link):
         raise Refused("the agent's answer is not a pairing link")
     shown = {"link": link, "expires_at": str(minted.get("expires_at", ""))[:40]}
     # Readable by root and the page's group only (status/ is root:10001 0750); deleted
@@ -516,9 +554,26 @@ def read_address(path: Path) -> str:
     return address
 
 
+def tailscale_status(text: str) -> str:
+    """``tailscale status --json`` read for deploy/lineup: its state, the server's tailnet
+    name, and whether the tailnet gives HTTPS certificates ("yes" or "no")."""
+    try:
+        status = json.loads(text)
+        state = str(status.get("BackendState") or "")
+        name = str((status.get("Self") or {}).get("DNSName") or "").rstrip(".").lower()
+        certs = bool(status.get("CertDomains"))
+    except (ValueError, AttributeError) as error:
+        raise Refused("not Tailscale's status") from error
+    if not re.fullmatch(r"[A-Za-z]{1,20}", state):
+        raise Refused("not Tailscale's status")
+    if not re.fullmatch(r"([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+ts\.net", name):
+        name = ""
+    return f"{state} {name or '-'} {'yes' if certs else 'no'}"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("what", choices=["apply", "code", "pair", "warden"])
+    parser.add_argument("what", choices=["apply", "code", "pair", "warden", "tailscale-status"])
     parser.add_argument("--config", type=Path, help="warden: the agent's settings folder")
     parser.add_argument("--address-file", type=Path, help="warden: the server's address")
     parser.add_argument("--drop", type=Path)
@@ -529,8 +584,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--status", type=Path, help="pair: root's folder the page reads")
     parser.add_argument("--uid", type=int, default=PAGE_UID)
     parser.add_argument("--acme-ca", help="root's ACME directory, kept in .env")
+    parser.add_argument(
+        "--https",
+        default="public",
+        help="apply: how the server's HTTPS comes (LINEUP_HTTPS): public, tailscale, lan-http",
+    )
     args = parser.parse_args(argv)
     try:
+        if args.what == "tailscale-status":
+            print(tailscale_status(sys.stdin.read(1_000_000)))
+            return 0
         if args.what == "code":
             code = read_dropped(args.drop / "setup-code", args.uid).strip()
             if not re.fullmatch(r"[2-9A-Z]{5}(-[2-9A-Z]{5}){2}", code):
@@ -548,7 +611,15 @@ def main(argv: list[str] | None = None) -> int:
         else:
             if not (args.drop and args.address and args.out and args.marker):
                 parser.error("apply needs --drop, --address, --out and --marker")
-            apply(args.drop, args.address, args.out, args.marker, args.uid, args.acme_ca)
+            apply(
+                args.drop,
+                args.address,
+                args.out,
+                args.marker,
+                args.uid,
+                args.acme_ca,
+                https=args.https,
+            )
     except Refused as error:
         print(f"setup_drop: refused: {error}", file=sys.stderr)
         return 1

@@ -1,0 +1,19 @@
+# A server of deploy/install.sh on a private address whose owner chose no HTTPS on the
+# home network (LINEUP_HTTPS=lan-http with LINEUP_ACCEPT_HTTP=yes, docs/install.md): Caddy
+# serves plain HTTP on that address only (deploy/Caddyfile.http), never on 443 nor on any
+# other address of the server. Anyone on the same network can read what passes, the pairing
+# code included. deploy/install.sh and deploy/setup_drop.py refuse it for a public address.
+services:
+  caddy:
+    ports: !override
+      - "${AGENT_DOMAIN:?Set AGENT_DOMAIN in .env}:80:80"
+    volumes: !override
+      - ./deploy/Caddyfile.http:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  setup:
+    environment:
+      # The page's cookie without "Secure", which a browser drops over plain HTTP; the page
+      # says the connection is not encrypted.
+      LINEUP_SETUP_PLAIN_HTTP: "1"

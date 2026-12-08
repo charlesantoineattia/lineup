@@ -580,9 +580,17 @@ def _public_host(request: Request) -> str:
     return urlsplit(public_url).netloc if public_url else request.url.netloc
 
 
-def pair_url(host: str, code: str) -> str:
-    """The link the app opens to pair with ``host`` (docs/hub-api.md §2.2)."""
-    return f"hub://pair?{urlencode({'host': host, 'code': code})}"
+def _plain_http(request: Request) -> bool:
+    """A server its owner reaches in plain HTTP on the home network (docs/install.md)."""
+    public_url = request.app.state.settings.public_url or ""
+    return urlsplit(public_url).scheme == "http"
+
+
+def pair_url(host: str, code: str, *, plain_http: bool = False) -> str:
+    """The link the app opens to pair with ``host`` (docs/hub-api.md §2.2); ``scheme=http``
+    when the server is reached without HTTPS, which the app takes for a home address only."""
+    query = {"host": host, "code": code, **({"scheme": "http"} if plain_http else {})}
+    return f"hub://pair?{urlencode(query)}"
 
 
 # --- Pairing (API §2.2) ------------------------------------------------------------------
@@ -602,7 +610,7 @@ async def mint_pairing_code(request: Request) -> Response:
     content = {
         "code": minted.code,
         "expires_at": iso(minted.expires_at),
-        "pair_url": pair_url(_public_host(request), minted.code),
+        "pair_url": pair_url(_public_host(request), minted.code, plain_http=_plain_http(request)),
     }
     return respond(request, content, 201)
 

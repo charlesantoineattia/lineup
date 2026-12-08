@@ -109,6 +109,14 @@
   padding: 0 var(--space-xs);
   color: var(--label-secondary);
 }
+.sidebar__plain-http {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0 var(--space-xs);
+  color: var(--status-attention-text);
+  font-weight: 600;
+}
 
 /* Main column */
 .shell__main {
