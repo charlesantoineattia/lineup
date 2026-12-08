@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import sys
+import urllib.parse
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -41,7 +42,18 @@ DEFAULTS = {
     "LINEUP_SITE_REPO_URL": "https://github.com/robinalexandre/lineup",
     "LINEUP_SITE_GITHUB_SPONSORS": "robinalexandre",
     "LINEUP_SITE_BUY_ME_A_COFFEE": "robinalexandre",
+    # Hostinger's "Deploy on Hostinger" link: shown only with both the project's referral
+    # code and the address of the Compose file Hostinger runs, and said to be an affiliate
+    # link where it shows. Either empty: no button.
+    "LINEUP_SITE_HOSTINGER_REFERRAL": "",
+    "LINEUP_SITE_HOSTINGER_COMPOSE_URL": "",
 }
+HOSTINGER = "https://www.hostinger.com/docker-hosting"
+CLOUD_INIT = HERE.parent / "deploy" / "cloud-init.yaml"
+INSTALL_COMMAND = (
+    "curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh"
+    " | sudo sh"
+)
 # A donation handle set to this shows no button.
 OFF = "off"
 _HANDLE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -80,7 +92,10 @@ def read_env_file(path: Path) -> dict[str, str]:
 
 def settings(env: dict[str, str]) -> dict[str, str]:
     values = {name: (env.get(name) or default).strip() for name, default in DEFAULTS.items()}
-    for name in ("LINEUP_SITE_URL", "LINEUP_SITE_REPO_URL"):
+    referral = values["LINEUP_SITE_HOSTINGER_REFERRAL"]
+    if referral and not _HANDLE.match(referral):
+        raise SettingError("LINEUP_SITE_HOSTINGER_REFERRAL is a code: letters, digits, - and _")
+    for name in ("LINEUP_SITE_URL", "LINEUP_SITE_REPO_URL", "LINEUP_SITE_HOSTINGER_COMPOSE_URL"):
         values[name] = values[name].rstrip("/")
         if values[name] and not re.match(r"^https://[A-Za-z0-9.-]+(/[^\s\"'<>]*)?$", values[name]):
             raise SettingError(f"{name} must be an https:// address")
@@ -165,6 +180,27 @@ def render(template: str, text: dict[str, str], raw: dict[str, str]) -> str:
     return _PLACEHOLDER.sub(fill, template)
 
 
+def hostinger_block(text: dict[str, str], values: dict[str, str]) -> str:
+    """Hostinger's one-click link, with the project's referral code and said to be an
+    affiliate link right under it; nothing without a code."""
+    code = values["LINEUP_SITE_HOSTINGER_REFERRAL"]
+    if not code or not values["LINEUP_SITE_HOSTINGER_COMPOSE_URL"]:
+        return ""
+    query = urllib.parse.urlencode(
+        {"compose_url": values["LINEUP_SITE_HOSTINGER_COMPOSE_URL"], "REFERRALCODE": code}
+    )
+    href = html.escape(f"{HOSTINGER}?{query}")
+    return (
+        '<div class="hostinger">'
+        f"<h3>{html.escape(text['hostinger_title'])}</h3>"
+        f"<p>{html.escape(text['hostinger_text'])}</p>"
+        f'<p><a class="button" href="{href}" rel="sponsored noopener">'
+        f"{html.escape(text['hostinger_button'])}</a></p>"
+        f'<p class="affiliate">{html.escape(text["hostinger_affiliate"])}</p>'
+        "</div>"
+    )
+
+
 def link(href: str, label: str, css: str = "button") -> str:
     return f'<a class="{css}" href="{html.escape(href)}">{html.escape(label)}</a>'
 
@@ -201,6 +237,9 @@ def fragments(
     alternates += f'\n<link rel="alternate" hreflang="x-default" href="{html.escape(base)}/">'
     return {
         "mark": (SRC / "mark.svg").read_text().strip(),
+        "cloud_config": html.escape(CLOUD_INIT.read_text()),
+        "install_command": html.escape(INSTALL_COMMAND),
+        "hostinger": hostinger_block(text, values),
         "app_store": app_store,
         "app_banner": banner,
         "donate": "\n".join(donate),
@@ -311,6 +350,7 @@ def build(
             # has one, at the same heading.
             "docs_url": links[lang].resolve("README.md", "README.md"),
             "setup_url": links[lang].resolve("docs/setup.md", "README.md"),
+            "install_url": links[lang].resolve("docs/install.md", "README.md"),
             "security_url": links[lang].resolve("README.md#security-model", "README.md"),
             "leaves_url": links[lang].resolve("docs/faq.md#what-leaves-my-server", "README.md"),
             "shared_host": shared_host,
@@ -326,7 +366,7 @@ def build(
         features = render((SRC / "features.html").read_text(), text, raw)
         (out / lang / "features" / "index.html").write_text(features)
     build_docs(out, values, (SRC / "mark.svg").read_text().strip())
-    for asset in ("site.css", "docs.css", "h.js", "docs.js", "features.js"):
+    for asset in ("site.css", "docs.css", "h.js", "docs.js", "features.js", "get.js"):
         shutil.copyfile(SRC / "assets" / asset, out / "assets" / asset)
     shutil.copyfile(SRC / "mark.svg", out / "favicon.svg")
     used = sorted({s["logo"] for s in sponsors["sponsors"] if s["logo"]})

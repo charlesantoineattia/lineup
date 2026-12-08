@@ -13,6 +13,7 @@
 [[alternates]]
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<script type="module" src="/assets/get.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">{{skip}}</a>
@@ -121,14 +122,45 @@
       <h2>{{app_title}}</h2>
       <p>{{app_text}}</p>
     </div>
-    <div id="get-it">
+    <div>
       <h2>{{host_title}}</h2>
       <p class="promise"><strong>{{promise_title}}</strong> {{promise_text}}</p>
-      <p>{{host_text}}</p>
-      <p><a class="more" href="{{setup_url}}">{{host_link}}</a></p>
-      <p class="next">{{promise_next}}</p>
       <p><a class="more" href="{{leaves_url}}">{{promise_more}}</a></p>
     </div>
+  </section>
+
+  <section class="get" id="get-it" aria-labelledby="get-title">
+    <h2 id="get-title">{{get_title}}</h2>
+    <p>{{get_lead}}</p>
+    <ol class="get-steps">
+      <li>
+        <h3>{{get_step1_title}}</h3>
+        <p>{{get_step1_text}}</p>
+      </li>
+      <li>
+        <h3>{{get_step2_title}}</h3>
+        <p>{{get_step2_text}}</p>
+        <p><button class="button" type="button" id="make-block">{{get_make}}</button></p>
+        <pre class="block"><code id="cloud-config">[[cloud_config]]</code></pre>
+        <p><button class="button secondary" type="button" id="copy-block" data-done="{{get_copied}}" hidden>{{get_copy}}</button></p>
+        <p class="note">{{get_block_note}}</p>
+      </li>
+      <li>
+        <h3>{{get_step3_title}}</h3>
+        <p>{{get_step3_text}}</p>
+        <form id="open-setup" class="open-setup" hidden>
+          <label for="server-address">{{get_address}}</label>
+          <input id="server-address" inputmode="url" autocomplete="off" spellcheck="false" placeholder="203.0.113.5">
+          <a class="button" id="open-link" target="_blank" rel="noopener noreferrer" hidden>{{get_open}}</a>
+        </form>
+        <p class="note">{{get_step3_note}}</p>
+      </li>
+    </ol>
+    <p>{{get_terminal}}</p>
+    <pre class="block"><code>[[install_command]]</code></pre>
+    [[hostinger]]
+    <p><a class="more" href="{{install_url}}">{{get_guide}}</a> · <a class="more" href="{{setup_url}}">{{host_link}}</a></p>
+    <p class="next">{{promise_next}}</p>
   </section>
 
   <section class="tech" id="tech" aria-labelledby="tech-title">

@@ -5,6 +5,7 @@
 !CONTRIBUTING.md
 !SECURITY.md
 !docs
+!deploy/cloud-init.yaml
 !site
 !src/lineup_agent/link_host.py
 site/public
