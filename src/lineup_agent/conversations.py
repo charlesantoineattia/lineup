@@ -37,6 +37,8 @@ class PendingAction:
 
 
 PROPOSAL_DAYS = 14
+# The Lineup app's chat (hub_chat.py): only a tap on its card approves a write there.
+TAPS_ONLY_CONVERSATION = "chat-lineup"
 MAX_OPEN_QUESTIONS = 10
 MAX_CLEAN_REPLIES = 50
 
@@ -232,8 +234,13 @@ class Conversation:
     # Told of the writes the user turned down or let expire (autonomy.py).
     on_declined: Callable[[list[Proposal]], None] | None = field(default=None, repr=False)
     # A chat where only a tap approves what waits (the Lineup app's): the user's words,
-    # whatever they say, never run a proposal there.
+    # whatever they say, never run a proposal there. Set by the id, so a restart or an
+    # expiry never brings that conversation back without it.
     taps_only: bool = False
+
+    def __post_init__(self) -> None:
+        if self.id == TAPS_ONLY_CONVERSATION:
+            self.taps_only = True
 
     def attach_store(self, store: FileStore) -> None:
         """Keep this conversation's files in the store, and bring back the saved ones."""

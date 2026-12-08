@@ -63,6 +63,7 @@ from lineup_agent.hub import (
     visible,
 )
 from lineup_agent.hub_push import Event
+from lineup_agent.hub_store import hide_pairing_codes
 from lineup_agent.i18n import strings
 from lineup_agent.transcription import MAX_MINUTES
 
@@ -550,6 +551,8 @@ class AppChat:
             said = message["text"] or message.get("transcript") or ""
             if message["kind"] == "choice" and message["choice"]:
                 said = message["choice"]["question"]
+            # A pairing link or code never shows on a lock screen.
+            said = hide_pairing_codes(said)
             body = " ".join(said.replace("*", "").split())[:PUSH_EXCERPT]
             kind = "chat.reply"
         center.notify(

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from lineup_agent.conversations import file_hash
+from lineup_agent.conversations import TAPS_ONLY_CONVERSATION, file_hash
 from lineup_agent.i18n import strings
 from lineup_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
 
@@ -38,7 +38,7 @@ def build_proposal_tools(
 
     async def run_proposals(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         conv = ctx.conversation
-        if conv.taps_only and not ctx.tapped:
+        if (conv.taps_only or conv.id == TAPS_ONLY_CONVERSATION) and not ctx.tapped:
             # Words can come from a paste or a dictation: there only the card's buttons go.
             raise ToolError(
                 "In this chat the user approves only with the buttons of the card under your "

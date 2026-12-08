@@ -2235,7 +2235,10 @@ whole line of what it will do, and *Approve selected*, *Approve all* and *Declin
 - **Never from text.** In the `lineup` thread, words do not run a waiting action: a
   message saying "yes", "oui sauf 3", or anything a pasted text or a page could put there,
   never reaches `run_proposals` (it refuses, and the assistant points to the card). On
-  WhatsApp and Telegram a typed yes still works, as before.
+  WhatsApp and Telegram a typed yes still works, as before. The rule goes with the
+  conversation's id (`chat-lineup`), through restarts and expiry, and `/v1/ask` and
+  `/v1/departure` refuse a chat's own `conversation_id` (`chat-…`): use `deliver`.
+- A push never shows a pairing link or code: the excerpt has them masked.
 - **All or nothing per request.** Every item must be an action that waits now, shown to
   the user, with its current `rev`; otherwise nothing runs and the answer is `409
   proposal_changed` with `current`: the thread's proposals as they are now. Show them

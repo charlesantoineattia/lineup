@@ -381,6 +381,19 @@ class AskRequest(BaseModel):
     # ("whatsapp", "telegram") picks one when several are set up.
     deliver: str = Field(default="response", max_length=64)
 
+    @field_validator("conversation_id")
+    @classmethod
+    def _not_a_chats(cls, value: str) -> str:
+        return not_a_chats_conversation(value)
+
+
+def not_a_chats_conversation(value: str) -> str:
+    """A chat's own conversation (``chat-<channel>``) is only its chat's: there, what waits
+    for the user's go is approved in the chat (in the Lineup app, by a tap on its card)."""
+    if value.startswith("chat-"):
+        raise ValueError("This conversation id belongs to a chat channel: use deliver.")
+    return value
+
 
 class FileOut(BaseModel):
     # GET /v1/files/{name}?conversation_id=... downloads it while the conversation lasts.
@@ -427,6 +440,11 @@ class DepartureRequest(BaseModel):
     # "chat" (or a channel's name) says it in the chat channel instead, where each fix is
     # a tick away (docs/chat.md); conversation_id is then that chat's.
     deliver: str = Field(default="response", max_length=64)
+
+    @field_validator("conversation_id")
+    @classmethod
+    def _not_a_chats(cls, value: str) -> str:
+        return not_a_chats_conversation(value)
 
 
 class DepartureResponse(BaseModel):
