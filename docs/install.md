@@ -187,8 +187,15 @@ restart the server from the provider's panel and read the new code on its consol
 
 **A name instead of an IP address**: point a DNS record to the server, and set
 `LINEUP_ADDRESS=<the name>` in the cloud config (or `/etc/lineup/lineup.conf`, then
-`sudo lineup setup`). A server behind a home router has a private address that no public
-certificate can name: give it a name, or use [setup.md](setup.md) instead.
+`sudo lineup setup`).
+
+**A server at home** (behind a router, or any private address: `192.168.x.x`, `10.x.x.x`,
+a Tailscale `100.x.x.x`): no public certificate can name it, so the setup page cannot be
+opened there, and the install says so instead of telling you to wait. Caddy keeps trying
+and the browser shows a TLS error, not a certificate warning. Either give it a public name
+whose ports 80 and 443 your router forwards to it, or answer the questions in a terminal,
+`sudo lineup setup --terminal`, and choose Tailscale or a tunnel for the way your phone
+reaches it ([setup.md](setup.md#4-reaching-the-agent)).
 
 ## What it does
 

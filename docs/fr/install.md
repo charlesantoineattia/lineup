@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: 151457ff50dc068a2fd9013661290aba4af338b2bbc644e8d1ed8ffc8456bf36
+source-sha256: 5697a0a6f8a89700b2df312c8c2c6c01187b45a0fb1096dab030c2d336fb289f
 ---
 
 # Installer sur un serveur, en une commande
@@ -209,9 +209,16 @@ depuis le panneau de l'hébergeur et lisez le nouveau code sur sa console.
 
 **Un nom plutôt qu'une adresse IP** : faites pointer un enregistrement DNS vers le serveur,
 et mettez `LINEUP_ADDRESS=<le nom>` dans la cloud config (ou dans
-`/etc/lineup/lineup.conf`, puis `sudo lineup setup`). Un serveur derrière une box à la
-maison a une adresse privée qu'aucun certificat public ne peut nommer : donnez-lui un nom,
-ou suivez plutôt [setup.md](setup.md).
+`/etc/lineup/lineup.conf`, puis `sudo lineup setup`).
+
+**Un serveur à la maison** (derrière une box, ou toute adresse privée : `192.168.x.x`,
+`10.x.x.x`, une adresse Tailscale `100.x.x.x`) : aucun certificat public ne peut le nommer,
+donc la page de configuration ne peut pas s'y ouvrir, et l'installation le dit au lieu de
+vous faire attendre. Caddy continue d'essayer et le navigateur affiche une erreur TLS, pas
+un avertissement de certificat. Donnez-lui un nom public dont votre box redirige les ports
+80 et 443 vers lui, ou répondez aux questions dans un terminal, `sudo lineup setup
+--terminal`, en choisissant Tailscale ou un tunnel pour que votre téléphone le joigne
+([setup.md](setup.md#4-joindre-lagent)).
 
 ## Ce qu'elle fait
 
