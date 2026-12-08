@@ -110,6 +110,55 @@ def test_the_app_store_and_donation_buttons_follow_the_settings(tmp_path):
     assert 'href="https://buymeacoffee.com/jo"' in page
 
 
+HOSTINGER_COMPOSE = "https://raw.githubusercontent.com/example/lineup/main/deploy/hostinger.yml"
+
+
+def test_get_it_shows_the_generic_path_and_no_hostinger_without_its_settings(tmp_path):
+    out = built(tmp_path)
+    assert (out / "assets" / "get.js").is_file()
+    for lang in ("en", "fr"):
+        page = (out / lang / "index.html").read_text()
+        assert 'id="get-it"' in page and 'id="cloud-config"' in page
+        assert "#cloud-config" in page and "# LINEUP_SETUP_HASH=" in page
+        assert "deploy/install.sh | sudo sh" in page
+        assert "hostinger.com" not in page and "REFERRALCODE" not in page
+    # A code with no Compose file to deploy (or the other way round) shows nothing either.
+    for env in (
+        {"LINEUP_SITE_HOSTINGER_REFERRAL": "JO123"},
+        {"LINEUP_SITE_HOSTINGER_COMPOSE_URL": HOSTINGER_COMPOSE},
+    ):
+        assert "hostinger.com" not in (built(tmp_path, **env) / "en" / "index.html").read_text()
+
+
+def test_the_hostinger_button_carries_the_code_and_says_it_is_an_affiliate_link(tmp_path):
+    out = built(
+        tmp_path,
+        LINEUP_SITE_HOSTINGER_REFERRAL="JO123",
+        LINEUP_SITE_HOSTINGER_COMPOSE_URL=HOSTINGER_COMPOSE,
+    )
+    words = json.loads((SITE / "src" / "strings.json").read_text())
+    for lang in ("en", "fr"):
+        page = (out / lang / "index.html").read_text()
+        href = re.search(r'<a class="button" href="(https://www\.hostinger\.com/[^"]+)"', page)
+        assert href is not None
+        url = href.group(1).replace("&amp;", "&")
+        assert url.startswith("https://www.hostinger.com/docker-hosting?compose_url=")
+        assert "REFERRALCODE=JO123" in url and "example%2Flineup" in url
+        assert 'rel="sponsored noopener"' in page
+        notice = words[lang]["hostinger_affiliate"]
+        assert notice.split(":")[0] in page.replace("&#x27;", "'")
+    with pytest.raises(build.SettingError):
+        built(tmp_path, LINEUP_SITE_HOSTINGER_REFERRAL="x&y=1")
+
+
+def test_the_get_it_page_makes_secrets_from_the_setup_pages_alphabet():
+    script = (SITE / "src" / "assets" / "get.js").read_text()
+    web = (SITE.parent / "scripts" / "setup_web.py").read_text()
+    js = re.search(r"export const ALPHABET = '([^']+)'", script).group(1)
+    py = re.search(r'^ALPHABET = "([^"]+)"', web, flags=re.M).group(1)
+    assert js == py
+
+
 def _sponsors(tmp_path: Path, sponsors: list[dict], logos: tuple[str, ...] = ()) -> tuple:
     folder = tmp_path / "logos"
     folder.mkdir(exist_ok=True)
