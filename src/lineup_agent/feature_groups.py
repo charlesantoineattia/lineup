@@ -20,6 +20,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
+# The published app's push relay, free, for every hub without an APNs key of its own:
+# HUB_PUSH_RELAY_URL's default (hub_relay.py, docs/hub.md#push-notifications).
+DEFAULT_PUSH_RELAY_URL = "https://lineup-agent.tech/relay/v1"
+
 
 @dataclass(frozen=True)
 class Item:
@@ -148,7 +152,9 @@ GROUPS: tuple[Group, ...] = (
                 "push",
                 _l("The app's notifications", "Les notifications de l'app"),
                 hub=("push",),
-                connect=("HUB_PUSH",),
+                # On by default, through the published app's relay: nothing to connect.
+                off={"HUB_PUSH": "off"},
+                default=True,
                 wizard="hub",
                 doc="hub.md",
             ),

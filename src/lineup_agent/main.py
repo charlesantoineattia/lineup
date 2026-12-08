@@ -2456,19 +2456,24 @@ def build_hub_push(settings: Settings, app: FastAPI) -> PushCenter:
     """The push center; without a usable transport (HUB_PUSH=off, a key that does not
     load) it sends nothing and the push routes answer 503 (docs/hub.md)."""
     transport = None
-    if settings.hub_push == "direct":
+    mode = settings.push_mode
+    described: str = mode
+    if mode == "direct":
         transport = build_apns(
             settings.hub_apns_key.get_secret_value() if settings.hub_apns_key else None,
             settings.hub_apns_key_id,
             settings.hub_apns_team_id,
             settings.hub_apns_bundle_id,
         )
-    elif settings.hub_push == "relay":
-        transport = build_relay(
-            settings.hub_push_relay_url, settings.hub_path, settings.hub_apns_bundle_id, None
+    elif mode == "relay":
+        relay = build_relay(
+            settings.push_relay_url, settings.hub_path, settings.hub_apns_bundle_id, None
         )
+        transport = relay
+        if relay is not None:
+            described = f"relay, {relay.url}"
     if transport is not None:
-        log.info("hub push notifications: on (%s)", settings.hub_push)
+        log.info("hub push notifications: on (%s)", described)
     return PushCenter(
         app.state.hub,
         transport,
@@ -2476,7 +2481,7 @@ def build_hub_push(settings: Settings, app: FastAPI) -> PushCenter:
         app.state.hub_space.space,
         app.state.hub_cache,
         settings.language,
-        relayed=settings.hub_push == "relay",
+        relayed=mode == "relay",
     )
 
 

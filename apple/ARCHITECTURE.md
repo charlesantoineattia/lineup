@@ -700,9 +700,10 @@ State/
     key (an `.p8` of your Apple developer team, set on the hub), for your bundle id.
   - **The published app** (built and signed by its publisher) can only receive pushes signed
     with the publisher's key, which no hub operator holds: the hub hands those pushes to the
-    **push relay hosted by the publisher**, which signs and forwards them to APNs. The relay
-    sees the device token and the payload the hub sends (alert pushes of Azure DevOps items and
-    other items marked private carry no title, as for any push).
+    **push relay hosted by the publisher** (`https://lineup-agent.tech/relay/v1`, the hub's
+    default when it has no key of its own), which signs and forwards them to APNs. The relay
+    sees the device token and a relayed payload: a generic alert, the event's category, a
+    badge, and `ref`; never a title, a body or an item (docs/hub-api.md §11.4).
   The hub's side (which key, or the relay's address) is the hub's setting, not the app's.
 - **Notification Service Extension**: for an Azure DevOps notification it calls
   `GET /notifications/{n}` and replaces the generic text, unless the device hides Azure DevOps

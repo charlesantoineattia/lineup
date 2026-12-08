@@ -1,5 +1,6 @@
-"""Push notifications through a relay (``HUB_PUSH=relay``, docs/hub.md): for the published
-app, whose APNs key only its publisher holds. The hub registers once with the relay
+"""Push notifications through a relay (``HUB_PUSH=relay``, the default without an APNs key
+of your own, docs/hub.md): for the published app, whose APNs key only its publisher holds.
+The hub registers once with the relay at its first start
 (``POST <relay>/relay/v1/hubs``), keeps the id and secret it gets in
 ``<HUB_DIR>/push-relay.json`` (mode 600), registers each device token
 (``POST <relay>/relay/v1/devices``) and hands it each push (``POST <relay>/relay/v1/push``),
@@ -28,9 +29,10 @@ from lineup_agent.hub_apns import RETRY_DELAY_SECONDS, TIMEOUT_SECONDS, ApnsResu
 
 log = logging.getLogger(__name__)
 
-REGISTER_PATH = "/relay/v1/hubs"
-DEVICES_PATH = "/relay/v1/devices"
-PUSH_PATH = "/relay/v1/push"
+RELAY_ROOT = "/relay/v1"
+REGISTER_PATH = f"{RELAY_ROOT}/hubs"
+DEVICES_PATH = f"{RELAY_ROOT}/devices"
+PUSH_PATH = f"{RELAY_ROOT}/push"
 REGISTRATION_FILE = "push-relay.json"
 DEFAULT_NAME = "Home hub"
 NAME_LIMIT = 60
@@ -38,6 +40,14 @@ APS_KEYS = frozenset(
     {"alert", "content-available", "badge", "sound", "category", "mutable-content"}
 )
 REF_LIMIT = 200
+
+
+def relay_base(url: str) -> str:
+    """The relay's host part: ``https://relay.example`` and
+    ``https://relay.example/relay/v1`` name the same relay, and the registration kept in
+    HUB_DIR stays valid whichever one the settings give."""
+    base = url.strip().rstrip("/")
+    return base.removesuffix(RELAY_ROOT)
 
 
 def relay_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -76,7 +86,7 @@ class RelayClient:
         name: str | None = None,
         retry_delay: float = RETRY_DELAY_SECONDS,
     ) -> None:
-        self.url = url.rstrip("/")
+        self.url = relay_base(url)
         self.file = Path(hub_dir) / REGISTRATION_FILE
         self._http = http
         self.bundle_id = bundle_id
@@ -248,7 +258,7 @@ def build_relay(
     """The relay's client when its address is set; None otherwise, so the push routes
     answer 503 and nothing is sent."""
     if not (url and url.strip()):
-        log.error("Hub push notifications off: HUB_PUSH=relay needs HUB_PUSH_RELAY_URL")
+        log.error("Hub push notifications off: HUB_PUSH_RELAY_URL is off")
         return None
     if not url.strip().startswith("https://"):
         log.error("Hub push notifications off: HUB_PUSH_RELAY_URL must be an https address")

@@ -84,9 +84,10 @@ which sees no text (below). What goes out, and only when the feature is on:
   (OpenStreetMap's public one by default, or one you run). Inside your places nothing is
   sent; off, nothing is sent at all ([location.md](location.md#place-names)). Travel times
   send the destination to OpenStreetMap's Nominatim and OSRM.
-- **Pushes to the Lineup app.** Through the publisher's relay (`HUB_PUSH=relay`, for the
-  published app), the relay only gets a device token, a generic text ("Something new for
-  you"), a badge count and an opaque reference; the app fetches the real text from your
+- **Pushes to the Lineup app.** Through the publisher's relay (`HUB_PUSH=relay`, the
+  default without your own APNs key; `HUB_PUSH=off` turns pushes off), the relay only gets
+  a device token, a generic text ("Something new for you"), the kind of event, a badge
+  count and an opaque reference; the app fetches the real text from your
   hub, so the relay never sees a title, a body or an item. With your own APNs key
   (`HUB_PUSH=direct`), pushes go to Apple with their text, except where a device hides
   titles ([hub.md](hub.md#push-notifications)). ntfy pushes carry their text to the ntfy

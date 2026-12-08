@@ -39,7 +39,8 @@ ANSWERS = {
     "user_name": "Sam",
     "model": {"provider": "anthropic", "api_key": API_KEY},
     "home": {"city": "Paris", "latitude": 48.857, "longitude": 2.352, "country_code": "FR"},
-    # The groups' defaults, the food journal, and the calendar to connect later.
+    # The groups' defaults but the app's notifications (turned off), the food journal, and
+    # the calendar to connect later.
     "features": [
         "lineup",
         "memory",
@@ -507,10 +508,11 @@ def test_the_answers_write_the_env_the_terminal_wizard_writes(page):
 
 def test_next_everywhere_turns_on_the_groups_defaults():
     env = web.build_env({"model": {"provider": "anthropic", "api_key": API_KEY}}, address=ADDRESS)
-    on = {k: v for k, v in env.items() if v in {"true", "false", "off", "small"}}
+    on = {k: v for k, v in env.items() if v in {"true", "false", "off", "relay", "small"}}
     assert on == {
         "HUB_ENABLED": "true",
-        "HUB_PUSH": "off",
+        # The app's notifications, through the published relay at its default address.
+        "HUB_PUSH": "relay",
         "DREAMS_ENABLED": "true",
         "FORESIGHT_ENABLED": "true",
         "STANDING_APPROVALS": "true",
@@ -518,6 +520,7 @@ def test_next_everywhere_turns_on_the_groups_defaults():
         "GUIDES_ENABLED": "true",
     }
     assert "WANTED_FEATURES" not in env  # nothing to connect
+    assert "HUB_PUSH_RELAY_URL" not in env
     # The knowledge base, its notes on the server: its Compose file, no notes repository.
     assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/deploy.yml:compose/kb.yml"
     assert not {"KB_REPO", "KB_GITHUB_TOKEN", "KB_TOKEN", "NOTES_REPO"} & set(env)

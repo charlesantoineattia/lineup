@@ -344,8 +344,9 @@ def build_env(
     voice = "voice" in feature_groups.with_requirements(chosen)
     channel_steps: list[tuple[str, object]] = [
         ("choose", ["lineup", "telegram"] if bot else ["lineup"]),
-        # The hub: no pushes yet (the relay's address comes with the published app).
-        ("pick", "off"),
+        # The hub's pushes: through the published app's relay, at its default address,
+        # unless the page's "push" item was turned off.
+        *([("pick", "relay"), ("ask", "")] if "push" in chosen else [("pick", "off")]),
     ]
     if bot:
         channel_steps += [("secret", bot), ("ask", "")]

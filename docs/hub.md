@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **What it does** | Serves the Lineup app (iPhone, Mac) under `PUBLIC_URL/hub/v1`: devices paired from a link the agent sends, your Pro/Perso rule set, the reminders and handoff notes of your notes repository, push notifications. |
-| **What you need** | `PUBLIC_URL` (the agent reached over HTTPS, [setup.md](setup.md#4-reaching-the-agent)); a notes repository for the notes ([tasks.md](tasks.md#the-notes-repository)); for pushes, a relay's address or your own APNs key. |
+| **What you need** | `PUBLIC_URL` (the agent reached over HTTPS, [setup.md](setup.md#4-reaching-the-agent)); a notes repository for the notes ([tasks.md](tasks.md#the-notes-repository)); nothing more for pushes (the published app's relay by default), or your own APNs key. |
 | **Settings** | `HUB_ENABLED=true`, `HUB_PUSH`, and the rest of the block: [settings.md](settings.md#the-hub-for-the-lineup-app). |
 | **Check it works** | Ask the agent "send me a link to pair the Lineup app"; open it on the iPhone. `curl <PUBLIC_URL>/hub/v1/devices/me` answers `401` (on, waiting for a token) rather than `404` (off). |
-| **Verified** | The test suite only, against a simulated GitHub, a simulated Apple push service and a simulated relay. Ported from a private deployment where pairing, the notes and direct pushes run daily; the relay client was never run against a real relay. |
+| **Verified** | The test suite only, against a simulated GitHub, a simulated Apple push service and a simulated relay. Ported from a private deployment where pairing, the notes and direct pushes run daily. The relay client has not yet been run against the publisher's relay (lineup-agent.tech) from a self-hosted hub. |
 
 The hub is a part of the agent, not another container: the same process, the same
 address, under `/hub/v1`. Its contract with the app is [hub-api.md](hub-api.md). With
@@ -250,16 +250,20 @@ tools for the meals or the guides): the app says so
 
 ## Push notifications
 
-`HUB_PUSH` picks how pushes leave:
+`HUB_PUSH` picks how pushes leave. Unset (the default), the hub uses your own APNs key
+when `HUB_APNS_KEY` is set, and otherwise the published app's relay:
 
 - **`relay`**, for the published Lineup app. Its APNs key belongs to its publisher, so
-  pushes go through the publisher's relay, at `HUB_PUSH_RELAY_URL`. The address is given
-  with the app (its settings screen and its store page say where); none is set by
-  default and no relay is run by this project. The hub registers once and keeps the
-  relay's secret in `HUB_DIR/push-relay.json`. The relay only ever gets a device token,
-  a generic text ("Something new for you"), a badge count and an opaque reference; the
-  app fetches the real text from your hub (`GET /hub/v1/notifications/{n}`), so the
-  relay never sees a title, a body or an item.
+  pushes go through the publisher's relay, free for now, at `HUB_PUSH_RELAY_URL`
+  (default `https://lineup-agent.tech/relay/v1`). The hub registers at its first start
+  (`Hub push relay: registered as h_…` in the log) and keeps the relay's secret in
+  `HUB_DIR/push-relay.json`. The relay only ever gets a device token, a generic text
+  ("Something new for you"), the kind of event (`reminder.due`, `pr.attention`…), a
+  badge count and an opaque reference; the app fetches the real text from your hub
+  (`GET /hub/v1/notifications/{n}`), so the relay never sees a title, a body or an item.
+  It keeps no push: only your hub's id, a hash of its secret, the day of its last push,
+  and a hash of each device token your hub registered. Your
+  server's address reaches it, never your phone's: the app never talks to the relay.
 - **`direct`**, when you build and sign Lineup yourself: your own APNs key. In the Apple
   developer account, Keys › + › Apple Push Notifications service; download the `.p8`
   once. Set `HUB_APNS_KEY` (`base64 -i AuthKey_XXXX.p8 | tr -d '\n'`), `HUB_APNS_KEY_ID`
@@ -267,7 +271,9 @@ tools for the meals or the guides): the app says so
   bundle id). Pushes then carry their text, except a Pro item's, whose text the app
   fetches from the hub (unless the device hides work titles), and unless a device turned
   "hide titles" on.
-- **`off`** (default): no pushes; the app refreshes when it opens.
+- **`off`**: no pushes; the app refreshes when it opens. `HUB_PUSH_RELAY_URL=off` does
+  the same for a hub without a key of its own. A `.env` written before the relay was the
+  default says `HUB_PUSH=off`: delete that line (or set `relay`) to get pushes.
 
 What pushes: a new handoff from another machine, a run note waiting for you, failed or
 done, a reminder at its time and, with `HUB_DEV`, a PR that needs you, is commented on, is

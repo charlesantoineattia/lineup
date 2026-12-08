@@ -246,6 +246,14 @@ def test_the_lineup_app_with_pushes_through_the_relay(tmp_path):
     assert "add PUBLIC_URL" not in output
 
 
+def test_the_lineup_app_pushes_through_the_published_relay_by_default(tmp_path):
+    # Enter twice: the relay, at its default address, which .env then leaves to the default.
+    answers = essentials(features="hub") + ["", ""]
+    env, output = run_with(tmp_path, answers, ["sk-secret"])
+    assert env["HUB_PUSH"] == "relay" and "HUB_PUSH_RELAY_URL" not in env
+    assert "lineup-agent.tech" in output and "off turns them off" in output
+
+
 def test_the_lineup_app_with_your_own_push_key(tmp_path):
     answers = essentials(features="hub")
     answers += ["direct", "KEY1234567", "TEAM123456", "com.example.lineup"]
