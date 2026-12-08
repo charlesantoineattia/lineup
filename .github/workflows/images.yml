@@ -66,9 +66,10 @@ jobs:
           platforms: linux/amd64,linux/arm64
           # With the subscription extra (the Agent SDK, under 1 MB), so that a deploy that
           # only runs this image (deploy/hostinger.yml) can answer on a Claude plan too:
-          # Claude Code itself is fetched at the first start, pinned (engine_cli.py).
+          # Claude Code itself is fetched at the first start, pinned (engine_cli.py). And
+          # the remote browser's driver, for the browser that deploy turns on from the app.
           build-args: |
-            EXTRAS=documents,subscription
+            EXTRAS=documents,subscription,browser
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: 9921b687e2e42046b6fecde0de6fc95ccd566abc77f0a0d11d15cc7a272b79b8
+source-sha256: 6d42dbddd852d3e387473d0162d8914f23959e615753d68007522c7f41648cb5
 ---
 
 # Installer sur un serveur, en une commande
@@ -139,8 +139,51 @@ ci-dessus y est un conteneur, avec les mêmes règles :
   ce que la page écrit comme hostile, prend vos réponses une fois, écrit les réglages de
   l'agent avec un jeton d'API qu'il crée, crée les codes d'association (pendant 30 minutes,
   dix au plus), puis ferme l'installation pour de bon. La page tourne sous un utilisateur à
-  elle et ne voit jamais les réglages de l'agent.
+  elle et ne voit jamais les réglages de l'agent. Le `warden` reste ensuite, pour les
+  services en option (ci-dessous).
 - **HTTPS** par Caddy, pour l'adresse IP du serveur, comme ci-dessus.
+
+### WhatsApp et le navigateur à distance
+
+Les deux sont dans le fichier Compose : le Docker Manager les télécharge et les crée avec le
+reste, et les deux attendent, au repos, que vous les allumiez : sur la page d'installation
+(WhatsApp dans *Où lui parler*, le navigateur à distance dans *Le web*), ou plus tard dans
+l'app, **Réglages › Fonctionnalités**. Coupés là, ils s'arrêtent en quelques secondes ;
+rallumés, ils reviennent avec ce qu'ils gardaient (le numéro lié, les sites où vous êtes
+connecté). Pas de terminal, rien à modifier.
+
+- **WhatsApp** : une fois allumé, le même écran de Lineup sur le web montre un code QR ;
+  scannez-le depuis WhatsApp › Appareils connectés sur votre téléphone. L'assistant vous
+  écrit alors dans votre discussion « Message à vous-même » ([chat.md](chat.md#whatsapp)
+  dit ce que cela implique pour votre compte).
+- **Le navigateur à distance** : **Ouvrir le navigateur**, dans le même écran, ouvre sa
+  page, à l'adresse de votre serveur sur le port 8443, par un lien qui ne sert qu'une fois,
+  dans les dix minutes, pour le navigateur qui l'ouvre (douze heures, puis redemandez).
+  Quand un site vous demande de vous connecter, l'assistant vous envoie un tel lien.
+  Personne d'autre n'atteint la page : elle n'a pas de mot de passe à elle, l'agent est
+  sa porte.
+- **Comment ça marche** : chacun de ces conteneurs démarre sur une petite barrière qui ne
+  fait rien (un shell et `sleep`, moins de 3 Mo de mémoire) jusqu'à ce que le `warden`
+  pose une marque dans le volume propre à ce conteneur ; il lance alors le programme pour
+  lequel l'image est faite, et l'arrête quand la marque disparaît. L'app le demande au
+  `warden` par un fichier ; le `warden` n'accepte que « on » ou « off » pour ces deux noms,
+  crée lui-même leurs secrets, écrit les réglages de l'agent, et l'agent redémarre de
+  lui-même avec eux. Aucun conteneur n'obtient le socket Docker
+  ([la conception](../design/one-click-deploy.md#optional-services-without-the-docker-socket)).
+- **Ce que ça coûte** : environ 2,3 Go de plus à télécharger au premier déploiement (la
+  passerelle WhatsApp 1,1 Go, Chrome 1,1 Go, son proxy 0,08 Go ; tout l'ensemble environ
+  2,7 Go), quelque 5 Go de plus sur le disque, que vous vous en serviez ou non. Allumé,
+  WhatsApp prend 0,4 à 0,6 Go de mémoire et le navigateur environ 0,7 Go : l'essentiel
+  tient sur un serveur de 4 Go (KVM 1) avec les deux allumés, pour un usage léger ; avec
+  beaucoup de sites ou un WhatsApp chargé, prenez 8 Go.
+- **Sur un serveur ARM** (ceux de Hostinger sont en amd64), mettez
+  `WAHA_IMAGE=devlikeapro/waha:arm` et `BROWSER_IMAGE=lscr.io/linuxserver/chromium:latest`
+  dans l'environnement du projet du Docker Manager.
+- **Pas encore dans ce parcours** : la base de connaissances et l'agent de code (leurs
+  images se construisent depuis les sources, aucune n'est publiée), Tailscale (il faut
+  taper une clé quelque part), les espaces de stockage (leurs connexions se font dans un
+  terminal), votre propre moteur de recherche. Il leur faut pour l'instant un serveur
+  installé par `install.sh`.
 
 Ce qui change par rapport à un serveur installé par `install.sh` :
 
@@ -161,10 +204,13 @@ Ce qui change par rapport à un serveur installé par `install.sh` :
   qu'elle écrit. Arrêtez le conteneur `setup` dans le Docker Manager pour en être sûr.
 - **Les mises à jour et les réglages** passent par le Docker Manager : une version d'image
   plus récente dans le fichier Compose, les journaux des conteneurs pour voir ce qui se
-  passe. Les fonctions ajoutées plus tard demandent le fichier de réglages du volume
+  passe. WhatsApp et le navigateur à distance s'allument depuis l'app (ci-dessus) ; les
+  autres fonctions ajoutées plus tard demandent le fichier de réglages du volume
   `agent_config`, modifié depuis le terminal dans le navigateur de Hostinger.
 - **Il faut l'image publiée** `ghcr.io/robinalexandre/lineup:1`, dès la première version
-  (1.0.0).
+  (1.0.0) ; le navigateur à distance demande une version qui a ses fichiers et son pilote
+  dans l'image (celle d'après le 2026-12-08) : avec une plus ancienne, l'app ne le propose
+  pas.
 
 **Testé le 2026-12-08** sans Hostinger : le même fichier lancé par `docker compose up` sur
 un Ubuntu 24.04 tout neuf avec Docker seulement, l'image construite sur place sous son nom
@@ -176,6 +222,22 @@ créé par le `warden` (`.env` en `root:10001` 640), et **J'ai fini** a laissé 
 répondre 404 avec le volume de la page vide ; après un redémarrage, l'agent a répondu et
 les conteneurs d'installation sont restés arrêtés. Pas fait : le Docker Manager de
 Hostinger lui-même.
+
+**WhatsApp et le navigateur à distance dans ce parcours, 2026-12-08**, dans une VM Ubuntu
+24.04 toute neuve (arm64, 4 Go) avec Docker seulement, le fichier lancé par
+`docker compose up` (les images ARM réglées comme ci-dessus, l'image de l'agent construite
+sur place sous son nom publié) : chaque conteneur en option attendait à sa barrière (0,6 à
+2,6 Mo chacun) ; WhatsApp et le navigateur choisis sur la page d'installation (par son API,
+comme la page l'envoie) ont démarré avec l'agent, WAHA répondant au lien de l'app par un
+vrai code QR et la page de Chromium servie seulement à un navigateur venu par un lien de la
+porte (401 sans lui, avec un cookie forgé, ou avec le même lien deux fois) ; chacun coupé
+puis rallumé par `PUT /hub/v1/features/…` s'est arrêté ou a démarré en quelques secondes,
+l'agent redémarrant de lui-même ; après un redémarrage de la machine, les deux sont restés
+comme ils étaient. Le `warden` n'avait ni socket ni chemin de la machine (`CapEff` 0xb,
+racine en lecture seule) et a refusé toute autre demande (un autre nom, un lien, un
+dossier, « on; reboot »), `.env` inchangé. Pas fait : le Docker Manager de Hostinger,
+amd64 (Google Chrome, `devlikeapro/waha:latest`), le port 8443 de Caddy avec un vrai
+certificat (pas d'adresse publique dans la VM), un téléphone qui scanne le code.
 
 **L'abonnement dans ce parcours, 2026-12-08** : l'image construite avec Claude Code pour
 arm64 (0,8 Go, 0,3 Go compressée) a démarré l'agent depuis un fichier de réglages en lecture
@@ -217,7 +279,10 @@ Les réponses passent par les étapes de l'assistant d'installation du terminal
 ensuite est gardé dans `WANTED_FEATURES` ; l'app le liste tant qu'il n'est pas connecté
 ([hub-api.md](../hub-api.md#26-still-to-connect)). Pour en connecter un : `sudo lineup setup
 --terminal`, choisissez **add** : le menu a les mêmes groupes, et ce qui reste à connecter
-y est choisi d'avance ([setup.md](setup.md#ensuite-ajoutez-ce-que-vous-voulez)).
+y est choisi d'avance ([setup.md](setup.md#ensuite-ajoutez-ce-que-vous-voulez)). Dans le
+déploiement en un clic chez Hostinger, WhatsApp et le navigateur à distance choisis ici
+démarrent avec l'agent, rien à connecter dans un terminal
+([plus haut](#whatsapp-et-le-navigateur-à-distance)).
 
 **Comment elle reste à vous** ([la conception](../design/one-click-deploy.md#the-setup-page)) :
 

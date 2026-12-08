@@ -260,14 +260,34 @@ FeatureState = {
   `workouts`
   (Withings), `investments` (Trade Republic), `car`, `cameras`, `router`, `leaving_home`
   and `leaving_home_wifi` (the departure check started by the home zone or the Wi-Fi,
-  `DEPARTURE_ON_LEAVING_HOME`, `DEPARTURE_WIFI_MINUTES`), `voice_replies` (ElevenLabs) and
-  `browser`. For them `served` says whether the server runs it now, and
+  `DEPARTURE_ON_LEAVING_HOME`, `DEPARTURE_WIFI_MINUTES`), `voice_replies` (ElevenLabs),
+  `browser` and `whatsapp`. For them `served` says whether the server runs it now, and
   every switch applies at its next start (`restart_needed`). One with a plain on/off is
   switchable when the rest is set; another is switchable once `.env` sets it up, and
   turning it off blanks its setting at startup (`CAR_PROVIDER`, `ELEVENLABS_API_KEY`...)
   until it is turned on again.
+- `whatsapp` (`WAHA_URL`) and `browser` need a service next to the agent. Where a warden
+  runs them (`deploy/hostinger.yml`, `SERVICE_SWITCHES_DIR`), they are `switchable` as
+  soon as the server's image can run them: `PUT` asks the warden to turn the service on
+  or off, answers `on` as asked with `restart_needed: true`, and the agent starts again by
+  itself within seconds with the settings the warden wrote (`served` then follows).
+  Elsewhere they behave as the other assistant features above.
 - The choices are kept in `HUB_DIR/features.json` (mode 600) and win over `.env` at
   startup too: `.env` stays the default for a feature the app never switched.
+
+Two routes go with those two features, for the app's Settings > Features:
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /whatsapp/link` | | `{"state": "linked" \| "scan" \| "starting" \| "failed", "qr": "data:image/png;base64,…" \| null, "chat": bool}`; `404` while WhatsApp is off, `503` while WAHA does not answer |
+| `POST /browser/door` | `{}` | `{"link": "https://<server>:8443/browser-door/open?code=…", "expires_in": 600}`; `404` where the browser's page has a login of its own |
+
+- `GET /whatsapp/link` starts WAHA's session when it is not running and gives its QR code
+  while `state` is `scan`: scanned from WhatsApp > Linked devices, it links the number.
+  Read it again every few seconds until `linked`. `chat`: the agent talks in WhatsApp
+  (`WHATSAPP_CHAT_ID` set; on the warden's deploy it learns the number once linked).
+- `POST /browser/door`'s link opens the remote browser's page once, within ten minutes,
+  for the browser that opens it (a cookie of twelve hours); open it at once.
 - `PUT` needs an `app` token; each change is logged with the device that made it, and
   sends the other devices a silent refresh with `changed: ["features"]`.
 
@@ -1846,6 +1866,7 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `PATCH /devices/me` | `app` | §2.3 |
 | `DELETE /devices/{id}` | `app` | §2.3 |
 | `GET /features`, `PUT /features/{name}` | `app` | §2.5 |
+| `GET /whatsapp/link`, `POST /browser/door` | `app` | §2.5 |
 | `GET /to-connect` | `app` | §2.6 |
 | `GET /settings`, `PUT /settings` | `app` | §3 |
 | `POST /refresh` | `app` | §4 |

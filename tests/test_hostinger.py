@@ -12,7 +12,9 @@ import ipaddress
 import json
 import os
 import re
+import signal
 import stat
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -105,30 +107,177 @@ def test_the_callers_address_comes_from_caddy_alone():
     command = SERVICES["setup"]["command"]
     assert command[command.index("--trust-proxy") + 1] == caddy_ip
     assert f"--forwarded-allow-ips {caddy_ip}" in " ".join(SERVICES["agent"]["entrypoint"])
-    assert "ports" not in SERVICES["agent"] and "ports" not in SERVICES["setup"]
+    # Only Caddy publishes a port: nothing of the optional services is reached otherwise.
+    assert [n for n, s in SERVICES.items() if "ports" in s] == ["caddy"]
     inline = SERVICES["caddy"]["environment"]["CADDYFILE"]
-    assert inline.count("header_up X-Forwarded-For {remote_host}") == 2
+    # The setup page, the agent, and the browser's door.
+    assert inline.count("header_up X-Forwarded-For {remote_host}") == 3
 
 
-def test_setup_containers_stop_for_good_and_the_agent_comes_back():
-    assert SERVICES["setup"]["restart"] == SERVICES["warden"]["restart"] == "on-failure"
-    assert SERVICES["agent"]["restart"] == SERVICES["caddy"]["restart"] == "unless-stopped"
+def test_setup_stops_for_good_and_the_rest_comes_back():
+    assert SERVICES["setup"]["restart"] == "on-failure"
+    # The warden stays for the optional services' switches.
+    for name in ("agent", "caddy", "warden", "waha", "browser", "browser-gate"):
+        assert SERVICES[name]["restart"] == "unless-stopped", name
     assert SERVICES["agent"]["working_dir"] == "/app/config"
     assert SERVICES["agent"]["environment"]["DATA_DIR"] == "/app/data"
 
 
+def _caddy_rules(text: str) -> list[str]:
+    lines = [ln.strip() for ln in text.split("\n") if ln.strip() and not ln.strip().startswith("#")]
+    return [re.sub(r"\{\$ACME_CA[^}]*\}", "{$ACME_CA}", ln) for ln in lines]
+
+
 def test_caddy_has_the_server_paths_rules():
     inline = SERVICES["caddy"]["environment"]["CADDYFILE"].replace("$$", "$")
-    server = (ROOT / "deploy" / "Caddyfile").read_text()
-
-    def rules(text: str) -> list[str]:
-        lines = [
-            ln.strip() for ln in text.split("\n") if ln.strip() and not ln.strip().startswith("#")
-        ]
-        return [re.sub(r"\{\$ACME_CA[^}]*\}", "{$ACME_CA}", ln) for ln in lines]
-
-    assert rules(inline) == rules(server)
+    server = _caddy_rules((ROOT / "deploy" / "Caddyfile").read_text())
+    assert _caddy_rules(inline)[: len(server)] == server
     assert "443:443" in SERVICES["caddy"]["ports"]
+
+
+def test_the_browsers_page_is_behind_the_agents_door():
+    inline = SERVICES["caddy"]["environment"]["CADDYFILE"].replace("$$", "$")
+    server = _caddy_rules((ROOT / "deploy" / "Caddyfile").read_text())
+    door = _caddy_rules(inline)[len(server) :]
+    assert door[0] == "{$AGENT_DOMAIN}:8443 {" and "8443:8443" in SERVICES["caddy"]["ports"]
+    # Only the door's own paths reach the agent; everything else goes to the gate, which
+    # asks the agent about each request before Chrome's page.
+    assert "@door path /browser-door /browser-door/*" in door
+    assert "reverse_proxy browser-gate:8080" in door
+    gate = (ROOT / "compose" / "browser" / "gate-door.Caddyfile").read_text()
+    assert "forward_auth agent:8000" in gate and "uri /browser-door/check" in gate
+    assert "reverse_proxy browser:3000" in gate
+    assert "/opt/lineup/browser/gate-door.Caddyfile" in SERVICES["browser-gate"]["command"]
+    browser = next(s for s in drop.OPTIONAL if s.name == "browser")
+    assert browser.agent["BROWSER_PUBLIC_URL"] == "https://{address}:8443"
+    assert browser.agent["BROWSER_DOOR"] == "true"
+
+
+# --- the optional services, at their gates ----------------------------------------------
+
+GATED = {
+    "waha": "whatsapp",
+    "browser": "browser",
+    "browser-proxy": "browser",
+    "browser-cdp": "browser",
+    "browser-gate": "browser",
+}
+GATE = COMPOSE["x-gate"]
+
+
+def test_each_optional_service_waits_at_its_own_gate():
+    assert {s.name for s in drop.OPTIONAL} == set(GATED.values())
+    gated = {n for n, s in SERVICES.items() if s.get("entrypoint") == GATE}
+    assert gated == set(GATED)
+    for name, switch in GATED.items():
+        volumes = SERVICES[name]["volumes"]
+        # Its own gate only, read-only: it can neither turn itself on nor read another's.
+        gates = [v for v in volumes if v.split(":")[1] == "/gate"]
+        assert gates == [f"gate_{switch}:/gate:ro"], name
+        assert SERVICES[name]["restart"] == "unless-stopped", name
+        assert "user" not in SERVICES[name] or SERVICES[name]["user"] != "0:0"
+    # The warden alone writes the gates.
+    for name, service in SERVICES.items():
+        for volume in service.get("volumes", []):
+            if volume.startswith("gate_") and name != "warden":
+                assert volume.endswith(":ro"), f"{name}: {volume}"
+    warden = SERVICES["warden"]["volumes"]
+    for switch in set(GATED.values()):
+        assert f"gate_{switch}:/gates/{switch}" in warden
+    assert "agent_switches:/switches" in warden and "lineup_files:/files:ro" in warden
+
+
+def test_the_gate_runs_the_images_own_command_whole():
+    # Each image's own entrypoint and command (docker image inspect), as the gate execs them.
+    assert SERVICES["waha"]["command"] == ["/usr/bin/tini", "--", "/entrypoint.sh"]
+    assert SERVICES["browser"]["command"][-1].endswith("exec /init")
+    assert "exec entrypoint.sh -f /opt/lineup/browser/squid.conf -NYC" in " ".join(
+        SERVICES["browser-proxy"]["command"]
+    )
+    assert SERVICES["browser-cdp"]["command"] == ["/bin/sh", "/opt/lineup/browser/browser-cdp.sh"]
+    # Images whose program would be PID 1 without a signal handler get an init.
+    for name in ("browser-proxy", "browser-gate"):
+        assert SERVICES[name].get("init") is True
+
+
+def test_the_agent_is_on_the_browsers_network_at_the_one_address_allowed():
+    agent = SERVICES["agent"]
+    assert agent["networks"]["browser"]["ipv4_address"] == "10.89.42.20"
+    squid = (ROOT / "compose" / "browser" / "squid.conf").read_text()
+    assert "acl agent src 10.89.42.20/32" in squid
+    assert (
+        'ALLOW="${CDP_ALLOW:-10.89.42.20/32}"'
+        in (ROOT / "compose" / "browser" / "browser-cdp.sh").read_text()
+    )
+    assert COMPOSE["networks"]["browser"]["internal"] is True
+    assert "agent_switches:/app/switches" in agent["volumes"]
+    assert agent["environment"]["SERVICE_SWITCHES_DIR"] == "/app/switches"
+
+
+def test_the_image_carries_what_the_browser_runs_with():
+    dockerfile = (ROOT / "Dockerfile").read_text()
+    assert "COPY compose/browser ./compose/browser" in dockerfile
+    files = " ".join(SERVICES["files"]["command"])
+    assert "cp -R /app/compose/browser /files/browser" in files
+    assert SERVICES["files"]["network_mode"] == "none"
+    assert SERVICES["warden"]["depends_on"]["files"]["condition"] == (
+        "service_completed_successfully"
+    )
+
+
+def _gate_script(gate: Path) -> str:
+    return GATE[2].replace("$$", "$").replace("/gate/", f"{gate}/")
+
+
+def _wait(check, seconds: float = 10) -> bool:
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if check():
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def test_the_gate_idles_runs_with_its_env_and_stops_when_turned_off(tmp_path):
+    gate = tmp_path / "gate"
+    gate.mkdir()
+    (gate / "env").write_text("WAHA_API_KEY=k3y\nCHROME_CLI=--a --b=<-loopback>\nnot a line\n")
+    out = tmp_path / "out"
+    script = _gate_script(gate)
+    process = subprocess.Popen(  # noqa: S603
+        [
+            "/bin/sh",
+            "-c",
+            script,
+            "gate",
+            "/bin/sh",
+            "-c",
+            f'echo "$WAHA_API_KEY $CHROME_CLI" >{out}; exec sleep 600',
+        ]
+    )
+    try:
+        time.sleep(1)
+        assert not out.exists() and process.poll() is None  # idles: the command never ran
+        (gate / "on").write_text("on\n")
+        assert _wait(out.exists)
+        assert out.read_text() == "k3y --a --b=<-loopback>\n"
+        (gate / "on").unlink()
+        # Turned off: the command is stopped, so Docker starts the idle gate again.
+        assert _wait(lambda: process.poll() is not None)
+    finally:
+        process.kill()
+
+
+def test_an_idle_gate_stops_at_once_when_docker_stops_it(tmp_path):
+    gate = tmp_path / "gate"
+    gate.mkdir()
+    process = subprocess.Popen(["/bin/sh", "-c", _gate_script(gate), "gate", "true"])  # noqa: S603
+    try:
+        time.sleep(0.5)
+        process.send_signal(signal.SIGTERM)
+        assert process.wait(timeout=3) == 0
+    finally:
+        process.kill()
 
 
 def test_the_image_carries_the_setup_page_and_roots_side():
@@ -302,6 +451,203 @@ def test_the_address_file_is_an_address_and_nothing_else(tmp_path):
         path.write_text(bad)
         with pytest.raises(drop.Refused):
             drop.read_address(path)
+
+
+# --- the warden's switches of the optional services -------------------------------------
+
+
+class Waha:
+    """WAHA's answer to who the linked account is."""
+
+    def __init__(self, me):
+        self.me = me
+        self.asked: list[str] = []
+
+    def __call__(self, request, timeout=None):
+        self.asked.append(request.full_url)
+        assert request.headers["X-api-key"]
+        if self.me is None:
+            raise OSError("not up")
+        return _Response(json.dumps(self.me).encode())
+
+
+@pytest.fixture
+def gates(tmp_path, warden):
+    (tmp_path / "files" / "browser").mkdir(parents=True)
+    g = drop.Gates(
+        tmp_path / "gates",
+        tmp_path / "switches",
+        warden.config,
+        tmp_path / "files",
+        ADDRESS,
+        agent_uid=UID,
+        agent_gid=GID,
+        opener=Waha(None),
+        clock=warden.clock_stub,
+        log=lambda text: None,
+    )
+    g.prepare()
+    warden.gates = g
+    return g
+
+
+def _env(warden) -> dict[str, str]:
+    return drop._parse_env((warden.config / ".env").read_text())
+
+
+def _setup(warden, extra: str = "") -> None:
+    (warden.drop / "apply.env").write_text(GOOD + extra)
+    assert warden.tick()
+    _mark_now(warden)
+
+
+def test_services_chosen_on_the_page_are_on_when_the_agent_starts(warden, gates):
+    _setup(warden, "WANTED_FEATURES=whatsapp,browser,kb\n")
+    assert gates.on() == {"whatsapp": True, "browser": True}
+    env = _env(warden)
+    assert env["WAHA_URL"] == "http://waha:3000" and len(env["WAHA_API_KEY"]) == 64
+    assert env["BROWSER_CDP_HOST"] == "browser" and env["BROWSER_DOOR"] == "true"
+    assert env["BROWSER_PUBLIC_URL"] == f"https://{ADDRESS}:8443"
+    assert env["LLM_API_KEY"] == "sk-ant-api03-FAKE"  # the page's answers stay as they were
+    # The service gets the same key, from its own gate, root's alone.
+    own = drop._parse_env((gates.gates / "whatsapp" / "env").read_text())
+    assert own["WAHA_API_KEY"] == env["WAHA_API_KEY"]
+    assert own["WHATSAPP_SWAGGER_PASSWORD"] == own["WAHA_DASHBOARD_PASSWORD"]
+    assert stat.S_IMODE((gates.gates / "whatsapp" / "env").stat().st_mode) == 0o600
+    assert stat.S_IMODE((gates.gates / "whatsapp").stat().st_mode) == 0o700
+    browser = drop._parse_env((gates.gates / "browser" / "env").read_text())
+    assert "--proxy-server=http://10.89.42.30:3128" in browser["CHROME_CLI"]
+    assert browser["TZ"] == "Etc/UTC" and "--lang=en " in browser["CHROME_CLI"]
+    status = json.loads((warden.config / "services.json").read_text())
+    assert status == {"on": ["browser", "whatsapp"], "available": ["whatsapp", "browser"]}
+    info = (warden.config / "services.json").stat()
+    assert stat.S_IMODE(info.st_mode) == 0o640 and info.st_gid == GID
+
+
+def test_nothing_chosen_nothing_runs(warden, gates):
+    _setup(warden)
+    assert gates.on() == {"whatsapp": False, "browser": False}
+    assert drop.SERVICES_MARK not in (warden.config / ".env").read_text()
+    assert json.loads((warden.config / "services.json").read_text())["on"] == []
+
+
+def test_the_agent_switches_a_service_by_name_and_on_or_off_only(warden, gates):
+    _setup(warden, "WANTED_FEATURES=whatsapp\n")
+    key = _env(warden)["WAHA_API_KEY"]
+    (gates.switches / "whatsapp").write_text("off\n")
+    gates.tick()
+    assert not gates.on()["whatsapp"] and "WAHA_URL" not in _env(warden)
+    assert not (gates.switches / "whatsapp").exists()  # taken once
+    (gates.switches / "browser").write_text("on")
+    (gates.switches / "whatsapp").write_text("on")
+    gates.tick()
+    assert gates.on() == {"whatsapp": True, "browser": True}
+    assert _env(warden)["WAHA_API_KEY"] == key  # the same key: WAHA's sessions stay linked
+
+
+def test_the_agent_cannot_ask_for_anything_else(warden, gates, tmp_path):
+    _setup(warden)
+    before = (warden.config / ".env").read_text()
+    target = tmp_path / "elsewhere"
+    target.write_text("on")
+    for name, write in (
+        ("docker", lambda p: p.write_text("on")),
+        ("caddy", lambda p: p.write_text("on")),
+        ("whatsapp", lambda p: p.write_text("on; rm -rf /")),
+        ("whatsapp", lambda p: p.symlink_to(target)),
+        ("browser", lambda p: p.mkdir()),
+        ("..", None),
+        ("WHATSAPP", lambda p: p.write_text("on")),
+    ):
+        if write is None:
+            continue
+        write(gates.switches / name)
+        gates.tick()
+        assert not list(gates.switches.iterdir()), name  # removed, unread or refused
+        assert gates.on() == {"whatsapp": False, "browser": False}, name
+    assert (warden.config / ".env").read_text() == before
+    assert target.read_text() == "on"
+    # A file another user left there is refused too.
+    stranger = drop.Gates(
+        gates.gates,
+        gates.switches,
+        warden.config,
+        gates.files,
+        ADDRESS,
+        agent_uid=UID + 1,
+        log=lambda text: None,
+    )
+    (gates.switches / "whatsapp").write_text("on")
+    stranger.tick()
+    assert not gates.on()["whatsapp"]
+
+
+def test_a_file_being_written_is_left_until_it_is_whole(warden, gates):
+    _setup(warden)
+    (gates.switches / ".whatsapp.new").write_text("o")
+    gates.tick()
+    assert (gates.switches / ".whatsapp.new").exists() and not gates.on()["whatsapp"]
+    warden.clock_stub.now += 61
+    gates.tick()
+    assert not (gates.switches / ".whatsapp.new").exists() and not gates.on()["whatsapp"]
+
+
+def test_the_settings_are_written_only_when_they_change(warden, gates):
+    _setup(warden, "WANTED_FEATURES=browser\n")
+    written = (warden.config / ".env").stat().st_mtime_ns
+    text = (warden.config / ".env").read_text()
+    gates.write_settings()
+    gates.set({"browser": True}, "again")
+    assert (warden.config / ".env").stat().st_mtime_ns == written  # the agent does not restart
+    assert (warden.config / ".env").read_text() == text
+
+
+def test_nothing_is_written_before_setup(warden, gates):
+    (gates.switches / "whatsapp").write_text("on")
+    gates.tick()
+    assert not (warden.config / ".env").exists()
+
+
+def test_an_image_without_the_browsers_files_does_not_turn_it_on(warden, gates):
+    (gates.files / "browser").rmdir()
+    _setup(warden, "WANTED_FEATURES=browser\n")
+    assert not gates.on()["browser"] and "BROWSER_CDP_HOST" not in _env(warden)
+    assert json.loads((warden.config / "services.json").read_text())["available"] == ["whatsapp"]
+
+
+def test_the_linked_whatsapp_number_becomes_the_chat(warden, gates):
+    _setup(warden, "WANTED_FEATURES=whatsapp\nTIMEZONE=Europe/Paris\n")
+    gates.opener = Waha({"id": "15550100@c.us", "pushName": "Sam"})
+    gates.tick()
+    assert _env(warden)["WHATSAPP_CHAT_ID"] == "15550100@c.us"
+    assert gates.opener.asked == ["http://waha:3000/api/sessions/default/me"]
+    gates.tick()
+    assert len(gates.opener.asked) == 1  # known: not asked again
+
+
+def test_only_a_number_is_taken_from_waha(warden, gates):
+    _setup(warden, "WANTED_FEATURES=whatsapp\n")
+    for me in ({"id": "123@g.us"}, {"id": "1555\nAGENT_API_TOKEN=x@c.us"}, ["x"], {}):
+        gates.opener = Waha(me)
+        warden.clock_stub.now += 31
+        gates.tick()
+        assert "WHATSAPP_CHAT_ID" not in _env(warden), me
+
+
+def test_a_number_typed_on_the_page_wins(warden, gates):
+    _setup(warden, "WANTED_FEATURES=whatsapp\nWHATSAPP_CHAT_ID=15550199@c.us\n")
+    gates.opener = Waha({"id": "15550100@c.us"})
+    gates.tick()
+    assert _env(warden)["WHATSAPP_CHAT_ID"] == "15550199@c.us"
+    assert gates.opener.asked == []
+
+
+def test_the_page_names_services_only_through_its_choices(warden, gates):
+    for bad in ("WANTED_FEATURES=Whatsapp\n", "WANTED_FEATURES=whatsapp;id\n", "WAHA_URL=x\n"):
+        (warden.drop / "apply.env").write_text(GOOD + bad)
+        warden.tick()
+        assert not (warden.config / ".env").exists(), bad
+        assert gates.on() == {"whatsapp": False, "browser": False}
 
 
 # --- the page in this deploy -----------------------------------------------------------

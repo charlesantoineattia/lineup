@@ -1,0 +1,15 @@
+# The door to Chrome's page on the Compose-only path (deploy/hostinger.yml): every request
+# is shown to the agent first, which lets through only a browser that came by a link it
+# gave (src/lineup_agent/browser_door.py). Caddy on the server's address, port 8443, is the
+# only way here from outside.
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	forward_auth agent:8000 {
+		uri /browser-door/check
+	}
+	reverse_proxy browser:3000
+}

@@ -314,6 +314,7 @@ version, `:1`) plus Caddy and Alpine:
 | The code on the console, `sudo lineup setup-code` | in the `setup` container's log, which only the Hostinger account sees (Docker Manager) |
 | `sudo lineup setup --new-code` | restarting the `setup` container after an unused hour; never once answers are in |
 | A timer stops the page's container at the window's end | the warden empties the page's volume and stops reading it; it cannot stop the container |
+| Optional containers started by root with their Compose files | declared in the file, each at a gate the warden opens ([Optional services](#optional-services-without-the-docker-socket)) |
 
 What it cannot keep, said rather than weakened:
 
@@ -363,13 +364,109 @@ the code back is **to check**; until then the page offers an API key or a local 
 The terminal wizard picks Compose files (`COMPOSE_FILE`). A container can't start its
 siblings without the Docker socket, which the setup page must never have. So:
 
-- **Phase 1** ships one deploy compose file with what the essentials need: the agent (the
-  prebuilt image), Caddy and the setup container. The WhatsApp gateway can be in it as
-  well, started only once chosen (a Compose profile), if a small host-side helper applies
-  the profiles the page writes.
-- **The helper** exists only on the cloud-config path (a systemd path unit watching one
-  file, running `docker compose --profile ... up -d`); on Hostinger's link and in the app
-  stores the stack stays fixed, and the optional containers wait for a later answer.
+- **On a server installed by `install.sh`**, root's helper (`deploy/lineup`) runs
+  `docker compose up` with the files the answers pick.
+- **On Hostinger's link** there is no root of ours on the host: the optional services
+  are in the Compose file from the start, each waiting at a gate the warden opens
+  (below). The app stores would take the same file.
+
+### Optional services without the Docker socket
+
+As built for Hostinger (deploy/hostinger.yml, `Gates` in deploy/setup_drop.py,
+service_switches.py, compose/browser/gate-door.Caddyfile). The owner asked for WhatsApp,
+the remote browser and the rest to be turned on and off in one click, from the setup page
+and later from the app, with no terminal; Docker Manager runs one Compose file and
+nothing else.
+
+**The choice.** Two designs were weighed, in this order:
+
+1. *No socket at all*: every optional service declared in the Compose file, so Docker
+   Manager creates it with the rest, its entrypoint replaced by a gate. The gate is a
+   shell loop that idles until the file `on` exists in the service's own gate volume
+   (mounted read-only), then `exec`s the image's own entrypoint and command, whole; a
+   watcher it leaves behind sends `TERM` (then `KILL` 30 s later) to that process once
+   `on` is gone, the container exits, and `restart: unless-stopped` brings it back to
+   the idle gate. Only the warden writes the gates.
+2. *A Docker API proxy of our own*, reachable by the warden only, allowing start, stop,
+   restart and inspect of a fixed list of containers and nothing else.
+
+The first works for every service shipped here, so the second was not built: no
+component has any way to the Docker API. What made the first possible:
+
+- Every image has `/bin/sh` and `sleep` (checked: WAHA, linuxserver Chrome and Chromium,
+  Ubuntu's Squid, alpine/socat, Caddy).
+- Its entrypoint and command are written out as `command`, as `docker image inspect`
+  gives them (`/usr/bin/tini -- /entrypoint.sh` for WAHA, `/init` for linuxserver's
+  s6, Squid's `entrypoint.sh -f … -NYC`); `tests/test_hostinger.py` freezes them.
+- The program stopped by the gate must leave on `TERM`. s6 and tini, PID 1 in their
+  images, do; Squid and Caddy get Compose's `init: true` so that they are not PID 1
+  (which ignores a signal it has no handler for).
+- What the services read from the repository (Squid's rules, Chrome's start scripts and
+  policies, the browser page's door) is copied from the agent's image into a volume by a
+  one-shot `files` container: Docker Manager has no checkout to bind-mount.
+- A one-shot service other services wait for (`browser-proxy-sites`) cannot be gated:
+  `compose up` would wait forever. Squid's gated command writes its empty lists itself.
+- Secrets the services need (WAHA's API key and dashboard password) are made by the
+  warden and kept in the service's own gate volume, mode 600, as `KEY=value` lines the
+  gate exports before `exec`; the agent gets the same key in its settings.
+
+**The path of a switch.**
+
+```
+setup page ──WANTED_FEATURES (allowlist, once)──▶ warden ──"on" + env──▶ gate_<service> (ro in it)
+app ──PUT /features/whatsapp──▶ agent ──/switches/whatsapp "on"──▶ warden ──.env block──▶ agent restarts itself
+```
+
+- At setup, the items the page sends (`WANTED_FEATURES`, checked like every other key)
+  that need a service turn its gate on before the agent first starts.
+- Later, the agent writes one file per service, `on` or `off`, in a volume only it and
+  the warden mount. The warden takes it as it takes the page's drop: a plain file of
+  the agent's uid, not a link, a few bytes, a name in its fixed list (`whatsapp`,
+  `browser`), the content exactly `on` or `off`; anything else is removed unread and
+  logged.
+- The warden writes the agent's settings for what is on under a marked block at the end
+  of `.env` (only when they change) and `services.json` next to it. The agent watches
+  `.env` and, once it changed, stops itself gracefully; Docker starts it again with the
+  new settings. The app shows `restart_needed` meanwhile.
+- WhatsApp is linked from the app: the agent asks WAHA for its QR code
+  (`GET /hub/v1/whatsapp/link`, WAHA's own port is published nowhere). Once linked,
+  the warden asks WAHA who the account is, keeps the id only if it is digits and
+  `@c.us`, and writes `WHATSAPP_CHAT_ID`, unless the page gave one.
+- The remote browser's page has no login of its own on this path (Authelia needs two DNS
+  names under one domain; the server has an IP address). Caddy serves it on the same
+  address, port 8443, through `browser-gate`, which asks the agent about every request
+  (`forward_auth`); the agent lets through a browser holding a session cookie it set when
+  that browser opened a one-time link it gave (`browser_door.py`: ten minutes, once,
+  twelve hours, hashes in memory).
+
+**Threat model.**
+
+| Who is hostile | What it can do | What it cannot |
+|---|---|---|
+| The internet | Reach Caddy (80, 443, 8443): the agent's API (bearer tokens), the page while setup is open, the door (`/browser-door/open`, `/check`) | Reach any optional service directly: no port of theirs is published; open Chrome's page without a live link from the agent; guess a code (192 random bits) |
+| The setup page, taken over | Choose WhatsApp or the browser, as the user could | Name another service, pass a value to one, write the agent's settings beyond the allowlist |
+| The agent, taken over (it holds every secret already) | Turn WhatsApp and the browser on or off; read their keys | Ask for any other container, run a command, give a service a setting, start a container with other options: the warden takes two names and two words |
+| WAHA or Chrome, taken over | What they could anyway (the WhatsApp session, the browser's profile); read their own gate (their own key) | Turn themselves or another service on (gates are read-only in them, each service sees its own); reach the warden, which listens on nothing |
+| The warden, taken over (root in its container) | Edit the agent's settings, turn the two services on or off, read the gates | Touch the host or Docker: no socket, no host path, read-only root, `CapEff` limited to `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `no-new-privileges` |
+
+What a gate cannot do: anything the Compose file does not declare. A switch never
+creates a container, pulls an image, adds a mount, a port or a capability, or changes a
+command; the worst a switch can do is run, as declared, a service the user could have
+turned on, or stop one.
+
+**What it costs**, measured on 2026-12-08: the optional images are downloaded and
+created at the first deploy whether used or not, about 2.3 GB to download for amd64
+(WAHA 1.07 GB, Chrome 1.13 GB, Squid 0.08 GB, socat 0.004 GB; the whole stack about 2.7
+GB) and about 5 GB on disk once unpacked (WAHA 2.9 GB and Chromium 2.0 GB measured on
+arm64). Idle at its gate, each takes 0.6 to 2.6 MB of memory; on, WAHA 0.4 to 0.6 GB,
+Chromium about 0.7 GB. Pulling lazily would need something that can pull, which is the
+socket; neither design avoids the download, the proxy one included (it may not create).
+
+**Not on this path yet.** The knowledge base and the coding agent have no published
+image (they are built from source); once `images.yml` publishes them, each is a gate
+and an entry in `OPTIONAL`. Tailscale needs a key the user types, the drives a login made
+in a terminal, SearXNG an item in the setup's groups: the same mechanism takes each when
+its way in exists.
 
 ### Pairing at the end
 

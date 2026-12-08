@@ -68,6 +68,7 @@ import socket
 import time
 import weakref
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -485,8 +486,11 @@ class RemoteBrowser:
         vpn_country: str = "",
         home: HomeExit | None = None,
         home_sites: list[str] | None = None,
+        door: Callable[[], str] | None = None,
     ) -> None:
         self._cdp = (cdp_host, cdp_port)
+        # A page with no login of its own: each link is a new one-time door (browser_door.py).
+        self._door = door
         # The attribute the elements' numbers sit in (_PAGE_HELPERS_JS), unknown to pages.
         self.mark = f"data-agent-{secrets.token_hex(8)}"
         self.vpn = vpn if abroad_proxy else None
@@ -539,6 +543,10 @@ class RemoteBrowser:
     @property
     def lock(self) -> asyncio.Lock:
         return self._lock
+
+    def login_link(self) -> str:
+        """The page's address for the user, or a new one-time door to it."""
+        return self._door() if self._door is not None else self.public_url
 
     async def page(self) -> Page:
         """The shared window's tab the agent works in: the one it took over (tab_of), as
@@ -1327,7 +1335,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 # request would.
                 raise ParkInstead(str(exc)) from exc
             site = browser.add_site(url)
-        result: dict[str, Any] = {"login_link": browser.public_url, "site": site}
+        result: dict[str, Any] = {"login_link": browser.login_link(), "site": site}
         async with browser.lock:
             browser.bind(ctx, url)
             browser.drive(ctx)  # the agent's own page in this request, not one left open

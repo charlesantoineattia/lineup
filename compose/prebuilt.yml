@@ -1,7 +1,8 @@
 # The agent from its published image instead of a build on this machine: no build tools,
 # minutes saved, the same image on every server (docs/setup.md, "A prebuilt image").
-# It holds documents and the subscription (EXTRAS=documents,subscription, no
-# SYSTEM_PACKAGES): with other parts, leave this file out and build. AGENT_IMAGE picks the release, e.g.
+# It holds documents, the subscription and the remote browser's driver
+# (EXTRAS=documents,subscription,browser, no SYSTEM_PACKAGES): with other parts, leave this
+# file out and build. AGENT_IMAGE picks the release, e.g.
 # ghcr.io/robinalexandre/lineup:1.2.3; each `up` checks the registry for that tag.
 services:
   agent:

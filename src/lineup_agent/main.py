@@ -37,6 +37,9 @@ from lineup_agent.activity_alerts import (
 )
 from lineup_agent.agent import REPEATING_TAG, TASK_TAG, Agent
 from lineup_agent.autonomy import Autonomy
+from lineup_agent.browser_door import BrowserDoor
+from lineup_agent.browser_door import hub_router as hub_browser_door_router
+from lineup_agent.browser_door import router as browser_door_router
 from lineup_agent.chat import ChatChannel
 from lineup_agent.chat_session import (
     PLAN_TAG,
@@ -122,6 +125,7 @@ from lineup_agent.hub_space import router as hub_space_router
 from lineup_agent.hub_store import HubStore
 from lineup_agent.hub_webhook import HubWebhook
 from lineup_agent.hub_webhook import router as hub_webhook_router
+from lineup_agent.hub_whatsapp import router as hub_whatsapp_router
 from lineup_agent.i18n import Strings, strings
 from lineup_agent.icloud_web import (
     ICloudLogin,
@@ -163,6 +167,7 @@ from lineup_agent.sentinel import (
     picture_describer,
 )
 from lineup_agent.sentinel import Outbox as SentinelOutbox
+from lineup_agent.service_switches import open_switches, watch_settings
 from lineup_agent.shared_links import LINKS
 from lineup_agent.speech import ElevenLabs
 from lineup_agent.tasks import (
@@ -813,7 +818,12 @@ def build_registry(
         registry.extend(build_web_page_tools(WebPages(trusted), language=settings.language))
     if settings.data_gouv_enabled and is_france(settings.home_country):
         registry.extend(build_data_gouv_tools(data_gouv_client(http), settings.language))
-    browser = build_browser(settings, http)
+    registry.browser_door = (
+        BrowserDoor(settings.browser_public_url)
+        if settings.browser_door and settings.browser_public_url
+        else None
+    )
+    browser = build_browser(settings, http, registry.browser_door)
     registry.extend(build_browser_tools(browser))
     if browser is not None and browser.vpn is not None:
         # gluetun connects as it starts: the VPN is stopped whenever nothing browses abroad.
@@ -1051,9 +1061,12 @@ def add_drives(
             )
 
 
-def build_browser(settings: Settings, http: httpx.AsyncClient) -> RemoteBrowser | None:
+def build_browser(
+    settings: Settings, http: httpx.AsyncClient, door: BrowserDoor | None = None
+) -> RemoteBrowser | None:
     """The remote Chrome the user logs into (docs/browser.md), with its VPN exit when
-    compose/vpn.yml is there."""
+    compose/vpn.yml is there, and the agent as its page's door when it has no login of its
+    own (browser_door.py)."""
     if not settings.browser_cdp_host:
         return None
     if not settings.browser_public_url:
@@ -1083,6 +1096,7 @@ def build_browser(settings: Settings, http: httpx.AsyncClient) -> RemoteBrowser 
             else None
         ),
         home_sites=settings.browser_home_sites,
+        door=door.link if door is not None else None,
     )
 
 
@@ -3118,6 +3132,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await load_crypt_patterns(settings, http)
     # The hub for the Lineup app (docs/hub.md): its store first, for the pairing tool.
     app.state.hub = open_hub(app, settings.hub_path) if settings.hub_enabled else None
+    # The optional services a warden turns on (deploy/hostinger.yml, service_switches.py).
+    app.state.service_switches = open_switches(settings.service_switches_dir)
     app.state.hub_switches = open_features(app, env) if settings.hub_enabled else None
     # Where the user is, from Lineup (docs/location.md): before the agent, for its tools.
     location = open_location(app, settings, home_today_of(settings), place_namer(settings, http))
@@ -3203,6 +3219,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # handoff sent to a coding job (hub_assistant.py).
         ask = (lambda text: ask_from_app(app, text)) if app.state.chats else None
         app.state.hub_features |= open_assistant(app, ask, job_runner)
+    if app.state.service_switches is not None:
+        # The warden changes .env when a service is switched: the agent starts again on it.
+        background.append(lambda: watch_settings(Path(".env")))
     jobs = [asyncio.create_task(job()) for job in background]
     # Home devices: the departure check and the pet supplies watch (docs/home-devices.md).
     devices = getattr(registry, "devices", {})
@@ -3322,6 +3341,8 @@ app = FastAPI(
 )
 app.include_router(lineup_web_router)
 app.include_router(lineup_links_router)
+# The remote browser's door, when its page has no login of its own (BROWSER_DOOR).
+app.include_router(browser_door_router)
 _bearer = HTTPBearer(auto_error=False)
 # The hub for the Lineup app, under /hub/v1 (docs/hub-api.md): 404 while HUB_ENABLED is off.
 install_hub(app)
@@ -3333,6 +3354,8 @@ app.include_router(hub_notes_router)
 app.include_router(hub_assistant_router)
 app.include_router(hub_chat_router)
 app.include_router(hub_kb_router)
+app.include_router(hub_whatsapp_router)
+app.include_router(hub_browser_door_router)
 app.include_router(hub_push_router)
 app.include_router(hub_autonomy_router)
 app.include_router(hub_followups_router)

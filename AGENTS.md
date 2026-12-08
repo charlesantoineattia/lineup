@@ -134,6 +134,10 @@ src/lineup_agent/
   hub_features.py   the optional features the Lineup app checks for (FEATURES, one list):
                     GET /about, GET/PUT /features, HUB_DIR/features.json; a new feature
                     the app shows registers there (docs/hub-api.md §2.5)
+  service_switches.py  where a warden runs WhatsApp and the remote browser
+                    (deploy/hostinger.yml): the agent asks it, and starts again when its
+                    .env changes; hub_whatsapp.py links WhatsApp from the app's QR code,
+                    browser_door.py is the browser page's door there (one-time links)
   hub_portrait.py   what the assistant learned of the user, in Lineup: the portrait line by
                     line, the memory's facts, the guesses (docs/hub-api.md §21);
                     hub_dreams.py its nights, dreams and ideas kept or dropped (§22)

@@ -12,10 +12,21 @@
 #            hour gives a new code.
 # - warden:  root's side (deploy/setup_drop.py warden): reads the drop volume as hostile,
 #            takes the answers once, writes the agent's settings with a token of its own,
-#            mints the pairing codes within 30 minutes and closes setup after. Root in its
+#            mints the pairing codes within 30 minutes and closes setup after. Then, for as
+#            long as it runs, turns the optional services on and off (below). Root in its
 #            container, without the dangerous capabilities, with no host path and no
 #            Docker socket.
-# - agent:   waits for its settings, then starts; reads them read-only.
+# - agent:   waits for its settings, then starts; reads them read-only, and starts again
+#            by itself when the warden changes them.
+# - files:   copies the image's files the optional services run with into a volume.
+#
+# The optional services (WhatsApp, the remote browser) are created with the rest, each held
+# at its gate: an entrypoint that idles (a shell and `sleep`, under 1 MB) until the warden
+# puts "on" in that service's own gate volume, read-only there, then runs the image's own
+# command; "on" gone, it stops it, and Docker starts the idle gate again. Chosen on the setup
+# page or switched in the app (the agent asks the warden, which checks the name against its
+# fixed list). Nothing gets the Docker socket: a switch runs or stops what this file
+# declares, as it declares it (docs/design/one-click-deploy.md, "Optional services").
 #
 # Runs the published image (docs/setup.md, "A prebuilt image"); nothing is built here.
 name: lineup
@@ -27,6 +38,25 @@ x-locked: &locked
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
+# The gate (above): `command` is then the image's own entrypoint and command, whole. The
+# gate's file "env" holds what the warden gives the service (its secrets), KEY=value.
+x-gate: &gate
+  - /bin/sh
+  - -c
+  - |
+    on() { [ -e /gate/on ]; }
+    trap 'exit 0' TERM INT
+    until on; do sleep 3 & wait $$!; done
+    trap - TERM INT
+    if [ -f /gate/env ]; then
+      while IFS= read -r line || [ -n "$$line" ]; do
+        case "$$line" in [A-Z]*=*) export "$$line" ;; esac
+      done </gate/env
+    fi
+    me=$$$$
+    (while on; do sleep 3; done; kill -TERM "$$me"; sleep 30; kill -KILL "$$me") 2>/dev/null &
+    exec "$$@"
+  - gate
 
 services:
   address:
@@ -84,6 +114,27 @@ services:
         		output discard
         	}
         }
+        # The remote browser's page, when it is on: behind the agent's door.
+        {$$AGENT_DOMAIN}:8443 {
+        	tls {
+        		issuer acme {
+        			dir {$$ACME_CA}
+        			profile shortlived
+        		}
+        	}
+        	@door path /browser-door /browser-door/*
+        	handle @door {
+        		reverse_proxy agent:8000 {
+        			header_up X-Forwarded-For {remote_host}
+        		}
+        	}
+        	handle {
+        		reverse_proxy browser-gate:8080
+        	}
+        	log {
+        		output discard
+        	}
+        }
     command:
       - sh
       - -c
@@ -99,17 +150,36 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
+      - "8443:8443"
     volumes:
       - caddy_data:/data
       - caddy_config:/config
       - lineup_run:/run/lineup:ro
     restart: unless-stopped
 
+  files:
+    image: *image
+    user: "0:0"
+    command:
+      - sh
+      - -c
+      - >-
+        rm -rf /files/browser;
+        if [ -d /app/compose/browser ]; then cp -R /app/compose/browser /files/browser &&
+        chmod -R a+rX,go-w /files/browser; else echo "files: this image has no browser files"; fi
+    <<: *locked
+    network_mode: none
+    volumes:
+      - lineup_files:/files
+    restart: "no"
+
   warden:
     image: *image
     user: "0:0"
     depends_on:
       address:
+        condition: service_completed_successfully
+      files:
         condition: service_completed_successfully
     command:
       - python
@@ -124,6 +194,12 @@ services:
       - /config
       - --address-file
       - /run/lineup/address
+      - --gates
+      - /gates
+      - --switches
+      - /switches
+      - --files
+      - /files
     <<: *locked
     # Only what giving each folder to its user and reading the page's files needs.
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
@@ -132,8 +208,15 @@ services:
       - setup_status:/status
       - agent_config:/config
       - lineup_run:/run/lineup:ro
-    # Exits for good once setup is closed: not started again, even at the next boot.
-    restart: on-failure
+      - agent_switches:/switches
+      - gate_whatsapp:/gates/whatsapp
+      - gate_browser:/gates/browser
+      - lineup_files:/files:ro
+    # The image's check is the agent's: not this container's.
+    healthcheck:
+      disable: true
+    # Setup closes for good; the switches of the optional services stay, at every boot.
+    restart: unless-stopped
 
   setup:
     image: *image
@@ -159,6 +242,8 @@ services:
       - setup_drop:/state
       - setup_status:/status:ro
       - lineup_run:/run/lineup:ro
+    healthcheck:
+      disable: true
     restart: on-failure
 
   agent:
@@ -169,6 +254,9 @@ services:
     environment:
       DATA_DIR: /app/data
       LINEUP_WEB_DIR: /app/web/lineup/dist
+      # Where it asks the warden for an optional service (one file per service).
+      SERVICE_SWITCHES_DIR: /app/switches
+      BROWSER_DOWNLOADS_DIR: /app/browser-downloads
     entrypoint:
       - sh
       - -c
@@ -179,9 +267,132 @@ services:
     # No port on the host: Caddy is the only way in.
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    networks:
+      default:
+      # The remote browser's network, at the one address its proxy and control port allow.
+      browser:
+        ipv4_address: 10.89.42.20
     volumes:
       - agent_data:/app/data
       - agent_config:/app/config:ro
+      - agent_switches:/app/switches
+      - browser_downloads:/app/browser-downloads:ro
+    restart: unless-stopped
+
+  # --- Optional services, each at its gate (above) ----------------------------------------
+
+  # WhatsApp (docs/chat.md): WAHA, linked to your number from the app's QR code. No port:
+  # the agent alone talks to it. On an ARM server: WAHA_IMAGE=devlikeapro/waha:arm.
+  waha:
+    image: ${WAHA_IMAGE:-devlikeapro/waha:latest}
+    entrypoint: *gate
+    command: [/usr/bin/tini, --, /entrypoint.sh]
+    environment:
+      WAHA_DASHBOARD_USERNAME: admin
+      WHATSAPP_SWAGGER_USERNAME: admin
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      WHATSAPP_DOWNLOAD_MEDIA: "True"
+      WHATSAPP_FILES_LIFETIME: "600"
+      WHATSAPP_FILES_MIMETYPES: "audio/,text/,image/jpeg,image/png,image/webp,application/pdf,application/rtf,application/zip,application/msword,application/vnd.ms-,application/vnd.openxmlformats-officedocument.,application/vnd.oasis.opendocument.,application/x-iwork-,application/vnd.apple."
+    volumes:
+      - gate_whatsapp:/gate:ro
+      # The link to the WhatsApp account: whoever reads this volume is that account.
+      - waha_sessions:/app/.sessions
+    restart: unless-stopped
+
+  # The remote browser (docs/browser.md), as compose/browser.yml has it, its page served by
+  # Caddy on port 8443 behind the agent's door. Google Chrome is built for amd64 only: on
+  # an ARM server, BROWSER_IMAGE=lscr.io/linuxserver/chromium:latest.
+  browser:
+    image: ${BROWSER_IMAGE:-lscr.io/linuxserver/chrome:158.0.8127.88-1-ls142}
+    shm_size: 1gb
+    security_opt: [seccomp=unconfined]
+    entrypoint: *gate
+    # The repository's own start scripts and policies (compose/browser), from the image.
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        f=/opt/lineup/browser; mkdir -p /custom-cont-init.d /opt/agent
+        /etc/opt/chrome/policies/managed /etc/chromium/policies/managed &&
+        install -m 755 $$f/browser-profile.sh /custom-cont-init.d/05-profile &&
+        install -m 755 $$f/init-downloads.sh /custom-cont-init.d/10-downloads &&
+        install -m 755 $$f/browser-viewer.sh /custom-cont-init.d/20-viewer &&
+        install -m 644 $$f/viewer/phone-helper.js /opt/agent/phone-helper.js &&
+        install -m 644 $$f/chrome-policies.json /etc/opt/chrome/policies/managed/agent.json &&
+        install -m 644 $$f/chrome-policies.json /etc/chromium/policies/managed/agent.json &&
+        exec /init
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      SELKIES_USE_CSS_SCALING: "true"
+      SELKIES_AUDIO_ENABLED: "false|locked"
+      SELKIES_MODE: websockets
+      SELKIES_ENABLE_DUAL_MODE: "false"
+      RESTART_APP: "true"
+    volumes:
+      - gate_browser:/gate:ro
+      - lineup_files:/opt/lineup:ro
+      - browser_profile:/config
+      - browser_downloads:/downloads
+    networks:
+      browser:
+        ipv4_address: 10.89.42.10
+      browser_page:
+    healthcheck:
+      test: ["CMD-SHELL", "[ ! -e /gate/on ] || curl -sf http://127.0.0.1:9222/json/version"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    restart: unless-stopped
+
+  # Chrome's only way to websites: refuses private destinations (compose/browser/squid.conf).
+  browser-proxy:
+    image: ubuntu/squid:6.6-24.04_edge
+    init: true
+    entrypoint: *gate
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        mkdir -p /etc/squid/sites && : >/etc/squid/sites/home-sites.txt &&
+        : >/etc/squid/sites/vpn-sites.txt && : >/etc/squid/sites/home-peer.conf &&
+        exec entrypoint.sh -f /opt/lineup/browser/squid.conf -NYC
+    volumes:
+      - gate_browser:/gate:ro
+      - lineup_files:/opt/lineup:ro
+    networks:
+      browser:
+        ipv4_address: 10.89.42.30
+      browser_egress:
+    restart: unless-stopped
+
+  # Chrome's control port, relayed to the agent's address alone (compose/browser/browser-cdp.sh).
+  browser-cdp:
+    image: alpine/socat:1.8.0.3
+    network_mode: service:browser
+    entrypoint: *gate
+    command: [/bin/sh, /opt/lineup/browser/browser-cdp.sh]
+    volumes:
+      - gate_browser:/gate:ro
+      - lineup_files:/opt/lineup:ro
+    depends_on:
+      browser:
+        condition: service_started
+    restart: unless-stopped
+
+  # The door to Chrome's page: asks the agent first (compose/browser/gate-door.Caddyfile).
+  browser-gate:
+    image: caddy:2
+    init: true
+    entrypoint: *gate
+    command: [caddy, run, --config, /opt/lineup/browser/gate-door.Caddyfile, --adapter, caddyfile]
+    volumes:
+      - gate_browser:/gate:ro
+      - lineup_files:/opt/lineup:ro
+    networks: [default, browser_page]
     restart: unless-stopped
 
 networks:
@@ -192,6 +403,15 @@ networks:
       config:
         - subnet: 10.89.231.0/24
           ip_range: 10.89.231.128/25
+  # The remote browser's, as compose/browser.yml has them (the same fixed addresses).
+  browser:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.89.42.0/24
+  browser_page:
+    internal: true
+  browser_egress:
 
 volumes:
   agent_data:
@@ -201,3 +421,10 @@ volumes:
   setup_drop:
   setup_status:
   lineup_run:
+  lineup_files:
+  agent_switches:
+  gate_whatsapp:
+  gate_browser:
+  waha_sessions:
+  browser_profile:
+  browser_downloads:

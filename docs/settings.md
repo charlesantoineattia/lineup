@@ -237,6 +237,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `DATA_GOUV_ENABLED` | `true` | France's public open data (data.gouv.fr), offered only with `HOME_COUNTRY=FR`. |
 | `INVESTIGATIONS_ENABLED` | `false` | The investigation tools. |
 | `PUBLIC_URL` | unset | The agent's own public address, for reverse image search, the Lineup app's pairing link and the iCloud login from the chat. |
+| `SERVICE_SWITCHES_DIR` | unset | Set by `deploy/hostinger.yml`: the folder where the agent asks the warden to turn WhatsApp or the remote browser on or off, from the app's features; the agent starts again when the warden changes its settings ([install.md](install.md#in-one-click-at-hostinger)). |
 
 ### Memory and knowledge
 
@@ -419,6 +420,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | Setting | Default | What it does |
 |---|---|---|
 | `BROWSER_PUBLIC_URL` | unset | The address of the browser's page, sent to you as the login link. Empty: no browser. |
+| `BROWSER_DOOR` | `false` | The page has no login of its own: the agent is its door, and each link it sends opens the page once, for one browser, for twelve hours. Set by the warden of `deploy/hostinger.yml` ([install.md](install.md#in-one-click-at-hostinger)). |
 | `BROWSER_CDP_HOST`, `BROWSER_CDP_PORT`, `BROWSER_DOWNLOADS_DIR` | set by `compose/browser.yml` | Chrome's control port and its downloads folder. |
 | `BROWSER_IMAGE` *(Compose)* | Google Chrome stable | The browser's image. Google builds Chrome for amd64 only: on arm64, a Chromium image such as `lscr.io/linuxserver/chromium:latest`. |
 | `BROWSER_GATE` *(Compose)* | `login` | `tailnet`: the page is served to your Tailscale devices only, with no login of its own. |

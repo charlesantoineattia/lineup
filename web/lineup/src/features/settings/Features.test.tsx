@@ -127,6 +127,44 @@ describe('optional features', () => {
     expect(screen.getByText(/elle apparaîtra au prochain démarrage du serveur/)).toBeInTheDocument();
   });
 
+  it('links WhatsApp with its QR code once the server runs it', async () => {
+    signIn();
+    let linking = 'scan';
+    mockFetch({
+      'GET /hub/v1/about': { body: { assistant_name: 'Sam', languages: ['fr'], features: ALL } },
+      'GET /hub/v1/features': { body: { features: [state('whatsapp', 'WhatsApp')] } },
+      'GET /hub/v1/whatsapp/link': () => ({
+        body: { state: linking, qr: linking === 'scan' ? 'data:image/png;base64,iVBORw0KGgo=' : null, chat: false },
+      }),
+    });
+    renderApp('/settings/features');
+    const qr = await screen.findByRole('img', { name: 'Code QR qui lie WhatsApp' });
+    expect(qr).toHaveAttribute('src', 'data:image/png;base64,iVBORw0KGgo=');
+    expect(screen.getByText(/Appareils connectés › Connecter un appareil/)).toBeInTheDocument();
+    linking = 'linked';
+    expect(await screen.findByText(/WhatsApp est lié/, {}, { timeout: 8000 })).toBeInTheDocument();
+  }, 10000);
+
+  it('opens the remote browser through a one-time link', async () => {
+    signIn();
+    const opened = { opener: {} as unknown, location: { href: '' }, close: vi.fn() };
+    vi.stubGlobal('open', vi.fn(() => opened));
+    const calls = mockFetch({
+      'GET /hub/v1/about': { body: { assistant_name: 'Sam', languages: ['fr'], features: ALL } },
+      'GET /hub/v1/features': {
+        body: { features: [state('browser', 'Navigateur à distance'), state('whatsapp', 'WhatsApp', { on: false, served: false })] },
+      },
+      'POST /hub/v1/browser/door': { body: { link: 'https://203.0.113.5:8443/browser-door/open?code=abc', expires_in: 600 } },
+    });
+    renderApp('/settings/features');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir le navigateur' }));
+    await waitFor(() => expect(opened.location.href).toBe('https://203.0.113.5:8443/browser-door/open?code=abc'));
+    expect(opened.opener).toBeNull();
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/hub/v1/browser/door')).toBe(true);
+    // WhatsApp off: no code asked for.
+    expect(calls.some((c) => c.path.startsWith('/hub/v1/whatsapp'))).toBe(false);
+  });
+
   it('keeps Aujourd’hui to the features that are on', () => {
     const overview = fixtures.overview as unknown as Overview;
     const withMeals: Overview = {

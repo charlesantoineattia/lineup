@@ -69,7 +69,7 @@ SUBSCRIPTION_HELP = (
 CHATGPT = "chatgpt-subscription"
 CHATGPT_HELP = "ChatGPT, on your ChatGPT plan through Codex: no API bill, slower replies"
 # What the published image is built with (.github/workflows/images.yml).
-PUBLISHED_EXTRAS = {"documents", "subscription"}
+PUBLISHED_EXTRAS = {"documents", "subscription", "browser"}
 DISPLAYS = {
     "chat": "replies read in a chat: the wait is fine",
     "notification": "briefings and other notifications: a few seconds more",
@@ -2150,7 +2150,7 @@ def closing(
         if "compose/prebuilt.yml" in files and (
             not extras <= PUBLISHED_EXTRAS or env.get("SYSTEM_PACKAGES")
         ):
-            p.say("  The prebuilt image has documents and the subscription only: take")
+            p.say("  The prebuilt image has documents, the subscription and the browser only: take")
             p.say("  compose/prebuilt.yml out of COMPOSE_FILE to build with EXTRAS and")
             p.say("  SYSTEM_PACKAGES here.")
         if address:

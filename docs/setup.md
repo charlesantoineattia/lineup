@@ -114,8 +114,8 @@ AGENT_IMAGE=ghcr.io/robinalexandre/lineup:1.2.3
 The command stays `scripts/dc up -d --build`: the agent is pulled instead of built, the
 other containers as before. Mind:
 
-- The image has documents and Claude on your subscription
-  (`EXTRAS=documents,subscription`, no `SYSTEM_PACKAGES`). For voice messages, home
+- The image has documents, Claude on your subscription and the remote browser's driver
+  (`EXTRAS=documents,subscription,browser`, no `SYSTEM_PACKAGES`). For voice messages, home
   devices' libraries, iCloud or the investments, build it here; the wizard says so when it
   sees both.
 - Keep the checkout and the image on the same release (`git checkout v1.2.3` and
