@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: e1df20491826ae0d8edb4d1d4dd29a8ff3b49c3251a97f0bb56b6aa2cc95a806
+source-sha256: c3ee5f7a4cfc043a83e0cc287e2a5f72a49717afa98d511cee06df940e2f0da8
 ---
 
 # Installer sur un serveur, en une commande
@@ -16,15 +16,42 @@ fait peut se faire à la main à partir de là.
 - Un serveur sous **Ubuntu 24.04 ou 22.04, ou Debian 12**, et son accès root (ou un
   utilisateur avec `sudo`). N'importe quel hébergeur convient : Hetzner, DigitalOcean,
   Hostinger, OVHcloud, Scaleway, Linode, ou un ordinateur à la maison.
-- **2 Go de mémoire** pour l'agent, **4 Go** avec les conteneurs en option (le navigateur
-  distant, la base de connaissances). Avec moins de 3,5 Go et sans swap, l'installation
-  ajoute un fichier de swap de 2 Go, dont la première construction a besoin.
-- **20 Go de disque.**
+- **La mémoire et le disque selon ce que vous voulez lui faire faire** :
+  [quelle taille de serveur](#quelle-taille-de-serveur), ci-dessous. Avec moins de 3,5 Go
+  de mémoire et sans swap, l'installation ajoute un fichier de swap de 2 Go, dont la
+  première construction a besoin.
 - **Les ports 80 et 443** ouverts vers le serveur (dans le pare-feu de l'hébergeur, si
   vous en utilisez un), pour son certificat HTTPS et la page ; et le 22 pour SSH.
 - Une clé d'API pour le modèle que vous choisissez (étape 2 de
   [setup.md](setup.md#2-le-modèle)), ou le jeton de votre abonnement Claude, ou un modèle
   local.
+
+## Quelle taille de serveur
+
+Choisissez la taille selon ce que vous voulez que Lineup fasse ; vous pourrez passer à une
+offre plus grande ensuite, les données restent. Mesuré sur un serveur avec tout activé, au
+repos : l'agent environ 1,2 Go de mémoire, la base de connaissances environ 0,85 Go, le
+navigateur distant environ 1 Go, le pont WhatsApp 0,3 à 0,5 Go, l'agent de code environ
+2,2 Go ; quelque 6 Go utilisés en tout.
+
+| Ce que vous voulez | Mémoire | Processeurs | Disque | Chez Hostinger |
+|---|---|---|---|---|
+| **L'essentiel** : discussion, mails, agenda, mémoire, rêves ; l'IA par clé d'API ou votre abonnement Claude | 4 Go | 1 à 2 vCPU | 20 Go | KVM 1 |
+| **Complet** (conseillé) : l'essentiel, plus WhatsApp, la base de connaissances, le navigateur distant, plusieurs boîtes mail | 8 Go | 2 vCPU | 40 Go | KVM 2 |
+| **Avec l'agent de code** : des tâches de code sur vos dépôts, en plus de tout le reste | 16 Go | 4 vCPU | 80 Go | KVM 4 |
+
+- **Le disque** : l'image de l'agent prend environ 0,8 Go sur le disque (0,3 Go à
+  télécharger), Claude Code pour l'abonnement Claude compris. Le navigateur distant et le
+  pont WhatsApp font environ 1 Go chacun à télécharger, davantage une fois décompressés ;
+  l'agent de code garde des copies de vos dépôts et un cache de 5 Go au plus
+  (`CODER_CACHE_MAX_GB`). Laissez de la place pour ce que l'agent garde (mails, documents,
+  mémoire) et pour les mises à jour du système.
+- **Une IA locale (Ollama)** n'est pas conseillée sur un serveur loué : sans carte
+  graphique, un modèle répond lentement, et il lui faut 16 Go de mémoire ou plus en plus du
+  reste. Une clé d'API ou votre abonnement Claude répondent plus vite pour moins cher.
+- Les offres de Hostinger ([sa page VPS](https://www.hostinger.com/fr/vps), vérifiée le
+  2026-12-08) : KVM 1, c'est 1 vCPU, 4 Go, 50 Go de disque ; KVM 2, 2 vCPU, 8 Go, 100 Go ;
+  KVM 4, 4 vCPU, 16 Go, 200 Go. N'importe quel hébergeur convient avec les mêmes chiffres.
 
 ## Avec un terminal
 
@@ -116,9 +143,16 @@ ci-dessus y est un conteneur, avec les mêmes règles :
 
 Ce qui change par rapport à un serveur installé par `install.sh` :
 
-- **Des modèles avec une clé d'API, ou tout serveur compatible OpenAI.** L'abonnement Claude
-  et Ollama sur le serveur demandent l'installation ci-dessus : l'image publiée ne contient
-  pas Claude Code, et rien d'autre ne tourne à côté d'elle.
+- **Tous les modèles sauf Ollama.** Une clé d'API, tout serveur compatible OpenAI, ou votre
+  **abonnement Claude** : l'image publiée contient Claude Code, et la page demande le jeton
+  de `claude setup-token` exactement comme sur un serveur installé ci-dessus (la même
+  vérification, gardé seulement dans le fichier de réglages de l'agent, jamais affiché ni
+  journalisé). Ollama n'est pas proposé : rien d'autre ne tourne à côté de l'image, et un
+  petit serveur sans carte graphique ne ferait de toute façon pas bien tourner un modèle
+  ([quelle taille de serveur](#quelle-taille-de-serveur)).
+- **Le fichier de réglages** est en `root:10001` mode 640 (l'agent tourne en 10001 et le
+  lit, en lecture seule), là où un serveur installé ci-dessus l'a en mode 600 pour root
+  seul.
 - **La page s'arrête d'elle-même.** À la fin de l'installation, le `warden` cesse de lire ce
   que la page écrit et vide son dossier, mais il ne peut pas supprimer son conteneur (il
   faudrait le socket Docker, que rien n'obtient ici). Une page prise en main pourrait
@@ -142,6 +176,13 @@ répondre 404 avec le volume de la page vide ; après un redémarrage, l'agent a
 les conteneurs d'installation sont restés arrêtés. Pas fait : le Docker Manager de
 Hostinger lui-même.
 
+**L'abonnement dans ce parcours, 2026-12-08** : l'image construite avec Claude Code pour
+arm64 (0,8 Go, 0,3 Go compressée) a démarré l'agent depuis un fichier de réglages en lecture
+seule avec `ENGINE=subscription` et affiché `engine: Claude subscription (...)` ; les
+réponses de la page passant par le `warden` jusqu'aux réglages de l'agent, le jeton dans
+aucun journal ni aucun autre fichier, par `tests/test_hostinger.py`. Pas fait : un vrai
+abonnement Claude qui répond dans ce parcours, amd64.
+
 ## La page d'installation
 
 À `https://<l'adresse du serveur>/setup`, en français ou en anglais, sur téléphone ou
@@ -151,7 +192,8 @@ ordinateur :
 2. **L'IA** : une clé d'API (Anthropic, OpenAI, Mistral, Gemini, Groq, OpenRouter, avec un
    lien vers l'endroit où chacune se crée), votre **abonnement Claude** (lancez
    `claude setup-token` sur un ordinateur avec un navigateur et collez le jeton, comme dans
-   le terminal), un modèle sur le serveur avec Ollama, ou tout serveur compatible OpenAI.
+   le terminal), un modèle sur le serveur avec Ollama (pas dans le parcours Hostinger), ou
+   tout serveur compatible OpenAI.
 3. **La maison** : votre ville, cherchée avec Open-Meteo pour la météo et les temps de
    trajet.
 4. **L'app** : l'app Lineup est la façon de lui parler ; les guides, le journal

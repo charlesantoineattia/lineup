@@ -64,6 +64,10 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
+          # With Claude Code inside (the subscription extra), so that a deploy that only
+          # runs this image (deploy/hostinger.yml) can answer on a Claude plan too.
+          build-args: |
+            EXTRAS=documents,subscription
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

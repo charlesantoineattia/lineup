@@ -244,7 +244,8 @@ def apply(
     """Takes the page's answers once: refused when they were taken already (the marker)
     or the server is set up (.env with a token). ``out_group``: .env readable by that group
     too (the agent's, when no root starts it); ``compose_only``: nothing that needs another
-    container or a bigger image than the published one (deploy/hostinger.yml)."""
+    container than the published image (deploy/hostinger.yml), which has Claude Code in it
+    for the subscription but runs no Ollama next to it."""
     try:
         if os.path.lexists(marker):
             raise Refused("answers already applied once: sudo lineup setup --reopen first")
@@ -253,10 +254,7 @@ def apply(
         if acme_ca and not _URL.fullmatch(acme_ca):
             raise Refused("--acme-ca: not an https URL")
         env = checked(read_dropped(drop / "apply.env", uid), address)
-        if compose_only and (
-            env.get("ENGINE") == "subscription"
-            or (env.get("LLM_PROVIDER") == "ollama" and "LLM_BASE_URL" not in env)
-        ):
+        if compose_only and env.get("LLM_PROVIDER") == "ollama" and "LLM_BASE_URL" not in env:
             raise Refused("this model needs a server installed by deploy/install.sh")
         mode = 0o600 if out_group is None else 0o640
         write_root_file(out, render(env, address, acme_ca), mode, group=out_group)

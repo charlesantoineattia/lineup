@@ -596,6 +596,7 @@ def test_the_prebuilt_image_is_said_to_lack_the_parts_picked_beyond_the_default(
     files = "docker-compose.yml:compose/prebuilt.yml"
     for env, warned in (
         ({"COMPOSE_FILE": files}, False),
+        ({"COMPOSE_FILE": files, "EXTRAS": "documents,subscription"}, False),
         ({"COMPOSE_FILE": files, "EXTRAS": "documents,voice"}, True),
         ({"COMPOSE_FILE": files, "SYSTEM_PACKAGES": "adb"}, True),
         ({"EXTRAS": "documents,voice"}, False),

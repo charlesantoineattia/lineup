@@ -243,8 +243,9 @@ def test_the_page_cannot_hand_root_a_token_or_a_model_this_image_cannot_run(ward
     for bad in (
         GOOD + "AGENT_API_TOKEN=" + "a" * 43 + "\n",
         GOOD.replace("anthropic", "ollama"),
-        GOOD + "ENGINE=subscription\nCLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-x\n",
         GOOD + "COMPOSE_FILE=evil.yml\n",
+        GOOD + "ENGINE=subscription\nCLAUDE_CODE_OAUTH_TOKEN=tok$(id)\n",
+        GOOD + "ENGINE=api\nCLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-x\n",
     ):
         (warden.drop / "apply.env").write_text(bad)
         assert warden.tick()
@@ -307,12 +308,90 @@ def test_the_address_file_is_an_address_and_nothing_else(tmp_path):
 
 
 def test_the_page_offers_only_what_the_published_image_runs():
-    assert web.wizard.SUBSCRIPTION not in web.COMPOSE_ONLY_PROVIDERS
-    assert "ollama" not in web.COMPOSE_ONLY_PROVIDERS
-    assert "anthropic" in web.COMPOSE_ONLY_PROVIDERS
+    assert web.COMPOSE_ONLY_PROVIDERS == [p for p in web.PROVIDERS if p != "ollama"]
+    assert web.wizard.SUBSCRIPTION in web.COMPOSE_ONLY_PROVIDERS
     answers = {"model": {"provider": "ollama", "model": "m"}}
     with pytest.raises(web.BadAnswer):
         web.build_env(answers, address=ADDRESS, providers=web.COMPOSE_ONLY_PROVIDERS)
+
+
+def test_the_published_image_has_claude_code_in_it():
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "images.yml").read_text())
+    build = next(
+        s for s in workflow["jobs"]["agent"]["steps"] if "build-push-action" in s.get("uses", "")
+    )
+    args = dict(line.split("=", 1) for line in build["with"]["build-args"].split())
+    assert set(args["EXTRAS"].split(",")) == web.wizard.PUBLISHED_EXTRAS
+    assert "subscription" in web.wizard.PUBLISHED_EXTRAS
+    pyproject = (ROOT / "pyproject.toml").read_text()
+    assert re.search(r'^subscription = \["claude-agent-sdk', pyproject, flags=re.M)
+
+
+TOKEN = "sk-ant-oat01-" + "Q" * 80
+SUBSCRIPTION_ANSWERS = {
+    "assistant_name": "Ada",
+    "language": "fr",
+    "timezone": "Europe/Paris",
+    "model": {"provider": "claude-subscription", "subscription_token": TOKEN, "model": ""},
+    "home": {"city": ""},
+    "app": {},
+    "telegram": {},
+}
+
+
+def test_the_subscription_needs_its_token_on_this_path_too():
+    for model in (
+        {"provider": "claude-subscription", "model": ""},
+        {"provider": "claude-subscription", "subscription_token": "tok\nENGINE=api"},
+        {"provider": "claude-subscription", "subscription_token": "tok$(id)"},
+    ):
+        with pytest.raises(web.BadAnswer) as error:
+            web.build_env(
+                {**SUBSCRIPTION_ANSWERS, "model": model},
+                address=ADDRESS,
+                providers=web.COMPOSE_ONLY_PROVIDERS,
+            )
+        assert error.value.field == "subscription_token"
+
+
+def test_the_subscription_goes_from_the_page_to_the_agent_through_the_warden(warden, capsys):
+    logged: list[str] = []
+    warden.log = logged.append
+    page = web.Setup(
+        warden.drop,
+        address=ADDRESS,
+        status=warden.status,
+        providers=web.COMPOSE_ONLY_PROVIDERS,
+        clock=warden.clock_stub,
+    )
+    page.open()
+    assert page.defaults()["providers"] == web.COMPOSE_ONLY_PROVIDERS
+    status, _ = page.apply(SUBSCRIPTION_ANSWERS)
+    assert status == 200
+    dropped = warden.drop / "apply.env"
+    assert stat.S_IMODE(dropped.stat().st_mode) == 0o600
+    assert "AGENT_API_TOKEN" not in dropped.read_text()  # root makes it
+
+    assert warden.tick()
+    _mark_now(warden)
+    assert not dropped.exists()
+    env = dict(
+        line.split("=", 1)
+        for line in (warden.config / ".env").read_text().splitlines()
+        if "=" in line and not line.startswith("#")
+    )
+    assert env["ENGINE"] == "subscription" and env["CLAUDE_CODE_OAUTH_TOKEN"] == TOKEN
+    assert env["LLM_PROVIDER"] == "anthropic" and "LLM_API_KEY" not in env
+    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/deploy.yml"  # no other container
+    info = (warden.config / ".env").stat()
+    assert stat.S_IMODE(info.st_mode) == 0o640 and info.st_gid == GID  # root's, the agent reads
+    assert (warden.status / "apply-status").read_text() == "ready\n"
+
+    # Never written anywhere else, never logged, never shown to the page.
+    for path in [*warden.status.iterdir(), *warden.drop.iterdir()]:
+        assert TOKEN not in path.read_text(errors="replace"), path.name
+    assert not any(TOKEN in line for line in logged)
+    assert TOKEN not in capsys.readouterr().out
 
 
 def test_a_restart_after_an_unused_hour_gives_a_new_code_never_after_answers(tmp_path):

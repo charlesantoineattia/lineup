@@ -182,6 +182,39 @@ def render(template: str, text: dict[str, str], raw: dict[str, str]) -> str:
     return _PLACEHOLDER.sub(fill, template)
 
 
+# The server's size by what the user wants (docs/install.md, "How big a server"), with the
+# Hostinger plan of the same size; the second is the one recommended.
+SIZES = (("size1", "KVM 1"), ("size2", "KVM 2"), ("size3", "KVM 4"))
+RECOMMENDED_SIZE = "size2"
+
+
+def sizing_block(text: dict[str, str], *, plans: bool, heading: str) -> str:
+    items = []
+    for key, plan in SIZES:
+        name = html.escape(text[f"{key}_name"])
+        if key == RECOMMENDED_SIZE:
+            name += f' <span class="badge">{html.escape(text["size_recommended"])}</span>'
+        plan_line = (
+            f'<p class="size-plan">{html.escape(text["size_plan"].format(plan=plan))}</p>'
+            if plans
+            else ""
+        )
+        css = "size recommended" if key == RECOMMENDED_SIZE else "size"
+        items.append(
+            f'<li class="{css}"><p class="size-name">{name}</p>'
+            f'<p class="size-what">{html.escape(text[f"{key}_what"])}</p>'
+            f'<p class="size-specs">{html.escape(text[f"{key}_specs"])}</p>{plan_line}</li>'
+        )
+    return (
+        '<div class="sizes">'
+        f"<{heading}>{html.escape(text['size_title'])}</{heading}>"
+        f'<p class="sizes-lead">{html.escape(text["size_lead"])}</p>'
+        f'<ul class="size-list">{"".join(items)}</ul>'
+        f'<p class="note">{html.escape(text["size_local"])}</p>'
+        "</div>"
+    )
+
+
 def hostinger_block(text: dict[str, str], values: dict[str, str]) -> str:
     """Hostinger's one-click link, with the project's referral code and said to be an
     affiliate link right under it; nothing without a code."""
@@ -196,7 +229,8 @@ def hostinger_block(text: dict[str, str], values: dict[str, str]) -> str:
         '<div class="hostinger">'
         f"<h3>{html.escape(text['hostinger_title'])}</h3>"
         f"<p>{html.escape(text['hostinger_text'])}</p>"
-        f'<p><a class="button" href="{href}" rel="sponsored noopener">'
+        + sizing_block(text, plans=True, heading="h4")
+        + f'<p><a class="button" href="{href}" rel="sponsored noopener">'
         f"{html.escape(text['hostinger_button'])}</a></p>"
         f'<p class="affiliate">{html.escape(text["hostinger_affiliate"])}</p>'
         "</div>"
@@ -237,11 +271,16 @@ def fragments(
         for other in LANGUAGES
     )
     alternates += f'\n<link rel="alternate" hreflang="x-default" href="{html.escape(base)}/">'
+    hostinger = hostinger_block(text, values)
+    # With Hostinger first, the sizes are in its block; without it, before the three steps.
+    generic = text["get_generic"] if hostinger else text["get_generic_alone"]
     return {
         "mark": (SRC / "mark.svg").read_text().strip(),
         "cloud_config": html.escape(CLOUD_INIT.read_text()),
         "install_command": html.escape(INSTALL_COMMAND),
-        "hostinger": hostinger_block(text, values),
+        "hostinger": hostinger,
+        "sizing": "" if hostinger else sizing_block(text, plans=False, heading="h3"),
+        "get_generic": f'<h3 class="get-generic">{html.escape(generic)}</h3>',
         "app_store": app_store,
         "app_banner": banner,
         "donate": "\n".join(donate),

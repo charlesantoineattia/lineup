@@ -606,27 +606,124 @@ h2 {
 
 .hostinger {
   margin-top: 28px;
-  max-width: 44em;
-  padding: 22px;
+  padding: clamp(18px, 3vw, 28px);
   border-radius: var(--radius-lg);
   border: 1px solid var(--separator);
 }
 
 .hostinger h3 {
-  font-size: 1.05rem;
+  font-size: 1.2rem;
 }
 
-.hostinger p {
+.hostinger > p {
   margin-top: 10px;
+  max-width: 44em;
   color: var(--label-secondary);
 }
 
 .hostinger .affiliate {
+  max-width: 44em;
   font-size: 13.5px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--amber-wash);
   color: var(--amber-text);
+}
+
+.sizes {
+  margin-top: 22px;
+}
+
+.get > .sizes {
+  margin-top: 28px;
+}
+
+.hostinger .sizes + p {
+  margin-top: 20px;
+}
+
+.sizes h3,
+.sizes h4 {
+  font-size: 1.05rem;
+}
+
+.sizes .sizes-lead {
+  margin-top: 6px;
+  max-width: 44em;
+  color: var(--label-secondary);
+}
+
+.size-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.size {
+  min-width: 0;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-grouped);
+  border: 1px solid transparent;
+}
+
+.size.recommended {
+  border-color: var(--tint);
+  background: var(--tint-wash);
+}
+
+.size p {
+  margin: 0;
+}
+
+.size .size-name {
+  font-weight: 650;
+  color: var(--label);
+}
+
+.size .badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--tint-contrast);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.size .size-what {
+  margin-top: 6px;
+  font-size: 14.5px;
+  color: var(--label-secondary);
+}
+
+.size .size-specs {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.size .size-plan {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--tint-text);
+}
+
+.sizes .note {
+  margin-top: 12px;
+  max-width: 44em;
+  color: var(--label-secondary);
+}
+
+.get-generic {
+  margin-top: 40px;
+  font-size: 1.2rem;
 }
 
 .get .next {
@@ -635,7 +732,8 @@ h2 {
 }
 
 @media (max-width: 860px) {
-  .get-steps {
+  .get-steps,
+  .size-list {
     grid-template-columns: minmax(0, 1fr);
   }
 }
