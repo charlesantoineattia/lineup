@@ -77,9 +77,19 @@ OFF = (
     "sleep_tool",
     "memories",
     "skill_mcp_dependency_install",
+    # The auto-reviewer that may approve a request in the user's place.
+    "guardian_approval",
 )
+# The approval policy that sends every command to the client, given per thread (the config
+# key refuses this value): with Codex 0.174.0, "untrusted" asked even for ls, pwd, cat and
+# echo (each declined here), where "on-request", "never" and the granular policy ran ls
+# without asking. Checked again on each bump.
+APPROVAL_POLICY = "untrusted"
 CONFIG = (
     *(f"features.{name}=false" for name in OFF),
+    # No MCP server at all, whatever a config file would add.
+    "mcp_servers={}",
+    'approvals_reviewer="user"',
     'web_search="disabled"',
     "skills.include_instructions=false",
     "tools.experimental_request_user_input.enabled=false",
@@ -102,8 +112,11 @@ APPROVALS = {
     "execCommandApproval",
     "applyPatchApproval",
 }
-# Items that mean Codex acted by itself: never expected here.
-OWN_ACTIONS = {"commandExecution", "fileChange", "mcpToolCall", "webSearch", "imageView"}
+# The only items a turn may hold: the user's message, Codex's words and reasoning, the
+# agent's own tools, and the history squeezed when it grows long. Any other one (a command,
+# a file change, an MCP or web call, a sub-agent, a kind added in a later Codex) stops the
+# turn as soon as it starts and turns the engine off.
+ALLOWED_ITEMS = {"userMessage", "agentMessage", "reasoning", "dynamicToolCall", "contextCompaction"}
 TURN_SECONDS = 600
 LOGIN_SECONDS = 15 * 60
 RPC_LIMIT = 64 * 1024 * 1024
@@ -117,6 +130,8 @@ class Codex:
         self._process = process
         self._deadline = deadline
         self._ids = 0
+        # Ended at once, not given its end of input: it started something it must not.
+        self.stop_now = False
 
     async def send(self, message: dict[str, Any]) -> None:
         assert self._process.stdin is not None
@@ -381,6 +396,11 @@ class CodexEngine:
             await codex.notify("initialized")
             yield codex
         finally:
+            if process.returncode is None and not codex.stop_now and process.stdin:
+                # Its end of input: it reads what was sent (a refusal) and exits.
+                process.stdin.close()
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(process.wait(), 2)
             if process.returncode is None:
                 process.terminate()
                 try:
@@ -412,7 +432,9 @@ class CodexEngine:
                     {
                         **({"model": self._model} if self._model else {}),
                         "cwd": str(folder),
-                        "approvalPolicy": "untrusted",
+                        "approvalPolicy": APPROVAL_POLICY,
+                        # Every request to the client, never to Codex's own auto-reviewer.
+                        "approvalsReviewer": "user",
                         "sandbox": "read-only",
                         "baseInstructions": system,
                         "ephemeral": True,
@@ -484,22 +506,29 @@ class CodexEngine:
                 await self._tool(codex, message, params, state, call, max_turns, thread)
                 return
             if method in APPROVALS:
+                # Declined, never run: then the turn stops and the engine is off.
                 await codex.send({"id": message["id"], "result": {"decision": "decline"}})
                 self._broken = True
+                log.error("Codex asked to act by itself (%s): declined, engine off", method)
                 raise SubscriptionUnavailable(
-                    f"Codex asked to act by itself ({method}): refused, and the engine is "
+                    f"Codex asked to act by itself ({method}): declined, and the engine is "
                     "off until the agent restarts"
                 )
             await codex.refuse(message)
             return
-        if method == "item/completed":
+        if method in {"item/started", "item/completed"}:
             item = params.get("item") or {}
             kind = item.get("type")
-            if kind == "agentMessage":
-                state.text(str(item.get("text") or ""))
-            elif kind in OWN_ACTIONS:
+            if kind not in ALLOWED_ITEMS:
+                codex.stop_now = True
                 self._broken = True
-                raise SubscriptionUnavailable(f"Codex acted by itself ({kind}): refused")
+                log.error("Codex started a %s item: turn stopped, engine off", kind)
+                raise SubscriptionUnavailable(
+                    f"Codex acted by itself ({kind}): stopped, and the engine is off until "
+                    "the agent restarts"
+                )
+            if method == "item/completed" and kind == "agentMessage":
+                state.text(str(item.get("text") or ""))
         elif method == "turn/completed":
             outcome["turn"] = params.get("turn") or {}
         elif method == "error":

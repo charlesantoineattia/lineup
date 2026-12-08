@@ -60,6 +60,11 @@ def sent(tmp_path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in lines]
 
 
+def ran(tmp_path: Path) -> bool:
+    """The stand-in ran a command: it was approved."""
+    return (tmp_path / "codex" / "ran").exists()
+
+
 def left(folder: str) -> bool:
     return Path(folder).exists()
 
@@ -156,26 +161,66 @@ def test_every_tool_of_codex_s_own_is_switched_off(tmp_path):
     ):
         assert setting in flags
     assert flags == list(CONFIG)
+    # No MCP server, and no approval left to Codex's own reviewer.
+    assert "mcp_servers={}" in flags and 'approvals_reviewer="user"' in flags
+    assert "features.guardian_approval=false" in flags
+
+
+async def test_every_command_goes_to_the_client_never_to_codex_s_reviewer(tmp_path):
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "Hi."}]})
+    await engine.complete("s", "Hi")
+    started = requests(tmp_path, "thread/start")[0]["params"]
+    assert started["approvalPolicy"] == engine_codex.APPROVAL_POLICY == "untrusted"
+    assert started["approvalsReviewer"] == "user" and started["sandbox"] == "read-only"
 
 
 @pytest.mark.parametrize(
-    "ask", ["item/commandExecution/requestApproval", "item/fileChange/requestApproval"]
+    "ask",
+    [
+        "item/commandExecution/requestApproval",
+        "item/fileChange/requestApproval",
+        "item/permissions/requestApproval",
+        "execCommandApproval",
+        "applyPatchApproval",
+    ],
 )
-async def test_codex_asking_to_act_by_itself_is_refused_and_turns_the_engine_off(tmp_path, ask):
+async def test_an_approval_codex_asks_for_is_declined_nothing_runs_and_the_engine_is_off(
+    tmp_path, ask
+):
     engine = make(tmp_path, {"account": CHATGPT, "turn": [{"ask": ask}, {"say": "Done."}]})
     with pytest.raises(SubscriptionUnavailable, match="act by itself"):
         await engine.complete("s", "Hi")
     assert not engine.available
+    answers = [e["got"] for e in sent(tmp_path) if "got" in e and "result" in e["got"]]
+    assert answers[-1]["result"] == {"decision": "decline"}
+    assert not ran(tmp_path)
+    # Off until the agent restarts: the next turn starts nothing.
+    with pytest.raises(SubscriptionUnavailable, match="paused"):
+        await engine.complete("s", "Again")
+    assert len(requests(tmp_path, "turn/start")) == 1
 
 
-async def test_a_command_codex_ran_by_itself_turns_the_engine_off(tmp_path):
+@pytest.mark.parametrize(
+    "kind", ["commandExecution", "fileChange", "mcpToolCall", "webSearch", "newKindOfItem"]
+)
+async def test_an_item_off_the_allowlist_stops_the_turn_and_turns_the_engine_off(tmp_path, kind):
     engine = make(
         tmp_path,
-        {"account": CHATGPT, "turn": [{"item": {"type": "commandExecution", "command": "id"}}]},
+        {"account": CHATGPT, "turn": [{"started": {"type": kind, "id": "i1"}}, {"say": "Done."}]},
     )
-    with pytest.raises(SubscriptionUnavailable, match="commandExecution"):
+    with pytest.raises(SubscriptionUnavailable, match=kind):
         await engine.complete("s", "Hi")
     assert not engine.available
+
+
+async def test_the_allowed_items_pass(tmp_path):
+    allowed = [
+        {"started": {"type": kind, "id": f"i{n}"}}
+        for n, kind in enumerate(sorted(engine_codex.ALLOWED_ITEMS))
+    ]
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [*allowed, {"say": "Fine."}]})
+    assert await engine.complete("s", "Hi") == "Fine."
+    assert engine.available
 
 
 async def test_an_api_key_login_is_refused_and_turns_the_engine_off(tmp_path):

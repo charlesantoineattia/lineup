@@ -105,9 +105,15 @@ Nothing of its own. It is used as the model and nothing more:
   made for the turn and removed after.
 - The agent's tools reach it as the app-server's own client-side tools: each call comes back
   to the agent and runs through its tool registry, so every rule holds as on the API.
-- If Codex ever asks to run a command or change a file, or reports that it did, the turn is
-  refused and the plan is off until the agent restarts: it means it was offered a tool it
-  must not have.
+- It fails closed. Its approval policy is the one that sends every command to the agent
+  (with Codex 0.174.0 even `ls`, `pwd` or `cat` asked), never to Codex's own auto-reviewer,
+  and the agent declines each one: nothing runs. No MCP server is configured. A turn may hold
+  only the user's message, Codex's words and reasoning, the agent's own tools and a squeezed
+  history; any other item (a command, a file change, a web or MCP call, a sub-agent, a kind
+  a later Codex adds) stops the turn the moment it starts. Either way the plan is off until
+  the agent restarts: it means Codex was offered something it must not have. Checked with
+  the real Codex: with its shell turned back on on purpose, a command the model asked for
+  was stopped before it ran.
 - It runs with an environment that holds nothing of the agent's: no API key, no token, no
   setting. Only a ChatGPT sign-in is accepted (`forced_login_method`): if Codex reports an
   API key login, the plan is turned off until the agent restarts.

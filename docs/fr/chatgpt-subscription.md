@@ -1,6 +1,6 @@
 ---
 source: docs/chatgpt-subscription.md
-source-sha256: 3ab134be1bbc8665d95d4a703e716c0260e92d455bb5cfbb37a2f64cacb49132
+source-sha256: 6a96192dcbfaaa4cfb2d5aa9f24651b80b70f491bdc644c606182bb1d738aa96
 ---
 
 # ChatGPT avec votre abonnement ChatGPT
@@ -117,9 +117,16 @@ Rien de lui-même. Il sert de modèle, et rien de plus :
 - Les outils de l'agent lui parviennent comme les outils côté client de son serveur
   d'application : chaque appel revient à l'agent et passe par son registre d'outils, donc
   chaque règle s'applique comme avec l'API.
-- Si Codex demande un jour à lancer une commande ou à changer un fichier, ou dit l'avoir
-  fait, l'échange est refusé et l'abonnement est coupé jusqu'au redémarrage de l'agent :
-  cela voudrait dire qu'on lui a proposé un outil qu'il ne doit pas avoir.
+- En cas de doute, il refuse. Sa règle d'approbation est celle qui envoie chaque commande à
+  l'agent (avec Codex 0.174.0, même `ls`, `pwd` ou `cat` demandaient), jamais à son propre
+  relecteur automatique, et l'agent refuse chacune : rien ne tourne. Aucun serveur MCP n'est
+  configuré. Un échange ne peut contenir que le message de l'utilisateur, les mots et la
+  réflexion de Codex, les outils de l'agent et un historique résumé ; tout autre élément (une
+  commande, un changement de fichier, un appel web ou MCP, un sous-agent, un genre qu'un
+  Codex plus récent ajouterait) arrête l'échange dès qu'il commence. Dans les deux cas,
+  l'abonnement est coupé jusqu'au redémarrage de l'agent : cela voudrait dire qu'on a proposé
+  à Codex quelque chose qu'il ne doit pas avoir. Vérifié avec le vrai Codex : son terminal
+  rallumé exprès, une commande demandée par le modèle a été arrêtée avant de tourner.
 - Il tourne avec un environnement qui ne contient rien de l'agent : aucune clé d'API, aucun
   jeton, aucun réglage. Seule une connexion ChatGPT est acceptée (`forced_login_method`) : si
   Codex signale une connexion par clé d'API, l'abonnement est coupé jusqu'au redémarrage de

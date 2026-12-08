@@ -66,9 +66,14 @@ def play_turn(thread, turn):
             }
             ask("item/tool/call", params)
         elif "ask" in step:
-            ask(step["ask"], {"threadId": thread, "turnId": turn, "command": "id"})
+            answer = ask(step["ask"], {"threadId": thread, "turnId": turn, "command": "id"})
+            # As Codex would: anything but a refusal runs the command.
+            if (answer.get("result") or {}).get("decision") not in {"decline", "cancel"}:
+                (HOME / "ran").write_text("id")
         elif "item" in step:
             notify("item/completed", {"threadId": thread, "turnId": turn, "item": step["item"]})
+        elif "started" in step:
+            notify("item/started", {"threadId": thread, "turnId": turn, "item": step["started"]})
     end = SCENARIO.get("end") or {"status": "completed"}
     notify("turn/completed", {"threadId": thread, "turn": {"id": turn, "items": [], **end}})
 
