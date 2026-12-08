@@ -710,9 +710,12 @@ class AppChat:
         text: str,
         files: list[Attachment],
         voice: Attachment | None = None,
+        *,
+        locked: bool = False,
     ) -> None:
         """A message of the user's, answered as any chat answers one: a voice message
-        transcribed first and, with a voice, answered aloud."""
+        transcribed first and, with a voice, answered aloud. ``locked``: sent from a locked
+        device, so every write it leads to waits for a tap."""
         assert self.session is not None
         aloud = False
         if voice is not None:
@@ -724,7 +727,10 @@ class AppChat:
             if turn.message:
                 self.changed(self.log.update(turn.message, transcript=said))
             text, aloud = voice_note(said, self.speaker, False)
-        reply = await self.session.answer(text or NO_CAPTION, files or None, "")
+        if locked:
+            reply = await self.session.answer(text or NO_CAPTION, files or None, "", locked=True)
+        else:
+            reply = await self.session.answer(text or NO_CAPTION, files or None, "")
         if reply:
             await send_answer(
                 reply,
@@ -909,9 +915,12 @@ async def send_message(request: Request, me: AppDevice) -> Response:
     body = await read_json(request, BODY_LIMIT)
 
     async def create() -> tuple[int, Any]:
-        unknown = set(body) - {"text", "files"}
+        unknown = set(body) - {"text", "files", "locked"}
         if unknown:
-            raise invalid(sorted(unknown)[0], "A message holds text and files only.")
+            raise invalid(sorted(unknown)[0], "A message holds text, files and locked only.")
+        locked = body.get("locked", False)
+        if not isinstance(locked, bool):
+            raise invalid("locked", "locked is true or false.")
         text = _text(body)
         files = _uploads(body)
         voices = [f for f in files if f.mimetype.startswith("audio/")]
@@ -932,8 +941,16 @@ async def send_message(request: Request, me: AppDevice) -> Response:
         message = chat.add("user", kind, text=text, files=kept, device=me.id)
         voice = voices[0] if voices else None
         others = [] if voice else files
-        turn = chat.submit(message["id"], lambda t: chat.answer(t, text, others, voice))
-        log.info("Hub chat message from %s (%d characters, %d files)", me.id, len(text), len(files))
+        turn = chat.submit(
+            message["id"], lambda t: chat.answer(t, text, others, voice, locked=locked)
+        )
+        log.info(
+            "Hub chat message from %s (%d characters, %d files%s)",
+            me.id,
+            len(text),
+            len(files),
+            ", locked" if locked else "",
+        )
         return 202, {"message": message, "turn": turn.as_json()}
 
     return await idempotent(request, f"chat:{me.id}", create, body)

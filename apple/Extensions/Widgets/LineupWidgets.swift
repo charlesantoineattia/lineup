@@ -17,6 +17,7 @@ struct LineupWidgets: WidgetBundle {
         NewReminderControl()
         ResumeWorkoutControl()
         TimerControl()
+        TalkControl()
         #if os(iOS)
             WorkoutActivity()
             TimersActivity()

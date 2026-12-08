@@ -423,10 +423,14 @@ public struct ChatMessageIn: Codable, Hashable, Sendable {
 
     public var text: String
     public var files: [ChatUpload]?
+    /// Sent from a locked device (§20.3): the turn reads, every write waits for a tap. Left
+    /// out of the body when false.
+    public var locked: Bool?
 
-    public init(text: String, files: [ChatUpload]? = nil) {
+    public init(text: String, files: [ChatUpload]? = nil, locked: Bool = false) {
         self.text = text
         self.files = files?.isEmpty == true ? nil : files
+        self.locked = locked ? true : nil
     }
 }
 

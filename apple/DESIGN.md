@@ -1937,7 +1937,7 @@ when unpaired.
 | Lock Screen circular | accessory | The "À traiter" count with a tone ring, or the protein gauge |
 | Lock Screen rectangular | accessory | The next reminder, or "2 PR à traiter" |
 | Lock Screen inline | accessory | "3 à traiter · prochain rappel 14 h" |
-| Controls (Control Center, Action button, Lock Screen) | control | "Photo du repas", "Nouveau rappel", "Reprendre la séance", "Minuteur 5 min" |
+| Controls (Control Center, Action button, Lock Screen) | control | "Photo du repas", "Nouveau rappel", "Reprendre la séance", "Minuteur 5 min", "Parler à <name>" (§11.4) |
 
 ### 11.4 App Intents, Siri, Shortcuts, Spotlight
 
@@ -1946,6 +1946,35 @@ when unpaired.
 <numéro>", "Qu'est-ce qui m'attend ?" (spoken summary: the Today sentence and the top
 three rows), "Chercher dans mes sessions". Core Spotlight indexes programmes, recipes,
 guides, reminders and session titles.
+
+**A message to the assistant** (`AskAssistantIntent`, iPhone, iPad and Mac, while the hub
+serves `chat`). "Dis Siri, demande à Lineup", "Dis à Lineup", "Message pour Lineup" (English:
+"Ask Lineup", "Tell Lineup", "Message for Lineup"; `AppShortcuts.xcstrings`). A phrase
+cannot carry free text, so Siri asks "Que veux-tu dire à <name> ?". The message goes to the
+app's chat (§7.13); Siri waits up to 20 s and says the reply (markdown read plain, at most
+600 characters, the reply as a snippet too). Longer: "C'est envoyé. <name> te répond dans
+Lineup.", and the `chat.reply` push follows. No network: the message waits on the device
+and leaves later. Actions the reply proposes are never approved by voice: Siri says how
+many wait and offers to continue in the app, which opens the chat on the card. Sending works
+from the Lock Screen, hands-free; on a locked device (iPhone: protected data unavailable;
+Mac: a locked session) Siri never says or shows the reply, whatever the settings: "C'est
+envoyé, je te réponds dans Lineup.", and the reply comes as the usual push. The message
+carries `locked: true` (hub-api §20.3): that turn reads, and every write it leads to waits
+on a card for a tap, standing approvals included. Each message sent in the app donates the
+intent, without its words, so Siri and Spotlight suggest it.
+
+- **The assistant's own name.** Apple lets App Shortcut phrases name only the app. A build
+  may add one synonym, fixed at build time: `LINEUP_ASSISTANT_NAME` writes it as
+  `INAlternativeAppNames` (`Config/assistant-name.sh`), so "Dis Siri, demande à <name>"
+  works. For any other name, the chat's menu has "Parler à <name> avec Siri": a sheet with
+  the phrases that work, then four steps to make a personal shortcut named after the
+  assistant (Shortcuts app, the "Envoyer un message à l'assistant" action, its name, "Dis
+  Siri, <name>"), with Apple's Shortcuts link (iPhone) or a button opening Shortcuts (Mac).
+  No app can create that shortcut itself; the sheet says what to do and does not pretend.
+- **Control "Parler à <name>"** (Control Center, the Lock Screen, the Action button): opens
+  the chat with a hands-free voice message already recording. The request goes through the
+  App Group (`VoiceRequest`, 30 s), never through a link, so no link can turn the
+  microphone on.
 
 ### 11.5 Mac menu bar extra
 

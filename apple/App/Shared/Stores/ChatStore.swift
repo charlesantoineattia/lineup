@@ -1,8 +1,10 @@
 import AVFoundation
+import AppIntents
 import Foundation
 import HubAPI
 import HubCore
 import HubDesign
+import HubIntents
 import HubStore
 import Observation
 
@@ -266,6 +268,8 @@ final class ChatStore {
             merge([sent.message])
             state = ChatState(working: true, turn: sent.turn.id, since: sent.turn.createdAt, progress: state.progress)
             nudge()
+            // Siri and Spotlight learn the habit, never the words: the intent goes without them.
+            Task.detached(priority: .background) { _ = try? await AskAssistantIntent().donate() }
             return true
         } catch {
             if let index = outgoing.firstIndex(where: { $0.id == entry.id }) { outgoing[index].failed = error }

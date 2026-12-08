@@ -324,6 +324,27 @@ async def test_a_task_never_moves_an_email_under_a_grant(registry, conv, done, a
     assert done == [("flag_email", {"account": "Home", "id": "INBOX:1"})]
 
 
+async def test_a_locked_device_runs_no_write_even_under_a_grant(registry, conv, done, autonomy):
+    # Siri on a locked phone: whoever holds it reads, but nothing runs without a tap.
+    autonomy.grant("move_email", INVOICES, "vote")
+    autonomy.grant("flag_email", {"account": "Home"}, "vote")
+    locked = ToolContext(conversation=conv)
+    locked.locked = True
+
+    moved = await registry.run("move_email", move(1), locked)
+    flagged = await registry.run("flag_email", {"account": "Home", "id": "INBOX:1"}, locked)
+
+    assert moved["status"] == flagged["status"] == "waiting_for_the_user"
+    assert done == [] and autonomy.granted("move_email", INVOICES)["uses"] == 0
+    assert [a["type"] for a in locked.actions] == ["proposal", "proposal"]
+    with pytest.raises(ToolError, match="locked device"):
+        await registry.run("run_proposals", {}, locked)
+    # The user's tap still runs them.
+    assert await registry.run("move_email", move(1), locked, approved=True) == {
+        "moved_to": "Home/Invoices"
+    }
+
+
 async def test_a_clean_request_runs_as_before(registry, conv, done, autonomy):
     clean = ToolContext(conversation=conv)
     assert await registry.run("move_email", move(1), clean) == {"moved_to": "Home/Invoices"}

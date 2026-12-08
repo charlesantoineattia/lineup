@@ -18,6 +18,7 @@ How the native app, **Lineup** (iPhone, iPhone Duo and Mac), is built. The desig
 | Background task id | `$(LINEUP_BUNDLE_ID).refresh` |
 | URL schemes | `hub://` and `lineup://` (the same links) |
 | Universal links host | `$(LINEUP_LINK_HOST)`, default `lineup-agent.tech`; the entitlement only with `LINEUP_UNIVERSAL_LINKS = YES` (off by default) |
+| Siri synonym of the app's name | `$(LINEUP_ASSISTANT_NAME)`, empty by default: written as `INAlternativeAppNames` by `Config/assistant-name.sh` only when set |
 | Deployment targets | iOS 27.0, macOS 27.0 |
 | Toolchain | Xcode 27.2 or later, iOS 27.2 SDK |
 

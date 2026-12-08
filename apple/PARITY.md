@@ -80,7 +80,7 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | Spotlight | same; the index name is a build setting (**ported** in #82) |
 | Home Screen quick actions (reminder, meal photo, log, handoff) | same; types are `$(LINEUP_ID_PREFIX).compose.<entry>`, so the earlier build's `<bundle id>.compose.<entry>` come back with its prefix (**ported** in #94) |
 | Notification categories and actions (`pr.attention` … `workout.step`, `lineup.done` …) | same identifiers; `chat.reply` and `chat.proposal` here only |
-| App Shortcut "Demander à Lineup" (`AskAssistantIntent`), microphone permission (voice notes) | here only |
+| App Shortcut "Demande à Lineup" / "Ask Lineup" (`AskAssistantIntent`: Siri says the reply), the control "Parler à <name>", the Siri sheet, microphone permission (voice notes) | here only; the assistant's name as a Siri synonym with `LINEUP_ASSISTANT_NAME` (§6) |
 | Background refresh (`<bundle id>.refresh`) | same |
 | URL schemes | `hub://` in both; `lineup://` here too |
 | Universal links | the earlier build always carried `applinks:` for its hub; here a build setting, default host `lineup-agent.tech`, off unless `LINEUP_UNIVERSAL_LINKS = YES` |
@@ -115,6 +115,7 @@ values go in the gitignored `Config/Signing.xcconfig`, never in the repository
 | Intent and entity ids, notification categories, Live Activity attributes | type names and fixed strings | same |
 | URL scheme `hub://` | fixed | same |
 | Universal links host | `LINEUP_LINK_HOST`, `LINEUP_UNIVERSAL_LINKS` | build setting |
+| The assistant's name as a Siri synonym of the app's | `LINEUP_ASSISTANT_NAME` (`INAlternativeAppNames`) | build setting, here only; empty by default |
 | "Hide work titles" in `State/preferences.json` | read from `hide_work_titles`, else any older `hide_<name>_titles` key | **ported** in #82 |
 
 ## 7. Words the earlier build's hub still speaks

@@ -162,6 +162,9 @@ class ToolContext:
         # The least a message this request writes says it read (read_level): the writes a
         # tap runs carry what the request that proposed them had read.
         self.read_floor = "none"
+        # Sent from a locked device (Siri on the Lock Screen, hub-api §20.3): whoever holds
+        # it may not be the user, so the request reads but every write waits for a tap.
+        self.locked = False
         # A browsing tool showed a page of a site the user is logged into: their own
         # data, not public web, so no free navigation to new sites afterwards.
         self.account_read = False
@@ -707,6 +710,15 @@ class ToolRegistry:
             ctx.approving = False
         if not approved and (done := await already_done(tool, args, ctx)) is not None:
             return done
+        if ctx.locked and tool.writes and not approved:
+            # From a locked device: nothing is kept, sent or changed without the user's tap,
+            # not even under a standing approval or a task's grant.
+            if tool.never_park:
+                raise ToolError(
+                    f"{name} is disabled: this message came from a locked device. Say what "
+                    "you would do; the user approves it in the app."
+                )
+            return await self._park(tool, args, ctx)
         granted = not approved and await self._granted(tool, args, ctx, unclean)
         if granted:
             unclean = False

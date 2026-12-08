@@ -93,7 +93,10 @@ final class HubCapabilities {
         missing = []
         defaults?.removeObject(forKey: Self.key)
         announced = nil
-        if defaults != nil { FeatureAvailability.missing = [] }
+        if defaults != nil {
+            FeatureAvailability.missing = []
+            AssistantName.forget()
+        }
     }
 
     private struct Saved: Codable, Sendable {
@@ -104,6 +107,8 @@ final class HubCapabilities {
     private func save() {
         guard let data = try? JSONEncoder().encode(Saved(about: about, missing: missing)) else { return }
         defaults?.set(data, forKey: Self.key)
+        // Siri, the controls and the Shortcuts sheet say the assistant's name.
+        if defaults != nil { AssistantName.saved = about?.assistantName ?? "" }
         guard missing != announced else { return }
         announced = missing
         // The widgets, controls and intents read it from the App Group; the mock and the

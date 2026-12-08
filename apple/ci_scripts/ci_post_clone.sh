@@ -5,7 +5,7 @@
 # The workflow's environment variables give the team (LINEUP_TEAM_ID) and the publisher's
 # identity: LINEUP_BUNDLE_ID, LINEUP_APP_GROUP, LINEUP_KEYCHAIN_SERVICE and LINEUP_ID_PREFIX
 # (ARCHITECTURE §0). LINEUP_LINK_HOST, or LINEUP_UNIVERSAL_LINKS=YES for the default host,
-# turns universal links on.
+# turns universal links on; LINEUP_ASSISTANT_NAME makes the assistant's name a Siri synonym.
 set -eu
 
 # Every Xcode Cloud workflow archives, and signing at export cannot register the generic
@@ -46,6 +46,7 @@ command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
   if [ -n "${LINEUP_APP_GROUP:-}" ]; then printf 'LINEUP_APP_GROUP = %s\n' "$LINEUP_APP_GROUP"; fi
   if [ -n "${LINEUP_KEYCHAIN_SERVICE:-}" ]; then printf 'LINEUP_KEYCHAIN_SERVICE = %s\n' "$LINEUP_KEYCHAIN_SERVICE"; fi
   if [ -n "${LINEUP_ID_PREFIX:-}" ]; then printf 'LINEUP_ID_PREFIX = %s\n' "$LINEUP_ID_PREFIX"; fi
+  if [ -n "${LINEUP_ASSISTANT_NAME:-}" ]; then printf 'LINEUP_ASSISTANT_NAME = %s\n' "$LINEUP_ASSISTANT_NAME"; fi
   if [ -n "${LINEUP_LINK_HOST:-}" ]; then
     printf 'LINEUP_LINK_HOST = %s\nLINEUP_UNIVERSAL_LINKS = YES\n' "$LINEUP_LINK_HOST"
   elif [ "${LINEUP_UNIVERSAL_LINKS:-}" = YES ]; then
