@@ -170,8 +170,9 @@ journée dans l'ordre.
 - Une demande qui a lu un mail, un fichier ou le web n'a gardé aucune réponse dans le
   journal, seulement votre question et le nom des outils : la recherche la montre ainsi.
 - Une entrée du journal qui citait un autre message ou arrivait avec un fichier peut
-  reprendre les mots d'autres personnes : la lire a le même effet sur la demande que lire
-  le mail lui-même.
+  reprendre les mots d'autres personnes : comme lire le mail lui-même, la lire fait de la
+  demande une demande qui a lu un contenu extérieur (un mail, une page web…), dite *non
+  sûre*.
 - `JOURNAL_KEEP_DAYS=0` coupe le journal et les deux outils.
 
 ## Une discussion qui survit aux redémarrages
@@ -179,8 +180,7 @@ journée dans l'ordre.
 Une conversation à la voix dure quelques minutes et ne vit qu'en mémoire. Une discussion
 (`"display": "chat"` dans `/v1/ask`) reçoit ses réponses des heures plus tard : après
 chacune de ses demandes, l'agent l'enregistre donc dans `DATA_DIR/conversations` : ce qui a
-été dit (déjà sans le contenu privé des demandes qui ont lu le contenu d'autres
-personnes) et les actions qui attendent
+été dit (déjà sans le contenu privé des demandes non sûres) et les actions qui attendent
 votre oui. Au démarrage, les conversations encore dans la durée
 `CHAT_CONVERSATION_TTL_SECONDS` reviennent ; les autres sont supprimées.
 

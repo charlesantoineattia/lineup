@@ -77,7 +77,7 @@ facture :
   ([setup.md](setup.md#2-le-modèle)).
 
 Les fonctions en option ajoutent leurs propres appels ou services : les pensées de la nuit,
-les pronostics et la revue de nuit, les tâches de code (Claude Code sur votre forfait, ou
+ce que l'assistant apprend de vous et la revue de nuit, les tâches de code (Claude Code sur votre forfait, ou
 Managed Agents sur l'API), la boîte à calcul (l'API d'Anthropic), les images générées
 (Google ou OpenAI), les réponses à voix haute (ElevenLabs). Chacune reste éteinte tant que
 vous ne l'allumez pas, et sa page dit ce qu'elle appelle.

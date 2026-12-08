@@ -125,7 +125,8 @@ Rien de lui-même. Il sert de modèle, et rien de plus :
   ou instruction de projet n'est lu.
 - Les outils de l'agent lui parviennent par un canal privé dont les gestionnaires sont le
   propre registre d'outils de l'agent, donc chaque règle s'applique exactement comme avec
-  l'API : un contenu écrit par d'autres marque la demande, les écritures qui suivent
+  l'API : une demande qui a lu un contenu extérieur (un mail, une page web…) devient non
+  sûre, les écritures qui suivent
   attendent votre accord, les actions sensibles demandent un oui plus tard, et ce qui sort
   est vérifié par rapport à ce que contient la demande.
 - Chaque échange est une exécution neuve qui reçoit la conversation sous forme de texte.

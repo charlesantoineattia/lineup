@@ -62,8 +62,9 @@ configurer plusieurs espaces à la fois ; chacun a un nom court dont l'assistant
   l'assistant dit laquelle quand il le sait.
 
 Les écritures suivent les règles du reste de l'agent. La liste d'un dossier, une recherche
-ou la lecture d'un fichier *contamine* la demande, puisque les noms et les contenus sont
-écrits par d'autres : ensuite, chaque écriture attend votre accord, listée sous la réponse
+ou la lecture d'un fichier fait de la demande une demande qui a lu un contenu extérieur (un
+mail, une page web…), dite *non sûre*, puisque les noms et les contenus sont écrits par
+d'autres : ensuite, chaque écriture attend votre accord, listée sous la réponse
 exactement comme elle se fera. Un texte caché dans un document ne peut donc pas pousser
 l'assistant à copier des fichiers privés dans un dossier partagé, ni à supprimer quoi que
 ce soit. Dans une tâche programmée, une suppression vous attend toujours.

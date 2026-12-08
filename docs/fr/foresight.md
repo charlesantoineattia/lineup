@@ -3,11 +3,11 @@ source: docs/foresight.md
 source-sha256: 736ac764754177167bacda687fc67759fe9f334246cd4d1a8f56777c1dd09b59
 ---
 
-# Anticipation : ce que la nuit apprend de vous
+# Ce que l'assistant apprend de vous
 
 | | |
 |---|---|
-| **Ce que ça fait** | Après le [rêve de la nuit](dreams.md), l'assistant devine ce que vous lui demanderez le lendemain et vérifie la nuit suivante ; il ne dit ses pronostics sûrs qu'une fois qu'ils ont fait leurs preuves, propose une idée certains matins, et réécrit une fois par semaine un portrait de vous que chaque demande ne lit qu'une fois que vous l'avez adopté. Éteint par défaut. |
+| **Ce que ça fait** | Après le [rêve de la nuit](dreams.md), l'assistant devine ce que vous lui demanderez le lendemain et vérifie la nuit suivante ; il ne dit ses pronostics sûrs qu'une fois qu'ils ont fait leurs preuves, propose une idée certains matins, et réécrit une fois par semaine un portrait de vous que chaque demande ne lit qu'une fois que vous l'avez adopté. Dans l'app Lineup, vous le retrouvez dans les écrans Portrait et Rêves. Éteint par défaut. |
 | **Ce qu'il vous faut** | Les [rêves de la nuit](dreams.md) allumés, et le journal. |
 | **Réglages** | `FORESIGHT_ENABLED` ; il utilise `DREAMS_MODEL` et `DREAMS_LEAVE_OUT` des rêves. Demandé par l'élément `night` de l'assistant d'installation. |
 | **Vérifier que ça marche** | `what_i_can_do` indique « Paris sur tes journées » comme allumé ; « tu me connais bien ? » reçoit une réponse avec `how_well_i_guess` ; après une semaine de journées avec des demandes, le point du matin dit qu'un nouveau portrait attend, et « montre-moi le portrait » le lit. |

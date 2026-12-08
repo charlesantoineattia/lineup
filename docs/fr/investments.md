@@ -95,7 +95,8 @@ Les montants sont en euros, comme Trade Republic tient ses comptes.
   pour qu'aucun chiffre ne puisse sortir dans une recherche ou une adresse.
 - **Les transactions, ce sont les mots des autres.** Un paiement par carte ou un virement
   porte des noms et des libellés écrits par d'autres : lire les transactions
-  « contamine » la demande, et toute écriture qui suit attend votre accord.
+  fait de la demande une demande qui a lu un contenu extérieur (un mail, une page web…),
+  dite *non sûre*, et toute écriture qui suit attend votre accord.
 - **Les secrets.** Le numéro de téléphone et le code PIN restent dans `.env` ; le journal
   propre à pytr est réduit au silence (en mode débogage, il note le jeton du pare-feu et
   les réponses brutes). Seuls les cookies de la session sont gardés, et seulement chiffrés

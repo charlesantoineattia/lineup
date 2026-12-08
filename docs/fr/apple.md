@@ -52,7 +52,8 @@ Ce qu'il peut faire de lui-même :
   font tout de suite quand votre propre message le demande. Une fois que quelque chose a
   été lu dans la demande, rappels compris, elles attendent votre accord, affichées en
   entier dans la liste sous la réponse.
-- Lire des rappels ou des notes « contamine » la demande comme la lecture d'un mail : des
+- Lire des rappels ou des notes fait de la demande, comme la lecture d'un mail, une demande
+  qui a lu un contenu extérieur (un mail, une page web…), dite *non sûre* : des
   rappels peuvent venir de listes partagées, des notes de dossiers partagés.
 - L'endroit où sont les gens est privé : après une lecture de Localiser, la demande
   n'ouvre aucun nouveau site choisi par l'assistant et une recherche sur le web attend

@@ -168,11 +168,12 @@ Il faut pour cela un outil d'exécution de code et un stockage de fichiers chez 
 fournisseur, ce que seule l'API d'Anthropic propose parmi les fournisseurs pris en
 charge : avec tout autre `LLM_PROVIDER`, le réglage ne fait rien. C'est facturé sur la
 même clé que le modèle. Une exécution sur un fichier écrit par quelqu'un d'autre
-contamine la demande, comme sa lecture.
+fait de la demande, comme sa lecture, une demande qui a lu un contenu extérieur (un mail,
+une page web…), dite *non sûre*.
 
 ## Ce qu'il peut faire et ce qu'il ne fait pas
 
-- Lire un fichier gardé ou un formulaire contamine la demande, comme un mail : ensuite,
+- Lire un fichier gardé ou un formulaire rend la demande non sûre, comme un mail : ensuite,
   rien n'agit sur la maison ni n'en sort sans votre accord.
 - Les moteurs de rendu PDF et SVG ne chargent rien : aucune adresse, aucun chemin du
   serveur.

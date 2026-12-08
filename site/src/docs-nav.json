@@ -67,7 +67,7 @@
         ["knowledge", "Knowledge base", "Base de connaissances"],
         ["memory-notes", "Memory on the map", "La mémoire sur la carte"],
         ["dreams", "Night dreams", "Rêves de la nuit"],
-        ["foresight", "Foresight", "Anticipation"]
+        ["foresight", "Foresight", "Ce que l'assistant apprend de vous"]
       ]
     },
     {

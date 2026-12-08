@@ -47,8 +47,8 @@ Ce qu'il ne fait jamais, quels que soient les réglages :
 
 ### Quand il demande d'abord
 
-Les mails, les brouillons et les événements sont écrits par d'autres : une demande qui en
-a lu devient *contaminée*. Les écritures ci-dessous attendent alors votre accord : elles
+Les mails, les brouillons et les événements sont écrits par d'autres : une demande qui a lu
+un contenu extérieur (un mail, une page web…) devient *non sûre*. Les écritures ci-dessous attendent alors votre accord : elles
 sont listées sous la réponse avec leur contenu exact, et ne se font que si votre message
 suivant les approuve ([Modèle de sécurité](README.md#le-modèle-de-sécurité)).
 
@@ -207,7 +207,7 @@ sur la boîte de réception, en lecture seule (`EXAMINE`), en `IDLE` (RFC 2177) 
 envoie `EXISTS` quand un message arrive. L'assistant demande alors seulement les nouveaux
 UID et leur `Message-ID`, attend 20 secondes pour qu'une rafale arrive d'un coup, et
 transmet le compte et l'identifiant de chacun (jamais leur texte) au même type
-d'exécution qu'une tâche récurrente : elle démarre *contaminée*, les lit avec
+d'exécution qu'une tâche récurrente : elle démarre *non sûre*, les lit avec
 `read_email`, et répond `NOTHING_NEW` quand aucun ne compte, ce qui n'envoie rien.
 
 - **Une connexion par compte**, en plus des quatre que l'assistant peut ouvrir pour lire

@@ -35,7 +35,7 @@ older days, one night in three   ─┘                          │
 
 Une fois le rêve fait, la nuit peut continuer sur la même journée : vérifier ce qu'il en
 attendait, deviner la suivante et, une fois par semaine, réécrire son portrait de vous
-([foresight.md](foresight.md), `FORESIGHT_ENABLED`).
+([ce que l'assistant apprend de vous](foresight.md), `FORESIGHT_ENABLED`).
 
 ## Ce qu'il emprunte au sommeil
 
@@ -133,7 +133,7 @@ dernière n'est jamais raconté.
 ## Dans l'app Lineup
 
 L'écran Rêves de l'app ([hub-api.md](../hub-api.md) §22) montre le rêve de la nuit dernière,
-sa proposition à part, les faits qu'il garderait et, avec l'[anticipation](foresight.md),
+sa proposition à part, les faits qu'il garderait et, avec [ce que l'assistant apprend de vous](foresight.md),
 l'idée du matin, puis les nuits d'avant, jour par jour. Là, vous gardez ou écartez un rêve
 ou une idée (les nuits suivantes voient votre réponse), vous changez une proposition ou
 une idée en rappel avec le formulaire de l'app, et vous gardez un fait (le `remember` de

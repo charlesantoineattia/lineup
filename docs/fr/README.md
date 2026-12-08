@@ -145,10 +145,11 @@ qu'on dise au modèle.
   `HA_EXPOSED_DOMAINS`, jamais une entité de la liste d'exclusion. Un service Home Assistant
   ne peut viser que des entités de son propre domaine, et on ne peut pas glisser des cibles
   en douce par `data`.
-- **Contamination.** Une demande est *contaminée* dès qu'elle a lu un contenu écrit par
-  d'autres : un contenu privé (un mail, un événement d'agenda, un fichier d'un espace de
-  stockage, un compte, une note), une page web, une réponse de recherche web, ou un fichier
-  que vous avez envoyé. À partir de la série d'appels d'outils suivante, chaque outil qui
+- **Les demandes non sûres.** Une demande qui a lu un contenu extérieur (un mail, une page
+  web…) devient *non sûre* : c'est le cas dès qu'elle a lu un contenu écrit par d'autres,
+  qu'il soit privé (un mail, un événement d'agenda, un fichier d'un espace de stockage, un
+  compte, une note), une page web, une réponse de recherche web, ou un fichier que vous avez
+  envoyé. À partir de la série d'appels d'outils suivante, chaque outil qui
   agit ou écrit est retenu pour le reste de cette demande, si bien qu'un texte injecté ne
   peut déclencher aucune action.
 - **Votre accord, sur exactement ce qu'on vous a montré.** Une action retenue n'est pas
@@ -173,8 +174,8 @@ qu'on dise au modèle.
 - **Ce qui détruit ou s'exécute plus tard.** Ce qui supprime n'arrive que sur votre propre
   message. Une tâche s'exécute plus tard sans personne pour regarder : elle n'est donc
   programmée que dans une demande qui n'a rien lu d'écrit par d'autres (sinon elle attend
-  votre accord, montrée mot pour mot). Une tâche récurrente démarre comme une demande qui a
-  lu le contenu d'autrui : elle lit et rend compte, et ne fait ni recherche web ni écriture,
+  votre accord, montrée mot pour mot). Une tâche récurrente démarre comme une demande non
+  sûre : elle lit et rend compte, et ne fait ni recherche web ni écriture,
   sauf si elle s'exécute *fresh* (à neuf). Ce qu'une tâche ferait attend votre accord dans
   la discussion, ou est laissé de côté quand son compte rendu part en push.
 - **Ce qui sort de la maison.** Une requête de recherche web, une adresse ouverte, un prompt
@@ -184,7 +185,7 @@ qu'on dise au modèle.
   numéro, une adresse mail, un long jeton ou une suite de mots de ce que contient la
   demande est refusée. Seules des adresses publiques sont ouvertes (jamais le réseau de la
   maison, un conteneur ou les métadonnées d'un cloud, vérifié après chaque redirection).
-- **Ce qui est gardé.** Après une demande contaminée, seuls la question, la réponse et les
+- **Ce qui est gardé.** Après une demande non sûre, seuls la question, la réponse et les
   noms des outils utilisés restent dans la conversation ; le contenu privé est retiré, pour
   qu'il ne puisse pas orienter les demandes suivantes. Le journal ne garde ni la réponse ni
   les arguments des outils d'une telle demande. Une demande qui échoue est entièrement
@@ -206,17 +207,17 @@ Chaque fonction ajoute ses propres règles par-dessus, décrites sur sa page :
 |---|---|
 | [Mails et agenda](mail-calendar.md#ce-que-fait-lassistant) | Les dossiers sont ouverts en lecture seule et rien n'est marqué comme lu. L'écriture est éteinte tant que vous ne l'allumez pas ; même alors, aucun mail n'est jamais envoyé ni supprimé. |
 | [Appareils de la maison](home-devices.md#sécurité) | Une porte ne s'ouvre qu'avec une preuve que vous seul avez (un code d'authentification, des lettres d'une phrase secrète) ou votre oui. Ce que dit l'historique d'une serrure, une caméra, un relevé de balance, ce sont vos données : après les avoir lues, une recherche attend. La box est seulement lue ; les noms qu'elle liste sont du texte d'autrui. Réveiller ou tourner une caméra ne s'exécute jamais dans une tâche, et attend votre accord après une lecture. |
-| [Espaces de stockage](drives.md#ce-que-fait-lassistant) | Lire un fichier contamine comme un mail. Aucun fichier n'est jamais remplacé ; une suppression demande votre propre message et garde d'abord une copie. Un espace peut être en lecture seule. |
+| [Espaces de stockage](drives.md#ce-que-fait-lassistant) | Lire un fichier rend la demande non sûre, comme un mail. Aucun fichier n'est jamais remplacé ; une suppression demande votre propre message et garde d'abord une copie. Un espace peut être en lecture seule. |
 | [Pages web et enquêtes](web.md) | Après un contenu web, l'agent suit ce que les pages mettent en avant et les adresses simples ; une page qui cache des mots destinés à un assistant met fin à la navigation libre. Une photo ne va en ligne pour une recherche d'image inversée que si c'est vous qui l'avez envoyée, sans ses métadonnées, pour 15 minutes, à une adresse impossible à deviner. Jamais pour identifier une personne privée. |
 | [Documents](documents.md#ce-quil-peut-faire-et-ce-quil-ne-fait-pas) | Les PDF et les dessins sont produits sans rien à charger d'autre que les images de la conversation. Le code s'exécute dans la boîte fermée du fournisseur, jamais sur votre machine. |
-| [La discussion de l'app](../hub-api.md#20-chat) | Seules les apps appairées l'atteignent. Ce qui attend votre accord ne s'exécute que sur l'approbation explicite, par une app, de la version exacte de chaque action (numéro et révision, usage unique, 14 jours) ; là, les mots d'un message n'approuvent jamais. Les fichiers et les messages vocaux comptent comme les mots d'autrui pour la contamination, comme dans les autres discussions. |
+| [La discussion de l'app](../hub-api.md#20-chat) | Seules les apps appairées l'atteignent. Ce qui attend votre accord ne s'exécute que sur l'approbation explicite, par une app, de la version exacte de chaque action (numéro et révision, usage unique, 14 jours) ; là, les mots d'un message n'approuvent jamais. Les fichiers et les messages vocaux comptent comme les mots d'autrui et rendent la demande non sûre, comme dans les autres discussions. |
 | [Discussions](chat.md) | Vous seul atteignez l'agent : une seule discussion WhatsApp, ou les discussions privées Telegram que vous avez listées. Un message transféré ou cité, un fichier, les messages d'un groupe sont les mots d'autrui. Avec les réponses vocales allumées, la partie parlée d'une réponse part chez ElevenLabs ; un message vocal transféré ne reçoit jamais de réponse à voix haute. |
-| [Connecteurs](../connectors.md#what-the-agent-may-do) | Lire contamine ; une écriture attend toujours, montrée avec ses arguments exacts ; avec `writes: off`, les outils d'écriture n'existent pas. |
+| [Connecteurs](../connectors.md#what-the-agent-may-do) | Lire rend la demande non sûre ; une écriture attend toujours, montrée avec ses arguments exacts ; avec `writes: off`, les outils d'écriture n'existent pas. |
 | [Hébergement](../hosting.md#what-the-agent-may-and-may-not-do) | Une liste fixe de chemins d'API. Un redémarrage demande une demande claire de votre part ; un déploiement attend toujours, montré en entier. Aucune suppression. |
-| [Placements](investments.md#ce-que-lagent-peut-faire-et-ne-peut-pas-faire) | En lecture seule dans le code : seuls les abonnements de lecture et les GET passent ; les ordres, les retraits et les plans d'épargne sont refusés avant de partir. Le numéro de téléphone et le code PIN ne sont jamais ni journalisés ni écrits ; la session n'est gardée que chiffrée. Après une lecture, aucun nouveau site ne s'ouvre et une recherche attend ; les transactions contaminent. |
+| [Placements](investments.md#ce-que-lagent-peut-faire-et-ne-peut-pas-faire) | En lecture seule dans le code : seuls les abonnements de lecture et les GET passent ; les ordres, les retraits et les plans d'épargne sont refusés avant de partir. Le numéro de téléphone et le code PIN ne sont jamais ni journalisés ni écrits ; la session n'est gardée que chiffrée. Après une lecture, aucun nouveau site ne s'ouvre et une recherche attend ; lire les transactions rend la demande non sûre. |
 | [Apps d'Apple](apple.md) | L'agent garde une session, jamais le mot de passe ; une connexion refaite depuis la discussion prend le mot de passe sur une page à usage unique de l'agent lui-même, jamais dans la discussion, et jamais depuis une tâche programmée. Après une lecture de Localiser, aucun nouveau site ne s'ouvre et une recherche attend, pour qu'une position ne puisse pas sortir. |
 | [Navigateur à distance](../browser.md#guards) | Vous tapez vos mots de passe vous-même, dans une page que vous seul atteignez. Les clics ne s'exécutent que dans une demande qui n'a rien lu d'autre que ce même site. Chrome ne peut pas joindre les adresses privées. |
-| [Pont privé](../private-bridge.md#what-the-agent-may-and-may-not-do) | N'écoute que sur l'adresse tailnet de votre ordinateur, et seulement avec un jeton. Le navigateur ne peut demander que les sites que vous avez listés ; seuls passent les outils de navigateur dont les arguments peuvent être vérifiés (pas de scripts, pas de fichiers), et chaque adresse est analysée strictement et refusée hors de ces sites. C'est un connecteur : lire contamine, chaque page ouverte et chaque clic attendent votre oui. |
+| [Pont privé](../private-bridge.md#what-the-agent-may-and-may-not-do) | N'écoute que sur l'adresse tailnet de votre ordinateur, et seulement avec un jeton. Le navigateur ne peut demander que les sites que vous avez listés ; seuls passent les outils de navigateur dont les arguments peuvent être vérifiés (pas de scripts, pas de fichiers), et chaque adresse est analysée strictement et refusée hors de ces sites. C'est un connecteur : lire rend la demande non sûre, chaque page ouverte et chaque clic attendent votre oui. |
 | [Tâches et notes](tasks.md#ce-que-lassistant-peut-faire-avec-les-tâches) | Programmées seulement dans une demande propre ou sur votre accord ; seul votre propre message en modifie ou en supprime une. |
 | [Accords permanents](standing-approvals.md#où-une-règle-sapplique) | Éteints par défaut. Seulement ranger un mail ou lui mettre un drapeau, et cocher un rappel, pour exactement le dossier, le compte ou la liste que vous avez autorisés, par votre geste dans la question que pose le code lui-même ou par votre propre message ; jamais après une page ou un texte qui s'adresse à un assistant. |
 | [Le hub de l'app Lineup](hub.md#ce-quil-na-pas-le-droit-de-faire) | Éteint par défaut. Chaque appareil a son propre jeton, gardé seulement sous forme d'empreinte et révocable ; un code d'appairage vit 10 minutes, une seule fois, et seul votre propre message propre fait que l'agent en crée un, que le modèle ne voit jamais. Les push relayés ne portent aucun texte. Une demande depuis l'app est du texte simple, traité comme votre propre message de discussion ; une note envoyée à une tâche de code porte son périmètre comme une contrainte, et ce qui ressemble à une clé est refusé ou masqué dans chaque note qu'écrit l'app. |
@@ -226,7 +227,7 @@ Chaque fonction ajoute ses propres règles par-dessus, décrites sur sa page :
 | [Où vous êtes](location.md#ce-que-lassistant-en-fait) | Éteint par défaut. Une écriture d'une demande qui a lu votre position est refusée quand elle la contient (rue, point de repère, lien de carte, coordonnées) ; un tel tour ne garde que ses noms d'outils dans le journal. Les noms de lieux sont éteints par défaut : allumés, chaque recherche envoie une position hors de vos lieux au serveur de cartes que vous avez choisi, et ses noms arrivent au modèle raccourcis, sans ceux qui s'adressent à un assistant. |
 | [La mémoire sur la carte des connaissances](memory-notes.md#ce-quil-écrit-et-où) | Éteint par défaut. Une copie de la mémoire, écrite seulement dans un dossier que le dépôt de notes chiffre ; une ligne qui ressemble à une clé, un jeton ou un mot de passe ne devient pas une note. Le texte de chaque fait part une fois au modèle, comme des données, pour trouver ses sujets. |
 | [Les pensées de la nuit](dreams.md#règles) | Éteint par défaut. Deux appels au modèle sans outils ; ce que disent le journal, les notes, les événements et les rappels, ce sont des données. Une pensée ou un fait à retenir est une proposition racontée dans le point du matin, et rien n'est écrit dans la mémoire sans votre oui. |
-| [Les pronostics](foresight.md#règles) | Éteint par défaut. Pas d'outils ; les pronostics ne sont dits qu'une fois qu'ils se révèlent justes, et ne font jamais agir. Le portrait n'est lu par les demandes qu'après votre propre oui, donné proprement, et son texte est celui de la nuit ; le score ne garde que des chiffres, si bien que les mots d'autrui n'atteignent jamais ce qui dure. |
+| [Ce que l'assistant apprend de vous](foresight.md#règles) | Éteint par défaut. Pas d'outils ; les pronostics ne sont dits qu'une fois qu'ils se révèlent justes, et ne font jamais agir. Le portrait n'est lu par les demandes qu'après votre propre oui, donné proprement, et son texte est celui de la nuit ; le score ne garde que des chiffres, si bien que les mots d'autrui n'atteignent jamais ce qui dure. |
 | [Sessions de code](../sessions.md#what-leaves-a-computer-and-what-the-hub-keeps) | Éteint par défaut. L'envoyeur de chaque ordinateur a son propre jeton, qui peut envoyer mais ne lit rien, et seulement pour sa propre machine ; il envoie les prompts, les réponses et les noms d'outils, jamais la sortie des outils, la réflexion ou les images, avec les secrets masqués selon les mêmes règles des deux côtés. Les sessions sont des données : aucun outil de l'assistant ne les lit. |
 | [Activité de dev](../dev-activity.md#what-it-may-not-do) | Éteint par défaut. Le webhook de GitHub est vérifié d'après sa signature sur le corps brut, et une adresse qui en envoie de mauvaises est mise à l'écart sans retarder les envois signés. Approuver, fusionner et relancer demandent leur propre réglage ; une fusion est refusée si la PR ne l'attend pas. Azure DevOps n'est jamais appelé. Le texte des tiers est de la simple donnée, et ce qui ressemble à une clé ou à un jeton est masqué dans les enregistrements et les journaux qu'il garde. |
 | [Tâches de code](../jobs.md#guardrails), [revue de nuit](../review.md) | Le coder n'a aucun des secrets de l'agent et ne peut toucher que ce que son jeton GitHub permet. Ce que disent ses sessions, ce sont des données, et seul votre propre message est transmis à l'une d'elles. La revue confie une journée de vos conversations au coder, et seulement à un dépôt privé. |
@@ -453,7 +454,7 @@ encore été essayé avec le vrai service**, repris des pages des fonctions :
 - **Où vous êtes** : repris d'un déploiement privé où il tourne chaque jour avec l'app
   iPhone ; depuis ce dépôt, il a tourné seulement face aux tests (une app simulée et un
   serveur de cartes simulé).
-- **Les pensées de la nuit et les pronostics** : repris d'un déploiement privé où ils ont
+- **Les pensées de la nuit et ce que l'assistant apprend de vous** : repris d'un déploiement privé où ils ont
   tourné avec un vrai modèle ; depuis ce dépôt, ils ont tourné seulement face à un modèle
   scripté.
 - **Images toutes prêtes** : le processus de publication n'a pas encore tourné sur une

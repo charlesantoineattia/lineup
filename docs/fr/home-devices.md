@@ -276,8 +276,9 @@ télécommande, la saisie de texte, l'ouverture d'une des apps de l'appareil et 
 a pour consigne de ne jamais acheter, louer ou se connecter, et de s'arrêter quand un écran
 le demande ; c'est une consigne donnée à un modèle, pas un verrou : gardez donc les achats
 derrière un code sur l'appareil, comme vous le feriez pour un enfant. Ce que montrent les
-apps est du texte écrit par d'autres : le compte rendu du modèle d'appoint marque la demande
-comme le ferait une page web, et `navigate_tv` est lui-même une action : après une lecture,
+apps est du texte écrit par d'autres : le compte rendu du modèle d'appoint fait de la demande,
+comme le ferait une page web, une demande qui a lu un contenu extérieur (un mail, une page
+web…), dite *non sûre*, et `navigate_tv` est lui-même une action : après une lecture,
 il attend donc votre oui. Une capture vide dans une app vidéo signifie qu'une vidéo protégée
 est en lecture, ce que le modèle d'appoint prend pour une réussite quand le but était de
 lancer la lecture.
