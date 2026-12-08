@@ -23,6 +23,18 @@ Things only the publisher can do, outside the repository:
   (`INAlternativeAppNames`) for everyone who installs the store build, and puts that name
   in the binary. The assistant's name comes from each user's hub, never from the build.
   `ci_post_clone.sh` warns when it is set.
+- [ ] **Xcode Cloud, the links**: remove `LINEUP_LINK_HOST` from the workflow and set
+  `LINEUP_UNIVERSAL_LINKS=YES` instead. The build is then associated with the default
+  `lineup-agent.tech` (`applinks:lineup-agent.tech`, `LineupLinkHost`), whose
+  `apple-app-site-association` already names the store build's app id
+  (`LINEUP_SITE_APP_IDS` on the site): every user's hub that sets `LINEUP_LINK_HOST=lineup-agent.tech`
+  sends `https://lineup-agent.tech/h/<its host>/<kind>/<rest>`, which the app opens only when
+  paired with that hub ([hub.md](hub.md#universal-links)). Set to one person's server, the
+  store build would carry that host for everyone, and no other user's shared link would ever
+  open the app. Do the same in the TestFlight workflow when it builds the same bundle id.
+  The publisher's own hub keeps working by its own address; its own-domain links
+  (`https://<its host>/lineup/…`) then open its web app in Safari, until it sends shared
+  links too (`LINEUP_LINK_HOST=lineup-agent.tech` on that server).
 - [ ] **The site redeployed** after this page and [privacy.md](privacy.md) and
   [support.md](support.md) are merged ([site.md](site.md#deploying-it)), so that
   `https://lineup-agent.tech/docs/privacy/`, `/docs/support/` and their `/fr/docs/` twins
@@ -66,7 +78,7 @@ Checked on 2026-12-08 against the [App Review Guidelines](https://developer.appl
 | 5.1.1(v) Account deletion | Deletion in the app when it creates accounts | No account is created. Unpairing deletes the device's token and data |
 | 5.1.2(i) Third-party AI | Disclose where personal data goes, including to a third-party AI, and get permission | The app sends nothing to an AI provider: the user's own hub calls the model provider the user chose, with their own account. Settings › About says so, as do the privacy policy and the review notes. Residual risk: a reviewer may still ask for an in-app consent; the answer is that the user configured that provider on their own server |
 | 1.2 User-generated content | Filtering and reporting for content shared between users | Nothing is shared between users: each person sees only their own hub's data |
-| 5.2.1 Third-party marks | No marks without permission | None in the store texts (`forbidden_words.txt`). In the app, GitHub and Azure DevOps name the sources of the Work lists, and "Claude" the coding agent the user's own computers run (five strings, such as "Confier à Claude…"): they say what the user connected, not who made the app. A reviewer could still ask; then word them generically |
+| 5.2.1 Third-party marks | No marks without permission | The description names WhatsApp, Telegram, Home Assistant and Hostinger only to say what Lineup works with (`description_marks.txt`); no AI provider is named, and the name, subtitle, keywords and promotional text carry no mark at all (`forbidden_words.txt`, guideline 2.3.7). In the app, GitHub and Azure DevOps name the sources of the Work lists, and "Claude" the coding agent the user's own computers run (five strings, such as "Confier à Claude…"): they say what the user connected, not who made the app. A reviewer could still ask; then word them generically |
 | Export compliance | Encryption declared | `ITSAppUsesNonExemptEncryption` is `NO`: only Apple's HTTPS stack, the Keychain and a SHA-256 hash, all exempt. No question per build |
 | Personal data in the build | Nothing personal in a public build | None in the code, the fixtures or the strings (names like Jo and Sam, `example.com` hosts). The assistant's name comes from the hub (`GET /about`, "Assistant" by default); only `LINEUP_ASSISTANT_NAME` could add one, see above |
 | Debug tools | No test menus in the store build | The component gallery opens in Debug builds only; the screenshot hooks (`-HubMock`, `-HubRoute`…) answer only to launch arguments |
@@ -89,15 +101,16 @@ those localizations only once the app's interface speaks them.
 
 ### Name and subtitle
 
-The plain "Lineup" is taken on the App Store, and so is "Lineup Assistant" (checked on
-2026-12-08). The home-screen name stays "Lineup" (`CFBundleDisplayName`). A store name is
+The plain "Lineup" is taken on the App Store, and so are "Lineup Assistant" and "Lineup:
+Your Own Assistant" (checked on 2026-12-08). App Store Connect accepted "Lineup – Personal
+Assistant" in English. The home-screen name stays "Lineup" (`CFBundleDisplayName`). A store name is
 unique across the whole store: if one is refused, take the next line of
 `metadata/<locale>/name_options.txt`, with its subtitle.
 
 | Locale | First choice | Then |
 |---|---|---|
 | French | Lineup – Assistant personnel | Lineup – Ton propre assistant · Lineup – Agent auto-hébergé · Lineup - Home Agent |
-| English | Lineup: Your Own Assistant | Lineup – Personal Assistant · Lineup – Self-Hosted Agent · Lineup - Home Agent |
+| English | Lineup – Personal Assistant (accepted) | Lineup – Self-Hosted Agent · Lineup - Home Agent |
 | Spanish | Lineup – Asistente personal | |
 | Chinese | Lineup – 私人助理 | |
 
@@ -108,61 +121,96 @@ Lineup – Assistant personnel
 
 <!-- metadata: fr-FR/subtitle.txt -->
 ```text
-Ta journée, depuis ton serveur
+Ton IA privée, sur ton serveur
 ```
 
 <!-- metadata: en-US/name.txt -->
 ```text
-Lineup: Your Own Assistant
+Lineup – Personal Assistant
 ```
 
 <!-- metadata: en-US/subtitle.txt -->
 ```text
-Runs on a server you control
+Private AI on a server you run
 ```
 
 ### French
 
 <!-- metadata: fr-FR/promotional_text.txt -->
 ```text
-Tout ce qui t’attend au même endroit : revues, rappels, séances et repas, depuis l’assistant que tu héberges toi-même. Pas encore de serveur ? Essaie la démo.
+Ton propre assistant IA, sur ton serveur : il lit tes mails, pilote ta maison, suit tes repas et ton sport, et agit sur ton accord. Tes données restent à toi.
 ```
 
 <!-- metadata: fr-FR/description.txt -->
 ```text
-Lineup est l’app de ton assistant personnel, qui tourne sur ton propre serveur : ton hub. L’assistant garde un œil sur ton travail et ta journée ; Lineup te montre ce qui t’attend, sur iPhone et sur Mac, et te laisse agir en un geste.
+Ton propre assistant personnel, sur ton propre serveur. Il lit tes mails, tient ta journée, veille sur ta maison, suit tes repas et ton sport, et agit pour toi dès que tu dis oui. Tes données restent à toi : pas de compte chez nous, pas de pub, aucun pistage.
 
-TON SERVEUR, TES RÈGLES
-Lineup ne parle qu’au hub avec lequel tu l’appaires. Pas de compte chez nous, pas de mesure d’audience, pas de publicité, aucun suivi. Les règles de sécurité de l’assistant, ce qu’il peut faire seul et ce qui attend toujours ton accord, sont appliquées par le code du serveur, pas laissées à un prompt. Lineup te montre ses demandes et te laisse les accorder ou les retirer.
+UN ASSISTANT QUI AGIT POUR TOI
+• Demande en mots simples, à l’écrit ou à la voix : il cherche sur le web, lit tes mails, tes fichiers et tes notes, et te répond.
+• Il prépare et range tes mails, note tes rendez-vous, crée tes rappels, écrit des PDF et remplit des formulaires.
+• Avant tout, tu vois exactement ce qu’il va faire, et tu valides d’un geste.
 
-CE QU’ELLE MONTRE
-• Aujourd’hui : ce qui t’attend, pro et perso, en une phrase et une liste.
-• Pro : les pull requests et les vérifications de CI qui attendent une revue ou une correction, tes rappels, les tâches confiées à un de tes ordinateurs et les sessions de tes agents de code.
-• Perso : des programmes d’entraînement avec un déroulé guidé, des annonces vocales et une activité en direct ; des recettes pas à pas ; un journal des repas à partir d’une photo ou d’une phrase ; des minuteurs de cuisine qui sonnent même en silencieux.
-• Savoir : les notes que ton assistant garde, avec la recherche et les liens entre elles.
-• Lieux : les lieux que ton assistant surveille, et ce qu’il fait quand tu arrives ou repars. Facultatif, désactivé par défaut.
-• La discussion avec ton assistant, à l’écrit ou à la voix.
-Ton hub décide de ce que Lineup montre : une fonctionnalité coupée là-bas quitte l’app sur tous tes appareils, et revient avec ses données quand tu la rallumes.
+DANS LES DISCUSSIONS QUE TU UTILISES DÉJÀ
+• Parle-lui dans l’app, sur WhatsApp ou Telegram, en message vocal, ou avec Siri sur iPhone, HomePod, Mac et CarPlay.
+• Briefings, alertes et questions t’arrivent là ; tu réponds d’un geste.
 
-FAITE POUR TON IPHONE ET TON MAC
-Widgets, commandes du centre de contrôle, activités en direct, Raccourcis, Spotlight, et sur le Mac un menu dans la barre des menus, des raccourcis clavier et une palette de commandes. Tout reste lisible hors ligne, et ce que tu changes hors ligne part dès que la connexion revient. Face ID ou Touch ID peut verrouiller l’espace Pro.
+TA JOURNÉE SUR UN ÉCRAN
+• Aujourd’hui : tout ce qui t’attend, résumé en une phrase.
+• Un briefing le matin : ton premier rendez-vous et l’heure de partir, les mails qui attendent une réponse, tes rappels, la météo, les colis en route.
+• Un mail important t’arrive en moins d’une minute. Rien de neuf ? Il se tait.
 
-POUR COMMENCER
-Lineup a besoin d’un hub : le serveur open source avec lequel elle s’appaire, que tu installes toi-même en quelques étapes. Tape l’adresse de ton hub, puis appaire l’app avec le code qu’il te donne, un QR code ou un lien.
-Pas encore de serveur ? Touche « Essayer la démo » sur le premier écran pour découvrir toute l’app sur des données d’exemple. Rien n’est envoyé nulle part, et tu quittes la démo depuis Réglages.
+TA MAISON, BIEN EN MAIN
+• Lumières, enceintes, télé, serrure connectée, caméras, distributeur pour animaux : en direct, ou par Home Assistant.
+• « Qu’est-ce qui se passe dans le jardin ? » : une photo fraîche et une phrase qui la décrit.
+• En partant, il te dit ce qui reste ouvert ou allumé, et le règle sur ton accord. Une sentinelle te prévient d’un mouvement en ton absence.
 
-LANGUES
-Français et anglais.
+OÙ TU ES, OÙ TU ÉTAIS
+• Tes lieux, et des tâches qui se lancent quand tu arrives ou repars.
+• Les jours que tu choisis gardés en historique, derrière Face ID : « où j’étais hier vers 15 h ? »
+• Téléphone perdu ? Demande où il est et fais-le sonner.
+
+REPAS, SPORT ET SANTÉ
+• Un journal des repas en photo : calories et protéines estimées, ta journée face à tes objectifs, et un conseil sur ce qu’il manque.
+• Des programmes d’entraînement écrits pour toi, une séance guidée avec annonces vocales et activité en direct, tes progrès semaine après semaine.
+• Des recettes pas à pas, des minuteurs qui sonnent même en silencieux, et ton poids, ton sommeil et ton cœur depuis ta balance et ta montre connectées.
+
+POUR CEUX QUI CODENT
+• Pull requests, revues, CI et issues qui t’attendent, avec fusion et relance depuis l’app.
+• Des tâches de code qui finissent en pull request, suivies et pilotées depuis ton téléphone.
+• Les sessions de tes agents de code, sur tous tes ordinateurs, lues et cherchées.
+
+IL SE SOUVIENT, ET IL APPREND À TE CONNAÎTRE
+• Il retient ce que tu lui dis et fouille tes notes avant de dire qu’il ne sait pas.
+• Tout ce qu’il sait, dessiné en carte à explorer.
+• Chaque nuit, il repense à ta journée et te laisse une idée pour le matin ; chaque semaine, un portrait de toi que tu adoptes ou pas.
+• Les petites tâches que tu valides toujours, il propose de les faire seul, et tu reprends la main quand tu veux.
+
+FAITE POUR L’IPHONE ET LE MAC
+• Widgets, commandes du centre de contrôle, activités en direct, Raccourcis et Spotlight.
+• Sur le Mac : une vraie app, la barre des menus, des raccourcis clavier et une palette de commandes.
+• Marche hors ligne, Face ID verrouille ton espace Pro, en français et en anglais.
+
+PRIVÉE PAR CONCEPTION
+• Ton assistant tourne sur ton serveur, avec le modèle d’IA de ton choix, même un modèle chez toi.
+• Pas de compte chez nous, pas de pub, aucun pistage : nous ne voyons jamais tes données.
+• Ses règles de sécurité sont dans son code : ce qu’il lit dans un mail ou une page web ne peut jamais le faire agir seul.
+
+COMMENT ÇA MARCHE
+• Installe le serveur, gratuit et open source, en quelques étapes sur n’importe quelle machine, ou en un clic chez Hostinger.
+• Appaire l’app avec un code, un QR code ou un lien.
+• Envie de voir d’abord ? Touche « Essayer la démo » et parcours chaque écran sur des données d’exemple, sans serveur.
+
+Ton assistant, ton serveur, tes règles. Bienvenue dans Lineup.
 ```
 
 <!-- metadata: fr-FR/keywords.txt -->
 ```text
-auto-hébergé,agent,ia,rappels,pull request,revue de code,séance,recettes,repas,widgets,vie privée
+ia,privé,auto-hébergé,chatbot,domotique,maison connectée,mail,agenda,rappels,repas,sport,agent
 ```
 
 <!-- metadata: fr-FR/release_notes.txt -->
 ```text
-Première version sur l’App Store. Pas encore de serveur ? Touche « Essayer la démo » sur le premier écran.
+Lineup est là : ton assistant à toi, sur ton serveur. Pas encore de serveur ? Touche « Essayer la démo » sur le premier écran.
 ```
 
 Support URL `https://lineup-agent.tech/fr/docs/support/`, privacy policy URL
@@ -172,44 +220,79 @@ Support URL `https://lineup-agent.tech/fr/docs/support/`, privacy policy URL
 
 <!-- metadata: en-US/promotional_text.txt -->
 ```text
-Everything that waits for you, in one place: reviews, reminders, workouts and meals, from the assistant you host yourself. No server yet? Try the demo.
+Your own AI assistant, on your own server: it reads your mail, runs your home, follows your meals and workouts, and acts on your yes. Your data never leaves you.
 ```
 
 <!-- metadata: en-US/description.txt -->
 ```text
-Lineup is the app of your personal assistant, which runs on your own server: your hub. The assistant keeps an eye on your work and your day; Lineup shows you what needs you, on iPhone and Mac, and lets you act on it in a tap.
+Your own personal assistant, running on your own server. It reads your mail, keeps your day, watches your home, follows your meals and workouts, and acts for you the moment you say yes. Your data stays yours: no account with us, no ads, no tracking.
 
-YOUR SERVER, YOUR RULES
-Lineup talks only to the hub you pair it with. No account with us, no analytics, no ads, no tracking. The assistant's safety rules, what it may do on its own and what always waits for your approval, are enforced in the server's code rather than left to a prompt. Lineup shows its requests and lets you grant or revoke them.
+AN ASSISTANT THAT ACTS FOR YOU
+• Ask in plain words, typed or spoken: it searches the web, reads your mail, your files and your notes, and answers.
+• It drafts and files your emails, adds events to your calendar, sets reminders, writes PDFs and fills in forms.
+• Before anything happens, you see exactly what it will do, and approve it with one tap.
 
-WHAT IT SHOWS
-• Today: what waits for you across work and personal life, in one sentence and one list.
-• Work: the pull requests and CI checks that need a review or a fix, your reminders, the tasks you handed off to one of your computers, and the sessions your coding agents ran.
-• Personal: workout programmes with a guided runner, voice cues and a Live Activity; recipes step by step; a meal journal from a photo or a sentence; kitchen timers that ring even in silent mode.
-• Knowledge: the notes your assistant keeps, searchable and linked to each other.
-• Places: the places your assistant watches, and what it does when you arrive or leave. Optional and off by default.
-• A chat with your assistant, typed or spoken.
-Your hub decides what Lineup shows: a feature you turn off there leaves the app on every device, and comes back with its data when you turn it on again.
+IN THE CHATS YOU ALREADY USE
+• Talk to it in the app, on WhatsApp or Telegram, with voice messages, or with Siri on iPhone, HomePod, Mac and CarPlay.
+• Its briefings, alerts and questions come to you there, and you answer with a tap.
 
-MADE FOR YOUR IPHONE AND YOUR MAC
-Widgets, Control Center controls, Live Activities, Shortcuts, Spotlight, and on the Mac a menu bar extra, keyboard shortcuts and a command palette. Everything stays readable offline, and what you change offline is sent when you are back online. Face ID or Touch ID can lock the work space.
+YOUR DAY ON ONE SCREEN
+• Today: everything that needs you, summed up in one sentence.
+• A morning briefing: your first appointment and when to leave, emails waiting for an answer, reminders, birthdays, the weather, parcels on the way.
+• An important email reaches you within a minute. Nothing new? It stays quiet.
 
-GETTING STARTED
-Lineup needs a hub: the open-source server it pairs with, which you install yourself in a few steps. Type your hub's address, then pair with the code it gives you, a QR code or a link.
-No server yet? Tap "Try the demo" on the first screen to explore the whole app on sample data. Nothing is sent anywhere, and you leave the demo from Settings.
+YOUR HOME, UNDER CONTROL
+• Lights, speakers, TV, smart lock, cameras, pet feeder: driven directly, or through Home Assistant.
+• "What's happening in the garden?" gets a fresh picture and a line describing it.
+• When you leave, it tells you what is still unlocked or on, and fixes it on your yes. A sentinel warns you of motion while you are away.
 
-LANGUAGES
-English and French.
+WHERE YOU ARE, WHERE YOU WERE
+• Your places, and tasks that run when you arrive or leave.
+• The days you choose kept as a history, behind Face ID: "where was I yesterday at 3 pm?"
+• Lost your phone? Ask where it is and make it ring.
+
+FOOD, SPORT AND HEALTH
+• A food journal from a photo: calories and protein estimated, your day against your targets, and advice on what to add.
+• Workout programmes written for you, a guided runner with voice cues and a Live Activity, your progress week after week.
+• Recipes step by step, timers that ring even in silent mode, and your weight, sleep and heart rate from your connected scale and watch.
+
+FOR PEOPLE WHO CODE
+• Pull requests, reviews, CI runs and issues that need you, with merge and re-run from the app.
+• Coding jobs that end in a pull request, followed and answered from your phone.
+• Your coding agents' sessions from every computer, listed, read and searched.
+
+IT REMEMBERS, AND IT LEARNS YOU
+• It remembers what you tell it, and searches your notes and past conversations before saying it doesn't know.
+• Everything it knows, drawn as a map you can explore.
+• Each night it thinks your day over and leaves you a thought for the morning; once a week, a portrait of you that you adopt or drop.
+• The small jobs you always approve, it offers to do by itself. You take that back any time.
+
+MADE FOR IPHONE AND MAC
+• Widgets, Control Center controls, Live Activities, Shortcuts and Spotlight.
+• On the Mac: a full app, a menu bar extra, keyboard shortcuts and a command palette.
+• Works offline, Face ID locks your work space, in English and French.
+
+PRIVATE BY DESIGN
+• Your assistant runs on your server, with the AI model you choose, even one running at home.
+• No account with us, no analytics, no ads, no tracking: we never see your data.
+• Its safety rules live in its code: what it reads in an email or a web page can never make it act on its own.
+
+HOW IT WORKS
+• Install the free, open-source server in a few steps on any computer or server, or in one click at Hostinger.
+• Pair the app with a code, a QR code or a link.
+• Want to look first? Tap "Try the demo" and explore every screen on sample data, no server needed.
+
+Your assistant, your server, your rules. Welcome to Lineup.
 ```
 
 <!-- metadata: en-US/keywords.txt -->
 ```text
-self-hosted,agent,ai,reminders,pull request,code review,workout,recipes,meal log,widgets,privacy
+ai,private,self-hosted,chatbot,smart home,home automation,email,calendar,reminders,meals,workout
 ```
 
 <!-- metadata: en-US/release_notes.txt -->
 ```text
-First release on the App Store. No server yet? Tap "Try the demo" on the first screen.
+Lineup is here: your own assistant, on your own server. No server yet? Tap "Try the demo" on the first screen.
 ```
 
 Support URL `https://lineup-agent.tech/docs/support/`, privacy policy URL

@@ -1,23 +1,58 @@
-Lineup is the app of your personal assistant, which runs on your own server: your hub. The assistant keeps an eye on your work and your day; Lineup shows you what needs you, on iPhone and Mac, and lets you act on it in a tap.
+Your own personal assistant, running on your own server. It reads your mail, keeps your day, watches your home, follows your meals and workouts, and acts for you the moment you say yes. Your data stays yours: no account with us, no ads, no tracking.
 
-YOUR SERVER, YOUR RULES
-Lineup talks only to the hub you pair it with. No account with us, no analytics, no ads, no tracking. The assistant's safety rules, what it may do on its own and what always waits for your approval, are enforced in the server's code rather than left to a prompt. Lineup shows its requests and lets you grant or revoke them.
+AN ASSISTANT THAT ACTS FOR YOU
+• Ask in plain words, typed or spoken: it searches the web, reads your mail, your files and your notes, and answers.
+• It drafts and files your emails, adds events to your calendar, sets reminders, writes PDFs and fills in forms.
+• Before anything happens, you see exactly what it will do, and approve it with one tap.
 
-WHAT IT SHOWS
-• Today: what waits for you across work and personal life, in one sentence and one list.
-• Work: the pull requests and CI checks that need a review or a fix, your reminders, the tasks you handed off to one of your computers, and the sessions your coding agents ran.
-• Personal: workout programmes with a guided runner, voice cues and a Live Activity; recipes step by step; a meal journal from a photo or a sentence; kitchen timers that ring even in silent mode.
-• Knowledge: the notes your assistant keeps, searchable and linked to each other.
-• Places: the places your assistant watches, and what it does when you arrive or leave. Optional and off by default.
-• A chat with your assistant, typed or spoken.
-Your hub decides what Lineup shows: a feature you turn off there leaves the app on every device, and comes back with its data when you turn it on again.
+IN THE CHATS YOU ALREADY USE
+• Talk to it in the app, on WhatsApp or Telegram, with voice messages, or with Siri on iPhone, HomePod, Mac and CarPlay.
+• Its briefings, alerts and questions come to you there, and you answer with a tap.
 
-MADE FOR YOUR IPHONE AND YOUR MAC
-Widgets, Control Center controls, Live Activities, Shortcuts, Spotlight, and on the Mac a menu bar extra, keyboard shortcuts and a command palette. Everything stays readable offline, and what you change offline is sent when you are back online. Face ID or Touch ID can lock the work space.
+YOUR DAY ON ONE SCREEN
+• Today: everything that needs you, summed up in one sentence.
+• A morning briefing: your first appointment and when to leave, emails waiting for an answer, reminders, birthdays, the weather, parcels on the way.
+• An important email reaches you within a minute. Nothing new? It stays quiet.
 
-GETTING STARTED
-Lineup needs a hub: the open-source server it pairs with, which you install yourself in a few steps. Type your hub's address, then pair with the code it gives you, a QR code or a link.
-No server yet? Tap "Try the demo" on the first screen to explore the whole app on sample data. Nothing is sent anywhere, and you leave the demo from Settings.
+YOUR HOME, UNDER CONTROL
+• Lights, speakers, TV, smart lock, cameras, pet feeder: driven directly, or through Home Assistant.
+• "What's happening in the garden?" gets a fresh picture and a line describing it.
+• When you leave, it tells you what is still unlocked or on, and fixes it on your yes. A sentinel warns you of motion while you are away.
 
-LANGUAGES
-English and French.
+WHERE YOU ARE, WHERE YOU WERE
+• Your places, and tasks that run when you arrive or leave.
+• The days you choose kept as a history, behind Face ID: "where was I yesterday at 3 pm?"
+• Lost your phone? Ask where it is and make it ring.
+
+FOOD, SPORT AND HEALTH
+• A food journal from a photo: calories and protein estimated, your day against your targets, and advice on what to add.
+• Workout programmes written for you, a guided runner with voice cues and a Live Activity, your progress week after week.
+• Recipes step by step, timers that ring even in silent mode, and your weight, sleep and heart rate from your connected scale and watch.
+
+FOR PEOPLE WHO CODE
+• Pull requests, reviews, CI runs and issues that need you, with merge and re-run from the app.
+• Coding jobs that end in a pull request, followed and answered from your phone.
+• Your coding agents' sessions from every computer, listed, read and searched.
+
+IT REMEMBERS, AND IT LEARNS YOU
+• It remembers what you tell it, and searches your notes and past conversations before saying it doesn't know.
+• Everything it knows, drawn as a map you can explore.
+• Each night it thinks your day over and leaves you a thought for the morning; once a week, a portrait of you that you adopt or drop.
+• The small jobs you always approve, it offers to do by itself. You take that back any time.
+
+MADE FOR IPHONE AND MAC
+• Widgets, Control Center controls, Live Activities, Shortcuts and Spotlight.
+• On the Mac: a full app, a menu bar extra, keyboard shortcuts and a command palette.
+• Works offline, Face ID locks your work space, in English and French.
+
+PRIVATE BY DESIGN
+• Your assistant runs on your server, with the AI model you choose, even one running at home.
+• No account with us, no analytics, no ads, no tracking: we never see your data.
+• Its safety rules live in its code: what it reads in an email or a web page can never make it act on its own.
+
+HOW IT WORKS
+• Install the free, open-source server in a few steps on any computer or server, or in one click at Hostinger.
+• Pair the app with a code, a QR code or a link.
+• Want to look first? Tap "Try the demo" and explore every screen on sample data, no server needed.
+
+Your assistant, your server, your rules. Welcome to Lineup.

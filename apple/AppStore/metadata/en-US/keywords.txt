@@ -1,1 +1,1 @@
-self-hosted,agent,ai,reminders,pull request,code review,workout,recipes,meal log,widgets,privacy
+ai,private,self-hosted,chatbot,smart home,home automation,email,calendar,reminders,meals,workout

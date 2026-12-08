@@ -84,6 +84,19 @@ def forbidden_words(folder: Path = HERE) -> re.Pattern[str] | None:
     return re.compile(r"\b(" + "|".join(words) + r")\b", re.IGNORECASE)
 
 
+def description_marks(folder: Path = HERE) -> frozenset[str]:
+    """Third-party names the description may say to tell what the app works with, and only
+    there: never in the name, subtitle, keywords or promotional text (guideline 2.3.7)."""
+    path = folder / "description_marks.txt"
+    if not path.exists():
+        return frozenset()
+    return frozenset(
+        line.strip().lower()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    )
+
+
 def name_options(path: Path) -> list[tuple[str, str]]:
     options = []
     for line in read(path).splitlines():
@@ -125,15 +138,24 @@ def is_french(locale: str) -> bool:
     return locale.split("-")[0] == "fr"
 
 
-def check(root: Path, release: bool, forbidden: re.Pattern[str] | None = None) -> list[str]:
+def check(
+    root: Path,
+    release: bool,
+    forbidden: re.Pattern[str] | None = None,
+    marks: frozenset[str] | None = None,
+) -> list[str]:
     errors = []
+    marks = description_marks() if marks is None else marks
 
     def limit(label: str, text: str, most: int) -> None:
         if len(text) > most:
             errors.append(f"{label}: {len(text)} characters, at most {most}")
 
-    def words(label: str, text: str) -> None:
-        if forbidden and (found := forbidden.search(text)):
+    def words(label: str, text: str, allowed: frozenset[str] = frozenset()) -> None:
+        found = forbidden and next(
+            (m for m in forbidden.finditer(text) if m.group(0).lower() not in allowed), None
+        )
+        if found:
             errors.append(f"{label}: {found.group(0)!r} must not appear in the store texts")
         if release and (left := PLACEHOLDER.search(text)):
             errors.append(f"{label}: {left.group(0)} is still a placeholder")
@@ -156,7 +178,7 @@ def check(root: Path, release: bool, forbidden: re.Pattern[str] | None = None) -
                 errors.append(f"{label}: empty")
             if field in LIMITS:
                 limit(label, text, LIMITS[field])
-            words(label, text)
+            words(label, text, marks if field == "description.txt" else frozenset())
             if is_french(locale) and not field.endswith("_url.txt"):
                 errors += [f"{label}: {issue}" for issue in french_spacing_issues(text)]
 

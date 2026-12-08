@@ -38,7 +38,10 @@ with `LINEUP_UNIVERSAL_LINKS = YES`. ARCHITECTURE §0 lists each one and what it
   wants the store build to install over it keeping its pairing, cache, widgets and controls
   uses that build's values for all five (ARCHITECTURE §0, "Installing over an existing
   build").
-- The default universal-link host is `lineup-agent.tech`. It must serve an
+- The store build keeps the default universal-link host, `lineup-agent.tech`: leave
+  `LINEUP_LINK_HOST` out of its workflow and set `LINEUP_UNIVERSAL_LINKS = YES`; one
+  person's host there would be every user's (docs/app-store.md, "Before you submit").
+  The default universal-link host is `lineup-agent.tech`. It must serve an
   `apple-app-site-association` naming the store build's team and bundle id before
   `LINEUP_UNIVERSAL_LINKS = YES` is shipped; without it, links open in Safari and the app
   still works through `lineup://`.

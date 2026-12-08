@@ -1,0 +1,5 @@
+# Names of forbidden_words.txt that description.txt may say, to tell what Lineup works with
+# (nominative use), one per line, case ignored. They stay out of the name, the subtitle, the
+# keywords and the promotional text (guideline 2.3.7: no trademarks to game search).
+WhatsApp
+Telegram

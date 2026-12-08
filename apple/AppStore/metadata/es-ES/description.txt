@@ -1,20 +1,58 @@
-Lineup es la app de tu asistente personal, que funciona en tu propio servidor: tu hub. El asistente vigila tu trabajo y tu día; Lineup te muestra lo que te espera, en iPhone y en Mac, y te deja actuar con un toque.
+Tu propio asistente personal, en tu propio servidor. Lee tu correo, organiza tu día, vigila tu casa, sigue tus comidas y tu deporte, y actúa por ti en cuanto dices que sí. Tus datos son tuyos: sin cuenta con nosotros, sin anuncios, sin rastreo.
 
-TU SERVIDOR, TUS REGLAS
-Lineup solo habla con el hub con el que la emparejas. Sin cuenta con nosotros, sin analítica, sin publicidad, sin seguimiento. Las reglas de seguridad del asistente, lo que puede hacer solo y lo que siempre espera tu aprobación, las aplica el código del servidor, no un prompt. Lineup te muestra sus peticiones y te deja concederlas o retirarlas.
+UN ASISTENTE QUE ACTÚA POR TI
+• Pídeselo con palabras sencillas, por escrito o de viva voz: busca en la web, lee tu correo, tus archivos y tus notas, y te responde.
+• Prepara y archiva tus correos, añade citas a tu calendario, crea recordatorios, escribe PDF y rellena formularios.
+• Antes de nada, ves exactamente lo que va a hacer, y lo apruebas con un toque.
 
-LO QUE MUESTRA
-• Hoy: lo que te espera, del trabajo y de lo personal, en una frase y una lista.
-• Trabajo: las pull requests y las comprobaciones de CI que necesitan una revisión o un arreglo, tus recordatorios, las tareas que encargaste a uno de tus ordenadores y las sesiones de tus agentes de código.
-• Personal: programas de entrenamiento con un recorrido guiado, avisos de voz y una actividad en directo; recetas paso a paso; un diario de comidas a partir de una foto o una frase; temporizadores de cocina que suenan incluso en silencio.
-• Conocimiento: las notas que guarda tu asistente, con búsqueda y enlaces entre ellas.
-• Lugares: los lugares que vigila tu asistente y lo que hace cuando llegas o te vas. Opcional y desactivado por defecto.
-• Una conversación con tu asistente, escrita o hablada.
-Tu hub decide lo que muestra Lineup: una función que desactivas allí sale de la app en todos tus dispositivos, y vuelve con sus datos cuando la activas de nuevo.
+EN LOS CHATS QUE YA USAS
+• Háblale en la app, en WhatsApp o Telegram, con mensajes de voz, o con Siri en iPhone, HomePod, Mac y CarPlay.
+• Resúmenes, alertas y preguntas te llegan allí; respondes con un toque.
 
-HECHA PARA TU IPHONE Y TU MAC
-Widgets, controles del Centro de control, actividades en directo, Atajos, Spotlight y, en el Mac, un menú en la barra de menús, atajos de teclado y una paleta de comandos. Todo se puede leer sin conexión, y lo que cambias sin conexión se envía cuando vuelve la red. Face ID o Touch ID puede bloquear el espacio de trabajo.
+TU DÍA EN UNA PANTALLA
+• Hoy: todo lo que te espera, resumido en una frase.
+• Un resumen por la mañana: tu primera cita y cuándo salir, los correos que esperan respuesta, tus recordatorios, los cumpleaños, el tiempo, los paquetes en camino.
+• Un correo importante te llega en menos de un minuto. ¿Nada nuevo? Se calla.
 
-PARA EMPEZAR
-Lineup necesita un hub: el servidor de código abierto con el que se empareja, que instalas tú mismo en unos pocos pasos. Escribe la dirección de tu hub y empareja la app con el código que te da, un código QR o un enlace.
-¿Aún no tienes servidor? Toca «Probar la demo» en la primera pantalla para descubrir toda la app con datos de ejemplo. No se envía nada a ninguna parte, y sales de la demo desde Ajustes.
+TU CASA, BAJO CONTROL
+• Luces, altavoces, tele, cerradura inteligente, cámaras, comedero para mascotas: directamente, o a través de Home Assistant.
+• «¿Qué pasa en el jardín?»: una foto recién hecha y una frase que la describe.
+• Cuando sales, te dice qué sigue abierto o encendido, y lo arregla si le dices que sí. Un centinela te avisa de un movimiento en tu ausencia.
+
+DÓNDE ESTÁS, DÓNDE ESTUVISTE
+• Tus lugares, y tareas que se lanzan cuando llegas o te vas.
+• Los días que eliges guardados como historial, tras Face ID: «¿dónde estaba ayer a las 15 h?»
+• ¿Perdiste el teléfono? Pregunta dónde está y hazlo sonar.
+
+COMIDA, DEPORTE Y SALUD
+• Un diario de comidas con una foto: calorías y proteínas estimadas, tu día frente a tus objetivos, y un consejo sobre lo que falta.
+• Programas de entrenamiento escritos para ti, una sesión guiada con avisos de voz y actividad en directo, tu progreso semana a semana.
+• Recetas paso a paso, temporizadores que suenan incluso en silencio, y tu peso, tu sueño y tu pulso desde tu báscula y tu reloj conectados.
+
+PARA QUIENES PROGRAMAN
+• Pull requests, revisiones, CI e issues que te esperan, con fusión y relanzamiento desde la app.
+• Tareas de código que terminan en una pull request, seguidas y dirigidas desde tu teléfono.
+• Las sesiones de tus agentes de código, en todos tus ordenadores, leídas y buscadas.
+
+RECUERDA, Y APRENDE A CONOCERTE
+• Recuerda lo que le dices y busca en tus notas antes de decir que no lo sabe.
+• Todo lo que sabe, dibujado como un mapa para explorar.
+• Cada noche repasa tu día y te deja una idea para la mañana; cada semana, un retrato de ti que adoptas o no.
+• Las pequeñas tareas que siempre apruebas, se ofrece a hacerlas solo. Recuperas el control cuando quieras.
+
+HECHA PARA IPHONE Y MAC
+• Widgets, controles del Centro de control, actividades en directo, Atajos y Spotlight.
+• En el Mac: una app completa, la barra de menús, atajos de teclado y una paleta de comandos.
+• Funciona sin conexión, y Face ID bloquea tu espacio de trabajo.
+
+PRIVADA POR DISEÑO
+• Tu asistente funciona en tu servidor, con el modelo de IA que elijas, incluso uno que funcione en tu casa.
+• Sin cuenta con nosotros, sin anuncios, sin rastreo: nunca vemos tus datos.
+• Sus reglas de seguridad están en su código: lo que lee en un correo o una página web nunca puede hacerle actuar solo.
+
+CÓMO FUNCIONA
+• Instala el servidor, gratuito y de código abierto, en unos pocos pasos en cualquier máquina, o con un clic en Hostinger.
+• Empareja la app con un código, un código QR o un enlace.
+• ¿Quieres verlo antes? Toca «Probar la demo» y recorre cada pantalla con datos de ejemplo, sin servidor.
+
+Tu asistente, tu servidor, tus reglas. Bienvenido a Lineup.

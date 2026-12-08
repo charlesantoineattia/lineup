@@ -86,6 +86,16 @@ def test_missing_fields_keywords_and_forbidden_words(tmp_path):
     assert "en-US/promotional_text.txt: 'beta' must not appear in the store texts" in errors
 
 
+def test_a_mark_the_description_may_name_stays_out_of_the_other_fields(tmp_path):
+    texts = {"description.txt": "Talk to it on Acme.", "promotional_text.txt": "Acme inside"}
+    write(tmp_path / "en-US", {**BASE, **texts})
+    forbidden = checker.re.compile(r"\b(acme)\b", checker.re.IGNORECASE)
+    errors = checker.check(tmp_path, release=False, forbidden=forbidden, marks=frozenset({"acme"}))
+    assert errors == ["en-US/promotional_text.txt: 'Acme' must not appear in the store texts"]
+    assert len(checker.check(tmp_path, release=False, forbidden=forbidden, marks=frozenset())) == 2
+    assert {"whatsapp", "telegram"} <= checker.description_marks()
+
+
 def test_french_spacing_only_for_french_locales(tmp_path):
     write(tmp_path / "en-US", {**BASE, "description.txt": "Hello: there"})
     write(tmp_path / "fr-CA", {**BASE, "description.txt": "Bonjour : toi"})

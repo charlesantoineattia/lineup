@@ -1,1 +1,1 @@
-Everything that waits for you, in one place: reviews, reminders, workouts and meals, from the assistant you host yourself. No server yet? Try the demo.
+Your own AI assistant, on your own server: it reads your mail, runs your home, follows your meals and workouts, and acts on your yes. Your data never leaves you.

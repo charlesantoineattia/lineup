@@ -1,1 +1,1 @@
-Runs on a server you control
+Private AI on a server you run
