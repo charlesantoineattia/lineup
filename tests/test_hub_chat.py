@@ -9,7 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 from conftest import FakeLLM, text_response, tool_response
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 from lineup_agent import hub_chat
 from lineup_agent.agent import Agent
@@ -499,16 +499,44 @@ async def test_a_running_turn_is_cancelled_and_what_it_parked_dropped(rig):
 
 
 async def test_the_stream_replays_then_carries_the_events(rig, monkeypatch):
-    monkeypatch.setattr(hub_chat, "STREAM_SECONDS", 0.5)
-    monkeypatch.setattr(hub_chat, "KEEPALIVE_SECONDS", 0.1)
+    # The stream ends when the test closes it, never on a clock: a slow run waits longer.
+    monkeypatch.setattr(hub_chat, "STREAM_SECONDS", 60.0)
+    monkeypatch.setattr(hub_chat, "KEEPALIVE_SECONDS", 0.05)
     script(rig.llm, text_response("Hello there"))
     await rig.say("Hi")
     first = (await rig.messages())[0]
 
+    opened: list = []
+    is_open = asyncio.Event()
+    open_stream = rig.chat.open_stream
+
+    def opening(device: str):
+        stream = open_stream(device)
+        opened.append(stream)
+        is_open.set()
+        return stream
+
+    monkeypatch.setattr(rig.chat, "open_stream", opening)
+    # A keep-alive is written only once the stream's queue is empty, right after this check.
+    idle_stream = asyncio.Event()
+    is_disconnected = Request.is_disconnected
+
+    async def checking(request: Request) -> bool:
+        gone = await is_disconnected(request)
+        idle_stream.set()
+        return gone
+
+    monkeypatch.setattr(Request, "is_disconnected", checking)
+
     async def later() -> None:
-        await asyncio.sleep(0.1)
+        await asyncio.wait_for(is_open.wait(), 10)
         script(rig.llm, text_response("Second answer"))
         await rig.post("/chat/messages", {"text": "Again"})
+        await rig.idle()
+        # Every event of the turn is in the queue: the next keep-alive comes after them.
+        idle_stream.clear()
+        await asyncio.wait_for(idle_stream.wait(), 10)
+        rig.chat.close_stream(opened[0])
 
     task = asyncio.create_task(later())
     answer = await rig.get(f"/chat/events?after={first['seq']}")
