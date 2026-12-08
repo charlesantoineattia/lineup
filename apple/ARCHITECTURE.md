@@ -801,6 +801,12 @@ xcodebuild -project Lineup.xcodeproj -scheme Lineup-iOS \
   -destination "platform=iOS Simulator,id=$DUO" -derivedDataPath "$DD" build
 xcodebuild -project Lineup.xcodeproj -scheme Lineup-macOS \
   -destination 'platform=macOS' -derivedDataPath "$DD" build
+
+# The iPhone shell driven as a user would (UITests/iOS, on the mock): one Back per screen,
+# under the system's "Autre" tab too; on an iPhone and an iPad clone (§9.2)
+xcodebuild -project Lineup.xcodeproj -scheme Lineup-iOS-UITests \
+  -destination "platform=iOS Simulator,id=$IPHONE" -destination "platform=iOS Simulator,id=$IPAD" \
+  -derivedDataPath "$DD" test
 ```
 
 - **DerivedData is `<worktree>/apple/build/DerivedData`**, always passed with

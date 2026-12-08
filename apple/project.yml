@@ -124,6 +124,20 @@ targets:
         # The app target's product is Lineup.app, not Lineup-macOS.app, so the host is named here.
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Lineup.app/Contents/MacOS/Lineup"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  # The shell on the iPhone, driven as a user would (ARCHITECTURE §9.2): each screen a tab
+  # pushes shows one navigation bar, under "Autre" too.
+  LineupUITests-iOS:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests/iOS]
+    dependencies:
+      - { target: Lineup-iOS }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LINEUP_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Lineup-iOS
+        TARGETED_DEVICE_FAMILY: "1"
   # A19: widgets, controls and the Live Activities (A20's code, same extension on iOS).
   HubWidgets-iOS:
     type: app-extension
@@ -204,6 +218,9 @@ schemes:
     test: { targets: [WidgetSnapshots-macOS] }
   Lineup-iOS:
     build: { targets: { Lineup-iOS: all } }
+  Lineup-iOS-UITests:
+    build: { targets: { Lineup-iOS: all, LineupUITests-iOS: [test] } }
+    test: { targets: [LineupUITests-iOS] }
   Lineup-macOS:
     build: { targets: { Lineup-macOS: all } }
   Lineup-macOS-Snapshots:
