@@ -253,6 +253,18 @@ def test_nginx_sends_the_headers_serves_the_association_as_json_and_logs_no_hub(
     assert "application/json" not in re.search(r"charset_types ([^;]+);", conf).group(1)
 
 
+def test_nginx_answers_a_french_address_in_french():
+    conf = (SITE / "nginx.conf").read_text()
+    errors = re.search(r"map \$request_uri \$error_lang \{(.*?)\}", conf, re.S).group(1)
+    assert '"~^/fr/" fr;' in errors and "default $site_lang;" in errors
+    not_found = re.search(r"location = /404\.html \{(.*?)\}", conf, re.S).group(1)
+    assert "/$error_lang/404.html" in not_found
+    slash = re.search(r"location ~ \^/\(\(en\|fr\)/features\|([^ ]+) \{", conf).group(1)
+    pattern = "^/((en|fr)/features|" + slash
+    for path in ("/fr/docs", "/fr/docs/setup", "/docs", "/docs/setup"):
+        assert re.match(pattern, path), path
+
+
 def test_the_container_is_read_only_unprivileged_and_routed_by_traefik():
     service = yaml.safe_load((SITE / "compose.yml").read_text())["services"]["site"]
     assert service["read_only"] is True

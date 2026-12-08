@@ -15,7 +15,8 @@
 | `/` | The landing page in the browser's language (French when it comes first, else English), `Vary: Accept-Language`. |
 | `/en/`, `/fr/` | The landing page in one language; the language switch links there. |
 | `/features/`, `/en/features/`, `/fr/features/` | Every feature, by category, from [features.md](features.md) and [features.fr.md](features.fr.md); `/features/` in the browser's language. |
-| `/docs/`, `/docs/<page>/` | The docs: the README at `/docs/`, `docs/<page>.md` at `/docs/<page>/`, a design note `docs/design/<page>.md` at `/docs/design-<page>/`, `/docs/contributing/` and `/docs/security/`; the docs' images under `/docs/images/`. English only. |
+| `/docs/`, `/docs/<page>/` | The docs: the README at `/docs/`, `docs/<page>.md` at `/docs/<page>/`, a design note `docs/design/<page>.md` at `/docs/design-<page>/`, `/docs/contributing/` and `/docs/security/`; the docs' images under `/docs/images/`. |
+| `/fr/docs/`, `/fr/docs/<page>/` | The French twin of a page, `docs/fr/<page>.md` (the README's is `docs/fr/README.md`), with French words around it; a page with no twin (the developer pages and the design notes) is listed in the French sidebar under "Pour les techniciens (en anglais)" and leads to the English page. A missing page under `/fr/` answers the French 404. |
 | `/h/<hub host>/<kind>/<rest>` | The page of a shared link, when the app is not installed. It shows the hub's host and the address it would open, `https://<hub host>/lineup/<kind>/<rest>`, behind a button, and never moves on by itself. Not logged: the hub's host is in the path. |
 | `/.well-known/apple-app-site-association`, `/apple-app-site-association` | `application/json`, no redirect: every `/h/*` path for the app ids of `LINEUP_SITE_APP_IDS`, except `/h/*/pair` (a pairing link never opens the app from a link). Not served without an app id. |
 
@@ -42,6 +43,14 @@ them, `pip install -e ".[dev]"` does on a computer):
   topic; a doc missing there still builds, under "More", and `tests/test_site_docs.py`
   fails until it has its place. Each page has its contents (its `##` and `###` headings),
   an "Edit on GitHub" link, the previous and next pages, and the same anchors as on GitHub.
+- **French twins.** `docs/fr/<page>.md` is the French page of `docs/<page>.md`, for the pages
+  someone who does not code reads (the list is in `docs/fr/`; the developer pages stay
+  English). Its headings follow the English page's one for one, so an English anchor maps
+  to the French one: a link to a page that has a twin, from a French page or from
+  features.fr.md, lands on the twin at the same heading. Every page has an English /
+  Français switch to its twin (to `/fr/docs/` when it has none) and `hreflang` alternates
+  between twins. Its front matter records the hash of the English text it was translated
+  from; [CONTRIBUTING.md](../CONTRIBUTING.md#translations) says how to keep it in step.
 - **Links lead to the site.** A link to another doc becomes `/docs/<page>/#anchor`, one to
   features.md the features page, one to an image of `docs/` the copy next to the pages, one
   to any other file of the repository its page on GitHub. The tests follow every link of
@@ -55,8 +64,9 @@ them, `pip install -e ".[dev]"` does on a computer):
   `data:` address no link at all.
 - **Code is coloured on the server**, by Pygments' classes and the site's stylesheet: no
   script for it.
-- **Search runs in the browser.** The build writes an index of every section
-  (`/assets/docs-index.<hash>.js`), which `site/src/assets/docs.js` loads the first time the
+- **Search runs in the browser.** The build writes an index of every section, one per
+  language (`/assets/docs-index.<en|fr>.<hash>.js`; the French one also holds the pages
+  with no twin), which `site/src/assets/docs.js` loads the first time the
   search field is used; results are built as text, never as HTML. `/` focuses the field.
   The Content-Security-Policy stays `script-src 'self'`.
 - **The features page** reads [features.md](features.md) (and its French twin, line for
@@ -64,7 +74,8 @@ them, `pip install -e ".[dev]"` does on a computer):
   feature, `- **Name**: what it does. _Built in._` or `_Optional: what it needs._` (or
   `_Coming soon._`), a link to its doc, and a comment naming the tool modules and hub
   features it covers. The README's "What it does" is written from it by
-  `python3 site/docsite.py readme`, and the landing page lists its categories.
+  `python3 site/docsite.py readme` (and the French README's from features.fr.md), and the
+  landing page lists its categories.
 
 ## Settings
 

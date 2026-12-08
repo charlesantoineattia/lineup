@@ -60,7 +60,13 @@ export function snippet(text, query) {
   ];
 }
 
-function results(doc, list, status, index, query) {
+// What the status line says, in the page's language (data-results and data-none).
+export function count(words, n) {
+  if (!n) return words.none ?? "No results";
+  return (words.results ?? "{n} results").replace("{n}", String(n));
+}
+
+function results(doc, list, status, index, query, words) {
   list.replaceChildren();
   if (!query.trim()) {
     list.hidden = true;
@@ -68,7 +74,7 @@ function results(doc, list, status, index, query) {
     return;
   }
   const found = search(index, query);
-  status.textContent = found.length ? `${found.length} results` : "No results";
+  status.textContent = count(words, found.length);
   for (const entry of found) {
     const item = doc.createElement("li");
     const link = doc.createElement("a");
@@ -112,7 +118,8 @@ function start(doc) {
     });
     return loading;
   };
-  const update = () => load().then(() => results(doc, list, status, index, field.value));
+  const update = () =>
+    load().then(() => results(doc, list, status, index, field.value, field.dataset));
   field.addEventListener("focus", load, { once: true });
   field.addEventListener("input", update);
   field.addEventListener("keydown", (event) => {

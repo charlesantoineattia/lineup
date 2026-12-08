@@ -233,36 +233,47 @@ def feature_fragments(lang: str, words: dict, values: dict[str, str], page, md, 
 
 
 def build_docs(out: Path, values: dict[str, str], mark: str) -> int:
-    """/docs/: every page of docsite.load_docs, its search index and the docs' images."""
-    docs = docsite.load_docs(values["LINEUP_SITE_REPO_URL"])
-    body = json.dumps(docsite.search_index(docs), ensure_ascii=True, separators=(",", ":"))
-    index = f"docs-index.{hashlib.sha256(body.encode()).hexdigest()[:12]}.js"
-    (out / "assets" / index).write_text(f"export default {body};\n")
+    """/docs/ and /fr/docs/: every page of docsite.load_docs in each language, a search
+    index per language (the French one also finds the pages only in English, as its
+    sidebar lists them) and the docs' images."""
     template = (SRC / "doc.html").read_text()
-    for number, doc in enumerate(docs):
-        description = docsite.description(doc)
-        text = {
-            "page_title": doc.title,
-            "page_description": description,
-            "page_url": doc.url,
-            "page_topic": doc.topic,
-            "base_url": values["LINEUP_SITE_URL"],
-            "repo_url": values["LINEUP_SITE_REPO_URL"],
-            "edit_url": f"{values['LINEUP_SITE_REPO_URL']}/edit/main/{doc.source}",
-            "search_index": f"/assets/{index}",
-        }
-        raw = {
-            "mark": mark,
-            "docs_nav": docsite.nav_html(docs, doc),
-            "article": doc.rendered.html,
-            "toc": docsite.toc_html(doc),
-            "pager": docsite.pager_html(docs, number),
-        }
-        target = out / doc.url.strip("/") / "index.html"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(render(template, text, raw))
+    built = 0
+    for lang in LANGUAGES:
+        docs = docsite.load_docs(values["LINEUP_SITE_REPO_URL"], lang)
+        body = json.dumps(docsite.search_index(docs), ensure_ascii=True, separators=(",", ":"))
+        index = f"docs-index.{lang}.{hashlib.sha256(body.encode()).hexdigest()[:12]}.js"
+        (out / "assets" / index).write_text(f"export default {body};\n")
+        words = docsite.doc_words(lang)
+        pages = [doc for doc in docs if doc.lang == lang]
+        for number, doc in enumerate(pages):
+            text = {
+                **words,
+                "lang": lang,
+                "page_title": doc.title,
+                "page_description": docsite.description(doc),
+                "page_url": doc.url,
+                "page_topic": doc.topic,
+                "docs_url": docsite.doc_url("README", lang),
+                "base_url": values["LINEUP_SITE_URL"],
+                "repo_url": values["LINEUP_SITE_REPO_URL"],
+                "edit_url": f"{values['LINEUP_SITE_REPO_URL']}/edit/main/{doc.source}",
+                "search_index": f"/assets/{index}",
+            }
+            raw = {
+                "mark": mark,
+                "alternates": docsite.alternates(doc, values["LINEUP_SITE_URL"]),
+                "lang_switch": docsite.lang_switch(doc),
+                "docs_nav": docsite.nav_html(docs, doc, lang),
+                "article": doc.rendered.html,
+                "toc": docsite.toc_html(doc, lang),
+                "pager": docsite.pager_html(pages, number, lang),
+            }
+            target = out / doc.url.strip("/") / "index.html"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(render(template, text, raw))
+        built += len(pages)
     docsite.copy_assets(out)
-    return len(docs)
+    return built
 
 
 def build(
@@ -283,7 +294,9 @@ def build(
     except docsite.DocsError as error:
         raise SettingError(f"docs/features: {error}") from error
     md = docsite.markdown()
-    links = docsite.site_links(values["LINEUP_SITE_REPO_URL"])
+    links = {
+        lang: docsite.site_links(values["LINEUP_SITE_REPO_URL"], lang, md) for lang in LANGUAGES
+    }
     if out.exists():
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)
@@ -294,14 +307,18 @@ def build(
             "lang": lang,
             "base_url": values["LINEUP_SITE_URL"],
             "repo_url": values["LINEUP_SITE_REPO_URL"],
-            "docs_url": "/docs/",
-            "setup_url": "/docs/setup/",
+            # The docs in the page's language: a link to a page leads to its twin when it
+            # has one, at the same heading.
+            "docs_url": links[lang].resolve("README.md", "README.md"),
+            "setup_url": links[lang].resolve("docs/setup.md", "README.md"),
+            "security_url": links[lang].resolve("README.md#security-model", "README.md"),
+            "leaves_url": links[lang].resolve("docs/faq.md#what-leaves-my-server", "README.md"),
             "shared_host": shared_host,
             "features_all": words[lang]["features_all"].format(count=len(page.features)),
         }
         raw = {
             **fragments(lang, words, values, sponsors),
-            **feature_fragments(lang, words, values, page, md, links),
+            **feature_fragments(lang, words, values, page, md, links[lang]),
         }
         (out / lang / "features").mkdir(parents=True)
         for name in PAGES:
