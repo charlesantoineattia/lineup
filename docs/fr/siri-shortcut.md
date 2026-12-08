@@ -1,6 +1,6 @@
 ---
 source: docs/siri-shortcut.md
-source-sha256: 9cb0e1c210023d2d5c3c97878bdded7aba31da7c4711be0fe41d36402f14059a
+source-sha256: 4c892023aa3fa24659d0f4eb6050935dcd209b49f66d7fcda2d4c0810a457bf1
 ---
 
 # Siri
@@ -46,7 +46,7 @@ elle-même. Deux façons de contourner cela :
    `apple/Config/Signing.xcconfig`, ou dans l'environnement du workflow Xcode Cloud) : le
    nom devient pour Siri un synonyme de « Lineup », et « Dis Siri, demande à <nom> »
    marche. Il est fixé à la compilation.
-2. Sans recompiler : dans l'app, le menu de la discussion › **Parler à <nom> avec Siri**
+2. Sans recompiler : dans l'app, le titre de la discussion (la fiche de l'assistant) › **Parler avec Siri**
    montre les étapes : dans l'app Raccourcis, un nouveau raccourci avec l'action *Envoyer
    un message à l'assistant*, nommé comme l'assistant ; ensuite « Dis Siri, <nom> » le
    lance. Aucune app ne peut créer ce raccourci à votre place.

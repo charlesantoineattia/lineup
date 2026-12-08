@@ -109,6 +109,7 @@ describe('deep links', () => {
       paths.tasks(),
       paths.knowledge(),
       paths.search(),
+      paths.assistantCard(),
       paths.settings(),
       paths.followUps(),
       paths.sentinel(),

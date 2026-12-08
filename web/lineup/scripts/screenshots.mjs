@@ -104,6 +104,7 @@ const NIGHT_SCREENS = [
 
 // Réglages and the assistant's three screens.
 const ASSISTANT_SCREENS = [
+  { name: 'assistant-card', path: '/lineup/assistant' },
   { name: 'assistant-settings', path: '/lineup/settings' },
   { name: 'assistant-followups', path: '/lineup/settings/followups' },
   { name: 'assistant-sentinel', path: '/lineup/settings/sentinel' },
@@ -269,6 +270,7 @@ try {
     );
     for (const screen of ASSISTANT_SCREENS) {
       files.push(await shoot(browser, base, { ...wide, ...screen }));
+      if (screen.name === 'assistant-card') files.push(await shoot(browser, base, { ...wide, ...screen, width: 390, height: 844 }));
     }
     for (const screen of NIGHT_SCREENS) {
       files.push(await shoot(browser, base, { ...wide, ...screen }));

@@ -7,6 +7,7 @@ import SwiftUI
 /// line, and the composer pinned to the bottom edge.
 struct ChatScreen: View {
     @Environment(ChatStore.self) private var store
+    @Environment(AssistantCardStore.self) private var card
     @Environment(HubCapabilities.self) private var capabilities
     @Environment(Router.self) private var router
     @State private var player = VoicePlayer()
@@ -27,11 +28,21 @@ struct ChatScreen: View {
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
+            #if os(macOS)
+                .toolbar(removing: .title)
+            #endif
             .toolbar {
-                ToolbarItem(placement: .primaryAction) { AssistantMenu() }
+                #if os(macOS)
+                    ToolbarItem(placement: .navigation) { AssistantCardTitle() }
+                #else
+                    ToolbarItem(placement: .principal) { AssistantCardTitle() }
+                #endif
             }
             .task { await store.load() }
-            .onAppear { store.open() }
+            .onAppear {
+                store.open()
+                Task { await card.refresh(offered: AssistantScreen.offered(by: capabilities)) }
+            }
             .onDisappear {
                 store.close()
                 player.stop()
@@ -216,52 +227,6 @@ private struct OthersWaitingBanner: View {
             }
             .buttonStyle(.plain)
             .background(.bar)
-        }
-    }
-}
-
-/// "Parler avec Siri", then Portrait, Rêves, Relances, Sentinelle and Autorisations from the
-/// chat's bar (the Mac also lists them under the assistant's sidebar item). A screen opens one
-/// level below the chat in the panes that hold it, Back leading to the chat: the tab's own path
-/// on iPhone, whichever tab the router thinks is on screen, and the detail column on Mac.
-struct AssistantMenu: View {
-    @Environment(HubCapabilities.self) private var capabilities
-    @Environment(Router.self) private var router
-    @Environment(\.paneContext) private var pane
-    @State private var showsSiri = false
-
-    var body: some View {
-        let screens = AssistantScreen.offered(by: capabilities)
-        Menu {
-            Button(ChatCopy.text("chat.siri.menu \(capabilities.assistantName)"), systemImage: "mic.badge.plus") {
-                showsSiri = true
-            }
-            if !screens.isEmpty {
-                Section {
-                    ForEach(screens, id: \.self) { screen in
-                        Button {
-                            open(.settings(screen.route))
-                        } label: {
-                            screen.label
-                        }
-                    }
-                }
-            }
-        } label: {
-            Label(ChatCopy.string("chat.menu.more"), systemImage: "ellipsis.circle")
-        }
-        .sheet(isPresented: $showsSiri) { SiriGuideSheet() }
-    }
-
-    private func open(_ route: Route) {
-        Self.open(route, in: pane, router: router)
-    }
-
-    static func open(_ route: Route, in pane: PaneContext, router: Router) {
-        if pane.opensValues {
-            pane.select(route)
-        } else {
-            router.push(route)
         }
     }
 }

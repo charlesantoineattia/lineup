@@ -143,7 +143,7 @@ enum Place: String, Hashable, Sendable, CaseIterable {
         case .meals: .meals
         case .knowledge: .knowledge
         case .settings(.assistantHome), .settings(.followUps), .settings(.sentinel), .settings(.approvals),
-            .settings(.portrait), .settings(.portraitFacts), .settings(.portraitGuesses), .settings(.dreams):
+            .settings(.portrait), .settings(.portraitFacts), .settings(.portraitGuesses), .settings(.dreams), .settings(.assistantCard):
             .assistant
         case .settings(.placesHome), .settings(.places): .places
         case .chat: .chat

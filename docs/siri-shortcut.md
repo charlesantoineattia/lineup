@@ -35,7 +35,7 @@ around it:
 1. In the app's build, set `LINEUP_ASSISTANT_NAME` (in `apple/Config/Signing.xcconfig`, or the
    Xcode Cloud workflow's environment): the name becomes a synonym of "Lineup" for Siri, and
    "Hey Siri, ask <name>" works. It is fixed at build time.
-2. Without rebuilding: in the app, the chat's menu › **Parler à <name> avec Siri** shows the
+2. Without rebuilding: in the app, the chat's title (the assistant's card) › **Parler avec Siri** shows the
    steps: in the Shortcuts app, a new shortcut with the action *Envoyer un message à
    l'assistant*, named after the assistant; then "Hey Siri, <name>" runs it. No app can
    create that shortcut for you.

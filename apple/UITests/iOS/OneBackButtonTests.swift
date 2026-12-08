@@ -29,14 +29,19 @@ final class OneBackButtonTests: XCTestCase {
         XCTAssertEqual(backButtons(app).count, 1, "\(screen): \(bars)", file: file, line: line)
     }
 
+    /// The assistant's screens, by the identifier of their row on its card.
+    private static let cardRows = ["Portrait": "portrait", "Rêves": "dreams", "Relances": "followUps", "Sentinelle": "sentinel", "Autorisations": "approvals"]
+
     /// Opens `row` from where the app is, checks the pushed screen titled `title`. With the chat,
-    /// the assistant's tab opens on the conversation and its screens sit in the bar's menu.
+    /// the assistant's tab opens on the conversation and its screens sit on its card, which the
+    /// chat's title opens.
     private func open(_ app: XCUIApplication, row: String, title: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
-        let menu = app.navigationBars.buttons["Ce qu’il sait et fait seul"].firstMatch
-        if !app.buttons[row].firstMatch.exists, menu.waitForExistence(timeout: 5) {
-            menu.tap()
+        var cell = app.buttons[row].firstMatch
+        if let id = Self.cardRows[row] {
+            cell = app.buttons["AssistantCard.\(id)"].firstMatch
+            let card = app.buttons["AssistantCardTitle"].firstMatch
+            if !cell.exists, card.waitForExistence(timeout: 5) { card.tap() }
         }
-        let cell = app.buttons[row].firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "no row \(row)", file: file, line: line)
         cell.tap()
         XCTAssertTrue(app.navigationBars[title ?? row].waitForExistence(timeout: 10), "\(row) did not open", file: file, line: line)
@@ -53,8 +58,11 @@ final class OneBackButtonTests: XCTestCase {
         for row in ["Portrait", "Rêves", "Relances", "Sentinelle", "Autorisations"] {
             open(app, row: row)
             back(app, from: row)
+            checkOneBar(app, "the card after \(row)")
         }
-        // At the tab's root, the one Back leads to the "Autre" list, which has its bar again.
+        // Back from the card leads to the chat; at the tab's root, the one Back leads to the
+        // "Autre" list, which has its bar again.
+        back(app, from: "Fiche d’Assistant")
         checkOneBar(app, "Assistant")
         backButtons(app).firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Autre"].waitForExistence(timeout: 10), app.navigationBars.debugDescription)

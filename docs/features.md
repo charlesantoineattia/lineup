@@ -73,7 +73,7 @@ A chat in the app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home 
 - **Replies sent to your chat**: a question asked by voice or a briefing can land in your chat instead, to answer later in writing. _Optional: a chat._ [More](chat.md#what-works-the-same-in-both)
 - **Push notifications**: briefings, task reports and alerts on any phone or desktop. _Optional: an ntfy topic._ [More](integrations.md#phone-and-desktop-notifications-ntfy)
 - **Your own programs**: a web address that a script, Home Assistant or a timer can call to ask a question, get the briefing, send a file or fetch the latest reports. _Built in (an HTTP API)._ [More](integrations.md)
-- **A chat in the app**: write or talk to the assistant right in the Lineup app, on the iPhone, the Mac or the web, no messaging app needed; what it proposes comes as a card you tick, and only your tap approves it. _Optional: the Lineup app connected (on with it by default)._ [More](chat.md#the-lineup-app) <!-- hub: chat -->
+- **A chat in the app**: write or talk to the assistant right in the Lineup app, on the iPhone, the Mac or the web, no messaging app needed; what it proposes comes as a card you tick, and only your tap approves it; its name at the top opens its card, what it knows and does by itself, with a dot when something waits for you. _Optional: the Lineup app connected (on with it by default)._ [More](chat.md#the-lineup-app) <!-- hub: chat -->
 
 ## The Lineup app
 

@@ -305,6 +305,8 @@ enum SettingsRoute: Hashable, Sendable {
     /// Portrait's long lists in full ("Tout voir"): what is remembered, the guesses checked.
     case portraitFacts
     case portraitGuesses
+    /// The assistant's card, opened from the chat's title: its screens, each with what is there now.
+    case assistantCard
     /// `hub://dreams`: what the assistant thought about at night.
     case dreams
     /// The assistant's tab (iPhone) and sidebar item (Mac): Portrait, Rêves, Relances, Sentinelle

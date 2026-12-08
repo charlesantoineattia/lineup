@@ -69,7 +69,8 @@ export const CHAT: Place = {
   color: 'var(--assistant-text)',
   to: paths.chat(),
   space: null,
-  matches: under('/chat'),
+  // The assistant's card belongs with the chat its title opens it from.
+  matches: under('/chat', '/assistant'),
 };
 
 export const KNOWLEDGE: Place = {

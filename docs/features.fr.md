@@ -74,7 +74,7 @@ Une discussion dans l'app, Siri, WhatsApp, Telegram, Home Assistant Assist, Goog
 - **Des réponses envoyées dans votre discussion** : une question posée à la voix ou un point du matin peut arriver dans votre discussion, pour y répondre plus tard par écrit. _En option : une discussion._ [En savoir plus](chat.md#what-works-the-same-in-both)
 - **Notifications push** : points du matin, comptes rendus de tâches et alertes sur n'importe quel téléphone ou ordinateur. _En option : un sujet ntfy._ [En savoir plus](integrations.md#phone-and-desktop-notifications-ntfy)
 - **Vos propres programmes** : une adresse web qu'un script, Home Assistant ou une minuterie peut appeler pour poser une question, avoir le point du matin, envoyer un fichier ou lire les derniers comptes rendus. _Intégré (une API HTTP)._ [En savoir plus](integrations.md)
-- **Une discussion dans l'app** : écrivez ou parlez à l'assistant directement dans l'app Lineup, sur iPhone, Mac ou le web, sans messagerie ; ce qu'il propose arrive en carte à cocher, et seul votre geste l'approuve. _En option : l'app Lineup connectée (allumée avec elle par défaut)._ [En savoir plus](chat.md#the-lineup-app) <!-- hub: chat -->
+- **Une discussion dans l'app** : écrivez ou parlez à l'assistant directement dans l'app Lineup, sur iPhone, Mac ou le web, sans messagerie ; ce qu'il propose arrive en carte à cocher, et seul votre geste l'approuve ; son nom en haut ouvre sa fiche, ce qu'il sait et fait seul, avec un point quand quelque chose vous attend. _En option : l'app Lineup connectée (allumée avec elle par défaut)._ [En savoir plus](chat.md#the-lineup-app) <!-- hub: chat -->
 
 ## L'app Lineup
 
