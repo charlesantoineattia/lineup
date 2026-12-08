@@ -35,10 +35,15 @@ Things only the publisher can do, outside the repository:
 - [ ] **The EU trader status** (Digital Services Act), in App Store Connect › Business:
   without it the app is not distributed in the European Union. A trader's address and
   contact are shown on the store page.
-- [ ] **Push notifications**: no push relay runs for the published app, so the store build
-  receives no push from a hub, and the App Privacy answer is "Data Not Collected". If you
-  start a relay later, change the privacy policy, the App Privacy answers and
-  `PrivacyInfo.xcprivacy` together ([privacy-labels.md](../apple/AppStore/privacy-labels.md)).
+- [ ] **Push notifications, the one open decision**: every text here assumes no push relay
+  runs for the published app, so the store build receives no push from a hub and nothing is
+  collected. Turning a relay on changes these four, together and nothing else: the
+  "Notifications" section of [privacy.md](privacy.md#notifications) and of its French twin;
+  the App Privacy answer below, which becomes Identifiers › Device ID, not linked to the
+  user, not used for tracking, for App Functionality; and `NSPrivacyCollectedDataTypes` in
+  `apple/App/Shared/Resources/PrivacyInfo.xcprivacy`
+  ([privacy-labels.md](../apple/AppStore/privacy-labels.md) has the details). The support
+  page, the store texts and the review notes only point to the privacy policy.
 
 ## Review audit
 
@@ -304,11 +309,10 @@ App Store Connect › App Privacy. Privacy policy URL:
   partners can read it beyond serving the request. Everything Lineup sends goes to the
   user's own server, which the publisher cannot reach; the app has no analytics, no
   advertising, no crash SDK and no third-party SDK (its one package, Apple's
-  swift-markdown, runs on the device); no push relay runs. Crash reports come from Apple's
-  own opt-in sharing, which is not declared.
+  swift-markdown, runs on the device); no push relay runs
+  ([before you submit](#before-you-submit)). Crash reports come from Apple's own opt-in
+  sharing, which is not declared.
 - **Tracking**: no. `NSPrivacyTracking` is false and there is no tracking domain.
-- With a push relay later: Identifiers › Device ID, not linked to the user, not used for
-  tracking, for App Functionality ([privacy-labels.md](../apple/AppStore/privacy-labels.md)).
 
 ## Screenshots
 

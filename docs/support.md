@@ -26,9 +26,10 @@ expired. Ask your hub for a new pairing code and pair again.
 **A screen says a feature is turned off on my hub.** Turn it on again in Settings ›
 Features, or on the hub. Its data was kept.
 
-**I get no notifications.** The App Store app receives no push notifications from a hub for
-now ([privacy.md](privacy.md#notifications)): it refreshes when you open it. A copy you
-build and sign yourself can receive them from your hub directly
+**I get no notifications.** Check that notifications are allowed for Lineup in your device's
+settings and in Lineup's Settings › Notifications. How notifications reach the App Store app
+is explained in the privacy policy ([privacy.md](privacy.md#notifications)); a copy you
+build and sign yourself receives them from your hub directly
 ([hub.md](hub.md#push-notifications)).
 
 **Does the app work offline?** Yes. It shows the last copy it received, and sends what you

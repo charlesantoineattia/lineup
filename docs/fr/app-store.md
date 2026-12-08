@@ -1,6 +1,6 @@
 ---
 source: docs/app-store.md
-source-sha256: 52cca86327a18c6f98b1958eeef54b20b2c2c22d51dd226b79af70c631b9a222
+source-sha256: d2828c61de8c60eef7ee7e0e65d9198fca3bf263aa8910b51e3082a711a0d67a
 ---
 
 # Publier Lineup sur l'App Store
@@ -43,11 +43,17 @@ Ce que seul l'éditeur peut faire, hors du dépôt :
 - [ ] **Le statut de professionnel dans l'UE** (Digital Services Act), dans App Store Connect
   › Business : sans lui, l'app n'est pas distribuée dans l'Union européenne. L'adresse et le
   contact d'un professionnel s'affichent sur la fiche.
-- [ ] **Les notifications** : aucun relais de notifications ne tourne pour l'app publiée,
-  donc le build de l'App Store ne reçoit aucune notification d'un hub, et la réponse « App
-  Privacy » est « Données non collectées ». Si vous lancez un relais plus tard, changez
-  ensemble la politique de confidentialité, les réponses « App Privacy » et
-  `PrivacyInfo.xcprivacy` ([privacy-labels.md](../../apple/AppStore/privacy-labels.md)).
+- [ ] **Les notifications, la seule décision ouverte** : tous les textes d'ici supposent
+  qu'aucun relais de notifications ne tourne pour l'app publiée, donc le build de l'App Store
+  ne reçoit aucune notification d'un hub et rien n'est collecté. Allumer un relais change ces
+  quatre éléments, ensemble et rien d'autre : la section « Notifications » de
+  [privacy.md](privacy.md#notifications) et de sa version anglaise ; la réponse « App
+  Privacy » plus bas, qui devient Identifiants › Identifiant de l'appareil, non lié à
+  l'utilisateur, pas utilisé pour le suivi, pour le fonctionnement de l'app ; et
+  `NSPrivacyCollectedDataTypes` dans `apple/App/Shared/Resources/PrivacyInfo.xcprivacy`
+  ([privacy-labels.md](../../apple/AppStore/privacy-labels.md) donne le détail). La page
+  d'assistance, les textes de la fiche et les notes de revue renvoient seulement à la
+  politique de confidentialité.
 
 ## Audit face à la revue
 
@@ -320,12 +326,10 @@ App Store Connect › App Privacy. URL de la politique de confidentialité :
   ou ses partenaires puissent le lire au-delà du traitement de la requête. Tout ce que
   Lineup envoie va au serveur de l'utilisateur, que l'éditeur ne peut pas joindre ; l'app n'a
   ni mesure d'audience, ni publicité, ni SDK de plantage, ni SDK tiers (son seul paquet,
-  swift-markdown d'Apple, tourne sur l'appareil) ; aucun relais de notifications ne tourne.
-  Les rapports de plantage viennent du partage facultatif d'Apple, qui ne se déclare pas.
+  swift-markdown d'Apple, tourne sur l'appareil) ; aucun relais de notifications ne tourne
+  ([avant de soumettre](#avant-de-soumettre)). Les rapports de plantage viennent du partage
+  facultatif d'Apple, qui ne se déclare pas.
 - **Suivi** : non. `NSPrivacyTracking` vaut false et il n'y a aucun domaine de suivi.
-- Avec un relais de notifications plus tard : Identifiants › Identifiant de l'appareil, non
-  lié à l'utilisateur, pas utilisé pour le suivi, pour le fonctionnement de l'app
-  ([privacy-labels.md](../../apple/AppStore/privacy-labels.md)).
 
 ## Captures d'écran
 

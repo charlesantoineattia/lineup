@@ -1,6 +1,6 @@
 ---
 source: docs/faq.md
-source-sha256: 1c3b3cd612e8e268939376e80aff67383ce518c47a539ef22196d920f4807092
+source-sha256: 35be4fbeb3394e554fe913a74ef61c367616f5c5178c2a5f28cf30214b9a192a
 ---
 
 # Questions fréquentes

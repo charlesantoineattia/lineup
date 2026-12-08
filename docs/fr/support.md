@@ -1,6 +1,6 @@
 ---
 source: docs/support.md
-source-sha256: c2180c91bb45d6796d80b2c8e88e909c4fe5a571d591156586235102f4d135c9
+source-sha256: 0dab1c4bd911f9f69f30f919ac6ba9e6a1fef3ec40681fded2bf68923f10eb63
 ---
 
 # Assistance de Lineup
@@ -32,10 +32,12 @@ expiré. Demandez un nouveau code d'appairage à votre hub et appairez de nouvea
 **Un écran dit qu'une fonctionnalité est coupée sur mon hub.** Rallumez-la dans Réglages ›
 Fonctionnalités, ou sur le hub. Ses données ont été gardées.
 
-**Je ne reçois pas de notifications.** L'app de l'App Store ne reçoit pas de notifications
-d'un hub pour l'instant ([privacy.md](privacy.md#notifications)) : elle se met à jour quand
-vous l'ouvrez. Une copie que vous construisez et signez vous-même peut les recevoir
-directement de votre hub ([hub.md](hub.md#notifications-push)).
+**Je ne reçois pas de notifications.** Vérifiez que les notifications sont autorisées pour
+Lineup dans les réglages de votre appareil et dans Réglages › Notifications de Lineup. La
+façon dont les notifications arrivent à l'app de l'App Store est expliquée dans la politique
+de confidentialité ([privacy.md](privacy.md#notifications)) ; une copie que vous construisez
+et signez vous-même les reçoit directement de votre hub
+([hub.md](hub.md#notifications-push)).
 
 **L'app marche-t-elle hors ligne ?** Oui. Elle montre la dernière copie reçue, et envoie ce
 que vous avez changé dès que la connexion revient.
