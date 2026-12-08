@@ -118,6 +118,7 @@ export const chatCopy = {
       shortener: 'C’est un lien raccourci : sa vraie destination n’apparaît qu’à l’ouverture.',
       mismatch: 'Son texte affiche un autre site que celui où il mène.',
       unfamiliar: 'L’assistant l’a écrit après avoir lu des contenus d’autres personnes, et tu n’as jamais ouvert ce site ici.',
+      deeplink: 'Il déclenche une action dans Lineup, et l’assistant l’a écrit après avoir lu des contenus d’autres personnes.',
     },
   },
   file: (name: string, size: string) => `${name}, ${size}`,

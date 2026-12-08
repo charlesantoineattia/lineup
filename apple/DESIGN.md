@@ -1757,8 +1757,11 @@ hub-api §20.2) and the site is not one the user sent (in a message or a voice n
 opened in this thread; the link's text shows another site than its target; the host is
 punycode, holds non-ASCII or encoded characters (homograph); the host is an IP address;
 the URL carries a name before `@`; the host is a known shortener; the scheme is not
-`http(s)`, `hub`, `mailto` or `tel`. `javascript:`, `data:`, `file:`, `vbscript:` and
-`blob:` never open. The rules live in `HubCore/LinkCheck.swift` and the web's
+`http(s)`, `hub`, `mailto` or `tel`; an in-app link with parameters (it does something:
+`hub://meals?new=photo`) in a message that read others' content. `javascript:`, `data:`,
+`file:`, `vbscript:`, `blob:` and `hub://pair` never open: pairing only starts from a QR
+code or the system. A result written after a tap carries the strictest `read` of the
+actions that ran, and a line the hub sends outside a request reads `others`. The rules live in `HubCore/LinkCheck.swift` and the web's
 `features/chat/linkCheck.ts`, tested on the same cases
 (`web/lineup/src/features/chat/linkCheck.cases.json`).
 

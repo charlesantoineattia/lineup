@@ -1,9 +1,14 @@
 {
-  "about": "The cases of the chat's link check, shared by the web app (linkCheck.test.ts) and the native app (HubKit LinkCheckTests). Both must agree on every case. action: open (straight away), app (an in-app hub:// link), ask (the warning first), block (never opens). reasons, in this order: scheme, userinfo, ip, homograph, shortener, mismatch, unfamiliar.",
+  "about": "The cases of the chat's link check, shared by the web app (linkCheck.test.ts) and the native app (HubKit LinkCheckTests). Both must agree on every case. action: open (straight away), app (an in-app hub:// link), ask (the warning first), block (never opens). reasons, in this order: scheme, userinfo, ip, homograph, shortener, mismatch, unfamiliar, deeplink.",
   "links": [
     { "name": "a plain link in a clean reply", "url": "https://example.org/menu", "read": "none", "expect": { "action": "open", "host": "example.org", "reasons": [] } },
     { "name": "an upper-case link", "url": "HTTPS://Example.ORG/A", "read": "none", "expect": { "action": "open", "host": "example.org", "reasons": [] } },
     { "name": "an in-app link", "url": "hub://pr/widgets-412", "read": "hostile", "expect": { "action": "app", "host": null, "reasons": [] } },
+    { "name": "an in-app link with parameters in a clean reply", "url": "hub://meals?new=photo", "read": "none", "expect": { "action": "app", "host": null, "reasons": [] } },
+    { "name": "an in-app link with parameters after reading others' content", "url": "hub://meals?new=photo", "read": "others", "expect": { "action": "ask", "host": "hub://meals", "reasons": ["deeplink"] } },
+    { "name": "an in-app link with parameters after a hostile read", "url": "hub://session/3f2a?m=12", "read": "hostile", "expect": { "action": "ask", "host": "hub://session", "reasons": ["deeplink"] } },
+    { "name": "pairing, never from the chat", "url": "hub://pair?host=agent.example.net&code=ABCDE12345", "read": "none", "expect": { "action": "block", "host": null, "reasons": ["deeplink"] } },
+    { "name": "pairing without parameters", "url": "hub://pair", "read": "none", "expect": { "action": "block", "host": null, "reasons": ["deeplink"] } },
     { "name": "an email address", "url": "mailto:jo@example.com", "read": "others", "expect": { "action": "open", "host": null, "reasons": [] } },
     { "name": "a phone number", "url": "tel:+33100000000", "read": "others", "expect": { "action": "open", "host": null, "reasons": [] } },
     { "name": "a site never seen, after reading others' content", "url": "https://shop.example.net/pay", "read": "others", "known": [], "expect": { "action": "ask", "host": "shop.example.net", "reasons": ["unfamiliar"] } },

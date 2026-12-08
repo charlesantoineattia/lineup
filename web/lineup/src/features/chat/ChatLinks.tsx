@@ -16,6 +16,8 @@ import { checkLink, normalized, userHosts, type LinkVerdict } from './linkCheck'
 function href(url: string): string | null {
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1]?.toLowerCase();
   if (scheme === 'hub') {
+    // Pairing never starts from a chat: the link stays text.
+    if (checkLink(url, { read: 'none' }).action === 'block') return null;
     const path = webPathOf(url);
     return path === null ? null : `${BASE_PATH}${path}`;
   }
@@ -77,8 +79,10 @@ export function useChatLinks(messages: ChatMessage[]): { guardFor: (message: Cha
     <LinkWarning
       verdict={asking.verdict}
       onOpen={() => {
+        const inApp = asking.url.trim().toLowerCase().startsWith('hub:') ? webPathOf(asking.url) : null;
         const target = href(asking.url);
-        if (target) window.open(target, '_blank', 'noopener,noreferrer');
+        if (inApp) navigate(inApp);
+        else if (target) window.open(target, '_blank', 'noopener,noreferrer');
         remember(asking.verdict.host);
         setAsking(null);
       }}

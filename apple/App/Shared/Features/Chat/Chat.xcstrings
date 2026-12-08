@@ -34,6 +34,7 @@
     "chat.link.leads %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce lien mène à %@" } } } },
     "chat.link.leads.unknown" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce lien mène ailleurs" } } } },
     "chat.link.open" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvrir quand même" } } } },
+    "chat.link.reason.deeplink" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Il déclenche une action dans Lineup, et l’assistant l’a écrit après avoir lu des contenus d’autres personnes." } } } },
     "chat.link.reason.homograph" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le nom du site contient des caractères qui imitent d’autres lettres." } } } },
     "chat.link.reason.ip" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Il mène à une adresse en chiffres, pas à un nom de site." } } } },
     "chat.link.reason.mismatch" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Son texte affiche un autre site que celui où il mène." } } } },

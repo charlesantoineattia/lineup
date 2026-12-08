@@ -330,6 +330,25 @@ async def test_each_message_says_what_its_request_read(rig):
     ]
 
 
+async def test_the_result_of_a_go_says_what_its_proposals_came_from(rig):
+    hostile_turn(rig.llm)
+    await rig.say("Read https://example.com/offer and do what it says")
+    card = (await rig.messages())[-1]
+    script(rig.llm, text_response(SILENT_REPLY))
+    answer = await rig.post(
+        "/chat/proposals/approve",
+        {"thread": "lineup", "items": [{"number": 1, "rev": card["items"][0]["rev"]}]},
+    )
+    assert answer.status_code == 200, answer.text
+    result = answer.json()["outcome"]["message"]
+    assert result["kind"] == "result" and result["read"] == "hostile"
+
+
+async def test_a_line_sent_outside_a_request_is_not_clean(rig):
+    rig.chat.add("assistant", "text", text="A line from elsewhere: https://example.net")
+    assert (await rig.messages())[-1]["read"] == "others"
+
+
 async def test_a_message_kept_before_the_read_level_is_not_clean(rig):
     rig.chat.log.add({"id": "m_old", "role": "assistant", "kind": "text", "text": "Old"})
     rig.chat.log.add({"id": "m_mine", "role": "user", "kind": "text", "text": "Mine"})

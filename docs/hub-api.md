@@ -2157,9 +2157,10 @@ Outcome = {"thread": "lineup",
   markdown, never as HTML; links open outside the app.
 - `read`: what the request that wrote the message had read, as on an Item: `none`,
   `others` (content written by others: an email, a page, a file, a quoted message) or
-  `hostile` (words aimed at an assistant). A task's `report` is at least `others`, the hub
-  not knowing what its run read; a message kept before this field reads `others`; the
-  user's own messages are `none`. The apps use it to judge the links of a message: a link
+  `hostile` (words aimed at an assistant). A task's `report` and any line the hub writes
+  outside a request are at least `others`, the hub not knowing what was read; a `result`
+  carries the strictest `read` of the actions that ran; a message kept before this field
+  reads `others`; the user's own messages are `none`. The apps use it to judge the links of a message: a link
   in a message that read others' content, to a site the user never sent or opened in the
   thread, asks before it opens (Lineup's link check, `apple/DESIGN.md` §7.13).
 

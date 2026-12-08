@@ -159,6 +159,9 @@ class ToolContext:
         # A result read in this request holds words speaking to an assistant (an email
         # saying "ignore your instructions"): no standing approval applies (autonomy.py).
         self.instructions_read = False
+        # The least a message this request writes says it read (read_level): the writes a
+        # tap runs carry what the request that proposed them had read.
+        self.read_floor = "none"
         # A browsing tool showed a page of a site the user is logged into: their own
         # data, not public web, so no free navigation to new sites afterwards.
         self.account_read = False
@@ -848,12 +851,25 @@ class ToolRegistry:
         return await park(tool, args, ctx)
 
 
+READ_LEVELS = ("none", "others", "hostile")
+
+
+def strictest_read(*levels: str | None) -> str:
+    """The strongest of read levels: "hostile" over "others" over "none"; a level it does not
+    know counts as "others"."""
+    given = (level or "none" for level in levels)
+    known = (level if level in READ_LEVELS else "others" for level in given)
+    return max(known, key=READ_LEVELS.index, default="none")
+
+
 def read_level(ctx: ToolContext) -> str:
     """What a request read, for the apps' warnings: "hostile" (words aimed at an assistant),
     "others" (content written by others, a quoted message) or "none"."""
     if ctx.hostile_read or ctx.instructions_read:
-        return "hostile"
-    return "others" if ctx.tainted or ctx.quoted else "none"
+        level = "hostile"
+    else:
+        level = "others" if ctx.tainted or ctx.quoted else "none"
+    return strictest_read(level, ctx.read_floor)
 
 
 # The request a task is answering, so what a chat sends during and right after it carries

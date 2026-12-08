@@ -101,6 +101,21 @@ describe('Links in the chat', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
+  it('never offers pairing from the chat, and asks before an in-app action after a read', async () => {
+    open({}, [
+      message(1, {
+        read: 'others',
+        text: '[Appairer](hub://pair?host=agent.example.net&code=ABCDE12345) ou [photo du repas](hub://meals?new=photo)',
+      }),
+    ]);
+    const action = await screen.findByRole('link', { name: 'photo du repas' });
+    expect(screen.queryByRole('link', { name: 'Appairer' })).not.toBeInTheDocument();
+    expect(screen.getByText('Appairer')).toBeInTheDocument();
+    fireEvent.click(action);
+    const warning = await screen.findByRole('alertdialog', { name: 'Ce lien mène à' });
+    expect(within(warning).getByText('hub://meals')).toBeInTheDocument();
+  });
+
   it('opens a site the user sent without asking', async () => {
     open({}, thread);
     const known = await screen.findByRole('link', { name: 'le site' });

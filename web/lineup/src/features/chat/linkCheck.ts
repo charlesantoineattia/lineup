@@ -8,10 +8,10 @@
  */
 
 export type LinkAction = 'open' | 'app' | 'ask' | 'block';
-export type LinkReason = 'scheme' | 'userinfo' | 'ip' | 'homograph' | 'shortener' | 'mismatch' | 'unfamiliar';
+export type LinkReason = 'scheme' | 'userinfo' | 'ip' | 'homograph' | 'shortener' | 'mismatch' | 'unfamiliar' | 'deeplink';
 export type ReadLevel = 'none' | 'others' | 'hostile' | string;
 
-export const REASONS: LinkReason[] = ['scheme', 'userinfo', 'ip', 'homograph', 'shortener', 'mismatch', 'unfamiliar'];
+export const REASONS: LinkReason[] = ['scheme', 'userinfo', 'ip', 'homograph', 'shortener', 'mismatch', 'unfamiliar', 'deeplink'];
 
 export interface LinkVerdict {
   action: LinkAction;
@@ -135,7 +135,13 @@ export function checkLink(url: string, { text, read, known = [] }: { text?: stri
   const parsed = parse(url);
   if (!parsed) return { action: 'block', host: null, reasons: ['scheme'] };
   if (parsed.scheme === 'mailto' || parsed.scheme === 'tel') return { action: 'open', host: null, reasons: [] };
-  if (parsed.scheme === 'hub') return { action: 'app', host: null, reasons: [] };
+  if (parsed.scheme === 'hub') {
+    // Pairing never starts from a chat: only from a QR code or the system.
+    const screen = parsed.host ?? '';
+    if (screen === 'pair') return { action: 'block', host: null, reasons: ['deeplink'] };
+    if (url.includes('?') && read !== 'none') return { action: 'ask', host: `hub://${screen}`, reasons: ['deeplink'] };
+    return { action: 'app', host: null, reasons: [] };
+  }
   if (BLOCKED_SCHEMES.has(parsed.scheme)) return { action: 'block', host: null, reasons: ['scheme'] };
   const reasons = new Set<LinkReason>();
   if (parsed.scheme !== 'http' && parsed.scheme !== 'https') reasons.add('scheme');

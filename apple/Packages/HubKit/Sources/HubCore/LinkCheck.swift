@@ -21,6 +21,8 @@ public enum LinkCheck {
     /// Why a link asks first, in the order the warning lists them.
     public enum Reason: String, Sendable, CaseIterable, Comparable {
         case scheme, userinfo, ip, homograph, shortener, mismatch, unfamiliar
+        /// An in-app link that does something (it carries parameters), after a read.
+        case deeplink
 
         public static func < (lhs: Reason, rhs: Reason) -> Bool {
             allCases.firstIndex(of: lhs)! < allCases.firstIndex(of: rhs)!
@@ -51,7 +53,14 @@ public enum LinkCheck {
         guard let parsed = Parsed(url) else { return Verdict(action: .block, host: nil, reasons: [.scheme]) }
         switch parsed.scheme {
         case "mailto", "tel": return Verdict(action: .open, host: nil, reasons: [])
-        case "hub": return Verdict(action: .app, host: nil, reasons: [])
+        case "hub":
+            // Pairing never starts from a chat: only from a QR code or the system.
+            let screen = parsed.host ?? ""
+            if screen == "pair" { return Verdict(action: .block, host: nil, reasons: [.deeplink]) }
+            if url.contains("?"), read != .none {
+                return Verdict(action: .ask, host: "hub://\(screen)", reasons: [.deeplink])
+            }
+            return Verdict(action: .app, host: nil, reasons: [])
         case let scheme where blockedSchemes.contains(scheme): return Verdict(action: .block, host: nil, reasons: [.scheme])
         default: break
         }
