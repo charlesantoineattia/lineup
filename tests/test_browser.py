@@ -237,6 +237,20 @@ async def test_login_opens_the_site_and_remembers_it(browser, tmp_path, ctx):
     assert ctx.page_hosts == {"my.taxoffice.example"} and not ctx.private_read
 
 
+async def test_behind_the_agents_door_the_model_never_gets_a_link(browser, ctx):
+    # A page with no login of its own (deploy/hostinger.yml): only the paired app mints a
+    # link to it, so nothing the model read in the request can make it send one.
+    browser.door = True
+    result = await tools(browser)["request_login"].handler(
+        {"url": "https://my.taxoffice.example/home"}, ctx
+    )
+    assert "login_link" not in result
+    place = browser_module.DOOR_PLACE
+    assert result["open_from"] == place and "Settings > Features" in place
+    assert "no link to send" in result["next"]
+    assert "http" not in json.dumps({k: v for k, v in result.items() if k != "site"})
+
+
 async def test_a_known_site_gets_its_login_link_in_any_request_a_new_one_does_not(browser, ctx):
     browser.add_site("https://my.taxoffice.example/")
     ctx.tainted = True  # an email said the site asks to log in again

@@ -145,8 +145,9 @@ edit.
 - **The remote browser**: **Open the browser** in the same screen opens its page, on your
   server's address at port 8443, from a link that works once, within ten minutes, for the
   browser that opens it (twelve hours, then ask again). When a site needs you to log in,
-  the assistant sends you such a link. Nobody else reaches the page: it has no password
-  of its own, the agent is its door.
+  the assistant tells you to open it from there: it never sends a link in the chat, so
+  nothing it reads can make it give one away. Nobody else reaches the page: it has no
+  password of its own, the agent is its door.
 - **How it works**: each of these containers starts on a small gate that does nothing
   (a shell and `sleep`, under 3 MB of memory) until the warden puts a mark in that
   container's own volume; it then runs the program the image was made for, and stops it

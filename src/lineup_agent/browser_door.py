@@ -2,9 +2,12 @@
 by deploy/hostinger.yml): Caddy serves Chrome's page on the server's address, port 8443,
 through a gate that asks the agent about every request (compose/browser/gate-door.Caddyfile).
 
-- Each link the agent gives the user (``login_link``: a site needs a login; or the app's
-  ``POST /hub/v1/browser/door``) opens the door once: ``/browser-door/open?code=…``, valid
-  ten minutes, good for one browser.
+- Links are minted only for a paired app (``POST /hub/v1/browser/door``, the button in
+  Settings > Features); each opens the door once: ``/browser-door/open?code=…``, valid
+  ten minutes, good for one browser. The model never mints nor sees one: when a site
+  needs a login, the browser tool tells it where in the app the user opens the page
+  (tools/browser.py, ``DOOR_PLACE``), so a page or a mail read in the request cannot
+  make it leak a link.
 - That browser then holds a session cookie (``__Host-``, ``HttpOnly``, ``Secure``,
   ``SameSite=Lax``) for twelve hours; the gate asks ``/browser-door/check`` and lets
   through only a request that carries a live one.

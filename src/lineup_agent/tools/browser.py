@@ -68,7 +68,6 @@ import socket
 import time
 import weakref
 import zipfile
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -98,6 +97,9 @@ from lineup_agent.tools.web_pages import (
 log = logging.getLogger(__name__)
 
 # Longer pages come in parts (tools/long_results.py).
+# Where the user opens a page behind the agent's door (BROWSER_DOOR): a place in the app,
+# whose button asks the hub for a one-time link (POST /hub/v1/browser/door).
+DOOR_PLACE = "the Lineup app: Settings > Features > Remote browser > Open the browser"
 MAX_TEXT_CHARS = 60_000
 # The capture after a click or typing, for the model to check (JPEG, the visible part).
 MAX_CAPTURE_BYTES = 1_500_000
@@ -486,11 +488,12 @@ class RemoteBrowser:
         vpn_country: str = "",
         home: HomeExit | None = None,
         home_sites: list[str] | None = None,
-        door: Callable[[], str] | None = None,
+        door: bool = False,
     ) -> None:
         self._cdp = (cdp_host, cdp_port)
-        # A page with no login of its own: each link is a new one-time door (browser_door.py).
-        self._door = door
+        # A page with no login of its own, opened only from the paired app (browser_door.py):
+        # the model never mints nor sees a link to it, so no page or mail can make it leak one.
+        self.door = door
         # The attribute the elements' numbers sit in (_PAGE_HELPERS_JS), unknown to pages.
         self.mark = f"data-agent-{secrets.token_hex(8)}"
         self.vpn = vpn if abroad_proxy else None
@@ -544,9 +547,12 @@ class RemoteBrowser:
     def lock(self) -> asyncio.Lock:
         return self._lock
 
-    def login_link(self) -> str:
-        """The page's address for the user, or a new one-time door to it."""
-        return self._door() if self._door is not None else self.public_url
+    def login_way(self) -> dict[str, str]:
+        """How the user reaches the page, for the model: its address behind its own login,
+        or, behind the agent's door, where in the app to open it (never a link)."""
+        if self.door:
+            return {"open_from": DOOR_PLACE}
+        return {"login_link": self.public_url}
 
     async def page(self) -> Page:
         """The shared window's tab the agent works in: the one it took over (tab_of), as
@@ -1335,7 +1341,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 # request would.
                 raise ParkInstead(str(exc)) from exc
             site = browser.add_site(url)
-        result: dict[str, Any] = {"login_link": browser.login_link(), "site": site}
+        result: dict[str, Any] = {**browser.login_way(), "site": site}
         async with browser.lock:
             browser.bind(ctx, url)
             browser.drive(ctx)  # the agent's own page in this request, not one left open
@@ -1354,10 +1360,15 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 await browser.check_landing(page)
             finally:
                 browser.login_host = ""
+        reach = (
+            "Tell the user to open the remote browser from open_from (there is no link to "
+            "send): it is on this site,"
+            if browser.door
+            else "Send the user login_link: it opens the remote browser on this site,"
+        )
         result["next"] = (
-            "Send the user login_link: it opens the remote browser on this site, where "
-            "they log in (password is theirs, never ask for it). Then wait for them to "
-            "say it's done before using the site."
+            f"{reach} where they log in (password is theirs, never ask for it). Then wait "
+            "for them to say it's done before using the site."
         )
         if "seen_from" in result:
             way = "the user's home connection" if browser.via_home(host) else "the VPN"

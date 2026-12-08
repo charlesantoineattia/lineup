@@ -253,8 +253,10 @@ who reaches this node in the tailnet's access rules, or use the login page inste
 own address, port 8443, and has no login of its own. `browser-gate` asks the agent about
 every request (`compose/browser/gate-door.Caddyfile`), and the agent lets through only a
 browser that opened a link it gave, once, within ten minutes (`BROWSER_DOOR`), for twelve
-hours. The links come from the assistant when a site needs a login, and from **Open the
-browser** in the app's Settings > Features.
+hours. Only the paired app gets such a link (**Open the browser** in its Settings >
+Features, `POST /hub/v1/browser/door`): when a site needs a login, the assistant tells
+you to open the browser there and never sees or sends a link, so a page or a mail it
+read cannot make it leak one.
 
 ### Cloudflare Tunnel, another proxy, no Docker
 

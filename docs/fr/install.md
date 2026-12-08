@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: 6d42dbddd852d3e387473d0162d8914f23959e615753d68007522c7f41648cb5
+source-sha256: 927a9843098edf2f09612c33425932ba7611ac5603912df7aff37e7ce23bfb31
 ---
 
 # Installer sur un serveur, en une commande
@@ -159,7 +159,9 @@ connecté). Pas de terminal, rien à modifier.
 - **Le navigateur à distance** : **Ouvrir le navigateur**, dans le même écran, ouvre sa
   page, à l'adresse de votre serveur sur le port 8443, par un lien qui ne sert qu'une fois,
   dans les dix minutes, pour le navigateur qui l'ouvre (douze heures, puis redemandez).
-  Quand un site vous demande de vous connecter, l'assistant vous envoie un tel lien.
+  Quand un site vous demande de vous connecter, l'assistant vous dit de l'ouvrir de là :
+  il n'envoie jamais de lien dans la discussion, pour que rien de ce qu'il lit ne puisse
+  lui en faire donner un.
   Personne d'autre n'atteint la page : elle n'a pas de mot de passe à elle, l'agent est
   sa porte.
 - **Comment ça marche** : chacun de ces conteneurs démarre sur une petite barrière qui ne

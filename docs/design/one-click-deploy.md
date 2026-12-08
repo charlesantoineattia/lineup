@@ -437,7 +437,10 @@ app ──PUT /features/whatsapp──▶ agent ──/switches/whatsapp "on"─
   address, port 8443, through `browser-gate`, which asks the agent about every request
   (`forward_auth`); the agent lets through a browser holding a session cookie it set when
   that browser opened a one-time link it gave (`browser_door.py`: ten minutes, once,
-  twelve hours, hashes in memory).
+  twelve hours, hashes in memory). Links are minted only for a paired app
+  (`POST /hub/v1/browser/door`); the model never mints nor sees one: when a site needs a
+  login, its tool says where in the app the user opens the browser, so a prompt injected
+  by a page or a mail cannot make it leak a link.
 
 **Threat model.**
 

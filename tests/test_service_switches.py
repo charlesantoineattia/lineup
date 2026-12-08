@@ -208,6 +208,19 @@ def test_the_gate_lets_through_only_a_browser_the_door_opened(hub_env, monkeypat
         assert again.status_code == 403
 
 
+def test_the_browser_tool_is_told_where_to_send_the_user_not_a_link(hub_env, monkeypatch):
+    monkeypatch.setenv("BROWSER_CDP_HOST", "browser")
+    monkeypatch.setenv("BROWSER_PUBLIC_URL", "https://203.0.113.5:8443")
+    monkeypatch.setattr(main, "browser_available", lambda: True)
+    get_settings.cache_clear()
+    door = BrowserDoor("https://203.0.113.5:8443")
+    remote = main.build_browser(get_settings(), httpx.AsyncClient(), door)
+    assert remote.door and "login_link" not in remote.login_way()
+    assert not door._codes  # nothing minted for the model
+    plain = main.build_browser(get_settings(), httpx.AsyncClient())
+    assert plain.login_way() == {"login_link": "https://203.0.113.5:8443"}
+
+
 def test_the_app_asks_for_a_door_link(hub_env, monkeypatch):
     monkeypatch.setenv("BROWSER_DOOR", "true")
     monkeypatch.setenv("BROWSER_PUBLIC_URL", "https://203.0.113.5:8443")

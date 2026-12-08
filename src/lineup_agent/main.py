@@ -1096,7 +1096,7 @@ def build_browser(
             else None
         ),
         home_sites=settings.browser_home_sites,
-        door=door.link if door is not None else None,
+        door=door is not None,
     )
 
 
