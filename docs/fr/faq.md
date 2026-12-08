@@ -1,6 +1,6 @@
 ---
 source: docs/faq.md
-source-sha256: 1c3b3cd612e8e268939376e80aff67383ce518c47a539ef22196d920f4807092
+source-sha256: 35be4fbeb3394e554fe913a74ef61c367616f5c5178c2a5f28cf30214b9a192a
 ---
 
 # Questions fréquentes
@@ -149,5 +149,5 @@ fournisseur.
   discussion WhatsApp ou Telegram, les push ntfy, et n'importe quel client HTTP
   ([integrations.md](../integrations.md)).
 - **L'app Lineup** : pour iPhone et Mac, à construire vous-même depuis [apple/](../../apple)
-  pour l'instant ; « Lineup - Home Agent » arrive sur l'App Store. Sur tout autre appareil,
+  pour l'instant ; Lineup arrive sur l'App Store ([app-store.md](app-store.md)). Sur tout autre appareil,
   le hub sert les mêmes écrans en app web à `/lineup/` ([lineup-web.md](lineup-web.md)).

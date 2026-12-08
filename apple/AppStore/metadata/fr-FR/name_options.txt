@@ -1,6 +1,8 @@
 # Store names, best first, each with the subtitle that goes with it: name | subtitle.
-# The plain "Lineup" is taken on the App Store; the home-screen name stays "Lineup".
-# Names are unique across the whole store: if the first is refused, try the next one.
+# The plain "Lineup" and "Lineup Assistant" are taken on the App Store; the home-screen
+# name stays "Lineup". Names are unique across the whole store: if the first is refused,
+# try the next one.
+Lineup – Assistant personnel | Ton IA privée, sur ton serveur
+Lineup – Ton propre assistant | Hébergé chez toi, sans compte
+Lineup – Agent auto-hébergé | Ta journée, PR, sport et repas
 Lineup - Home Agent | Ta journée, depuis ton serveur
-Lineup - Agent personnel | Ta journée, depuis ton serveur
-Lineup - Agent auto-hébergé | Ta journée, PR, sport et repas

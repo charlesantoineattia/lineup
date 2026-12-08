@@ -1,1 +1,1 @@
-auto-hébergé,rappels,pull request,revue de code,séance,recettes,repas,widgets,serveur,vie privée
+ia,privé,auto-hébergé,chatbot,domotique,maison connectée,mail,agenda,rappels,repas,sport,agent
