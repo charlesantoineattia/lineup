@@ -47,6 +47,17 @@ integration with your devices: instant and local. This agent handles what needs 
 multi-step requests, questions about the house and your day, a morning briefing, things to
 look up, read, file or prepare, and what you would like to be told without asking.
 
+**We never hold your data.** Lineup runs on your server, under your accounts: the project
+has no copy of anything and no way in. Your mail and files stay where they already are
+(Google, iCloud, Microsoft...) and are read there. The model provider you choose sees your
+questions and what Lineup reads to answer them, as with any AI assistant; with a local
+model nothing goes out at all. The full list: [what leaves my server](docs/faq.md#what-leaves-my-server).
+
+Coming next, so that nobody needs a terminal: a button that creates the server in your own
+account at a hosting provider, with a setup page in the browser, then one-click installs on
+home servers (Umbrel, CasaOS, Synology, Home Assistant). None of it exists yet; the plan is
+[docs/design/one-click-deploy.md](docs/design/one-click-deploy.md).
+
 ## Quick start
 
 With Docker, ten minutes. You need git, Python 3 (for the wizard) and
@@ -431,7 +442,10 @@ template is "I ran a feature for real"). Code and docs too: [CONTRIBUTING.md](CO
 - [ ] Calendars and mailboxes that need OAuth (Google Calendar, Microsoft 365, Outlook.com)
 - [ ] Connectors for MCP servers that run as a local command
 - [ ] Optional: Home Assistant's MCP server instead of the REST tools
-- [ ] Package as a Home Assistant add-on
+- [ ] A deploy button that creates the server in the user's own hosting account, and a
+  setup page in the browser instead of the terminal wizard
+  ([design](docs/design/one-click-deploy.md))
+- [ ] One-click installs: Umbrel, CasaOS, Synology, a Home Assistant add-on
 - [ ] Rate limiting
 
 ## Sponsors

@@ -608,14 +608,20 @@ DOC_NAME = re.compile(r"[a-z0-9-]+")
 
 def doc_sources() -> dict[str, str]:
     """Every page the docs show, by name: README.md as the overview, docs/*.md but the
-    features (they have their own page), and the community files at the root."""
+    features (they have their own page), the design notes of docs/design/*.md as
+    `design-<name>`, and the community files at the root."""
     sources = {"README": "README.md"}
-    for path in sorted(DOCS.glob("*.md")):
-        if path.name not in {Path(p).name for p in FEATURE_SOURCES.values()}:
-            # The name becomes a path and a link of the site.
-            if not DOC_NAME.fullmatch(path.stem):
-                raise DocsError(f"docs/{path.name}: a page's name is lowercase words and dashes")
-            sources[path.stem] = f"docs/{path.name}"
+    features = {Path(p).name for p in FEATURE_SOURCES.values()}
+    pages = [(path, path.stem) for path in sorted(DOCS.glob("*.md")) if path.name not in features]
+    pages += [(path, f"design-{path.stem}") for path in sorted((DOCS / "design").glob("*.md"))]
+    for path, name in pages:
+        source = f"docs/{path.relative_to(DOCS).as_posix()}"
+        # The name becomes a path and a link of the site.
+        if not DOC_NAME.fullmatch(path.stem):
+            raise DocsError(f"{source}: a page's name is lowercase words and dashes")
+        if name in sources:
+            raise DocsError(f"{source}: /docs/{name}/ is already {sources[name]}")
+        sources[name] = source
     for name in COMMUNITY:
         if (ROOT / name).is_file():
             sources[Path(name).stem.lower()] = name

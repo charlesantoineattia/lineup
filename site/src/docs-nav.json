@@ -86,7 +86,8 @@
       "pages": [
         ["contributing", "Contributing"],
         ["security", "Reporting a flaw"],
-        ["site", "This site"]
+        ["site", "This site"],
+        ["design-one-click-deploy", "Design: one-click deploy"]
       ]
     }
   ]

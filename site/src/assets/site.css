@@ -205,6 +205,13 @@ main {
   color: var(--label-secondary);
 }
 
+.hero-promise {
+  margin-top: 16px;
+  max-width: 34em;
+  font: 650 1rem/1.4 var(--font-rounded);
+  color: var(--tint);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -494,6 +501,17 @@ h2 {
 
 .pair h2 {
   font-size: clamp(1.4rem, 1.1rem + 1vw, 1.8rem);
+}
+
+.pair .promise {
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--tint-wash);
+  color: var(--label);
+}
+
+.pair .next {
+  font-size: 0.94rem;
 }
 
 .more {

@@ -55,6 +55,10 @@ def test_every_doc_and_the_readme_are_rendered(out):
         re.findall(r"\{\{\w+\}\}|\[\[\w+\]\]", (SITE / "src" / "doc.html").read_text())
     )
     pages = {path.stem: f"docs/{path.name}" for path in (ROOT / "docs").glob("*.md")}
+    pages |= {
+        f"design-{path.stem}": f"docs/design/{path.name}"
+        for path in (ROOT / "docs" / "design").glob("*.md")
+    }
     pages |= {"contributing": "CONTRIBUTING.md", "security": "SECURITY.md"}
     for name, source in pages.items():
         if name.startswith("features"):
@@ -80,6 +84,19 @@ def test_a_page_name_that_is_not_words_and_dashes_stops_the_build(tmp_path, monk
     (tmp_path / 'x" onmouseover="alert(1).md').write_text("# X\n")
     monkeypatch.setattr(docsite, "DOCS", tmp_path)
     with pytest.raises(docsite.DocsError, match="lowercase words and dashes"):
+        docsite.doc_sources()
+
+
+def test_a_design_note_is_a_page_of_its_own_and_never_hides_another(tmp_path, monkeypatch):
+    (tmp_path / "design").mkdir()
+    (tmp_path / "setup.md").write_text("# Setup\n")
+    (tmp_path / "design" / "deploy.md").write_text("# Deploy\n")
+    monkeypatch.setattr(docsite, "DOCS", tmp_path)
+    sources = docsite.doc_sources()
+    assert sources["design-deploy"] == "docs/design/deploy.md"
+    assert docsite.doc_url("design-deploy") == "/docs/design-deploy/"
+    (tmp_path / "design-deploy.md").write_text("# Clash\n")
+    with pytest.raises(docsite.DocsError, match="already"):
         docsite.doc_sources()
 
 
