@@ -1,6 +1,6 @@
 ---
 source: docs/location.md
-source-sha256: 0f6162045771ef80cdc16aabb0fbb880104784034ac5197d4aafa6a066cd31da
+source-sha256: 55b3079b098b4a581fc290d4bee1fb9abcd4409f049d6b8e6eb6d5df4123a69e
 ---
 
 # Où vous êtes
@@ -38,7 +38,8 @@ les mises à jour en arrière-plan.
   un seul séjour (« Bureau, de 9 h à 18 h, 500 positions »). Au-delà de ce nombre de jours, une
   position est supprimée, toutes les heures, et aussitôt quand vous baissez le réglage ; 0 ne
   garde que la dernière position.
-- Les lieux que vous ajoutez dans l'app, dans `places.json`.
+- Les lieux que vous ajoutez dans l'app (Lieux : la dernière ligne de Perso sur iPhone, dans
+  la barre latérale sur Mac), dans `places.json`.
 - Éteindre le partage dans l'app supprime la position et tout l'historique.
 
 Rien d'autre ne les lit : ni la mémoire, ni les notes, ni le journal que lit la revue de nuit

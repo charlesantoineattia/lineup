@@ -134,21 +134,28 @@ for refs. Nothing else differs.
 
 ### 3.1 iPhone
 
-`TabView`, six tabs, each with its own `NavigationStack` (the stack of each tab is kept
-when switching tabs).
+`TabView`, five tabs at most, each with its own `NavigationStack` (the stack of each tab is
+kept when switching tabs). Five is what the bar holds: with more, the system folds the last
+ones under its own "Autre" tab, whose bar stacks above the tab's own. `Router.Tab.shown` gives
+the tabs a hub gets, and a test checks that no combination of the hub's features exceeds five.
 
 | Tab | SF Symbol | Root content |
 |---|---|---|
 | **Aujourd'hui** | `tray.full` | The sentence and the inbox, scoped. Badge = "À traiter" count in the launch scope |
+| **Assistant** (the name set on the hub) | `sparkles` | While the hub serves `chat`: the conversation with the assistant (§7.13), whose title (the assistant's initial and name, a chevron, a dot when something waits) opens the assistant's card, as a contact's in a messaging app: "Ce qu'il sait de toi" (Portrait), "Ses nuits" (Rêves), Relances, "Ce qu'il surveille" (Sentinelle), "Ce qu'il fait seul" (Autorisations), each with a one-line summary from the page it opens, and "Parler avec Siri" (on Mac too, where the chat is the detail column). The card opens above the chat and each screen above the card, on the tab's own path: one Back leads to the card, then one to the chat. The card is a list (`Route.isList`): on the open Duo it takes the list pane, Back to the chat in its bar, and the screen it opens shows beside it. The title's VoiceOver label is "Fiche de <name>", its value "Quelque chose t'attend" while the dot shows. Otherwise what the assistant knows of you and does by herself: Portrait, Rêves, Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3). Shown while the hub serves the chat or one of those screens |
 | **Pro** | `chevron.left.forwardslash.chevron.right` | Hub list: Pull requests, Revues demandées, Pipelines, Issues, Rappels, Handoffs, Sessions, Savoir |
-| **Perso** | `figure.run` | Hero card, then Sport, Journal alimentaire, Recettes, Guides, Rappels, Tâches de l’assistant, Savoir |
-| **Assistant** (the name set on the hub) | `sparkles` | While the hub serves `chat`: the conversation with the assistant (§7.13), whose title (the assistant's initial and name, a chevron, a dot when something waits) opens the assistant's card, as a contact's in a messaging app: "Ce qu'il sait de toi" (Portrait), "Ses nuits" (Rêves), Relances, "Ce qu'il surveille" (Sentinelle), "Ce qu'il fait seul" (Autorisations), each with a one-line summary from the page it opens, and "Parler avec Siri" (on Mac too, where the chat is the detail column). The card opens above the chat and each screen above the card, on the tab's own path: one Back leads to the card, then one to the chat, the tab chosen from "Autre" included. The title's VoiceOver label is "Fiche de <name>", its value "Quelque chose t'attend" while the dot shows. Otherwise what the assistant knows of you and does by herself: Portrait, Rêves, Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3) |
-| **Lieux** | `mappin.and.ellipse` | "Position" (this iPhone's location sharing), then the places it watches with their tasks (Lieux surveillés) |
+| **Perso** | `figure.run` | Hero card, then Sport, Journal alimentaire, Recettes, Guides, Rappels, Tâches de l’assistant, Savoir, Lieux. Lieux: "Position" (this iPhone's location sharing), then the places it watches with their tasks (Lieux surveillés); every way in (a notification, a launch argument, a route revealed from outside) lands there, one Back leading to Perso |
 | **Recherche** | `magnifyingglass` (system search tab role) | One field over everything, scope-aware |
 
 ```
 TabView
 ├─ Aujourd'hui                       scope Tout | Pro | Perso
+├─ Assistant                          the chat → its card
+│   ├─ Portrait: what it knows of you today (a new portrait to read, ton portrait, retenu sur toi, tes habitudes)
+│   ├─ Rêves: its nights, dated (cette nuit, nuit de … à …: the dream, a proposal, appris sur toi, an idea)
+│   ├─ Relances
+│   ├─ Sentinelle
+│   └─ Autorisations
 ├─ Pro
 │   ├─ Pull requests  → PR detail → (check steps)
 │   ├─ Revues demandées → Review detail
@@ -165,28 +172,17 @@ TabView
 │   ├─ Guides → Guide → Stepper (cover)
 │   ├─ Rappels
 │   ├─ Tâches de l’assistant
-│   └─ Savoir
-├─ Assistant
-│   ├─ Portrait: what it knows of you today (a new portrait to read, ton portrait, retenu sur toi, tes habitudes)
-│   ├─ Rêves: its nights, dated (cette nuit, nuit de … à …: the dream, a proposal, appris sur toi, an idea)
-│   ├─ Relances
-│   ├─ Sentinelle
-│   └─ Autorisations
-├─ Lieux                             Position ; Maison, the spots, the app's places → place / task sheet
+│   ├─ Savoir
+│   └─ Lieux                          Position ; Maison, the spots, the app's places → place / task sheet
 └─ Recherche
 ```
 
-The assistant and Lieux sit in the bar because they used to take three taps through Réglages; Réglages
-keeps the same screens where they were (Réglages › Assistant, Réglages › Appareils), so either
-path leads to them. Recherche keeps the system search role, on the trailing edge. Five tabs
-plus Recherche is the most the bar holds: if the system ever folds the last ones into its
-own "Plus" tab, or a seventh entry is wanted, the assistant and Lieux are the ones to group under
-one "Plus" tab (the first four are used daily, these two to set things up).
-
-Where the system already folds them under its own "Autre" tab (the iPhone today), each still
-shows one bar: the list's bar steps aside while the tab is shown, the tab's root leads back
-to the list with the same Back in its own bar, and a screen the tab pushes has one Back
-(`MoreBarProbe`, checked by the UI tests of `UITests/iOS`).
+The assistant sits in the bar, right after Aujourd'hui, because it is used daily; Lieux, used
+to set things up, is the last row of Perso. Réglages keeps the same screens where they were
+(Réglages › Assistant, Réglages › Appareils), so either path leads to them. Recherche keeps the
+system search role, on the trailing edge. A new tab takes the place of one of these five,
+never a sixth: a sixth would send the last ones under the system's "Autre" list, with two bars
+stacked and its own Back.
 
 On iPhone Duo the same tree holds in both poses; what changes is where the bars sit and
 when a list and its detail show side by side (§19).

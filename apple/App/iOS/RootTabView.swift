@@ -2,10 +2,11 @@ import HubCore
 import HubDesign
 import SwiftUI
 
-/// The iPhone root (DESIGN §3.1, §19): six tabs, each a list with its detail through
-/// `AdaptivePanes`, so the open Duo held in landscape shows both and every other pose pushes.
-/// Only system containers: folded, the system moves the tab bar and the bar items into its side
-/// strip by itself.
+/// The iPhone root (DESIGN §3.1, §19): at most five tabs (`Router.Tab.shown`), so the system
+/// never folds one under its own "Autre", each a list with its detail through `AdaptivePanes`,
+/// so the open Duo held in landscape shows both and every other pose pushes. Only system
+/// containers: folded, the system moves the tab bar and the bar items into its side strip by
+/// itself.
 struct RootTabView: View {
     @Environment(AppModel.self) private var model
     @Environment(WorkoutEngine.self) private var workout
@@ -13,6 +14,7 @@ struct RootTabView: View {
 
     var body: some View {
         @Bindable var router = model.router
+        let shown = Router.Tab.shown(by: model.capabilities)
         TabView(selection: $router.tab) {
             Tab(ShellCopy.tab(.today), systemImage: "tray.full", value: Router.Tab.today) {
                 TabPanes(tab: .today) {
@@ -22,31 +24,27 @@ struct RootTabView: View {
             }
             .badge(model.overview.state.value?.counts.attention ?? 0)
 
+            // With the chat, the assistant's tab opens on the conversation, its screens on its
+            // card (DESIGN §7.13).
+            if shown.contains(.assistant) {
+                if model.capabilities.offers(Place.chat) {
+                    Tab(model.capabilities.assistantName, systemImage: Place.chat.symbol, value: Router.Tab.assistant) {
+                        TabPanes(tab: .assistant) { ChatRootView(route: .thread) }
+                    }
+                    .badge(model.chat.overview?.thread.pending ?? 0)
+                } else {
+                    Tab(model.capabilities.assistantName, systemImage: Place.assistant.symbol, value: Router.Tab.assistant) {
+                        TabPanes(tab: .assistant) { SettingsRootView(route: .assistantHome) }
+                    }
+                }
+            }
+
             Tab(ShellCopy.tab(.pro), systemImage: "chevron.left.forwardslash.chevron.right", value: Router.Tab.pro) {
                 TabPanes(tab: .pro) { HubScreen(space: .pro) }
             }
 
             Tab(ShellCopy.tab(.perso), systemImage: "figure.run", value: Router.Tab.perso) {
                 TabPanes(tab: .perso) { HubScreen(space: .perso) }
-            }
-
-            // With the chat, the assistant's tab opens on the conversation; Relances, Sentinelle
-            // and Autorisations stay one tap away in its bar (DESIGN §7.13).
-            if model.capabilities.offers(Place.chat) {
-                Tab(model.capabilities.assistantName, systemImage: Place.chat.symbol, value: Router.Tab.assistant) {
-                    TabPanes(tab: .assistant) { ChatRootView(route: .thread) }
-                }
-                .badge(model.chat.overview?.thread.pending ?? 0)
-            } else if model.capabilities.offers(Place.assistant) {
-                Tab(model.capabilities.assistantName, systemImage: Place.assistant.symbol, value: Router.Tab.assistant) {
-                    TabPanes(tab: .assistant) { SettingsRootView(route: .assistantHome) }
-                }
-            }
-
-            if model.capabilities.offers(Place.places) {
-                Tab(ShellCopy.tab(.places), systemImage: Place.places.symbol, value: Router.Tab.places) {
-                    TabPanes(tab: .places) { SettingsRootView(route: .placesHome) }
-                }
             }
 
             Tab(value: Router.Tab.search, role: .search) {
@@ -81,27 +79,11 @@ private struct TabPanes<Root: View>: View {
         AdaptivePanes(path: router.stack(for: tab), isList: \.isList, companion: Self.companion) {
             root
                 .unpairedBanner()
-                .toolbar { MoreBackButton(link: more) }
-                .background { MoreBarProbe(link: more, shown: isOnScreen) }
         } destination: { route in
             PaneRouteView(route: route)
         }
         .proLock(space: tab.space == .pro ? .pro : nil)
-        // Again when the tab comes back with a screen still pushed.
-        .background { MoreBarProbe(link: more, shown: isOnScreen) }
     }
-
-    /// Chosen from "Autre", the tab tells the router it is the one on screen, so what it opens
-    /// lands on its own path.
-    private func isOnScreen() {
-        guard router.tab != tab else { return }
-        Task { @MainActor in
-            if more.isUnderMore, router.tab != tab { router.tab = tab }
-        }
-    }
-
-    /// Under "Autre", one bar: the tab's own, its root leading back to the list.
-    @State private var more = MoreLink()
 
     /// Savoir in the list pane: the groups, or the fiche of the selected node, beside it
     /// (DESIGN §7.12.3), instead of an empty pane.

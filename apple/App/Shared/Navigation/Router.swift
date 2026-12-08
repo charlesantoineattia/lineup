@@ -12,20 +12,32 @@ import SwiftUI
 /// and inside a detail `NavigationLink(value: Route…)`.
 @Observable @MainActor
 final class Router {
+    /// The iPhone tabs, in the bar's order (DESIGN §3.1).
     enum Tab: String, Hashable, Sendable, CaseIterable {
         case today
+        case assistant
         case pro
         case perso
-        case assistant
-        case places
         case search
+
+        /// The most the iPhone bar holds before the system folds the last ones under its own
+        /// "Autre" tab, which stacks a second bar above the tab's own.
+        static let barCapacity = 5
+
+        /// The tabs a hub gets: the assistant's only when the hub serves its chat or one of its
+        /// screens.
+        @MainActor static func shown(by capabilities: HubCapabilities) -> [Tab] {
+            allCases.filter { tab in
+                tab != .assistant || capabilities.offers(Place.chat) || capabilities.offers(Place.assistant)
+            }
+        }
 
         /// The hub space of a hub tab.
         var space: Space? {
             switch self {
             case .pro: .pro
             case .perso: .perso
-            case .today, .assistant, .places, .search: nil
+            case .today, .assistant, .search: nil
             }
         }
 
@@ -34,7 +46,6 @@ final class Router {
             switch place {
             case .today: self = .today
             case .assistant, .chat: self = .assistant
-            case .places: self = .places
             default: return nil
             }
         }
@@ -299,15 +310,15 @@ final class Router {
                 tab = .today
                 popToRoot(.today)
             default:
-                // Aujourd'hui, Assistant and Lieux: the place is the tab's root view. The chat is
-                // the assistant tab's root when the hub serves it.
+                // Aujourd'hui and Assistant: the place is the tab's root view. The chat is the
+                // assistant tab's root when the hub serves it.
                 if let target = Tab(root: place) {
                     tab = target
                     let isRoot = route == place.route() || route == .chat(.thread)
                     stacks[target] = isRoot ? [] : [route]
                     return
                 }
-                let hub = place.space ?? tab.space ?? .pro
+                let hub = place.phoneHub ?? tab.space ?? .pro
                 let target = Tab(hub)
                 tab = target
                 let list = place.route(from: hub)
@@ -392,7 +403,9 @@ extension Route {
             }
         case .reminders(.list), .handoffs(.list), .tasks(.list), .sessions(.list), .sessions(.search): true
         case .sport(.home), .sport(.history), .recipes(.list), .meals(.day), .knowledge(.home), .search: true
-        case .settings(.assistantHome), .settings(.placesHome), .chat(.threads): true
+        // The assistant's card is the list of its screens: on the open Duo it takes the list
+        // pane, Back leading to the chat, and the screen it opens shows beside it.
+        case .settings(.assistantHome), .settings(.assistantCard), .settings(.placesHome), .chat(.threads): true
         default: false
         }
     }

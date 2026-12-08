@@ -1,8 +1,7 @@
 import XCTest
 
-/// Every screen a tab pushes shows one navigation bar with one Back button, the tabs the
-/// system moved under "Autre" included (DESIGN §3.1): there, the "Autre" list's own bar must
-/// not stack above the tab's, and the way back to that list stays at the tab's root.
+/// Every screen a tab pushes shows one navigation bar with one Back button (DESIGN §3.1). The
+/// bar holds every tab: none sits under a system "Autre" list whose bar would stack above it.
 final class OneBackButtonTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -10,7 +9,7 @@ final class OneBackButtonTests: XCTestCase {
 
     private func launch(tab: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        // In French whatever the simulator's language, so the system's own "Autre" is named so.
+        // In French whatever the simulator's language, so the tabs read as the person sees them.
         app.launchArguments = [
             "-HubMock", "1", "-HubMockClock", "fixed", "-HubTab", tab,
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
@@ -60,12 +59,33 @@ final class OneBackButtonTests: XCTestCase {
             back(app, from: row)
             checkOneBar(app, "the card after \(row)")
         }
-        // Back from the card leads to the chat; at the tab's root, the one Back leads to the
-        // "Autre" list, which has its bar again.
+        // Back from the card leads to the chat, the tab's root: nothing to go back to.
         back(app, from: "Fiche d’Assistant")
-        checkOneBar(app, "Assistant")
-        backButtons(app).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Autre"].waitForExistence(timeout: 10), app.navigationBars.debugDescription)
+        XCTAssertTrue(app.buttons["AssistantCardTitle"].waitForExistence(timeout: 10))
+        XCTAssertEqual(backButtons(app).count, 0, app.navigationBars.debugDescription)
+    }
+
+    /// Five tabs, in the bar's order, and no "Autre".
+    func testTheBarHoldsEveryTab() {
+        let app = launch(tab: "today")
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 10))
+        let labels = bar.buttons.allElementsBoundByIndex.map { $0.label }
+        XCTAssertEqual(labels, ["Aujourd’hui", "Assistant", "Pro", "Perso", "Recherche"], bar.debugDescription)
+        keep(app.screenshot(), named: "tab bar")
+    }
+
+    /// Lieux is a row of Perso: one Back to the hub.
+    func testPlacesOpenFromPersoWithOneBackButton() {
+        let app = launch(tab: "perso")
+        let row = app.buttons["Lieux"].firstMatch
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+        keep(app.screenshot(), named: "Perso with Lieux")
+        open(app, row: "Lieux")
+        keep(app.screenshot(), named: "Lieux")
+        back(app, from: "Lieux")
+        XCTAssertTrue(app.navigationBars["Perso"].waitForExistence(timeout: 10), app.navigationBars.debugDescription)
+        XCTAssertEqual(backButtons(app).count, 0, app.navigationBars.debugDescription)
     }
 
     /// Portrait's long lists open from their "Tout voir" row, one Back leading to Portrait again.
@@ -100,18 +120,14 @@ final class OneBackButtonTests: XCTestCase {
         checkOneBar(app, "Lieux")
     }
 
+    /// A screen pushed on a tab is still there, with its one bar, when the tab comes back.
     func testAPushedScreenKeepsOneBarAcrossTabs() {
         let app = launch(tab: "assistant")
         open(app, row: "Relances")
         app.tabBars.buttons["Aujourd’hui"].firstMatch.tap()
-        // Back on "Autre", the system shows its list again: one bar, the list's.
-        app.tabBars.buttons["Autre"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Autre"].waitForExistence(timeout: 10), app.navigationBars.debugDescription)
-        XCTAssertEqual(app.navigationBars.count, 1, app.navigationBars.debugDescription)
-        // The tab chosen again from the list: one bar.
-        app.cells.staticTexts["Assistant"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Autre"].waitForNonExistence(timeout: 10), app.navigationBars.debugDescription)
-        XCTAssertEqual(app.navigationBars.count, 1, app.navigationBars.debugDescription)
-        XCTAssertEqual(backButtons(app).count, 1, app.navigationBars.debugDescription)
+        XCTAssertTrue(app.navigationBars["Relances"].waitForNonExistence(timeout: 10), app.navigationBars.debugDescription)
+        app.tabBars.buttons["Assistant"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Relances"].waitForExistence(timeout: 10), app.navigationBars.debugDescription)
+        checkOneBar(app, "Relances again")
     }
 }

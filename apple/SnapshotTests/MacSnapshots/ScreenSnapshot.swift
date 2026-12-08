@@ -238,19 +238,51 @@ final class ShellLinkTests: XCTestCase {
 
     /// The panes regroup one path: the leading lists in the list pane, then the item, then what
     /// is pushed beyond it. Folding changes the grouping, never the path (DESIGN §19.5).
-    func testAssistantAndPlacesOpenInTheirOwnTabAndSidebarItem() {
-        XCTAssertEqual(Router.Tab.allCases, [.today, .pro, .perso, .assistant, .places, .search])
-        XCTAssertEqual(LaunchOptions.from(arguments: ["-HubTab", "places"]).tab, .places)
+    /// Whatever the hub serves, the iPhone bar holds every tab: the system never folds one
+    /// under its own "Autre", whose bar would stack above the tab's.
+    func testTheIPhoneBarNeverHoldsMoreThanItsFiveTabs() {
+        let assistant: [HubFeature] = [.chat] + Place.assistant.features
+        let others = HubFeature.allCases.filter { !assistant.contains($0) }
+        for mask in 0..<(1 << assistant.count) {
+            for othersServed in [true, false] {
+                let capabilities = HubCapabilities(defaults: nil)
+                for (index, feature) in assistant.enumerated() { capabilities.record(feature, served: mask & (1 << index) != 0) }
+                for feature in others { capabilities.record(feature, served: othersServed) }
+                let tabs = Router.Tab.shown(by: capabilities)
+                XCTAssertLessThanOrEqual(tabs.count, Router.Tab.barCapacity, "\(tabs)")
+                XCTAssertEqual(tabs.contains(.assistant), mask != 0, "\(tabs)")
+                XCTAssertEqual(tabs.first, .today)
+                XCTAssertEqual(tabs.last, .search)
+            }
+        }
+        XCTAssertLessThanOrEqual(Router.Tab.allCases.count, Router.Tab.barCapacity)
+    }
+
+    /// The card is the list of the assistant's screens: on the open Duo it slides into the list
+    /// pane with Back to the chat instead of sitting beside it with no way to close it.
+    func testTheAssistantsCardIsAList() {
+        XCTAssertTrue(Route.settings(.assistantCard).isList)
+        XCTAssertFalse(Route.settings(.portrait).isList)
+    }
+
+    func testAssistantHasItsTabAndPlacesSitInPerso() {
+        XCTAssertEqual(Router.Tab.allCases, [.today, .assistant, .pro, .perso, .search])
+        XCTAssertNil(LaunchOptions.from(arguments: ["-HubTab", "places"]).tab)
+        XCTAssertEqual(LaunchOptions.from(arguments: ["-HubTab", "places"]).link, .route(.settings(.placesHome)))
+        XCTAssertEqual(Place.persoHub.last, .places, "Lieux is a row of the Perso hub")
+        XCTAssertFalse(Place.persoSidebar.contains(.places), "the Mac lists Lieux at the top of its sidebar")
 
         let phone = Router(layout: .tabs)
         phone.reveal(.settings(.sentinel))
         XCTAssertEqual(phone.tab, .assistant)
         XCTAssertEqual(phone.stacks[.assistant], [.settings(.sentinel)])
-        phone.reveal(.settings(.places))
-        XCTAssertEqual(phone.tab, .places)
-        XCTAssertEqual(phone.stacks[.places], [.settings(.places)])
+        phone.tab = .today
         phone.reveal(Place.places.route())
-        XCTAssertEqual(phone.stacks[.places], [], "the place is the tab's root")
+        XCTAssertEqual(phone.tab, .perso)
+        XCTAssertEqual(phone.stacks[.perso], [.settings(.placesHome)], "Lieux above Perso, one Back to the hub")
+        phone.reveal(.settings(.places))
+        XCTAssertEqual(phone.tab, .perso)
+        XCTAssertEqual(phone.stacks[.perso], [.settings(.placesHome), .settings(.places)])
         XCTAssertEqual(phone.stacks[.assistant], [.settings(.sentinel)], "other tabs keep their path")
 
         let mac = Router(layout: .columns)

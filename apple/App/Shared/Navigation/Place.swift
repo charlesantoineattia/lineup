@@ -26,14 +26,14 @@ enum Place: String, Hashable, Sendable, CaseIterable {
     /// What the assistant knows of the user and does by herself (Portrait, Rêves, Relances,
     /// Sentinelle, Autorisations): an iPhone tab, a Mac sidebar item.
     case assistant
-    /// The position this iPhone shares and the places it watches: an iPhone tab, a Mac sidebar
-    /// item.
+    /// The position this iPhone shares and the places it watches: a row of the Perso hub on
+    /// iPhone, a Mac sidebar item.
     case places
     /// Mac sidebar foot, only while a timer runs.
     case timers
 
     static let proHub: [Place] = [.pullRequests, .reviews, .pipelines, .issues, .proReminders, .handoffs, .sessions, .knowledge]
-    static let persoHub: [Place] = [.sport, .meals, .recipes, .guides, .persoReminders, .tasks, .knowledge]
+    static let persoHub: [Place] = [.sport, .meals, .recipes, .guides, .persoReminders, .tasks, .knowledge, .places]
     static let proSidebar: [Place] = [.pullRequests, .reviews, .pipelines, .issues, .proReminders, .handoffs, .sessions]
     static let persoSidebar: [Place] = [.sport, .meals, .recipes, .guides, .persoReminders, .tasks]
 
@@ -91,6 +91,11 @@ enum Place: String, Hashable, Sendable, CaseIterable {
         case .pullRequests, .reviews, .pipelines, .issues, .proReminders, .handoffs, .sessions: .pro
         case .sport, .meals, .recipes, .guides, .persoReminders, .tasks: .perso
         }
+    }
+
+    /// The iPhone hub whose list holds the place: its space, and Perso for Lieux.
+    var phoneHub: Space? {
+        self == .places ? .perso : space
     }
 
     /// The route the place opens. Savoir takes the space filter of the hub it was opened from.

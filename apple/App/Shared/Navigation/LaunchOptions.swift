@@ -9,7 +9,8 @@ import os
 ///   (`hub://pr/widgets-412-117f2240`, `hub://pair?host=…&code=…`).
 /// - `-HubSheet <name>`: starts with a sheet or cover presented (`Sheet` below).
 /// - `-HubFeature <name>`: opens a feature's root (`today`, `dev`, `reminders`… as in `Feature`).
-/// - `-HubTab today|pro|perso|assistant|places|search`: the iPhone tab, or the Mac sidebar's matching item.
+/// - `-HubTab today|assistant|pro|perso|search`: the iPhone tab, or the Mac sidebar's matching item;
+///   `places` opens Lieux, in Perso on iPhone.
 struct LaunchOptions: Equatable {
     enum Sheet: String, CaseIterable {
         case settings
@@ -66,8 +67,13 @@ struct LaunchOptions: Equatable {
             if options.feature == nil { logger.error("-HubFeature \(raw, privacy: .public): unknown, ignored") }
         }
         if let raw = value("HubTab", in: arguments) {
-            options.tab = Router.Tab(rawValue: raw.lowercased())
-            if options.tab == nil { logger.error("-HubTab \(raw, privacy: .public): unknown, ignored") }
+            if raw.lowercased() == "places" {
+                // Lieux, once a tab, is a row of Perso: the same screen, reached as a link would.
+                if options.link == nil { options.link = .route(Place.places.route()) }
+            } else {
+                options.tab = Router.Tab(rawValue: raw.lowercased())
+                if options.tab == nil { logger.error("-HubTab \(raw, privacy: .public): unknown, ignored") }
+            }
         }
         return options
     }
@@ -84,7 +90,6 @@ struct LaunchOptions: Equatable {
                 case .pro: router.sidebar = .pullRequests
                 case .perso: router.sidebar = .sport
                 case .assistant: router.sidebar = .assistant
-                case .places: router.sidebar = .places
                 case .search: router.content = .search(.home(query: nil))
                 }
             }

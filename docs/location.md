@@ -30,7 +30,8 @@ Low Power Mode off, which holds back background updates.
   your places, or within 250 m of each other outside them, are one stay ("Office, 9:00 to
   18:00, 500 positions"). Past that many days a position is deleted, every hour and at once
   when you lower the setting; 0 keeps the last position only.
-- The places you add in the app, in `places.json`.
+- The places you add in the app (Lieux: the last row of Perso on iPhone, in the sidebar on
+  Mac), in `places.json`.
 - Turning sharing off in the app deletes the position and the whole history.
 
 Nothing else reads them: not the memory, the notes, nor the journal the nightly review
