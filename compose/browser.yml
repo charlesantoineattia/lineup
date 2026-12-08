@@ -39,7 +39,7 @@ services:
   # so, where a Chromium build says "Chromium". Google builds it for amd64 only: on an arm64
   # machine, set BROWSER_IMAGE to a Chromium image (docs/browser.md).
   browser:
-    image: ${BROWSER_IMAGE:-lscr.io/linuxserver/chrome:158.0.8127.88-1-ls142}
+    image: ${BROWSER_IMAGE:-lscr.io/linuxserver/chrome:158.0.8127.88-1-ls142@sha256:e1fd857c81d4443448d61e32bfe26cd5d731487cdeb82c025ea3c0ba73b0523c}
     shm_size: 1gb
     security_opt: [seccomp=unconfined]
     environment:
@@ -106,7 +106,7 @@ services:
   # Chrome's only way to websites: refuses private destinations when it connects, so
   # neither DNS rebinding, a redirect nor a page's own requests reach your networks.
   browser-proxy:
-    image: ubuntu/squid:6.6-24.04_edge
+    image: ubuntu/squid:6.6-24.04_edge@sha256:d9c34c5ab74c6dd41cf1070d9b4221aac072e67e983527ca2d41512958f77506
     environment:
       # Squid reads the lists once, as it starts, and ignores these variables: they are here
       # so that a change of a list changes this service too, and `up` recreates it.
@@ -130,7 +130,7 @@ services:
   # there) as the files the filtering proxy reads, before it starts: Squid's image has no
   # shell of its own to do it. Runs once at each start, then exits (`Exited (0)`).
   browser-proxy-sites:
-    image: busybox:1.37
+    image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
     environment:
       BROWSER_VPN_SITES: ${BROWSER_VPN_SITES:-}
       BROWSER_HOME_SITES: ${BROWSER_HOME_SITES:-}
@@ -152,7 +152,7 @@ services:
   # was recreated. No `restart: true` on the dependency: Compose would restart it, still
   # bound to the replaced container, and fail.
   browser-cdp:
-    image: alpine/socat:1.8.0.3
+    image: alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e
     network_mode: service:browser
     entrypoint: ["/bin/sh", "/opt/agent/browser-cdp.sh"]
     volumes:
@@ -166,7 +166,7 @@ services:
   # Traefik, Tailscale, a tunnel). "login" asks browser-auth before every request;
   # "tailnet" asks nothing and is only for an address your own devices alone can reach.
   browser-gate:
-    image: caddy:2
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
     volumes:
       - ./compose/browser/gate-${BROWSER_GATE:-login}.Caddyfile:/etc/caddy/Caddyfile:ro
     networks: [default, browser_page]

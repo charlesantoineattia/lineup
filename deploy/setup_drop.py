@@ -245,7 +245,14 @@ def render(
     """.env as root writes it: the page's checked settings, then root's own, the agent's
     API token included, made here."""
     check_https(https, address)
-    files = ["docker-compose.yml", "compose/deploy.yml", *HTTPS_MODES[https]]
+    # The agent's published image, pulled, never built here (deploy/lineup builds it from
+    # the checkout only when asked: LINEUP_BUILD).
+    files = [
+        "docker-compose.yml",
+        "compose/prebuilt.yml",
+        "compose/deploy.yml",
+        *HTTPS_MODES[https],
+    ]
     if env.get("LLM_PROVIDER") == "ollama" and "LLM_BASE_URL" not in env:
         files.append("compose/ollama.yml")
     scheme = "http" if https == "lan-http" else "https"
@@ -264,6 +271,9 @@ def render(
         extras.append("voice")
     if len(extras) > 1:
         own["EXTRAS"] = ",".join(extras)
+    if "voice" in extras:
+        # The published image without the speech model's libraries has no voice.
+        own["AGENT_VARIANT"] = "full"
     if acme_ca:
         # Kept from /etc/lineup/lineup.conf, so that Caddy keeps the same CA after setup.
         own["ACME_CA"] = acme_ca

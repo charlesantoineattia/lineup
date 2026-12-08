@@ -12,8 +12,8 @@ by hand from there.
   with `sudo`). Any provider works: Hetzner, DigitalOcean, Hostinger, OVHcloud, Scaleway,
   Linode, or a computer at home.
 - **Memory and disk by what you want it to do**: [how big a server](#how-big-a-server),
-  below. With less than 3.5 GB of memory and no swap, the install adds a 2 GB swap file,
-  which the first build needs.
+  below. With less than 3.5 GB of memory and no swap, the install adds a 2 GB swap file.
+  Nothing is built on the server: Lineup's images are downloaded, ready-made.
 - **Ports 80 and 443** open to the server (the provider's firewall, if you use one), for
   its HTTPS certificate and the page; and 22 for SSH. A server at home needs none of
   them: [a server at home](#a-server-at-home).
@@ -240,7 +240,7 @@ At `https://<the server's address>/setup`, in English or French, phone or comput
    assistant: what it learns from you (its memory, the night dreams and your habits,
    standing approvals), the Lineup app, the guides, the check before you leave and the
    web pages. Telegram's bot token can be given here, or later.
-5. **Pair**: once the agent is built and answers, a QR code to scan with the Lineup app
+5. **Pair**: once the agent is started and answers, a QR code to scan with the Lineup app
    (a pairing code valid ten minutes, once), and a button for Lineup on the web.
 
 The answers go through the terminal wizard's own steps (`scripts/setup.py`), so `.env` is
@@ -368,10 +368,14 @@ already there:
    is not done, `lineup.service`, which starts Lineup at every boot, and
    `lineup-apply.path`, which takes the setup page's answers.
 8. Opens the setup page: Caddy and the page, in a plain Python container with the code
-   mounted read-only, so it opens in seconds while the agent's image is built later.
+   mounted read-only, so it opens in seconds while the agent's image is fetched later.
 
-When the page has the answers, `lineup apply` moves them to `/opt/lineup/.env`, builds the
-agent and starts it behind the same Caddy; when setup is done it removes the page.
+When the page has the answers, `lineup apply` moves them to `/opt/lineup/.env`, pulls the
+agent's published image (the release checked out, `latest` on `main`; with voice messages,
+the variant that has them) and starts it behind the same Caddy; when setup is done it
+removes the page. Every image is pulled, none built
+([deployment.md](deployment.md#the-images)); `LINEUP_BUILD=yes` builds them from the code
+instead, for developers.
 
 Nothing else is changed: no user is added, no firewall rule, no SSH setting.
 
@@ -389,6 +393,7 @@ Settings, in the environment or in `/etc/lineup/install.env`:
 | `LINEUP_HTTPS` | asked for a private address | `tailscale` or `lan-http` ([a server at home](#a-server-at-home)). |
 | `LINEUP_ACCEPT_HTTP` | none | `yes`: you accept no HTTPS on the home network (`lan-http` needs it). |
 | `LINEUP_TAILSCALE_AUTHKEY` | asked | A Tailscale auth key; in the environment only, never in `install.env`. |
+| `LINEUP_BUILD` | none | `yes`: the images are built on the server from the code, never pulled (kept in `/etc/lineup/lineup.conf`). A build takes minutes and memory. |
 
 ## The lineup command
 
@@ -401,12 +406,13 @@ Run as root (`sudo lineup ...`):
 | `lineup setup-code` | The code made on this server, while the page is open. |
 | `lineup setup-close` | Closes the setup page now; done by itself 30 minutes after your answers are in. |
 | `lineup setup --reopen` | On a server already set up: the page again, from the start, with a new code; the current `.env` is kept aside as `.env.before-reopen-<date>`. The only way the page's answers are taken a second time. |
-| `lineup setup --terminal` | The questions of [setup.md](setup.md) here instead (`scripts/setup.py`), then builds and starts the agent. Run again: add features, or start over. |
+| `lineup setup --terminal` | The questions of [setup.md](setup.md) here instead (`scripts/setup.py`), then fetches the images and starts the agent. Run again: add features, or start over. |
 | `lineup status` | What runs, and whether the agent answers. |
 | `lineup logs` | The agent's log, as it goes (Ctrl-C to stop). |
 | `lineup diagnose` | A file to share when stuck (below), in `/root`, readable by root only. |
 | `lineup start`, `lineup stop` | Start or stop it. |
-| `lineup update` | Fetches the newest code of the branch, rebuilds, restarts. On a release tag, `git -C /opt/lineup checkout v1.2.3` first. |
+| `lineup update` | Fetches the newest code of the branch and the newest images, restarts. On a release tag, `git -C /opt/lineup checkout v1.2.3` first: the images follow it. |
+| `--build` | After `start`, `update` or `setup --terminal`: builds the images here from the code instead of pulling them, this once (`LINEUP_BUILD=yes`: always). |
 
 Everything else works as in [setup.md](setup.md): `cd /opt/lineup` and use `scripts/dc`,
 `python3 scripts/setup.py`, the docs' commands.

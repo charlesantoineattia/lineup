@@ -1,6 +1,6 @@
 ---
 source: docs/faq.md
-source-sha256: f817fac6fdc6e21949101beb75c1f17183f542114a12bcc26edfd4dc1d0c63c8
+source-sha256: 1c3b3cd612e8e268939376e80aff67383ce518c47a539ef22196d920f4807092
 ---
 
 # Questions fréquentes
@@ -131,8 +131,9 @@ fournisseur.
 - **Un modèle local** demande du matériel pour le modèle lui-même, en général une machine
   à part, plus puissante, qui fait tourner Ollama ou LM Studio et que l'agent joint par le
   réseau ([setup.md](setup.md#2-le-modèle)).
-- L'image Docker est construite sur votre machine : aucune image toute prête n'est encore
-  publiée.
+- Les images Docker de Lineup sont publiées toutes prêtes pour amd64 et arm64 à chaque
+  version : rien n'est construit sur votre machine, sauf si vous le demandez
+  ([deployment.md](../deployment.md#the-images)).
 
 ## Sur quelles plateformes ça tourne ?
 

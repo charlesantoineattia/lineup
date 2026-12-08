@@ -68,7 +68,9 @@ def test_a_plain_file_of_the_page_is_written_by_root_from_its_checked_keys(folde
     text = out.read_text()
     assert "LLM_API_KEY=sk-ant-api03-FAKE" in text and "HOME_CITY=L'Isle-sur-la-Sorgue" in text
     assert text.count("COMPOSE_FILE=") == 1
-    assert "COMPOSE_FILE=docker-compose.yml:compose/deploy.yml\n" in text
+    # The agent's published image, pulled: nothing is built on the server.
+    assert "COMPOSE_FILE=docker-compose.yml:compose/prebuilt.yml:compose/deploy.yml\n" in text
+    assert "AGENT_VARIANT" not in text
     assert not (folder / "apply.env").exists()
     assert (tmp_path / "applied").exists()
 
@@ -301,7 +303,8 @@ def test_a_home_server_without_https_is_served_in_plain_http_by_caddy(folder, tm
     assert code == 0
     text = out.read_text()
     assert f"PUBLIC_URL=http://{HOME}\n" in text and f"AGENT_DOMAIN={HOME}\n" in text
-    assert "COMPOSE_FILE=docker-compose.yml:compose/deploy.yml:compose/deploy-http.yml\n" in text
+    files = "docker-compose.yml:compose/prebuilt.yml:compose/deploy.yml:compose/deploy-http.yml"
+    assert f"COMPOSE_FILE={files}\n" in text
 
 
 def test_a_home_server_through_tailscale_keeps_https_on_its_tailnet_name(folder, tmp_path):
@@ -310,8 +313,22 @@ def test_a_home_server_through_tailscale_keeps_https_on_its_tailnet_name(folder,
     assert code == 0
     text = out.read_text()
     assert f"PUBLIC_URL=https://{name}\n" in text
-    files = "docker-compose.yml:compose/deploy.yml:compose/deploy-tailscale.yml"
+    files = (
+        "docker-compose.yml:compose/prebuilt.yml:compose/deploy.yml:compose/deploy-tailscale.yml"
+    )
     assert f"COMPOSE_FILE={files}\n" in text
+
+
+def test_voice_messages_take_the_published_agent_that_has_them():
+    """The default image has no speech model's libraries: the full variant has them, so the
+    server still pulls instead of building."""
+    text = drop.render(
+        {"LLM_PROVIDER": "anthropic", "LLM_MODEL": "m", "WHISPER_MODEL": "small"}, ADDRESS
+    )
+    assert "EXTRAS=documents,voice\n" in text and "AGENT_VARIANT=full\n" in text
+    assert web.wizard.agent_variant({"EXTRAS": "documents,voice"}) == "full"
+    with pytest.raises(drop.Refused):
+        drop.checked(GOOD + "AGENT_VARIANT=full\n", ADDRESS)  # root's, never the page's
 
 
 @pytest.mark.parametrize("address", [ADDRESS, "100.80.1.2", "lineup.example.com", "8.8.8.8"])

@@ -637,14 +637,16 @@ def groups_in_order():
     return [group.key for group in setup.feature_groups.GROUPS]
 
 
-def test_the_prebuilt_image_is_said_to_lack_the_parts_picked_beyond_the_default():
+def test_the_prebuilt_image_is_said_to_lack_the_parts_no_published_variant_has():
     files = "docker-compose.yml:compose/prebuilt.yml"
     for env, warned in (
         ({"COMPOSE_FILE": files}, False),
         ({"COMPOSE_FILE": files, "EXTRAS": "documents,subscription"}, False),
-        ({"COMPOSE_FILE": files, "EXTRAS": "documents,voice"}, True),
-        ({"COMPOSE_FILE": files, "SYSTEM_PACKAGES": "adb"}, True),
-        ({"EXTRAS": "documents,voice"}, False),
+        # The full variant has them (AGENT_VARIANT=full).
+        ({"COMPOSE_FILE": files, "EXTRAS": "documents,voice"}, False),
+        ({"COMPOSE_FILE": files, "SYSTEM_PACKAGES": "adb"}, False),
+        ({"COMPOSE_FILE": files, "SYSTEM_PACKAGES": "ffmpeg"}, True),
+        ({"EXTRAS": "documents,voice", "SYSTEM_PACKAGES": "ffmpeg"}, False),
     ):
         printed: list[str] = []
         setup.closing(
@@ -653,7 +655,7 @@ def test_the_prebuilt_image_is_said_to_lack_the_parts_picked_beyond_the_default(
             docker=True,
             extras="",
         )
-        assert any("prebuilt image" in line for line in printed) is warned, env
+        assert any("No published image" in line for line in printed) is warned, env
 
 
 def test_wizard_offers_every_provider_and_every_compose_file():

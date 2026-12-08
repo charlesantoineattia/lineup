@@ -13,7 +13,7 @@ services:
       FORWARDED_ALLOW_IPS: 10.89.231.10
 
   caddy:
-    image: caddy:2
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
     networks:
       default:
         ipv4_address: 10.89.231.10
@@ -32,7 +32,7 @@ services:
     restart: unless-stopped
 
   setup:
-    image: python:3.13-slim
+    image: python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
     profiles: [setup]
     user: "10001:10001"
     command:

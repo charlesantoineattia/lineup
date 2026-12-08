@@ -18,6 +18,10 @@ services:
       coder:
 
   coder:
+    # The published image of the release (.github/workflows/images.yml), pulled when it is
+    # not on this machine yet; `up --build` builds coder/Dockerfile here instead, with what
+    # your repositories need added to it (docs/deployment.md, "The images").
+    image: ${CODER_IMAGE:-ghcr.io/robinalexandre/lineup-coder:${LINEUP_IMAGE_TAG:-latest}}
     build:
       context: .
       dockerfile: coder/Dockerfile

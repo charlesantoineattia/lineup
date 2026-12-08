@@ -68,8 +68,16 @@ SUBSCRIPTION_HELP = (
 # docs/chatgpt-subscription.md).
 CHATGPT = "chatgpt-subscription"
 CHATGPT_HELP = "ChatGPT, on your ChatGPT plan through Codex: no API bill, slower replies"
-# What the published image is built with (.github/workflows/images.yml).
+# What the published images of the agent are built with (.github/workflows/images.yml):
+# the default one, and AGENT_VARIANT=full with every optional part and adb.
 PUBLISHED_EXTRAS = {"documents", "subscription", "browser"}
+FULL_EXTRAS = {
+    *PUBLISHED_EXTRAS,
+    *("voice", "video", "icloud", "browser", "devices", "curation", "investments"),
+    # Parts of "devices", which the image has whole.
+    *("petkit", "android-tv", "apple"),
+}
+FULL_PACKAGES = {"adb"}
 DISPLAYS = {
     "chat": "replies read in a chat: the wait is fine",
     "notification": "briefings and other notifications: a few seconds more",
@@ -372,6 +380,20 @@ def finish_compose(env: dict[str, str]) -> None:
         # ":" on every system, Windows included.
         env["COMPOSE_PATH_SEPARATOR"] = ":"
         env["COMPOSE_FILE"] = ":".join(["docker-compose.yml", *files])
+    if "compose/prebuilt.yml" in files and agent_variant(env) == "full":
+        env["AGENT_VARIANT"] = "full"
+
+
+def agent_variant(env: dict[str, str]) -> str | None:
+    """The published image of the agent that has every part picked: "" (the default one),
+    "full", or None when only a build here has them."""
+    extras = set(env.get("EXTRAS", "documents").split(","))
+    packages = set(env.get("SYSTEM_PACKAGES", "").split()) - {""}
+    if extras <= PUBLISHED_EXTRAS and not packages:
+        return ""
+    if extras <= FULL_EXTRAS and packages <= FULL_PACKAGES:
+        return "full"
+    return None
 
 
 def reached(env: dict[str, str]) -> str:
@@ -2154,13 +2176,9 @@ def closing(
         p.say("  Start: scripts/dc up -d --build (the first build takes a few minutes)")
         if "compose/ollama.yml" in files:
             p.say(f"  Then: scripts/dc exec ollama ollama pull {env['LLM_MODEL']}")
-        extras = set(env.get("EXTRAS", "documents").split(","))
-        if "compose/prebuilt.yml" in files and (
-            not extras <= PUBLISHED_EXTRAS or env.get("SYSTEM_PACKAGES")
-        ):
-            p.say("  The prebuilt image has documents, the subscription and the browser only: take")
-            p.say("  compose/prebuilt.yml out of COMPOSE_FILE to build with EXTRAS and")
-            p.say("  SYSTEM_PACKAGES here.")
+        if "compose/prebuilt.yml" in files and agent_variant(env) is None:
+            p.say("  No published image has every part picked: take compose/prebuilt.yml")
+            p.say("  out of COMPOSE_FILE to build with EXTRAS and SYSTEM_PACKAGES here.")
         if address:
             p.say(f"  The agent will answer at {address} (/health once it has started)")
         if "BROWSER_DOMAIN" in env:
@@ -2272,7 +2290,19 @@ def run(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--env", type=Path, default=Path(".env"), help="file to write")
+    parser.add_argument(
+        "--image-variant",
+        action="store_true",
+        help="print the published agent image's variant that has the parts --env picks "
+        '("" or "full") and exit; exit 1 when only a build has them (deploy/lineup)',
+    )
     args = parser.parse_args()
+    if args.image_variant:
+        variant = agent_variant(load_env(args.env) if args.env.exists() else {})
+        if variant is None:
+            raise SystemExit(1)
+        print(variant)
+        return
     try:
         run(Prompter(), args.env)
     except (KeyboardInterrupt, EOFError):

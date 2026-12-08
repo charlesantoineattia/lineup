@@ -11,7 +11,9 @@
 #   LINEUP_REPO   the repository to clone (the project's own)
 #   LINEUP_REF    the branch or release tag to check out (main)
 #   LINEUP_SWAP   the swap file made on a machine with less than 3.5 GB of memory and no
-#                 swap, for the first build (2G; 0: none)
+#                 swap (2G; 0: none)
+#   LINEUP_BUILD  yes: build the images here from the code, never pull the published ones
+#                 (for developers; a build needs the memory and some minutes)
 #   LINEUP_ADDRESS     the server's address for HTTPS, a name or an IP (its own public IPv4)
 #   LINEUP_SETUP_HASH  the SHA-256 of a setup secret made in the user's browser (the site's
 #                      cloud config); without it the server makes a code and shows it here
@@ -32,7 +34,7 @@ fail() { printf '%s\n' "lineup: $*" >&2; exit 1; }
 if [ -r /etc/lineup/install.env ]; then
   # Only the settings above, in a plain form: the file is the cloud config's.
   # Never a Tailscale key from there: user data stays readable on the server.
-  eval "$(grep -E '^(LINEUP_(DIR|REPO|REF|SWAP|ADDRESS|SETUP_HASH|HTTPS|ACCEPT_HTTP)|ACME_CA)=[A-Za-z0-9_./:@+-]*$' \
+  eval "$(grep -E '^(LINEUP_(DIR|REPO|REF|SWAP|ADDRESS|SETUP_HASH|HTTPS|ACCEPT_HTTP|BUILD)|ACME_CA)=[A-Za-z0-9_./:@+-]*$' \
     /etc/lineup/install.env)"
 fi
 if [ -r /etc/lineup/lineup.conf ] && [ -z "${LINEUP_HTTPS:-}" ]; then
@@ -44,6 +46,9 @@ if [ -r /etc/lineup/lineup.conf ] && [ -z "${LINEUP_HTTPS:-}" ]; then
     LINEUP_ADDRESS=$(sed -n 's/^LINEUP_ADDRESS=\([A-Za-z0-9.-]*\)$/\1/p' /etc/lineup/lineup.conf)
   fi
 fi
+if [ -r /etc/lineup/lineup.conf ] && [ -z "${LINEUP_BUILD:-}" ]; then
+  LINEUP_BUILD=$(sed -n 's/^LINEUP_BUILD=\(yes\)$/\1/p' /etc/lineup/lineup.conf)
+fi
 LINEUP_DIR=${LINEUP_DIR:-/opt/lineup}
 LINEUP_REPO=${LINEUP_REPO:-https://github.com/robinalexandre/lineup.git}
 LINEUP_REF=${LINEUP_REF:-main}
@@ -53,7 +58,12 @@ LINEUP_SETUP_HASH=${LINEUP_SETUP_HASH:-}
 LINEUP_HTTPS=${LINEUP_HTTPS:-}
 LINEUP_ACCEPT_HTTP=${LINEUP_ACCEPT_HTTP:-}
 LINEUP_TAILSCALE_AUTHKEY=${LINEUP_TAILSCALE_AUTHKEY:-}
+LINEUP_BUILD=${LINEUP_BUILD:-}
 ACME_CA=${ACME_CA:-}
+case "$LINEUP_BUILD" in
+  "" | yes | no) ;;
+  *) fail "LINEUP_BUILD is yes or no" ;;
+esac
 case "$LINEUP_HTTPS" in
   "" | public | tailscale | lan-http) ;;
   *) fail "LINEUP_HTTPS is tailscale or lan-http" ;;
@@ -101,14 +111,14 @@ systemctl enable --now docker >/dev/null 2>&1 || true
 memory_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
 if [ "$LINEUP_SWAP" != 0 ] && [ "$memory_kb" -lt 3500000 ] && [ -z "$(swapon --show=NAME --noheadings 2>/dev/null)" ] \
   && [ ! -e /swapfile ]; then
-  say "adding a $LINEUP_SWAP swap file: the first build needs more memory than this server has"
+  say "adding a $LINEUP_SWAP swap file: this server has little memory for what Lineup may run"
   if fallocate -l "$LINEUP_SWAP" /swapfile 2>/dev/null && chmod 600 /swapfile && mkswap /swapfile >/dev/null \
     && swapon /swapfile 2>/dev/null; then
     echo "/swapfile none swap sw 0 0" >>/etc/fstab
   else
     swapoff /swapfile 2>/dev/null || true
     rm -f /swapfile
-    say "no swap could be added here; the build may be slow or stop for lack of memory"
+    say "no swap could be added here; Lineup may stop for lack of memory"
   fi
 fi
 
@@ -235,6 +245,7 @@ LINEUP_DIR=$LINEUP_DIR
 LINEUP_ADDRESS=$LINEUP_ADDRESS
 LINEUP_HTTPS=$LINEUP_HTTPS
 ACME_CA=$ACME_CA
+LINEUP_BUILD=$LINEUP_BUILD
 EOF
 if [ -n "$LINEUP_TAILSCALE_AUTHKEY" ]; then
   # Root's only, read once to sign the server in, then deleted (deploy/lineup).

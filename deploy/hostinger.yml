@@ -60,7 +60,7 @@ x-gate: &gate
 
 services:
   address:
-    image: alpine:3.20
+    image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
     network_mode: host
     environment:
       # A DNS name pointing to the server instead of its IP address, if you have one.
@@ -77,7 +77,7 @@ services:
     restart: "no"
 
   caddy:
-    image: caddy:2
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
     depends_on:
       address:
         condition: service_completed_successfully
@@ -284,7 +284,7 @@ services:
   # WhatsApp (docs/chat.md): WAHA, linked to your number from the app's QR code. No port:
   # the agent alone talks to it. On an ARM server: WAHA_IMAGE=devlikeapro/waha:arm.
   waha:
-    image: ${WAHA_IMAGE:-devlikeapro/waha:latest}
+    image: ${WAHA_IMAGE:-devlikeapro/waha:latest@sha256:10269d02a020472ca6ed6d58a3a7c3a67cae6a551bb45ebdfe3492077121feaf}
     entrypoint: *gate
     command: [/usr/bin/tini, --, /entrypoint.sh]
     environment:
@@ -305,7 +305,7 @@ services:
   # Caddy on port 8443 behind the agent's door. Google Chrome is built for amd64 only: on
   # an ARM server, BROWSER_IMAGE=lscr.io/linuxserver/chromium:latest.
   browser:
-    image: ${BROWSER_IMAGE:-lscr.io/linuxserver/chrome:158.0.8127.88-1-ls142}
+    image: ${BROWSER_IMAGE:-lscr.io/linuxserver/chrome:158.0.8127.88-1-ls142@sha256:e1fd857c81d4443448d61e32bfe26cd5d731487cdeb82c025ea3c0ba73b0523c}
     shm_size: 1gb
     security_opt: [seccomp=unconfined]
     entrypoint: *gate
@@ -350,7 +350,7 @@ services:
 
   # Chrome's only way to websites: refuses private destinations (compose/browser/squid.conf).
   browser-proxy:
-    image: ubuntu/squid:6.6-24.04_edge
+    image: ubuntu/squid:6.6-24.04_edge@sha256:d9c34c5ab74c6dd41cf1070d9b4221aac072e67e983527ca2d41512958f77506
     init: true
     entrypoint: *gate
     command:
@@ -371,7 +371,7 @@ services:
 
   # Chrome's control port, relayed to the agent's address alone (compose/browser/browser-cdp.sh).
   browser-cdp:
-    image: alpine/socat:1.8.0.3
+    image: alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e
     network_mode: service:browser
     entrypoint: *gate
     command: [/bin/sh, /opt/lineup/browser/browser-cdp.sh]
@@ -385,7 +385,7 @@ services:
 
   # The door to Chrome's page: asks the agent first (compose/browser/gate-door.Caddyfile).
   browser-gate:
-    image: caddy:2
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
     init: true
     entrypoint: *gate
     command: [caddy, run, --config, /opt/lineup/browser/gate-door.Caddyfile, --adapter, caddyfile]

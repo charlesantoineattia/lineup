@@ -1,6 +1,6 @@
 ---
 source: docs/setup.md
-source-sha256: 30b69ba6ae0f03f20bc148681c4d2ec7432353ca07de64c02aa62254b97d64d7
+source-sha256: ef47b99053c1afb515cf6f755728824b1e87741fae6521a0f47bb481357eaf21
 ---
 
 # L'installation, pas à pas
@@ -120,21 +120,24 @@ autres fichiers que vous utilisez, et nommez la version que vous avez récupér�
 ```bash
 COMPOSE_PATH_SEPARATOR=:
 COMPOSE_FILE=docker-compose.yml:compose/prebuilt.yml
-AGENT_IMAGE=ghcr.io/robinalexandre/lineup:1.2.3
+LINEUP_IMAGE_TAG=1.2.3
 ```
 
-La commande reste `scripts/dc up -d --build` : l'agent est téléchargé au lieu d'être
-construit, les autres conteneurs comme avant. Attention :
+La commande devient `scripts/dc up -d` : l'agent est téléchargé au lieu d'être construit.
+Attention :
 
 - L'image a les documents, Claude sur votre abonnement et le pilote du navigateur distant
   (`EXTRAS=documents,subscription,browser`, pas de `SYSTEM_PACKAGES`). Pour les messages vocaux,
-  les bibliothèques des appareils de la maison, iCloud ou les placements, construisez-la
-  ici ; l'assistant d'installation le dit quand il voit les deux.
-- Gardez le code récupéré et l'image sur la même version (`git checkout v1.2.3` et
-  `:1.2.3`) : les fichiers Compose et les scripts viennent du code récupéré. `:latest`
-  suit la version la plus récente, à chaque `up`.
-- Le conteneur coder des tâches de code (`compose/coder.yml`) est toujours construit ici.
-- Aucune image n'existe avant la première version.
+  les bibliothèques des appareils de la maison, iCloud, les placements ou `adb`, la
+  variante `full` a toutes les parties : `AGENT_VARIANT=full` (l'assistant d'installation
+  le règle). Avec des parties à vous, construisez-la ici ; l'assistant d'installation le
+  dit quand il voit les deux.
+- Gardez le code récupéré et les images sur la même version (`git checkout v1.2.3` et
+  `LINEUP_IMAGE_TAG=1.2.3`) : les fichiers Compose et les scripts viennent du code
+  récupéré. `latest` suit la version la plus récente, à chaque `up`.
+- Les autres images que Lineup fabrique (le coder des tâches de code, le proxy maison du
+  navigateur à distance) sont téléchargées aussi, avec ou sans ce fichier ; `--build` les
+  construit ici ([deployment.md](../deployment.md#the-images)).
 
 ## 2. Le modèle
 

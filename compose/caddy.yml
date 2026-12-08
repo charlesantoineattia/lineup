@@ -2,7 +2,7 @@
 # DNS record pointing it to this machine, and ports 80 and 443 reachable from the internet.
 services:
   caddy:
-    image: caddy:2
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
     command: caddy reverse-proxy --from ${AGENT_DOMAIN:?Set AGENT_DOMAIN in .env} --to agent:8000
     ports:
       - "80:80"

@@ -191,6 +191,10 @@ scripts/dc               docker compose with the settings from .env, or from Dop
                          there is no .env (docs/secrets.md); update.sh runs through it
 scripts/update.sh        git pull and rebuild on the server, the coder left running
                          unless it changed (docs/jobs.md)
+scripts/pin_images.py    the third-party images of compose/ pinned by digest, and their
+                         bump; ours are published by .github/workflows/images.yml and
+                         named next to their build: (docs/deployment.md, "The images");
+                         tests/test_images.py keeps the two in step
 docs/setup.md            the guided path: six steps, then one line per optional feature
 docs/settings.md         every setting, in the order of setup.md and .env.example
 docs/<feature>.md        one page per feature, all starting with the same five-row table
