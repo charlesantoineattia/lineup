@@ -1,13 +1,12 @@
-/** The words of the Journal alimentaire (the native `Meals` and `Core` tables). */
+/** The words of the Journal alimentaire (the native `Meals` and `Core` tables), in French and English. */
 
-import { assistantName, ofAssistant } from '../../shared/assistant';
+import { assistantName, assistantPossessive, ofAssistant } from '../../shared/assistant';
+import { localized, pluralEn, pluralFr } from '../../shared/i18n';
 
 const NBSP = ' ';
 const NNBSP = ' ';
 
-const plural = (n: number, one: string, other: string) => (Math.abs(n) < 2 ? one : other);
-
-export const mealsCopy = {
+const fr = {
   title: 'Journal alimentaire',
   loading: 'Chargement du journal',
 
@@ -95,7 +94,7 @@ export const mealsCopy = {
   card: {
     photo: 'Photo du repas',
     photoHint: 'Ouvre la photo en plein écran.',
-    recipe: (portions: string, n: number) => `Recette · ${portions} ${plural(n, 'portion', 'portions')}`,
+    recipe: (portions: string, n: number) => `Recette · ${portions} ${pluralFr(n,'portion', 'portions')}`,
     recipeOpen: (title: string) => `Ouvrir la recette ${title}`,
   },
 
@@ -204,3 +203,206 @@ export const mealsCopy = {
     undo: 'Annuler',
   },
 };
+
+const meals = (n: number) => `${n} ${pluralEn(n, 'meal', 'meals')}`;
+
+const en: typeof fr = {
+  title: 'Food journal',
+  loading: 'Loading the journal',
+
+  day: {
+    today: 'Today',
+    yesterday: 'Yesterday',
+    previous: 'Previous day',
+    next: 'Next day',
+    backToToday: 'Back to today',
+    calendar: 'Calendar',
+  },
+
+  calendar: {
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    hasMeals: 'Meals noted',
+  },
+
+  moment: {
+    label: 'Moment',
+    breakfast: 'Breakfast',
+    lunch: 'Lunch',
+    snack: 'Snack',
+    aperitif: 'Aperitif',
+    dinner: 'Dinner',
+  },
+
+  unit: {
+    g: (value: string) => `${value}${NBSP}g`,
+    kcal: (value: string) => `${value}${NBSP}kcal`,
+    gShort: 'g',
+    kcalShort: 'kcal',
+    proteinShort: 'g protein',
+  },
+
+  band: {
+    g: (low: string, high: string) => `${low} to ${high}${NBSP}g`,
+    kcal: (low: string, high: string) => `${low} to ${high}${NBSP}kcal`,
+  },
+
+  gauge: {
+    under: 'below target',
+    within: 'on target',
+    over: 'above',
+    spoken: (title: string, value: string, state: string, band: string) => `${title}, ${value}, ${state} (target ${band})`,
+  },
+
+  totals: {
+    protein: 'Protein',
+    energy: 'Energy',
+    fat: (value: string) => `F ${value}${NBSP}g`,
+    carbs: (value: string) => `C ${value}${NBSP}g`,
+    fatSpoken: (value: string) => `Fat: ${value} grams`,
+    carbsSpoken: (value: string) => `Carbs: ${value} grams`,
+  },
+
+  status: {
+    all: (n: number) => `Estimated by ${assistantName()}, ${meals(n)}.`,
+    get none() {
+      return `${assistantName()} hasn’t estimated anything yet.`;
+    },
+    partial: (byAssistant: number, total: number) => `${assistantName()} estimated ${byAssistant} of ${meals(total)}.`,
+    mixed: (byAssistant: number, total: number, byYou: number) =>
+      `${assistantName()} estimated ${byAssistant} of ${meals(total)}, you ${byYou}.`,
+    user: (byYou: number, total: number) => `Your figures for ${byYou} of ${meals(total)}.`,
+  },
+
+  action: {
+    photo: 'Meal photo',
+    write: 'Note without a photo',
+    actions: 'Meal actions',
+    edit: 'Edit',
+    correct: 'Correct the estimate…',
+    reestimate: 'Estimate again',
+    openPhoto: 'Meal photo',
+    delete: 'Delete',
+  },
+
+  empty: {
+    get today() {
+      return `A photo is enough: ${assistantName()} takes care of the rest.`;
+    },
+    other: 'Nothing noted that day.',
+  },
+
+  card: {
+    photo: 'Meal photo',
+    photoHint: 'Open the photo full screen.',
+    recipe: (portions: string, n: number) => `Recipe · ${portions} ${pluralEn(n, 'portion', 'portions')}`,
+    recipeOpen: (title: string) => `Open the recipe ${title}`,
+  },
+
+  estimate: {
+    get title() {
+      return `${assistantPossessive()} estimate`;
+    },
+    byUser: 'Your correction',
+    running: 'Estimating…',
+    unavailable: 'Estimate unavailable',
+    failedKept: 'The new estimate failed: previous figures.',
+    retry: 'Try again',
+    get asked() {
+      return `Estimate asked of ${assistantName()}.`;
+    },
+    disabled: 'Automatic estimates are turned off on the server.',
+  },
+
+  advice: {
+    get title() {
+      return `${assistantPossessive()} advice`;
+    },
+    balanced: 'Balanced day',
+    unbalanced: 'Day to rebalance',
+    get suggestions() {
+      return `${assistantPossessive()} suggestions`;
+    },
+    get running() {
+      return `${assistantName()} is looking at your day…`;
+    },
+    get updating() {
+      return `${assistantName()} is updating the advice…`;
+    },
+    stale: 'Your meals have changed since this advice.',
+    at: (time: string) => `Advice from ${time}`,
+    get ask() {
+      return `Ask for ${assistantPossessive()} advice`;
+    },
+    again: 'Ask again',
+    noMeals: 'No meals noted that day.',
+  },
+
+  previous: {
+    title: 'Previous days',
+    strip: 'Protein over 7 days',
+    empty: 'Nothing in the 30 days before.',
+    row: (count: number, protein: string, kcal: string) =>
+      `${meals(count)} · ${protein}${NBSP}g protein · ${kcal}${NBSP}kcal`,
+    rowStates: (protein: string, energy: string) => `Protein ${protein}, energy ${energy}`,
+    stripDay: (grams: string, state: string) => `${grams} of protein, ${state}`,
+    stripEmpty: 'Nothing noted',
+    stripLabel: (day: string, value: string) => `${day}, ${value}`,
+  },
+
+  sheet: {
+    titleNew: 'New meal',
+    titleDay: (day: string) => `Meal · ${day}`,
+    titleEdit: 'Edit the meal',
+    time: 'Time',
+    moment: 'Moment',
+    text: 'Meal description',
+    placeholder: 'A few words (optional with a photo)',
+    count: (n: number) => `${n} / 1000`,
+    footnote: 'Dessert goes with lunch or dinner.',
+    validation: 'A photo or a few words, at least.',
+    photoAdd: 'Add a photo',
+    photoChoose: 'Choose a photo',
+    photoHint: 'Or paste an image, or drop it here.',
+    photoPreparing: 'Preparing the photo…',
+    photoReplace: 'Change the photo',
+    photoRemove: 'Remove the photo',
+    photoUnreadable: 'This image can’t be read. Try a JPEG or PNG photo.',
+    cancel: 'Cancel',
+    save: 'Save',
+    discardTitle: 'Discard this meal?',
+    discardConfirm: 'Discard',
+    discardKeep: 'Keep editing',
+  },
+
+  correct: {
+    title: 'Correct the estimate',
+    protein: 'Protein',
+    kcal: 'Energy',
+    fat: 'Fat',
+    carbs: 'Carbs',
+    comment: 'Comment',
+    optional: 'Optional',
+    get footer() {
+      return `Your figures replace ${assistantPossessive()} for this meal.`;
+    },
+    required: 'Protein and energy, at least.',
+    range: (max: string) => `Between 0 and ${max}.`,
+    cancel: 'Cancel',
+    save: 'Save',
+  },
+
+  viewer: {
+    title: 'Meal photo',
+    close: 'Close',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+  },
+
+  toast: {
+    deleted: 'Meal deleted',
+    undo: 'Undo',
+  },
+};
+
+export const mealsCopy = localized({ fr, en });

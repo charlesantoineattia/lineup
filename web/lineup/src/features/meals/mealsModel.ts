@@ -7,6 +7,7 @@ import type { Advice, Meal, MealDay, MealMoment, MealsResponse, MealTotals } fro
 import type { LocalDay } from '../../api/types';
 import type { IconName } from '../../design/Icon';
 import { number } from '../../shared/format';
+import { language, locale } from '../../shared/i18n';
 import { mealsCopy as copy } from './copy';
 
 // --- Days ----------------------------------------------------------------------------------
@@ -45,7 +46,7 @@ const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 
 /** "Jeudi 26 novembre", the date under the chevrons. */
 export function fullDate(day: LocalDay): string {
-  return capitalised(new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day)));
+  return capitalised(new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day)));
 }
 
 /** "Aujourd’hui", "Hier", else "Mardi 24 novembre" (HubCore `Formatters.dayTitle`). */
@@ -57,7 +58,7 @@ export function dayTitle(day: LocalDay, today: LocalDay): string {
 
 /** "mar. 24 nov." (HubCore `Formatters.shortDay`, with the month). */
 export function shortDay(day: LocalDay): string {
-  return new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).format(dateOf(day));
+  return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(dateOf(day));
 }
 
 export function sheetTitle(day: LocalDay, today: LocalDay, editing: boolean): string {
@@ -260,7 +261,7 @@ export function dayContent(day: MealsResponse, hidden: ReadonlySet<string> = new
   };
 }
 
-/** "1,5", "2": a portion count in French. */
+/** "1,5" ("1.5" in English), "2": a portion count. */
 export function portions(value: number): string {
   return number(value, 2);
 }
@@ -276,5 +277,6 @@ export function parseFigure(text: string): number | null {
 
 export function figureText(value: number | null | undefined): string {
   if (value === null || value === undefined) return '';
-  return String(Math.round(value * 10) / 10).replace('.', ',');
+  const text = String(Math.round(value * 10) / 10);
+  return language() === 'fr' ? text.replace('.', ',') : text;
 }

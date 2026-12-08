@@ -11,6 +11,7 @@ import { Dialog } from '../../design/Dialog';
 import { HubImage } from '../../design/HubImage';
 import { Icon, type IconName } from '../../design/Icon';
 import { commonCopy } from '../../shared/copy';
+import { locale } from '../../shared/i18n';
 import { sportCopy as copy } from './copy';
 import {
   addDays,
@@ -432,8 +433,8 @@ export function WeekStrip({
     <div className="week-strip" role="group">
       {days.map((day) => {
         const date = dayDate(day);
-        const letter = new Intl.DateTimeFormat('fr-FR', { weekday: 'narrow' }).format(date).toUpperCase();
-        const name = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+        const letter = new Intl.DateTimeFormat(locale(), { weekday: 'narrow' }).format(date).toUpperCase();
+        const name = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
         const count = sessions[day] ?? 0;
         const future = day > today;
         return (

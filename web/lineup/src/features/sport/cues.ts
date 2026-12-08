@@ -1,11 +1,12 @@
 /**
  * The runner's sounds and voice (DESIGN §7.3 "Cues"): a bell at 1046 Hz when work starts, a
  * double tone at 587 Hz for a rest, a short 784 Hz tone at 3, 2, 1 s, three bells at the end;
- * the words in French through the browser's speech. The sound toggle gates both; it is kept
+ * the words in the app's language through the browser's speech. The sound toggle gates both; it is kept
  * for this device. Browsers start audio only after a click or a key, which opening the
  * runner always is.
  */
 
+import { locale } from '../../shared/i18n';
 import { localValue } from '../../shared/localValue';
 
 export const soundStore = localValue<boolean>('lineup.runner.sound.v1', true, (raw) => (typeof raw === 'boolean' ? raw : null));
@@ -68,7 +69,7 @@ export function say(text: string): void {
   if (!soundStore.get() || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'fr-FR';
+    utterance.lang = locale();
     utterance.rate = 1.05;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
