@@ -1,10 +1,12 @@
 import asyncio
+import logging
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from lineup_agent.conversations import Conversation
-from lineup_agent.departure import NOTE, SAME_DEPARTURE, Departure, record
+from lineup_agent.departure import NOTE, OUTAGE_MINUTES, SAME_DEPARTURE, Departure, record
+from lineup_agent.i18n import strings
 from lineup_agent.tools.base import Tool, ToolContext, ToolError, ToolRegistry
 from lineup_agent.tools.proposals import build_proposal_tools
 
@@ -466,6 +468,112 @@ async def test_the_watch_tells_each_departure_once(tmp_path, monkeypatch):
     with pytest.raises(asyncio.CancelledError):
         await departure.watch(tell, 120)
     assert told == [MIDDAY + timedelta(minutes=30)]
+
+
+class Outage:
+    """A watched home whose router can be out of reach, and what the user is told."""
+
+    def __init__(self, tmp_path, now=MIDDAY):
+        self.home = Watched()
+        self.home.now = now
+        self.departure = watching(self.home, tmp_path, zone=False)
+        self.told = []
+
+    async def tell(self, text):
+        self.told.append(text)
+
+    async def nothing(self):
+        return None
+
+    async def look(self, minutes=0):
+        """One look a minute, for so many minutes from the current time."""
+        start = self.home.now
+        for minute in range(minutes + 1):
+            self.home.now = start + timedelta(minutes=minute)
+            await self.departure.look_once(self.nothing, self.tell)
+
+
+LOST = strings("en").departure_wifi_lost.format(minutes=OUTAGE_MINUTES)
+BACK = strings("en").departure_wifi_back
+
+
+async def test_a_router_out_of_reach_logs_one_line_without_a_traceback(tmp_path, caplog):
+    out = Outage(tmp_path)
+    out.home.fail.add("who_is_home")
+    with caplog.at_level(logging.WARNING, logger="lineup_agent.departure"):
+        await out.look()
+
+    (line,) = caplog.records
+    assert line.levelno == logging.WARNING
+    assert "who_is_home is down" in line.getMessage()
+    assert line.exc_info is None
+    assert out.told == []
+
+
+async def test_an_unexpected_failure_keeps_its_traceback(tmp_path, caplog):
+    out = Outage(tmp_path)
+
+    async def broken():
+        raise KeyError("devices")
+
+    out.departure.look_at_wifi = broken
+    with caplog.at_level(logging.WARNING, logger="lineup_agent.departure"):
+        await out.look()
+
+    (line,) = caplog.records
+    assert line.exc_info is not None
+
+
+async def test_the_router_out_of_reach_for_half_an_hour_is_said_once_then_its_return(
+    tmp_path, caplog
+):
+    out = Outage(tmp_path)
+    out.home.fail.add("who_is_home")
+    with caplog.at_level(logging.WARNING, logger="lineup_agent.departure"):
+        await out.look(OUTAGE_MINUTES - 1)
+        assert out.told == []
+        await out.look(60)
+    assert out.told == [LOST]
+    assert [r.levelno for r in caplog.records].count(logging.ERROR) == 1
+
+    out.home.fail.clear()
+    await out.look(5)
+    assert out.told == [LOST, BACK]
+
+
+async def test_a_look_that_works_starts_the_half_hour_again(tmp_path):
+    out = Outage(tmp_path)
+    out.home.fail.add("who_is_home")
+    await out.look(OUTAGE_MINUTES - 5)
+    out.home.fail.clear()
+    await out.look()
+    out.home.fail.add("who_is_home")
+    await out.look(OUTAGE_MINUTES - 5)
+    assert out.told == []
+
+
+async def test_the_router_out_of_reach_at_night_is_said_only_in_the_wifi_hours(tmp_path):
+    out = Outage(tmp_path, now=LATE)
+    out.home.fail.add("who_is_home")
+    await out.look(120)
+    assert out.told == []
+    out.home.now = MIDDAY + timedelta(days=1)
+    await out.look()
+    assert out.told == [LOST]
+
+
+async def test_the_router_back_at_night_is_said_in_the_morning(tmp_path):
+    out = Outage(tmp_path, now=LATE - timedelta(hours=2))  # 21:00
+    out.home.fail.add("who_is_home")
+    await out.look(OUTAGE_MINUTES)
+    assert out.told == [LOST]
+    out.home.fail.clear()
+    out.home.now = LATE
+    await out.look()
+    assert out.told == [LOST]
+    out.home.now = MIDDAY + timedelta(days=1)
+    await out.look()
+    assert out.told == [LOST, BACK]
 
 
 # --- Leaving the car ------------------------------------------------------------------------

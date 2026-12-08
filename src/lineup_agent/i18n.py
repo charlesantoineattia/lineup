@@ -227,6 +227,9 @@ class Strings:
     departure_header: str
     departure_no_fix: str
     departure_unreadable: str
+    # The router out of reach for a while: the Wi-Fi fallback is blind, then back.
+    departure_wifi_lost: str
+    departure_wifi_back: str
     departure_lock: str
     departure_lights: str
     departure_speaker: str
@@ -817,6 +820,11 @@ LANGUAGES: dict[str, Strings] = {
         departure_header="🏠 You left, but:",
         departure_no_fix="I can't do anything about it from here.",
         departure_unreadable="⚠️ I couldn't read {what}.",
+        departure_wifi_lost=(
+            "I haven't been able to reach the router for {minutes} min: departure detection "
+            "by Wi-Fi is paused."
+        ),
+        departure_wifi_back="The router answers again.",
         departure_lock="the lock",
         departure_lights="the lights",
         departure_speaker="the speaker",
@@ -1685,6 +1693,11 @@ LANGUAGES: dict[str, Strings] = {
         departure_header="🏠 Tu es parti, mais :",
         departure_no_fix="Je ne peux rien y faire d'ici.",
         departure_unreadable="⚠️ Je n'ai pas pu lire {what}.",
+        departure_wifi_lost=(
+            "Je n'arrive plus à joindre la box depuis {minutes} min : la détection de départ "
+            "par le Wi-Fi est en pause."
+        ),
+        departure_wifi_back="La box répond de nouveau.",
         departure_lock="la serrure",
         departure_lights="les lumières",
         departure_speaker="l'enceinte",

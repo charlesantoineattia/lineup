@@ -72,6 +72,8 @@ BACK_HOME_AFTER = timedelta(minutes=10)
 # Without a phone to watch on the Wi-Fi, two ways seeing the user leave this close together
 # saw the same departure.
 SAME_DEPARTURE = timedelta(minutes=30)
+# The router unreadable this long in the Wi-Fi hours: departures off the Wi-Fi go unseen.
+OUTAGE_MINUTES = 30
 
 
 @dataclass
@@ -134,6 +136,9 @@ class Departure:
         self._car_links: dict[str, datetime] = {}
         # Seen on the home Wi-Fi since the agent started: a Wi-Fi departure needs it.
         self._seen_home = False
+        # Since when every Wi-Fi look failed, and whether the user was told.
+        self._failing_since: datetime | None = None
+        self._outage_said = False
         self.state: dict[str, Any] = {"away_since": "", "paused": False}
         if state_file is not None:
             try:
@@ -254,15 +259,66 @@ class Departure:
             return False
         return self.departed("wifi")
 
-    async def watch(self, on_departure: Callable[[], Awaitable[Any]], every_seconds: float) -> None:
-        """Looks at the Wi-Fi every ``every_seconds``; ``on_departure`` checks and tells."""
+    async def watch(
+        self,
+        on_departure: Callable[[], Awaitable[Any]],
+        every_seconds: float,
+        tell: Callable[[str], Awaitable[Any]] | None = None,
+    ) -> None:
+        """Looks at the Wi-Fi every ``every_seconds``; ``on_departure`` checks and tells;
+        ``tell`` says when the router has been out of reach for a while, and its return."""
         while True:
-            try:
-                if await self.look_at_wifi():
-                    await on_departure()
-            except Exception:
-                log.warning("Departure: the Wi-Fi look failed", exc_info=True)
+            await self.look_once(on_departure, tell)
             await asyncio.sleep(every_seconds)
+
+    async def look_once(
+        self,
+        on_departure: Callable[[], Awaitable[Any]],
+        tell: Callable[[str], Awaitable[Any]] | None = None,
+    ) -> None:
+        """One look at the Wi-Fi. The router out of reach is expected now and then: one line,
+        and the user told once if it lasts in the Wi-Fi hours, then once when it is back."""
+        try:
+            due = await self.look_at_wifi()
+        except ToolError as exc:
+            log.warning("Departure: the Wi-Fi look failed: %s", exc)
+            await self._router_failed(tell)
+            return
+        except Exception:
+            log.warning("Departure: the Wi-Fi look failed", exc_info=True)
+            return
+        await self._router_answered(tell)
+        if due:
+            try:
+                await on_departure()
+            except Exception:
+                log.warning("Departure: the check after leaving the Wi-Fi failed", exc_info=True)
+
+    async def _router_failed(self, tell: Callable[[str], Awaitable[Any]] | None) -> None:
+        now = self._clock()
+        if self._failing_since is None:
+            self._failing_since = now
+        if (
+            self._outage_said
+            or now - self._failing_since < timedelta(minutes=OUTAGE_MINUTES)
+            or not self.in_wifi_hours()
+        ):
+            return
+        log.error(
+            "The router has not answered since %s: the Wi-Fi departure check is paused",
+            self._failing_since.isoformat(timespec="minutes"),
+        )
+        self._outage_said = True
+        await _tell(tell, self._s.departure_wifi_lost.format(minutes=OUTAGE_MINUTES))
+
+    async def _router_answered(self, tell: Callable[[str], Awaitable[Any]] | None) -> None:
+        self._failing_since = None
+        # Back at night: said in the morning, at the first look that works.
+        if not self._outage_said or not self.in_wifi_hours():
+            return
+        log.info("The router answers again: the Wi-Fi departure check is back")
+        self._outage_said = False
+        await _tell(tell, self._s.departure_wifi_back)
 
     @property
     def watches_something(self) -> bool:
@@ -591,6 +647,15 @@ class Departure:
 
 MEDIA_READ_TOOLS = ("get_speaker_state", "get_tv_state", "get_apple_media_state")
 READ_TOOLS = ("get_lock_state", "list_hue_lights", *MEDIA_READ_TOOLS, "list_entities")
+
+
+async def _tell(tell: Callable[[str], Awaitable[Any]] | None, text: str) -> None:
+    if tell is None:
+        return
+    try:
+        await tell(text)
+    except Exception:
+        log.warning("Departure: could not tell the user", exc_info=True)
 
 
 def _parse(value: Any) -> datetime | None:

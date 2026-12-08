@@ -598,7 +598,9 @@ The agent can also notice by itself that you left, two ways, both off by default
   for when nothing else called. It is looked at every `DEPARTURE_WIFI_POLL_SECONDS` (2
   minutes), only between `DEPARTURE_WIFI_FROM_HOUR` and `DEPARTURE_WIFI_TO_HOUR` (8 to 22
   h), since a sleeping phone drops the Wi-Fi too, and only once the phone was seen on the
-  Wi-Fi since the agent started.
+  Wi-Fi since the agent started. A Livebox that does not answer is asked once more a
+  second later; out of reach for 30 minutes in those hours, the agent tells you once that
+  this fallback is paused, and once more when the router answers again.
 
 The check is then said in your chat, else through ntfy (it needs one of them), each fix
 waiting for your yes there as above. With either on, one departure gives one check,

@@ -3787,7 +3787,12 @@ def watch_departures(
 
         location.store.observe(crossed)
     if check.watches_wifi:
-        watching = check.watch(lambda: tell_departure(app, check, "wifi"), every_seconds)
+        title = strings(app.state.settings.language).departure_title
+        watching = check.watch(
+            lambda: tell_departure(app, check, "wifi"),
+            every_seconds,
+            tell=lambda text: tell_user(app, title, text),
+        )
         return [asyncio.create_task(watching)]
     return []
 
