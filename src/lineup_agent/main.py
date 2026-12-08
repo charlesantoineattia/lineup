@@ -149,7 +149,13 @@ from lineup_agent.jobs_claude_code import ClaudeCodeBackend
 from lineup_agent.journal import Journal
 from lineup_agent.lineup_links import router as lineup_links_router
 from lineup_agent.lineup_web import router as lineup_web_router
-from lineup_agent.llm import ANTHROPIC, LLMClient, LLMError, build_llm_client
+from lineup_agent.llm import (
+    ANTHROPIC,
+    WEB_SEARCH_PROVIDERS,
+    LLMClient,
+    LLMError,
+    build_llm_client,
+)
 from lineup_agent.loop_watchdog import LoopWatchdog
 from lineup_agent.mail_watch import Arrival, MailTold, MailWatch, new_mail_request
 from lineup_agent.main_channels import MainChats, MainReports, open_main_chats
@@ -770,6 +776,10 @@ def build_registry(
                 timezone=settings.timezone,
                 language=settings.language,
                 engine=subscription_engine(settings, settings.web_search_model),
+                # On a ChatGPT plan, OpenAI's API has no search tool: DuckDuckGo's results.
+                fallback=None
+                if settings.llm_provider in WEB_SEARCH_PROVIDERS
+                else build_search_engine("duckduckgo", http),
             )
         )
     elif settings.web_search_enabled:
@@ -1619,7 +1629,10 @@ def build_job_runner(settings: Settings, http: httpx.AsyncClient) -> JobRunner |
     async def unsent(job: Job, text: str) -> None:
         log.warning("Job %s reported before the app was up", job.id)
 
-    log.info("coding jobs: on, run by %s", settings.jobs_runner)
+    if settings.jobs_runner == "claude_code":
+        log.info("coding jobs: on, run by claude_code (%s in the coder)", settings.jobs_engine)
+    else:
+        log.info("coding jobs: on, run by %s", settings.jobs_runner)
     return JobRunner(
         backend,
         JobStore(Path(settings.data_dir) / "jobs.json"),

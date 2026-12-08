@@ -16,7 +16,9 @@ Two ways to search, chosen by ``WEB_SEARCH_BACKEND``:
 - ``native``: the provider's own server-side search tool (Anthropic's ``web_search``),
   for providers in ``llm.WEB_SEARCH_PROVIDERS``; on a Claude subscription
   (ENGINE=subscription), Claude Code's own WebSearch first, in a run that only sees the
-  query too, and the API's tool for the searches the subscription can't take;
+  query too, and the API's tool for the searches the subscription can't take; on a
+  ChatGPT plan (ENGINE=chatgpt-subscription), Codex's hosted web search the same way, and
+  DuckDuckGo's results answered by the API for the searches the plan can't take;
 - a search engine (:data:`ENGINES`: DuckDuckGo, a SearXNG instance, Brave, Tavily): our
   code fetches the results and the model the user chose writes the answer from them, so
   search works with any provider, a local model included.
@@ -27,16 +29,19 @@ from __future__ import annotations
 import html
 import re
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import parse_qs, urlparse
 
 import httpx
 
-from lineup_agent.engine import ClaudeCodeEngine, NoApiKey, subscription_first
+from lineup_agent.engine import NoApiKey, subscription_first
 from lineup_agent.i18n import strings
 from lineup_agent.llm import LLMClient
 from lineup_agent.tools.base import ParkInstead, Tool, ToolContext, ToolError
 from lineup_agent.tools.web_pages import urls_in
+
+if TYPE_CHECKING:
+    from lineup_agent.engines import PlanEngine
 
 MAX_CONTINUATIONS = 3
 # On the subscription: a search, maybe a second one, then the answer.
@@ -275,36 +280,39 @@ def build_engine_web_tools(
 
     async def web_search(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         query = checked_query(args, ctx)
-        results = [r for r in await engine.search(query, max_results) if r.url]
-        if not results:
-            return {"query": query, "answer": "The search returned no result."}
-        listed = "\n\n".join(
-            f"[{i}] {r.title}\n{r.url}\n{r.snippet}" for i, r in enumerate(results, 1)
-        )
         try:
-            response = await client.create(
-                model=model,
-                max_tokens=800,
-                system=_RESULTS_SYSTEM,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": f"Question: {query}\n\n<search_results>\n{listed}\n"
-                        "</search_results>",
-                    }
-                ],
-            )
+            answer, results = await _answer_from(client, engine, query, model, max_results)
         except NoApiKey as exc:
             raise ToolError(str(exc)) from exc
+        if not results:
+            return {"query": query, "answer": answer}
         # Its sources: addresses the search put forward, having seen nothing of the request.
         ctx.offer_urls(r.url for r in results)
-        return {
-            "query": query,
-            "answer": _final_text(response.content),
-            "sources": [r.url for r in results[:3]],
-        }
+        return {"query": query, "answer": answer, "sources": [r.url for r in results[:3]]}
 
     return _search_tool(web_search, language)
+
+
+async def _answer_from(
+    client: LLMClient, engine: SearchEngine, query: str, model: str, max_results: int
+) -> tuple[str, list[SearchResult]]:
+    """The engine's results for the query, and the model's answer written from them."""
+    results = [r for r in await engine.search(query, max_results) if r.url]
+    if not results:
+        return "The search returned no result.", []
+    listed = "\n\n".join(f"[{i}] {r.title}\n{r.url}\n{r.snippet}" for i, r in enumerate(results, 1))
+    response = await client.create(
+        model=model,
+        max_tokens=800,
+        system=_RESULTS_SYSTEM,
+        messages=[
+            {
+                "role": "user",
+                "content": f"Question: {query}\n\n<search_results>\n{listed}\n</search_results>",
+            }
+        ],
+    )
+    return _final_text(response.content), results
 
 
 def build_web_tools(
@@ -316,11 +324,14 @@ def build_web_tools(
     country: str | None,
     timezone: str,
     language: str = "en",
-    engine: ClaudeCodeEngine | None = None,
+    engine: PlanEngine | None = None,
+    fallback: SearchEngine | None = None,
 ) -> list[Tool]:
-    """Search with the provider's own server-side search tool. engine: the subscription,
-    which searches with Claude Code's own WebSearch first; the API's search tool takes the
-    searches it can't."""
+    """Search with the provider's own server-side search tool. engine: the plan, which
+    searches first with its own (Claude Code's WebSearch, Codex's hosted web search); the
+    API's search tool takes the searches it can't. fallback: for a plan whose API has no
+    search tool (OpenAI's chat completions), the search engine whose results the API
+    answers from instead."""
     location: dict[str, Any] = {"type": "approximate", "timezone": timezone}
     if country:
         location["country"] = country
@@ -336,7 +347,7 @@ def build_web_tools(
     async def web_search(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         query = checked_query(args, ctx)
 
-        async def on_subscription(engine: ClaudeCodeEngine) -> str:
+        async def on_subscription(engine: PlanEngine) -> str:
             return await engine.complete(
                 _SYSTEM, query, builtin=["WebSearch"], max_turns=SUBSCRIPTION_TURNS
             )
@@ -350,6 +361,9 @@ def build_web_tools(
         return {"query": query, "answer": answer}
 
     async def on_api(query: str) -> str:
+        if fallback is not None:
+            answer, results = await _answer_from(client, fallback, query, model, 5)
+            return "\n".join([answer, *(r.url for r in results[:3])])
         messages: list[dict[str, Any]] = [{"role": "user", "content": query}]
         for _ in range(MAX_CONTINUATIONS):
             response = await client.create(

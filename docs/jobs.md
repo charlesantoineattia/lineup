@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **What it does** | Hands a fix or a feature on one of your GitHub repositories to a coding subagent, which works on its own, opens a pull request and reports. For people who code; off by default. |
-| **What you need** | A chat channel or `NTFY_URL`; a GitHub token limited to the repositories it may touch; a Claude plan (the coder container, `compose/coder.yml`) or Anthropic's API (Managed Agents). |
-| **Settings** | `JOBS_RUNNER`, `JOBS_GITHUB_TOKEN`, `CODER_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`; the wizard's `jobs` item. All of them: [below](#setup). |
+| **What you need** | A chat channel or `NTFY_URL`; a GitHub token limited to the repositories it may touch; a Claude plan or a ChatGPT plan (the coder container, `compose/coder.yml`), or Anthropic's API (Managed Agents). |
+| **Settings** | `JOBS_RUNNER`, `JOBS_ENGINE`, `JOBS_GITHUB_TOKEN`, `CODER_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`; the wizard's `jobs` item. All of them: [below](#setup). |
 | **Check it works** | The startup log says `coding jobs: on, run by claude_code`; ask for a small job on a test repository. |
-| **Verified** | Not run against the real service yet: the test suite only, against simulated services. `compose/coder.yml` was not started and no Managed Agents session was run. |
+| **Verified** | Not run against the real service yet: the test suite only, against simulated services. `compose/coder.yml` was not started and no Managed Agents session was run. Codex in the coder: the image built for Linux arm64, Codex downloaded and checked in it (`codex --version`), and the real Codex started a job's session and resumed it with the coder's exact command line, offline; a job answered on a real ChatGPT plan or API key was not run. |
 
 For people who code. Ask the agent for a change on one of your GitHub repositories, and a
 coding subagent does it on its own while the agent keeps answering you:
@@ -27,9 +27,36 @@ you ─► agent ─ start_job ─► coder: Claude Code, git, gh
 ```
 
 Off by default: nothing here exists until `JOBS_RUNNER` is set and a channel can carry the
-reports. The coder is Claude (Claude Code, or Anthropic's Managed Agents), whatever model
-answers you: the agent itself may run on any provider with `claude_code`. Another coding
-agent would be one more class with the methods of `jobs.Backend`.
+reports. The coder is Claude (Claude Code, or Anthropic's Managed Agents) or, with
+`JOBS_ENGINE=codex`, OpenAI's Codex in the same container ([below](#codex-in-the-coder)),
+whatever model answers you: the agent itself may run on any provider with `claude_code`.
+Another coding agent would be one more class with the methods of `jobs.Backend`.
+
+## What Claude and Codex can do, as the assistant and as the coder
+
+The same model plays two roles here, with very different freedom. As **the assistant**
+(`ENGINE=subscription` or `chatgpt-subscription`) it is only the model: it runs nothing on
+your server, and everything it does goes through the agent's own tools and their rules. As
+**the coder** (`JOBS_RUNNER=claude_code`) it works on its own inside the coder container,
+which is the boundary: it runs commands there freely, and nowhere else.
+
+| | Claude, assistant ([subscription.md](subscription.md)) | Codex, assistant ([chatgpt-subscription.md](chatgpt-subscription.md)) | Claude Code, coder (`JOBS_ENGINE=claude`) | Codex, coder (`JOBS_ENGINE=codex`) |
+|---|---|---|---|---|
+| The agent's tools (home, mail, calendar, notes...) | yes, every rule applies | yes, every rule applies | no | no |
+| Run commands, edit files | no | no | yes, in the coder container only | yes, in the coder container only |
+| Web search | in a run of its own that sees only the query (Claude Code's WebSearch) | in a run of its own that sees only the query (Codex's hosted search), never beside the agent's tools | yes (WebFetch) | yes (Codex's hosted search) |
+| Open a web page | through the agent's `open_web_page`; in its search run, only addresses the question or the results hold | through the agent's `open_web_page`; in its search run, only addresses the question holds (Codex doesn't report its results' addresses, so opening one of them sends the search to the fallback) | yes | through its search |
+| Look at a picture the server's own runs show it (a camera snapshot) | yes (Claude Code's Read, on that file only) | yes (the picture attached to the message) | n/a | n/a |
+| Read a scanned PDF (drives' OCR) | yes (Read, on that file only) | no: the API takes it | n/a | n/a |
+| A file you send in the chat | no: the API takes that turn | no: the API takes that turn | n/a | n/a |
+| Sign-in | `CLAUDE_CODE_OAUTH_TOKEN` | device code, login kept in `DATA_DIR/codex` | `CLAUDE_CODE_OAUTH_TOKEN` | device code, login kept in the coder's volume; or `JOBS_OPENAI_API_KEY` |
+| Secrets it can see | none | none | the coder's own (GitHub token, its login) | the GitHub token; the coder's other secrets are kept out of its commands |
+| Remote Control, the coder's session list, answering a session | n/a | n/a | yes | no (Claude Code's only) |
+
+The program itself is fetched at its first use, pinned (version and SHA-256 per platform)
+and checked, for both roles: Claude Code and Codex for the assistant into `DATA_DIR/engines`
+([subscription.md](subscription.md#claude-code-downloaded-at-the-first-start)), Codex for the
+coder into the coder's volume. Claude Code for the coder ships in its image.
 
 ## How it works
 
@@ -128,6 +155,44 @@ your own sessions.
   volume: no `docker prune`. `coder_disk_usage` gives the agent the detail of what the
   coder holds on the disk.
 
+#### Codex in the coder
+
+With `JOBS_ENGINE=codex` the same coder runs OpenAI's
+[Codex](https://developers.openai.com/codex) instead of Claude Code, on your ChatGPT plan
+(or an OpenAI API key). Everything around it stays: the jobs, their folders under `/work`,
+the follow-ups that resume the same session, interrupts, the queue of `CODER_MAX_TURNS`,
+the cleanup, the reports, the house rules of `agents/coder.md` (given to Codex as its
+developer instructions) and the repository's own `AGENTS.md`.
+
+- **The same freedom inside the container as Claude Code**: each turn is a
+  `codex exec` with no sandbox of Codex's own and no approval to ask for (nobody is there
+  to answer one), so it runs commands, edits files and searches the web freely, in the
+  coder container only. The container is the boundary, as for Claude Code: its own
+  network, none of the agent's secrets, the GitHub token's scope.
+- **What its commands see**: the container's environment, `GH_TOKEN` included (git and `gh`
+  need it), minus the coder's own secrets (`CODER_TOKEN`, the OpenAI key, the Claude
+  token), which Codex keeps out of the commands it runs.
+- **Signing in, once**: on the server,
+  ```bash
+  scripts/dc exec coder python -m coder.codex login
+  ```
+  prints an address and a code: open the address on any device, sign in to ChatGPT and
+  type the code (allow device code sign-in in your ChatGPT security settings first).
+  Codex keeps the login in `/work/.codex` on the coder's volume, never in `.env` nor in the
+  agent; `python -m coder.codex status` says who it is signed in as. Or set
+  `JOBS_OPENAI_API_KEY` in `.env` (given to the coder only) and restart it: the API is
+  billed instead of the plan. A job started before either says how, in its report.
+- **Codex itself** is downloaded at the first job, pinned exactly like the assistant's
+  ([chatgpt-subscription.md](chatgpt-subscription.md#codex-downloaded-at-the-first-start)):
+  the version and SHA-256s of `src/lineup_agent/engine_cli.py`, checked before it runs and
+  at each start, kept in `/work/.engines` on the volume. The image carries no copy.
+- The models: `JOBS_MODEL_*` left at Claude's defaults mean Codex's own default for your
+  plan; set them to Codex models to pick by complexity.
+- Not with Codex: Remote Control, the list of the coder's sessions and answering one
+  ([below](#every-session-of-the-coder-followed-and-answered-through-the-agent)) read
+  Claude Code's own transcripts and stay Claude Code's; `CODER_MAX_BUDGET_USD` is Claude
+  Code's cost estimate and does not apply.
+
 ### Managed Agents (`managed`)
 
 A [Managed Agents](https://platform.claude.com/docs/en/managed-agents) session: Anthropic
@@ -155,8 +220,8 @@ the report), and the Console shows every session live.
 - The coder's reports are others' content for the agent: they come into a conversation
   as data, and `list_jobs` taints the request like reading GitHub does.
 - What leaves your server: the request you gave and the repository's content go to
-  Anthropic (Claude Code on your plan, or the Managed Agents session), and what the coder
-  writes goes to GitHub. Nothing else the agent knows is handed to a job, except by the
+  Anthropic (Claude Code on your plan, or the Managed Agents session) or, with
+  `JOBS_ENGINE=codex`, to OpenAI, and what the coder writes goes to GitHub. Nothing else the agent knows is handed to a job, except by the
   [nightly review](review.md), which says so.
 
 ## Tasks allowed to start jobs
@@ -248,6 +313,9 @@ push channel is set. By hand:
    [`ENGINE=subscription`](subscription.md): setting it does not change who answers you.
    Without Docker the coder is yours to run (`coder/`, with the variables of
    `compose/coder.yml`), and `CODER_URL` says where it is.
+   For Codex instead of Claude Code, leave `CLAUDE_CODE_OAUTH_TOKEN` out, add
+   `JOBS_ENGINE=codex`, start the coder and sign it in once
+   ([Codex in the coder](#codex-in-the-coder)).
 4. For `managed`, from any computer, with the same Anthropic API key as the server:
    ```bash
    pip install anthropic pyyaml
@@ -263,6 +331,8 @@ push channel is set. By hand:
 |---|---|---|
 | `JOBS_RUNNER` | `off` | `claude_code`, `managed` or `off`. |
 | `CODER_URL`, `CODER_TOKEN` | set by `compose/coder.yml`, unset | Where the coder container is, and the secret both share. |
+| `JOBS_ENGINE` | `claude` | `claude_code`: `claude` (Claude Code) or `codex` (Codex) codes in the coder. |
+| `JOBS_OPENAI_API_KEY` | unset | `JOBS_ENGINE=codex`: an OpenAI API key instead of the ChatGPT sign-in, for the coder only. |
 | `JOBS_GITHUB_TOKEN` | unset | The coder's GitHub token: its scope is what a job can touch. |
 | `JOBS_GIT_NAME`, `JOBS_GIT_EMAIL` | unset | The identity of the coder's commits. |
 | `JOBS_MODEL_SIMPLE`, `JOBS_MODEL_NORMAL`, `JOBS_MODEL_COMPLEX` | Claude Sonnet, Opus, the strongest | `claude_code`: the coder's model by complexity. |

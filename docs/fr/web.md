@@ -1,6 +1,6 @@
 ---
 source: docs/web.md
-source-sha256: b79a8ff18a266e85affbb3f3b929cffd73ce3d3915dba72e4a2816aa3693d0c1
+source-sha256: c07e0e0085f20fcb8ba129c8a9b726a8977fd3bdcbfcf991d479fa6bc24d3dbf
 ---
 
 # Le web : recherche, pages, enquêtes
@@ -31,8 +31,8 @@ Aucune ne demande de compte, sauf un moteur de recherche à clé d'API si vous e
 
 | `WEB_SEARCH_BACKEND` | Il faut | Remarques |
 |---|---|---|
-| `auto` (par défaut) | rien | `native` avec Anthropic, `duckduckgo` avec les autres. |
-| `native` | `LLM_PROVIDER=anthropic` | L'outil de recherche d'Anthropic lui-même. |
+| `auto` (par défaut) | rien | `native` avec Anthropic ou un abonnement ChatGPT, `duckduckgo` avec les autres. |
+| `native` | `LLM_PROVIDER=anthropic`, ou `ENGINE=chatgpt-subscription` | L'outil de recherche d'Anthropic lui-même (celui de Claude Code sur un abonnement Claude) ; sur un abonnement ChatGPT, la recherche hébergée de Codex, et les résultats de DuckDuckGo rédigés par l'API quand l'abonnement ne peut pas prendre une recherche. |
 | `duckduckgo` | rien | Sans compte. Au mieux : il lit une page web qui peut changer, et refuse beaucoup de recherches d'affilée. |
 | `searxng` | `WEB_SEARCH_URL`, ou `compose/searxng.yml` et `SEARXNG_SECRET` | Votre propre moteur de recherche, sans compte nulle part. Le choix gratuit sur lequel compter. |
 | `brave` | `WEB_SEARCH_API_KEY` de brave.com/search/api | |

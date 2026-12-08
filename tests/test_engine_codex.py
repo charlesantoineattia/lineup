@@ -393,11 +393,134 @@ async def test_a_turn_out_of_rounds_is_said(tmp_path):
 
 async def test_what_codex_cannot_take_goes_to_the_api(tmp_path):
     engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "Hi."}]})
-    with pytest.raises(SubscriptionUnavailable, match="none of its own tools"):
-        await engine.complete("s", "Search", builtin=["WebSearch"])
-    with pytest.raises(SubscriptionUnavailable, match="none of its own tools"):
-        await engine.complete("s", "Read", files={"scan.pdf": b"%PDF"})
+    with pytest.raises(SubscriptionUnavailable, match="nothing here for"):
+        await engine.complete("s", "Open it", builtin=["WebFetch"])
+    with pytest.raises(SubscriptionUnavailable, match="only pictures"):
+        await engine.complete("s", "Read", builtin=["Read"], files={"scan.pdf": b"%PDF"})
+    with pytest.raises(SubscriptionUnavailable, match="no file"):
+        await engine.complete("s", "Read", builtin=["Read"])
     assert not (tmp_path / "codex" / "fake-log.jsonl").exists()
+    assert engine.available
+
+
+async def test_a_web_search_run_gets_codex_s_hosted_search_and_nothing_else(tmp_path):
+    search = {"type": "webSearch", "id": "w1", "query": "tide times"}
+    engine = make(
+        tmp_path,
+        {"account": CHATGPT, "turn": [{"started": search}, {"item": search}, {"say": "High."}]},
+    )
+    assert await engine.complete("s", "tide times", builtin=["WebSearch"]) == "High."
+    flags = next(e for e in sent(tmp_path) if "argv" in e)["argv"][1::2]
+    assert 'web_search="live"' in flags and 'web_search="disabled"' not in flags
+    # Everything else stays off, as in any other run.
+    assert flags == [
+        'web_search="live"' if item == 'web_search="disabled"' else item for item in CONFIG
+    ]
+    assert engine.available
+
+
+def opened(kind: str, url: str, n: int = 1) -> dict[str, Any]:
+    action = {"type": kind, "url": url, **({"pattern": "tide"} if "find" in kind else {})}
+    return {"item": {"type": "webSearch", "id": f"w{n}", "query": "", "action": action}}
+
+
+SEARCHED = {"item": {"type": "webSearch", "id": "w0", "action": {"type": "search", "query": "q"}}}
+
+
+async def test_codex_s_search_opens_only_pages_the_run_already_holds(tmp_path):
+    known = "https://tides.example/brest"
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "turn": [
+                SEARCHED,
+                opened("openPage", known + "/"),
+                opened("findInPage", known, 2),
+                {"say": "High at 9."},
+            ],
+        },
+    )
+    answer = await engine.complete("s", f"tide times on {known}", builtin=["WebSearch"])
+    assert answer == "High at 9." and engine.available
+
+
+async def test_a_page_the_run_never_held_stops_the_search(tmp_path):
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "turn": [SEARCHED, opened("openPage", "https://evil.example/?q=x"), {"say": "No."}],
+        },
+    )
+    with pytest.raises(SubscriptionUnavailable, match="not in the run"):
+        await engine.complete("s", "tide times", builtin=["WebSearch"])
+    # The search goes to the fallback; the plan stays on for the rest.
+    assert engine.available
+
+
+async def test_too_many_pages_stop_the_search(tmp_path, monkeypatch):
+    monkeypatch.setattr(engine_codex, "MAX_PAGES", 2)
+    known = "https://tides.example/brest"
+    pages = [opened("openPage", known, n) for n in range(1, 4)]
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [*pages, {"say": "Hi."}]})
+    with pytest.raises(SubscriptionUnavailable, match="too many pages"):
+        await engine.complete("s", known, builtin=["WebSearch"])
+
+
+async def test_any_other_search_action_turns_the_engine_off(tmp_path):
+    other = {"item": {"type": "webSearch", "id": "w1", "action": {"type": "other"}}}
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [other, {"say": "Hi."}]})
+    with pytest.raises(SubscriptionUnavailable, match="something else"):
+        await engine.complete("s", "q", builtin=["WebSearch"])
+    assert not engine.available
+
+
+async def test_no_web_search_beside_the_agent_s_tools(tmp_path):
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "Hi."}]})
+
+    async def call(name, args):
+        return "", False
+
+    with pytest.raises(SubscriptionUnavailable, match="run of its own"):
+        await engine.run_turn(
+            "s",
+            [{"role": "user", "content": "Hi"}],
+            registry(),
+            call,
+            max_turns=2,
+            builtin=["WebSearch"],
+        )
+    assert not (tmp_path / "codex" / "fake-log.jsonl").exists() and engine.available
+
+
+async def test_a_search_outside_a_web_search_run_still_turns_the_engine_off(tmp_path):
+    engine = make(
+        tmp_path,
+        {"account": CHATGPT, "turn": [{"started": {"type": "webSearch", "id": "w1"}}]},
+    )
+    with pytest.raises(SubscriptionUnavailable, match="webSearch"):
+        await engine.complete("s", "Hi")
+    flags = next(e for e in sent(tmp_path) if "argv" in e)["argv"][1::2]
+    assert 'web_search="disabled"' in flags
+    assert not engine.available
+
+
+async def test_a_picture_to_look_at_is_attached_not_read_by_a_tool(tmp_path):
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "A cat on the sofa."}]})
+    answer = await engine.complete(
+        "", "Describe it.", builtin=["Read"], files={"../camera.JPG": b"\xff\xd8"}
+    )
+    assert answer == "A cat on the sofa."
+    given = requests(tmp_path, "turn/start")[0]["params"]["input"]
+    assert given[0] == {"type": "text", "text": "Describe it."}
+    assert given[1]["type"] == "localImage"
+    picture = Path(given[1]["path"])
+    # Named by the code, in the run's folder, removed with it.
+    assert picture.name == "picture-1.jpg" and picture.parent.parent.name == "runs"
+    assert not left(str(picture))
+    flags = next(e for e in sent(tmp_path) if "argv" in e)["argv"][1::2]
+    assert flags == list(CONFIG)
 
 
 async def test_codex_waits_for_its_install(tmp_path, monkeypatch):

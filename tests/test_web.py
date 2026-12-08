@@ -249,6 +249,28 @@ async def test_the_api_searches_when_the_subscription_cannot(ctx):
     assert len(fake.requests) == 1
 
 
+async def test_a_chatgpt_plan_falls_back_to_a_search_engine_answered_by_the_api(ctx):
+    # OpenAI's chat completions have no search tool: the fallback's results, answered.
+    results = [SearchResult("Game tonight", "https://example.com/game", "Kick-off at 9 pm.")]
+    engine = FakeEngine(results)
+    fake = FakeLLM([text_response("At 9 pm.")])
+    (tool,) = build_web_tools(
+        fake,
+        model="m",
+        max_uses=2,
+        city=None,
+        country=None,
+        timezone="UTC",
+        engine=Plan(None),
+        fallback=engine,
+    )
+    result = await tool.handler({"query": "when is the game"}, ctx)
+    assert result["answer"] == "At 9 pm.\nhttps://example.com/game"
+    (request,) = fake.requests
+    assert "tools" not in request and "<search_results>" in request["messages"][0]["content"]
+    assert engine.queries == [("when is the game", 5)] and ctx.offered("https://example.com/game")
+
+
 async def test_the_rules_of_a_search_hold_on_the_subscription_too(ctx):
     plan = Plan("never")
     tool = plan_search_tool(FakeLLM([]), plan)

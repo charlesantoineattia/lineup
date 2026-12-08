@@ -6,7 +6,7 @@
 | **What you need** | `LLM_PROVIDER=openai`, a ChatGPT plan that includes Codex, device code sign-in allowed in your ChatGPT security settings. The agent downloads Codex itself at its first start (some 300 MB of disk). An API key as well is optional. |
 | **Settings** | `ENGINE=chatgpt-subscription`, `SUBSCRIPTION_MODEL`, `SUBSCRIPTION_DISPLAYS`; the wizard's "chatgpt-subscription" model choice, « Abonnement ChatGPT (Codex) » on the setup page. |
 | **Check it works** | The startup log says who answers what, e.g. `engine: ChatGPT subscription (the plan's default) for every display, no API key for the rest`; your first message gets a sign-in address and code in reply. |
-| **Verified** | The first start's install was run for real (Codex downloaded from its GitHub release, checked against its pin, `codex --version` from the data volume, in the image on Linux arm64 and on macOS arm64), and a real Codex was driven by the agent against a stand-in of OpenAI's API: it was offered the agent's tools only, ran one through the agent, and a shell call from the model was refused. Answering on a real plan and the real ChatGPT sign-in: not run yet, the test suite only, with a stand-in for Codex. |
+| **Verified** | The first start's install was run for real (Codex downloaded from its GitHub release, checked against its pin, `codex --version` from the data volume, in the image on Linux arm64 and on macOS arm64), and a real Codex was driven by the agent against a stand-in of OpenAI's API: it was offered the agent's tools only, ran one through the agent, and a shell call from the model was refused. Answering on a real plan and the real ChatGPT sign-in: not run yet, the test suite only, with a stand-in for Codex. Codex's hosted web search and the attached picture: the test suite only. |
 
 With `ENGINE=chatgpt-subscription`, replies are written by
 [Codex](https://developers.openai.com/codex), running inside the agent, signed in to your own
@@ -14,7 +14,10 @@ ChatGPT plan: they draw on the plan you already pay for instead of API credit. I
 like [Claude on your Claude subscription](subscription.md): the same settings for where it
 answers, the same API fallback, the same rules for the agent's tools.
 
-It is off by default and only exists with `LLM_PROVIDER=openai`.
+It is off by default and only exists with `LLM_PROVIDER=openai`. Codex can also be the
+coder of the [coding jobs](jobs.md#codex-in-the-coder), on the same plan, where it runs
+commands freely inside its own container: a separate setting (`JOBS_ENGINE=codex`) and a
+separate sign-in.
 
 ## What you gain and what you lose
 
@@ -24,7 +27,9 @@ It is off by default and only exists with `LLM_PROVIDER=openai`.
 | Time before a reply starts | a second or two | a few seconds more: a Codex process starts for each turn |
 | Good for | everything, voice included | a chat, a briefing; slow for a voice assistant |
 | A file you send (PDF, photo) | read | not read: the API takes that turn, if there is a key |
-| Web search, scans read by the model | as set up | the API's, or none without a key: Codex runs none of its own tools here |
+| Web search | as set up | Codex's own hosted search, in a run that sees only the query; DuckDuckGo's results answered by the API when the plan can't take it |
+| A picture the server shows the model (a camera snapshot) | read | attached to Codex's message |
+| Scans read by the model | as set up | the API's, or none without a key |
 | Limits | your API credit | your plan's limits, shared with your own Codex use |
 
 **Terms.** This is your own plan, used by your own agent, for yourself. OpenAI decides what a
@@ -96,21 +101,35 @@ Codex's own update check is off.
 
 ## What Codex may do here
 
-Nothing of its own. It is used as the model and nothing more:
+Nothing that runs on your server. It is used as the model, with what Claude Code gets on
+a Claude plan and nothing more (the whole comparison, the coder included:
+[jobs.md](jobs.md#what-claude-and-codex-can-do-as-the-assistant-and-as-the-coder)):
 
 - Every tool of its own is switched off by the configuration it starts with: shell and
   command execution, file edits and patches, images, web search, sub-agents, goals,
   plugins, apps, browser and computer use, skills and their instructions, project files
   (`AGENTS.md`) and MCP servers. Its sandbox is read-only and it starts in an empty folder
   made for the turn and removed after.
+- Two runs of the server's own get the equivalent of Claude Code's: the agent's
+  `web_search` runs Codex with its hosted web search on (OpenAI runs it; the run sees only
+  the query, which the agent's rules already checked, and its answer counts as web
+  content read, as with Claude); and a picture the server asks the model to describe (a
+  camera snapshot) is attached to Codex's message. In that search run Codex may search,
+  and open a page (or look inside one) only at an address the question holds, 20 at most,
+  as Claude Code's WebFetch is held: Codex reports a page as it opens it at OpenAI, so
+  another address stops the run there and the search goes to the fallback, and an action
+  of another kind also turns the plan off. Its search is never given beside the agent's
+  tools, and a web search in any other run still stops the turn and turns the plan off. A
+  scanned PDF to read still goes to the API.
 - The agent's tools reach it as the app-server's own client-side tools: each call comes back
   to the agent and runs through its tool registry, so every rule holds as on the API.
 - It fails closed. Its approval policy is the one that sends every command to the agent
   (with Codex 0.174.0 even `ls`, `pwd` or `cat` asked), never to Codex's own auto-reviewer,
   and the agent declines each one: nothing runs. No MCP server is configured. A turn may hold
   only the user's message, Codex's words and reasoning, the agent's own tools and a squeezed
-  history; any other item (a command, a file change, a web or MCP call, a sub-agent, a kind
-  a later Codex adds) stops the turn the moment it starts. Either way the plan is off until
+  history (and its searches, in a web search run); any other item (a command, a file
+  change, a web or MCP call, a sub-agent, a kind a later Codex adds) stops the turn the
+  moment it starts. Either way the plan is off until
   the agent restarts: it means Codex was offered something it must not have. Checked with
   the real Codex: with its shell turned back on on purpose, a command the model asked for
   was stopped before it ran.
