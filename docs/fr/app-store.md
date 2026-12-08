@@ -1,6 +1,6 @@
 ---
 source: docs/app-store.md
-source-sha256: ba112b492df24b448c1aca90641c6260112c943248b033a4d9d3010525824f33
+source-sha256: 150064541fb8a190d9c3893f6fc8bd888bd25d6202f37cd8ef46ea8561fc1665
 ---
 
 # Publier Lineup sur l'App Store
@@ -56,17 +56,17 @@ Ce que seul l'éditeur peut faire, hors du dépôt :
 - [ ] **Le statut de professionnel dans l'UE** (Digital Services Act), dans App Store Connect
   › Business : sans lui, l'app n'est pas distribuée dans l'Union européenne. L'adresse et le
   contact d'un professionnel s'affichent sur la fiche.
-- [ ] **Les notifications, la seule décision ouverte** : tous les textes d'ici supposent
-  qu'aucun relais de notifications ne tourne pour l'app publiée, donc le build de l'App Store
-  ne reçoit aucune notification d'un hub et rien n'est collecté. Allumer un relais change ces
-  quatre éléments, ensemble et rien d'autre : la section « Notifications » de
-  [privacy.md](privacy.md#notifications) et de sa version anglaise ; la réponse « App
-  Privacy » plus bas, qui devient Identifiants › Identifiant de l'appareil, non lié à
-  l'utilisateur, pas utilisé pour le suivi, pour le fonctionnement de l'app ; et
-  `NSPrivacyCollectedDataTypes` dans `apple/App/Shared/Resources/PrivacyInfo.xcprivacy`
-  ([privacy-labels.md](../../apple/AppStore/privacy-labels.md) donne le détail). La page
-  d'assistance, les textes de la fiche et les notes de revue renvoient seulement à la
-  politique de confidentialité.
+- [ ] **Le relais de notifications répond à son adresse publique** : le relais de l'éditeur
+  tourne (gratuit pour l'instant), et chaque hub sans sa propre clé APNs utilise
+  `https://lineup-agent.tech/relay/v1` par défaut ([hub.md](hub.md#notifications-push)).
+  `curl -s -o /dev/null -w '%{http_code}' -X POST https://lineup-agent.tech/relay/v1/push`
+  répond `401`, pas `404`. Les textes d'ici le disent ensemble : la section
+  « Notifications » de [privacy.md](privacy.md#notifications) et sa version anglaise, la
+  réponse « App Privacy » plus bas (Identifiants › Identifiant de l'appareil),
+  `NSPrivacyCollectedDataTypes` dans `apple/App/Shared/Resources/PrivacyInfo.xcprivacy`, et
+  les notes de revue ([privacy-labels.md](../../apple/AppStore/privacy-labels.md) donne le
+  détail). Arrêter le relais, ou ne garder aucune empreinte de jeton, les ramène tous à
+  « Données non collectées ».
 
 ## Audit face à la revue
 
@@ -329,7 +329,7 @@ la langue de la revue.
 
 <!-- metadata: review_information/notes.txt -->
 ```text
-Lineup is the app of a personal assistant the user hosts on their own server, called their "hub" (open-source software: github.com/robinalexandre/lineup). There is no account and no backend of ours: the app talks only to the hub the user pairs it with. A reviewer has no hub, so the app has a built-in demo on fictional sample data that shows every screen and feature. In the demo nothing is sent over the network.
+Lineup is the app of a personal assistant the user hosts on their own server, called their "hub" (open-source software: github.com/robinalexandre/lineup). There is no account, and no backend of ours apart from a push relay for notifications (below): the app talks only to the hub the user pairs it with. A reviewer has no hub, so the app has a built-in demo on fictional sample data that shows every screen and feature. In the demo nothing is sent over the network.
 
 HOW TO REVIEW (iPhone)
 1. Launch the app. The first screen is "Welcome" ("Bienvenue" in French).
@@ -362,6 +362,9 @@ BACKGROUND MODES
 - audio: the spoken cues of a guided workout keep playing while the screen is locked (Personal > a workout programme > start the guided session, then lock the phone).
 - fetch and remote-notification: refresh the lists and widgets when the hub reports a change.
 Notifications are optional: the app works fully without them.
+
+PUSH NOTIFICATIONS
+A user's hub cannot sign pushes for this app, so, unless it has an Apple push key of its own, it hands them to our push relay (lineup-agent.tech), which signs them and passes them to APNs. The relay gets only a generic text ("Something new for you"), the kind of event, a badge and an opaque reference; the app's Notification Service Extension fetches the real text from the user's own hub. The relay keeps a SHA-256 hash of the push token, declared in App Privacy as Device ID, not linked to the user, not used for tracking.
 
 ENCRYPTION
 Only Apple's HTTPS stack, Keychain and a SHA-256 hash (exempt). ITSAppUsesNonExemptEncryption is NO.
@@ -404,15 +407,27 @@ App Store Connect › Informations sur l'app › Classification par âge. Résul
 App Store Connect › App Privacy. URL de la politique de confidentialité :
 `https://lineup-agent.tech/docs/privacy/`.
 
-- **Collectez-vous, vous ou vos partenaires, des données depuis cette app ?** **Non**
-  (« Données non collectées »).
+- **Collectez-vous, vous ou vos partenaires, des données depuis cette app ?** **Oui**, un
+  type :
+
+  | Type de données | Lié à l'utilisateur | Utilisé pour le suivi | Finalités |
+  |---|---|---|---|
+  | Identifiants › Identifiant de l'appareil | Non | Non | Fonctionnement de l'app |
+
 - Pourquoi : Apple compte comme collecté ce qui quitte l'appareil de façon à ce que l'éditeur
-  ou ses partenaires puissent le lire au-delà du traitement de la requête. Tout ce que
-  Lineup envoie va au serveur de l'utilisateur, que l'éditeur ne peut pas joindre ; l'app n'a
-  ni mesure d'audience, ni publicité, ni SDK de plantage, ni SDK tiers (son seul paquet,
-  swift-markdown d'Apple, tourne sur l'appareil) ; aucun relais de notifications ne tourne
-  ([avant de soumettre](#avant-de-soumettre)). Les rapports de plantage viennent du partage
-  facultatif d'Apple, qui ne se déclare pas.
+  ou ses partenaires puissent le lire au-delà du traitement de la requête. Le jeton de
+  notifications de l'app va au hub de l'utilisateur, qui, sans sa propre clé APNs,
+  l'enregistre auprès du relais de notifications de l'éditeur ; le relais en garde le
+  SHA-256 avec l'identifiant aléatoire du hub tant que le hub lui envoie des notifications.
+  L'empreinte d'un identifiant d'appareil est pseudonyme, pas anonyme : elle se déclare.
+  Elle n'est pas liée : il n'y a pas de compte, et le nom du hub au relais est le même
+  « Home hub » pour tous. Rien d'autre n'est collecté : ce qui passe par le relais avec
+  chaque notification (un texte générique, le genre d'événement, une pastille, une
+  référence opaque) n'est pas gardé au-delà de sa remise à Apple, et tout le reste de ce
+  que Lineup envoie va au serveur de l'utilisateur, que l'éditeur ne peut pas joindre.
+  L'app n'a ni mesure d'audience, ni publicité, ni SDK de plantage, ni SDK tiers (son seul
+  paquet, swift-markdown d'Apple, tourne sur l'appareil). Les rapports de plantage viennent
+  du partage facultatif d'Apple, qui ne se déclare pas.
 - **Suivi** : non. `NSPrivacyTracking` vaut false et il n'y a aucun domaine de suivi.
 
 ## Captures d'écran
@@ -446,8 +461,9 @@ l'app parle anglais (`LINEUP_SHOT_LANGUAGE=en`).
    « + » à côté de la langue), catégorie, droits sur le contenu, classification par âge
    (plus haut).
 4. **Prix et disponibilité** : gratuit ; tous les pays, ou la France et l'UE d'abord.
-5. **App Privacy** : l'URL de la politique de confidentialité, puis « Données non
-   collectées » (plus haut).
+5. **App Privacy** : l'URL de la politique de confidentialité, puis « Oui, nous collectons
+   des données » : Identifiants › Identifiant de l'appareil, non lié, pas de suivi,
+   fonctionnement de l'app (plus haut).
 6. **La version (1.0)** : pour le français et l'anglais, le texte promotionnel, la
    description, les mots-clés, l'URL d'assistance, les nouveautés ; les captures de l'iPhone
    6,9" ; puis **Build** › choisissez le build Xcode Cloud ; Informations pour la revue : pas

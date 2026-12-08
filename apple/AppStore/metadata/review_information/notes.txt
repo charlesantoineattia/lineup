@@ -1,4 +1,4 @@
-Lineup is the app of a personal assistant the user hosts on their own server, called their "hub" (open-source software: github.com/robinalexandre/lineup). There is no account and no backend of ours: the app talks only to the hub the user pairs it with. A reviewer has no hub, so the app has a built-in demo on fictional sample data that shows every screen and feature. In the demo nothing is sent over the network.
+Lineup is the app of a personal assistant the user hosts on their own server, called their "hub" (open-source software: github.com/robinalexandre/lineup). There is no account, and no backend of ours apart from a push relay for notifications (below): the app talks only to the hub the user pairs it with. A reviewer has no hub, so the app has a built-in demo on fictional sample data that shows every screen and feature. In the demo nothing is sent over the network.
 
 HOW TO REVIEW (iPhone)
 1. Launch the app. The first screen is "Welcome" ("Bienvenue" in French).
@@ -31,6 +31,9 @@ BACKGROUND MODES
 - audio: the spoken cues of a guided workout keep playing while the screen is locked (Personal > a workout programme > start the guided session, then lock the phone).
 - fetch and remote-notification: refresh the lists and widgets when the hub reports a change.
 Notifications are optional: the app works fully without them.
+
+PUSH NOTIFICATIONS
+A user's hub cannot sign pushes for this app, so, unless it has an Apple push key of its own, it hands them to our push relay (lineup-agent.tech), which signs them and passes them to APNs. The relay gets only a generic text ("Something new for you"), the kind of event, a badge and an opaque reference; the app's Notification Service Extension fetches the real text from the user's own hub. The relay keeps a SHA-256 hash of the push token, declared in App Privacy as Device ID, not linked to the user, not used for tracking.
 
 ENCRYPTION
 Only Apple's HTTPS stack, Keychain and a SHA-256 hash (exempt). ITSAppUsesNonExemptEncryption is NO.

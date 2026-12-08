@@ -576,10 +576,10 @@ State/
   compiles in Debug only, so a store build does not carry it.
 - **Privacy manifests**: `App/Shared/Resources/PrivacyInfo.xcprivacy` and one in each
   extension (`Extensions/Widgets`, `Extensions/NotificationService`) declare the required-
-  reason APIs used (UserDefaults `CA92.1`, `1C8F.1`; file timestamps `C617.1`). No data
-  type is collected while no push relay runs for the published app; with one, the app's
-  manifest declares the push token the relay keeps as a Device ID, not linked, not tracking
-  (`AppStore/privacy-labels.md`).
+  reason APIs used (UserDefaults `CA92.1`, `1C8F.1`; file timestamps `C617.1`). The app's
+  manifest declares one collected type: the hash of the push token the publisher's push
+  relay keeps, as a Device ID, not linked, not tracking, for App Functionality
+  (`AppStore/privacy-labels.md`). The extensions collect nothing.
 
 ## 7. Keychain and security
 

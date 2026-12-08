@@ -1,13 +1,13 @@
 ---
 source: docs/privacy.md
-source-sha256: e83f600245a31e1c09b943874bd217882a1a153d8d963575f589b8bddbb6669b
+source-sha256: 0873e72f70ecb8b599f6f89beeec01daf9a39ca65303054b9ded5fd368144c3d
 ---
 
 # Politique de confidentialité de l'app Lineup
 
 *Cette politique couvre l'app Lineup pour iPhone et Mac telle que publiée sur l'App Store,
 et ce site. Son éditeur est le vendeur indiqué sur la page App Store de l'app. Dernière
-modification : décembre 2026.*
+modification : 9 décembre 2026 (le relais de notifications).*
 
 ## En bref
 
@@ -19,6 +19,10 @@ modification : décembre 2026.*
 - Votre hub peut transmettre ce que vous lui demandez aux services que vous y avez
   configurés, comme le fournisseur de modèle d'IA que vous avez choisi. Cela se passe sur
   votre serveur, avec vos comptes.
+- Pour livrer les notifications, votre hub passe par notre relais de notifications, sauf
+  s'il a sa propre clé de notifications Apple. Le relais ne reçoit jamais le texte d'une
+  notification, et ne garde qu'une empreinte du jeton de notifications de votre appareil
+  ([Notifications](#notifications)).
 - La démo (« Essayer la démo » sur le premier écran) tourne sur des données d'exemple
   intégrées à l'app et n'envoie rien nulle part.
 
@@ -59,16 +63,53 @@ La documentation du projet dit ce que chaque fonction envoie et où
 ## Notifications
 
 Apple ne livre des notifications à l'app de l'App Store que si elles sont signées avec la
-clé de notifications de l'éditeur, que votre hub n'a pas. Aujourd'hui aucun relais de
-notifications ne tourne pour l'app publiée : elle ne reçoit donc pas de notifications de
-votre hub, et se met à jour quand vous l'ouvrez, et en arrière-plan quand le système le
+clé de notifications de l'éditeur, que votre hub n'a pas. Votre hub confie donc chaque
+notification au relais de notifications de l'éditeur (`lineup-agent.tech/relay/v1`),
+gratuit pour l'instant, qui la signe et la transmet à Apple. L'app elle-même ne parle
+jamais au relais : c'est votre hub. Qui gère votre hub peut couper cela (`HUB_PUSH=off`) ;
+l'app se met alors à jour quand vous l'ouvrez, et en arrière-plan quand le système le
 permet.
 
-Si un relais est proposé plus tard, cette section dira précisément ce qu'il reçoit et
-garde avant qu'il soit mis en service. Tel qu'il est conçu, il ne recevrait qu'une alerte
-générique, un nombre pour la pastille et une référence opaque, jamais un titre ni un texte,
-et ne garderait qu'une empreinte (hash) du jeton de notifications de votre appareil
-([hub.md](hub.md#notifications-push)).
+**Ce qui passe par le relais, pour chaque notification**, et n'est pas gardé une fois
+remis à Apple :
+
+- le jeton de notifications de votre appareil (l'adresse qu'Apple donne à l'app pour ses
+  notifications) et s'il s'agit d'une version de développement ou de l'App Store ;
+- un texte générique, le même pour toutes les notifications (« Lineup » / « Du nouveau
+  pour toi ») ;
+- le genre d'événement, comme « un rappel arrive à échéance » ou « une pull request vous
+  attend », pour afficher les bons boutons ; le nombre de la pastille ; s'il faut jouer un
+  son ;
+- une référence opaque, que l'app renvoie à votre hub pour y chercher le vrai titre et le
+  vrai texte, qu'elle affiche à la place du texte générique. Si cela échoue, le texte
+  générique reste.
+
+Jamais un titre, un texte, un nom ni rien d'autre de vos données. Le secret de votre hub
+auprès du relais accompagne chaque requête, et le relais voit l'adresse internet de votre
+hub (celle de votre serveur, pas de votre téléphone).
+
+**Ce que le relais garde :**
+
+- pour votre hub : un identifiant aléatoire, le nom « Home hub » (le même pour tous les
+  hubs), une empreinte (hash) de son secret, la date de son enregistrement et le jour de sa
+  dernière notification. Un hub qui n'a envoyé aucune notification 7 jours après son
+  enregistrement est supprimé ;
+- pour chaque appareil que votre hub enregistre : une empreinte (SHA-256) de son jeton de
+  notifications, jamais le jeton lui-même, avec l'identifiant de votre hub et la date. Elle
+  est supprimée quand l'appareil arrête les notifications de votre hub, quand Apple signale
+  que le jeton n'est plus valable (il change quand l'app est réinstallée), ou avec
+  l'enregistrement de votre hub ; après 30 jours sans aucune notification de votre hub, un
+  autre hub peut la reprendre ;
+- dans son journal : l'identifiant et l'adresse internet de votre hub quand il
+  s'enregistre et, pour une notification refusée par Apple, l'identifiant de votre hub, les
+  premiers caractères de l'empreinte du jeton et la réponse d'Apple. Le journal tourne par
+  taille (30 Mo au plus) et est effacé à chaque redéploiement du relais. Les comptes
+  d'enregistrements par adresse restent en mémoire 24 heures.
+
+Rien ne relie cela à vous : il n'y a pas de compte, et le relais n'apprend jamais qui
+utilise le hub. Pour faire supprimer tout de suite l'enregistrement de votre hub,
+écrivez-nous (plus bas) avec son identifiant (`push-relay.json` dans le dossier de données
+de votre hub). Les détails techniques sont dans [hub.md](hub.md#notifications-push).
 
 ## Autorisations que l'app peut demander
 
@@ -98,7 +139,9 @@ envoyé. Quitter la démo l'efface.
 
 Ce site ne pose aucun cookie et ne charge rien depuis ailleurs. Son serveur web tient un
 journal d'accès ordinaire (adresse, heure, page demandée, réponse) pour faire tourner le
-site ; les pages dont le chemin contient l'adresse d'un hub ne sont pas journalisées.
+site ; les pages dont le chemin contient l'adresse d'un hub ne sont pas journalisées. Les
+adresses sous `/relay/v1` sont le relais de notifications ([Notifications](#notifications)),
+pas ce site.
 
 ## Enfants
 
@@ -106,8 +149,10 @@ Lineup ne s'adresse pas aux enfants de moins de 13 ans.
 
 ## Vos droits et contact
 
-Nous ne détenons aucune donnée sur vous en tant qu'utilisateur de l'app. Vos données sont
-sur vos appareils et sur votre hub, où vous pouvez les lire, les exporter et les effacer.
+Nous ne détenons aucune donnée sur vous en tant qu'utilisateur de l'app, hormis ce que
+garde le relais de notifications ([Notifications](#notifications)) : une empreinte du jeton
+de notifications de votre appareil et l'enregistrement de votre hub, que nous ne pouvons
+pas relier à vous. Vos données sont sur vos appareils et sur votre hub, où vous pouvez les lire, les exporter et les effacer.
 
 Pour toute question sur cette politique, ouvrez une issue sur le dépôt du projet :
 [github.com/robinalexandre/lineup/issues](https://github.com/robinalexandre/lineup/issues).
