@@ -20,6 +20,7 @@ import { useChat } from './useChat';
 import { listProposals } from '../../api/chat';
 import { hub } from '../../api/hub';
 import { LinkGuardContext } from '../handoffs/Markdown';
+import { AssistantCardTitle } from './AssistantCard';
 import { useChatLinks } from './ChatLinks';
 import './chat.css';
 
@@ -110,9 +111,10 @@ export function ChatScreen() {
       onDrop={onDrop}
     >
       <header className="chat__head">
-        <h1 id="chat-title" className="t-title3">
+        <h1 id="chat-title" className="visually-hidden">
           {chatCopy.title}
         </h1>
+        <AssistantCardTitle />
         <WorkingLine working={chat.state.working} since={chat.state.since} progress={chat.state.progress} onStop={chat.stop} />
       </header>
       {!online ? (

@@ -78,7 +78,7 @@ enum AssistantScreen: CaseIterable {
         }
     }
 
-    private var symbol: String {
+    var symbol: String {
         switch self {
         case .portrait: "person.crop.circle.badge.checkmark"
         case .dreams: "moon.stars.fill"

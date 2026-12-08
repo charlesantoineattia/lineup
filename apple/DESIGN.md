@@ -142,7 +142,7 @@ when switching tabs).
 | **Aujourd'hui** | `tray.full` | The sentence and the inbox, scoped. Badge = "À traiter" count in the launch scope |
 | **Pro** | `chevron.left.forwardslash.chevron.right` | Hub list: Pull requests, Revues demandées, Pipelines, Issues, Rappels, Handoffs, Sessions, Savoir |
 | **Perso** | `figure.run` | Hero card, then Sport, Journal alimentaire, Recettes, Guides, Rappels, Tâches de l’assistant, Savoir |
-| **Assistant** (the name set on the hub) | `sparkles` | While the hub serves `chat`: the conversation with the assistant (§7.13), with Portrait, Rêves, Relances, Sentinelle and Autorisations in its "Ce qu'il sait et fait seul" menu (on Mac too, where the chat is the detail column): each opens above the chat on the tab's own path, Back leading to the chat, the tab chosen from "Autre" included. Otherwise what the assistant knows of you and does by herself: Portrait, Rêves, Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3) |
+| **Assistant** (the name set on the hub) | `sparkles` | While the hub serves `chat`: the conversation with the assistant (§7.13), whose title (the assistant's initial and name, a chevron, a dot when something waits) opens the assistant's card, as a contact's in a messaging app: "Ce qu'il sait de toi" (Portrait), "Ses nuits" (Rêves), Relances, "Ce qu'il surveille" (Sentinelle), "Ce qu'il fait seul" (Autorisations), each with a one-line summary from the page it opens, and "Parler avec Siri" (on Mac too, where the chat is the detail column). The card opens above the chat and each screen above the card, on the tab's own path: one Back leads to the card, then one to the chat, the tab chosen from "Autre" included. The title's VoiceOver label is "Fiche de <name>", its value "Quelque chose t'attend" while the dot shows. Otherwise what the assistant knows of you and does by herself: Portrait, Rêves, Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3) |
 | **Lieux** | `mappin.and.ellipse` | "Position" (this iPhone's location sharing), then the places it watches with their tasks (Lieux surveillés) |
 | **Recherche** | `magnifyingglass` (system search tab role) | One field over everything, scope-aware |
 
@@ -1971,7 +1971,7 @@ intent, without its words, so Siri and Spotlight suggest it.
 - **The assistant's own name.** Apple lets App Shortcut phrases name only the app. A build
   may add one synonym, fixed at build time: `LINEUP_ASSISTANT_NAME` writes it as
   `INAlternativeAppNames` (`Config/assistant-name.sh`), so "Dis Siri, demande à <name>"
-  works. For any other name, the chat's menu has "Parler à <name> avec Siri": a sheet with
+  works. For any other name, the assistant's card (the chat's title) has "Parler avec Siri": a sheet with
   the phrases that work, then four steps to make a personal shortcut named after the
   assistant (Shortcuts app, the "Envoyer un message à l'assistant" action, its name, "Dis
   Siri, <name>"), with Apple's Shortcuts link (iPhone) or a button opening Shortcuts (Mac).

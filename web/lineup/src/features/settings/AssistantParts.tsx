@@ -4,7 +4,8 @@
  */
 
 import { useId, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import type { BackState } from '../chat/AssistantCard';
 import { isHubError } from '../../api/errors';
 import { paths } from '../../app/links';
 import { Icon } from '../../design/Icon';
@@ -17,11 +18,13 @@ const copy = settingsCopy.assistant;
 
 export function AssistantPage({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
+  // Opened from the assistant's card, the way back leads to the card rather than to Réglages.
+  const back = (useLocation().state as Partial<BackState> | null)?.back ?? { to: paths.settings(), label: copy.back };
   return (
     <section className="settings assistant" aria-labelledby={titleId}>
-      <Link className="button button--plain settings__back" to={paths.settings()}>
+      <Link className="button button--plain settings__back" to={back.to}>
         <Icon name="back" size={14} />
-        {copy.back}
+        {back.label}
       </Link>
       <h1 className="t-large-title" id={titleId}>
         {title}

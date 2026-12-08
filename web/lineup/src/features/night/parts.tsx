@@ -5,7 +5,8 @@
  */
 
 import { useId, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import type { BackState } from '../chat/AssistantCard';
 import { isHubError } from '../../api/errors';
 import { Dialog } from '../../design/Dialog';
 import { Icon } from '../../design/Icon';
@@ -29,6 +30,8 @@ export function NightPage({
   children: ReactNode;
 }) {
   const titleId = useId();
+  const opened = (useLocation().state as Partial<BackState> | null)?.back;
+  back ??= opened;
   return (
     <section className="settings assistant night" aria-labelledby={titleId}>
       {back ? (

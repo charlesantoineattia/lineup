@@ -51,7 +51,7 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | Rêves (`hub://dreams`): each night named in words, last night first: its dream, its proposal, what it learned about the user (Retenir or Pas besoin) and the idea of the morning; Utile or Pas utile (it only steers the next nights), or turn into a reminder; answering is optional | here only; hub-driven: listed while the hub serves `dreams` (§22). Not in the earlier build: there the dream came in the briefing only |
 | Recherche and the Mac palette | same; a feature off on the hub leaves them |
 | Feature off screen ("Coupée sur ton hub", "Rallumer") | here only |
-| Discussion: the in-app chat (thread, proposals card, choices, voice notes, what waits in WhatsApp or Telegram) | here only (hub-driven: only while the hub serves `chat`); on iPhone it opens the assistant's tab, whose portrait, dreams, follow-ups, sentinel and approvals move to its "Ce qu'il sait et fait seul" menu and stay in Réglages |
+| Discussion: the in-app chat (thread, proposals card, choices, voice notes, what waits in WhatsApp or Telegram) | here only (hub-driven: only while the hub serves `chat`); on iPhone it opens the assistant's tab. The chat's title opens the assistant's card (portrait, dreams, follow-ups, sentinel, approvals, each with a live one-line summary, and Siri on Apple), with a dot when something waits; the screens stay in Réglages and, on Mac, under the assistant's sidebar item. The web app has the same card at `/assistant` (no Siri row) |
 
 ## 3. Settings (Réglages)
 

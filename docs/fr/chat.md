@@ -1,6 +1,6 @@
 ---
 source: docs/chat.md
-source-sha256: 8ab9b825e621d64a7f1ad1339941e67f0086c6481ad6a4dc4d1db8c8da064935
+source-sha256: b8e3077cf3e6add95295293a172423935804469d12d7a399ba4886d16f95bc78
 ---
 
 # Les messageries
@@ -133,6 +133,14 @@ est dans [hub-api.md §20](../hub-api.md#20-chat).
   relais, comme pour toute notification.
 - Si WhatsApp ou Telegram sont aussi configurés, ils restent en premier pour ce que
   l'assistant dit de lui-même ; avec l'app seule, tout arrive dans l'app.
+- **La fiche de l'assistant** : son nom en haut de la discussion l'ouvre, comme la fiche
+  d'un contact dans une messagerie : ce qu'il sait de vous (Portrait), ses nuits (Rêves),
+  les relances, ce qu'il surveille (la sentinelle) et ce qu'il fait seul (les autorisations
+  permanentes), chacun avec une ligne sur ce qu'il y a maintenant, et lui parler avec Siri
+  sur Apple. Seul ce que le hub propose est listé ; un point sur le nom dit que quelque
+  chose vous attend (un portrait à relire, les pensées de la nuit dernière, une relance à
+  décider, un nouvel appareil). La fiche lit les pages que ces écrans chargent déjà : rien
+  de nouveau n'est demandé au hub.
 
 Essayé avec le vrai service : rien encore ; les routes, les échanges et la validation de
 bout en bout ont été testés avec un faux modèle (`tests/test_hub_chat.py`).

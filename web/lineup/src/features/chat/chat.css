@@ -25,6 +25,88 @@
   text-wrap: balance;
 }
 
+/* The chat's title: the assistant's face and name, opening its card. */
+.chat__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  color: var(--label);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  padding: var(--space-xs) var(--space-s) var(--space-xs) var(--space-xs);
+  margin-left: calc(-1 * var(--space-xs));
+}
+.chat__who:hover {
+  background: var(--fill-tertiary);
+}
+.chat__who > svg {
+  color: var(--label-tertiary);
+}
+.chat__who-face {
+  position: relative;
+  display: inline-flex;
+}
+.chat__who-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--status-attention);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.chat__who-dot--inline {
+  position: static;
+  box-shadow: none;
+  flex: none;
+}
+
+.assistant-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--tint), color-mix(in srgb, var(--tint) 70%, #000));
+  color: var(--tint-contrast);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.assistant-card__head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-s);
+  padding: var(--space-l) 0 var(--space-s);
+}
+.assistant-card__head h1 {
+  margin: 0;
+}
+.assistant-card__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  color: inherit;
+  text-decoration: none;
+}
+.assistant-card__row > svg:first-child {
+  color: var(--assistant-text);
+  flex: none;
+}
+.assistant-card__row > svg:last-child {
+  color: var(--label-tertiary);
+  flex: none;
+}
+.assistant-card__row .assistant-row__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.assistant-card__waits {
+  color: var(--status-attention-text);
+}
+
 .chat__working {
   display: inline-flex;
   align-items: center;

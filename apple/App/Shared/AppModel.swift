@@ -69,6 +69,8 @@ final class AppModel {
     let settings: SettingsStore
     let knowledge: KnowledgeStore
     let chat: ChatStore
+    /// What the assistant's card says under each of its screens, and the chat title's dot.
+    let assistantCard: AssistantCardStore
 
     let workout: WorkoutEngine
     let timers: TimerEngine
@@ -110,6 +112,7 @@ final class AppModel {
         settings = SettingsStore(repository: repository)
         knowledge = KnowledgeStore(repository: repository)
         chat = ChatStore(repository: repository)
+        assistantCard = AssistantCardStore(repository: repository)
         workout = WorkoutEngine(local: stores.local)
         timers = TimerEngine(local: stores.local)
         let guides = guides
@@ -556,6 +559,7 @@ extension View {
             .environment(model.settings)
             .environment(model.knowledge)
             .environment(model.chat)
+            .environment(model.assistantCard)
             .environment(model.workout)
             .environment(model.timers)
             .environment(model.appLock)

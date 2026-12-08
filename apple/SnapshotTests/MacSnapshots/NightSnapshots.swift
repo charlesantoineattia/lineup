@@ -29,12 +29,14 @@ final class NightSnapshots: XCTestCase {
         try snapshotScreen(.settings(.dreams), named: "night-dreams-empty", model: .preview(options))
     }
 
-    /// Opened from the chat's menu, each screen is the one the detail column shows, above the chat.
+    /// Opened from the assistant's card, each screen is the one the detail column shows, above
+    /// the card, itself above the chat.
     func testEachScreenOpenedFromTheChat() throws {
         for screen in AssistantScreen.allCases {
             let model = AppModel.preview()
             model.router.reveal(.chat(.thread))
-            AssistantMenu.open(.settings(screen.route), in: model.router.detailColumnContext, router: model.router)
+            AssistantCard.open(.settings(.assistantCard), in: model.router.detailColumnContext, router: model.router)
+            AssistantCard.open(.settings(screen.route), in: model.router.detailColumnContext, router: model.router)
             try snapshotShell(model, named: "night-from-chat-\(screen)")
         }
     }
@@ -64,20 +66,22 @@ final class NightNavigationTests: XCTestCase {
         XCTAssertEqual(options.link, .route(.settings(.portrait)))
     }
 
-    /// The chat's menu lists every screen of the assistant on the Mac too: each one is pushed on
-    /// the detail column above the chat, one Back leading to the chat again.
-    func testTheChatMenuOpensEachScreenAboveTheChat() {
+    /// The chat's title opens the assistant's card on the Mac too, above the chat; each screen
+    /// opens above the card, one Back leading to the card, then one to the chat.
+    func testTheCardOpensEachScreenAboveTheChat() {
         for screen in AssistantScreen.allCases {
             let mac = Router(layout: .columns)
             mac.reveal(.chat(.thread))
             XCTAssertEqual(mac.sidebar, .chat)
             XCTAssertEqual(mac.detail, .chat(.thread))
-            AssistantMenu.open(.settings(screen.route), in: mac.detailColumnContext, router: mac)
+            AssistantCard.open(.settings(.assistantCard), in: mac.detailColumnContext, router: mac)
+            AssistantCard.open(.settings(screen.route), in: mac.detailColumnContext, router: mac)
             XCTAssertEqual(mac.detail, .chat(.thread), "\(screen): the chat stays under it")
-            XCTAssertEqual(mac.detailPath, [.settings(screen.route)], "\(screen): on top, one Back")
+            XCTAssertEqual(mac.detailPath, [.settings(.assistantCard), .settings(screen.route)], "\(screen): on the card, one Back")
             mac.detailPath.removeLast()
-            XCTAssertEqual(mac.detail, .chat(.thread), "\(screen): Back leads to the chat")
-            XCTAssertEqual(mac.detailPath, [])
+            XCTAssertEqual(mac.detailPath, [.settings(.assistantCard)], "\(screen): Back leads to the card")
+            mac.detailPath.removeLast()
+            XCTAssertEqual(mac.detail, .chat(.thread), "\(screen): then to the chat")
         }
     }
 

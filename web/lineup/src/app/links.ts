@@ -61,6 +61,8 @@ export const PAGES = {
   knowledge: 'note',
   search: 'search',
   chat: 'chat',
+  /** The assistant's card, opened from the chat's title. */
+  assistantCard: 'assistant',
   settings: 'settings',
   followUps: 'settings/followups',
   sentinel: 'settings/sentinel',
@@ -121,6 +123,7 @@ export const paths = {
   knowledge: () => '/note',
   search: () => '/search',
   chat: () => '/chat',
+  assistantCard: () => '/assistant',
   settings: () => '/settings',
   followUps: () => '/settings/followups',
   sentinel: () => '/settings/sentinel',

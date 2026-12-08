@@ -1,8 +1,9 @@
 /** The words of the chat (docs/hub-api.md §20). */
 
-import { assistantName } from '../../shared/assistant';
+import { assistantName, before } from '../../shared/assistant';
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+const counted = (count: number, one: string, many: string) => `${count} ${plural(count, one, many)}`;
 
 export const chatCopy = {
   get title() {
@@ -21,6 +22,38 @@ export const chatCopy = {
   you: 'Toi',
   get assistant() {
     return assistantName();
+  },
+  /** The assistant's card, opened from the chat's title, as a contact's in a messaging app. */
+  profile: {
+    /** « Fiche de Sam », « Fiche d’Alma »: the card's title and the label of the chat's title. */
+    get title() {
+      return `Fiche ${before('de', assistantName())}`;
+    },
+    waits: 'quelque chose t’attend',
+    back: 'Discussion',
+    rows: {
+      portrait: 'Ce qu’il sait de toi',
+      dreams: 'Ses nuits',
+      followUps: 'Relances',
+      sentinel: 'Ce qu’il surveille',
+      approvals: 'Ce qu’il fait seul',
+    },
+    portraitWaiting: (n: number) => counted(n, 'ligne à valider', 'lignes à valider'),
+    portraitFacts: (n: number) => counted(n, 'fait retenu', 'faits retenus'),
+    portraitNone: 'Rien de retenu pour l’instant',
+    dreamsDream: 'Un rêve cette nuit',
+    dreamsIdea: 'Une idée ce matin',
+    dreamsFacts: (n: number) => counted(n, 'chose apprise cette nuit', 'choses apprises cette nuit'),
+    dreamsNone: 'Rien de neuf',
+    followUpsAsked: (n: number) => counted(n, 'relance à décider', 'relances à décider'),
+    followUpsOpen: (n: number) => counted(n, 'mail suivi', 'mails suivis'),
+    followUpsNone: 'Aucun mail suivi',
+    sentinelNew: (n: number) => counted(n, 'nouvel appareil', 'nouveaux appareils'),
+    sentinelRules: (n: number) => counted(n, 'règle active', 'règles actives'),
+    sentinelNone: 'Aucune règle active',
+    approvalsGrants: (n: number) => counted(n, 'autorisation', 'autorisations'),
+    approvalsNone: 'Aucune autorisation pour l’instant',
+    approvalsOff: 'Coupé',
   },
   working: {
     get label() {
