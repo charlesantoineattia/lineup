@@ -178,6 +178,8 @@ class IdleClient:
         }
         if b"UIDVALIDITY" not in codes:
             raise ImapError("the inbox has no UIDVALIDITY")
+        # EXAMINE's own EXISTS is the inbox's size, not a message that just arrived.
+        self.exists_seen = False
         return codes[b"UIDVALIDITY"], codes.get(b"UIDNEXT")
 
     async def _search(self, criteria: str) -> list[int]:

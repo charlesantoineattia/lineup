@@ -245,6 +245,22 @@ async def test_idle_is_renewed_before_the_server_drops_it(imap, tmp_path):
     assert imap.commands.count("IDLE") >= 3 and imap.connections == 1
 
 
+async def test_the_inboxs_own_size_is_not_a_push(imap):
+    reader, writer = await imap.opener(imap.port)("imap.example.com", 993)
+    client = mail_watch.IdleClient(reader, writer)
+    await client.greeting()
+    await client.login("sam", PASSWORD)
+    await client.examine("INBOX")
+    # EXAMINE answers "* 2 EXISTS": IDLE must still wait for a real arrival.
+    assert await client.idle(0.2) is False
+    imap.idle_started.clear()
+    waiting = asyncio.create_task(client.idle(5))
+    await asyncio.wait_for(imap.idle_started.wait(), 5)
+    imap.push(3)
+    assert await asyncio.wait_for(waiting, 5) is True
+    await client.close()
+
+
 async def test_a_dropped_connection_comes_back_and_tells_what_came_meanwhile(
     imap, tmp_path, monkeypatch
 ):
