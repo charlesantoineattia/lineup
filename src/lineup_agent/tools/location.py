@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 
 from lineup_agent.hub_location import NEAR_M, HubLocation, distance_m
 from lineup_agent.hub_location_history import Stay
-from lineup_agent.tools.base import Tool, ToolContext, ToolError
+from lineup_agent.tools.base import POSITIONS_LOCKED, Tool, ToolContext, ToolError
 from lineup_agent.tools.place_names import PlaceNamer
 
 # A position older than this is given as stale: the phone may be off or offline.
@@ -255,6 +255,8 @@ def build_location_tools(
     tz = ZoneInfo(timezone)
 
     async def get_my_location(_args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+        if ctx.positions_locked:
+            raise ToolError(POSITIONS_LOCKED)
         ctx.account_read = True
         result = await with_address(
             describe_location(location, datetime.now(UTC), tz, home_name), location, namer
@@ -265,6 +267,8 @@ def build_location_tools(
         return result
 
     async def get_my_location_history(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+        if ctx.positions_locked:
+            raise ToolError(POSITIONS_LOCKED)
         ctx.account_read = True
         history = location.history
         if history is None or history.days == 0:

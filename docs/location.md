@@ -60,9 +60,11 @@ never cached, in the browser or by the app.
 - Removing a device in the app deletes its passkeys; Réglages lists every browser's passkey
   and removes one. The server keeps their public keys only (`hub.sqlite`), and needs the
   `hub` extra (py_webauthn), which the Docker image installs.
-- What the passkey does not cover: the chat. The assistant answers "where was I yesterday?"
-  in any chat, the web app's included, as on the phone, where the chat is not behind Face
-  ID either.
+- **The chat too.** Asked "where was I yesterday?" or "where am I?" from a browser that has
+  not passed its passkey check, the assistant says to unlock your positions in Lieux first;
+  and a reply that told a position (asked from your phone, or a task your arrival started)
+  shows there as a locked line until you unlock. WhatsApp, Telegram and the phone app
+  answer as before.
 
 How it works, for developers: [hub-api.md §2.6](hub-api.md#26-passkeys-of-the-web-app).
 

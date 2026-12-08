@@ -193,6 +193,9 @@ class Agent:
         """
         conv.turn += 1
         kept = text if journal_text is None else journal_text
+        # The journal keeps another text when this one says where the user went (a zone
+        # task's crossing): what the request says is about the user's positions.
+        tells_positions = journal_text is not None and journal_text != text
         turn = Turn(display, kept, scheduled, quoted, [f.filename for f in files or []])
         started = time.monotonic()
         if progress is not None:
@@ -231,6 +234,7 @@ class Agent:
         )
         ctx.job_grant = job_grant if scheduled else None
         ctx.locked = locked
+        ctx.tells_positions = tells_positions
         request_context.set(ctx)
         ctx.name_hosts(own)
         # The agent's earlier words and results must not leave in what it writes now; what

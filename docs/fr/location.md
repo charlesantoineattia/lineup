@@ -1,6 +1,6 @@
 ---
 source: docs/location.md
-source-sha256: c98c6def13929e27d6af7e10a1cadc063f8f829aab63183c50a8ab4a7a78d0c2
+source-sha256: 071b3a92137eecbbaf9dfbe5e67af552a1758d0d0d3324264a8e3757761e324c
 ---
 
 # Où vous êtes
@@ -72,9 +72,12 @@ navigateur ni par l'app.
 - Supprimer un appareil dans l'app supprime ses clés d'accès ; Réglages liste la clé de
   chaque navigateur et en supprime une. Le serveur ne garde que leurs clés publiques
   (`hub.sqlite`), et il lui faut l'extra `hub` (py_webauthn), que l'image Docker installe.
-- Ce que la clé d'accès ne couvre pas : la discussion. L'assistant répond à « où étais-je
-  hier ? » dans toute discussion, celle de l'app web comprise, comme sur le téléphone, où la
-  discussion n'est pas non plus derrière Face ID.
+- **La discussion aussi.** À « où étais-je hier ? » ou « où suis-je ? » venu d'un navigateur
+  qui n'a pas passé sa vérification par clé d'accès, l'assistant répond de déverrouiller
+  d'abord vos positions dans Lieux ; et une réponse qui a donné une position (demandée depuis
+  votre téléphone, ou une tâche lancée par votre arrivée) y apparaît comme une ligne
+  verrouillée jusqu'au déverrouillage. WhatsApp, Telegram et l'app du téléphone répondent
+  comme avant.
 
 Comment ça marche, pour les développeurs : [hub-api.md §2.6](../hub-api.md#26-passkeys-of-the-web-app).
 

@@ -29,7 +29,7 @@ import json
 import logging
 import secrets
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -197,6 +197,25 @@ def check_positions(request: Request, device: Device) -> None:
     refusal = positions_refusal(request, device)
     if refusal is not None:
         raise refusal
+
+
+def positions_locked_for(request: Request, device: Device) -> bool:
+    """The device may not read the user's positions now (``positions_refusal``)."""
+    return positions_refusal(request, device) is not None
+
+
+async def as_device[T](locked: bool, work: Awaitable[T]) -> T:
+    """Runs the work a device's message or tap started (a chat turn): with ``locked``, the
+    location tools of every request answered inside it refuse (``ToolContext``)."""
+    # Here, not at the top: the tools package imports the location module, which imports
+    # this one.
+    from lineup_agent.tools.base import positions_locked
+
+    token = positions_locked.set(locked)
+    try:
+        return await work
+    finally:
+        positions_locked.reset(token)
 
 
 # --- The relying party -----------------------------------------------------------------------

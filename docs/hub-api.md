@@ -377,6 +377,17 @@ Passkey = {"id": "pk_3f9a1c2b4d5e6f70", "device": "d_3f9a1c2b", "device_name": "
   device paired with an untrusted code, `403 untrusted_pairing`. `PUT /location` and `POST
   /location/transitions` answer such a device only what it sent, never the kept position
   and transitions. A trusted native app is unchanged: its own lock applies.
+- **The chat (§20)**: a message, a choice answered, an approval in the app's thread or a
+  request to the assistant (§9.5) sent by a device without the right (a browser without a
+  live step-up, a device paired with an untrusted code) is answered with the location
+  tools refusing (`get_my_location`, `get_my_location_history`: "unlock your positions in
+  Places"); `hub_passkeys.as_device` sets it for the whole turn, through the chat's queue.
+  A reply said after a location tool, or by a task a zone crossing started, carries
+  `"positions": true`; such a device gets its text replaced by a line saying so, with no
+  files, transcript or card, in `GET /chat/messages`, the event stream (checked at each
+  event, so a step-up that runs out hides what follows) and the thread's progress line.
+  The web app sends its live step-up token on every call, so an unlocked browser reads
+  and asks as the phone does. WhatsApp, Telegram and the Apple app are unchanged.
 - **Kept**: the public key, credential id, signature counter, rpId and origin of each
   passkey, in `HUB_DIR/hub.sqlite` (mode 600), bound to its device: revoking the device
   deletes them (§2.3), and a passkey cannot answer for another device.

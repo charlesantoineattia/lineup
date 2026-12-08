@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HubClient } from '../../api/client';
+import { hub } from '../../api/hub';
 import { currentStepUp, forgetStepUp, passkeysSupported, unlockWithPasskey } from '../../auth/passkey';
 import { fixtures } from '../../test/fixtures';
 import { mockFetch, renderApp, signIn } from '../../test/renderApp';
@@ -88,6 +89,24 @@ describe('the step-up token', () => {
     expect(JSON.stringify({ ...sessionStorage })).not.toContain('su_');
     vi.advanceTimersByTime(4.5 * 60_000 + 1);
     expect(currentStepUp()).toBeNull();
+    webauthn.restore();
+  });
+
+  it('goes with every call while it lives, so the chat may say where the user was', async () => {
+    signIn();
+    const webauthn = fakeWebAuthn();
+    const calls = mockFetch({
+      'POST /hub/v1/passkeys/assertion-options': { body: { options: { challenge: b64url('c'), allowCredentials: [] } } },
+      'POST /hub/v1/passkeys/step-up': { body: { step_up: 'su_token', expires_at: '2026-11-26T09:05:00Z' } },
+      'GET /hub/v1/chat/messages': { body: { messages: [], before: null } },
+    });
+    await hub.request('/chat/messages', { etag: false });
+    await unlockWithPasskey(hub);
+    await hub.request('/chat/messages', { etag: false });
+    forgetStepUp();
+    await hub.request('/chat/messages', { etag: false });
+    const reads = calls.filter((call) => call.path === '/hub/v1/chat/messages');
+    expect(reads.map((call) => call.headers.get('X-Hub-Step-Up'))).toEqual([null, 'su_token', null]);
     webauthn.restore();
   });
 });

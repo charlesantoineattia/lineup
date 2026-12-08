@@ -62,10 +62,16 @@ from lineup_agent.hub import (
     respond,
     visible,
 )
+from lineup_agent.hub_passkeys import as_device, positions_locked_for
 from lineup_agent.hub_push import Event
 from lineup_agent.hub_store import hide_pairing_codes
 from lineup_agent.i18n import strings
-from lineup_agent.tools.base import read_level, request_context, strictest_read
+from lineup_agent.tools.base import (
+    positions_locked,
+    read_level,
+    request_context,
+    strictest_read,
+)
 from lineup_agent.transcription import MAX_MINUTES
 
 log = logging.getLogger(__name__)
@@ -361,6 +367,8 @@ class AppChat:
         self.asking = 0
         self.since: str | None = None
         self.progress: str | None = None
+        # The progress line was said after a location tool (hidden_positions).
+        self.progress_positions = False
         self._streams: dict[asyncio.Queue[tuple[str, Any, int | None]], str] = {}
         self.message_limiter = RateLimiter(MESSAGES_PER_MINUTE, 60)
         self.decision_limiter = RateLimiter(DECISIONS_PER_MINUTE, 60)
@@ -380,6 +388,10 @@ class AppChat:
         elif self.asking and under is None:
             kind = "progress"
             self.progress = text[:200]
+            request = request_context.get()
+            self.progress_positions = request is not None and bool(
+                request.position_words or request.tells_positions
+            )
             self.publish("state", self.state())
         else:
             kind = "text"
@@ -498,6 +510,14 @@ class AppChat:
             "items": items or [],
             "choice": choice,
         }
+        if (
+            role == "assistant"
+            and request is not None
+            and (request.position_words or request.tells_positions)
+        ):
+            # Said after a location tool told where the user is or was: a browser that has
+            # not passed its passkey check gets it hidden (hidden_positions).
+            message["positions"] = True
         message = self.log.add(message, ref)
         if (
             current is not None
@@ -607,11 +627,30 @@ class AppChat:
 
     def state(self) -> dict[str, Any]:
         current = self._current
-        return {
+        state = {
             "working": bool(self.asking) or current is not None,
             "turn": current.id if current is not None else None,
             "since": self.since or (current.started_at if current is not None else None),
             "progress": self.progress,
+        }
+        if self.progress is not None and self.progress_positions:
+            state["positions"] = True
+        return state
+
+    def hidden_positions(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A message or the state as a device that may not read the user's positions gets
+        it: what was said after a location tool, replaced by a line saying so."""
+        if not data.get("positions"):
+            return data
+        if "progress" in data and "role" not in data:
+            return {**data, "progress": None}
+        return {
+            **data,
+            "text": self._s.chat_positions_hidden,
+            "transcript": None,
+            "files": [],
+            "items": [],
+            "choice": None,
         }
 
     def publish(self, event: str, data: Any, event_id: int | None = None) -> None:
@@ -756,7 +795,11 @@ class AppChat:
         """A request sent from elsewhere in the app (docs/hub-api.md §9.5): a message of
         the user's in the thread, answered in its turn."""
         message = self.add("user", "text", text=text)
-        turn = self.submit(message["id"], lambda t: self.answer(t, text, []), counted=False)
+        # Sent from a browser without a passkey check: the turn, run by the worker, keeps it.
+        locked = positions_locked.get()
+        turn = self.submit(
+            message["id"], lambda t: as_device(locked, self.answer(t, text, [])), counted=False
+        )
         await turn.ended.wait()
 
     def thread(self) -> dict[str, Any]:
@@ -848,7 +891,8 @@ def _int(request: Request, key: str, low: int, high: int) -> int | None:
 @router.get("/chat")
 async def get_chat(request: Request, me: AppDevice) -> Response:
     chat = _chat(request)
-    threads = [chat.thread()]
+    lineup = chat.thread()
+    threads = [chat.hidden_positions(lineup) if positions_locked_for(request, me) else lineup]
     for name, session in _sessions(request).items():
         if name == LINEUP:
             continue
@@ -874,7 +918,10 @@ async def list_messages(request: Request, me: AppDevice) -> Response:
     after = _int(request, "after", 0, 2**62)
     limit = _int(request, "limit", 1, 100) or PAGE
     messages, older = chat.log.page(before, after, limit)
-    return respond(request, {"messages": [chat.shown(m) for m in messages], "before": older})
+    shown = [chat.shown(m) for m in messages]
+    if positions_locked_for(request, me):
+        shown = [chat.hidden_positions(m) for m in shown]
+    return respond(request, {"messages": shown, "before": older})
 
 
 def _text(body: dict[str, Any]) -> str:
@@ -951,8 +998,11 @@ async def send_message(request: Request, me: AppDevice) -> Response:
         message = chat.add("user", kind, text=text, files=kept, device=me.id)
         voice = voices[0] if voices else None
         others = [] if voice else files
+        # A browser without a passkey check: the location tools refuse in this turn.
+        hidden = positions_locked_for(request, me)
         turn = chat.submit(
-            message["id"], lambda t: chat.answer(t, text, others, voice, locked=locked)
+            message["id"],
+            lambda t: as_device(hidden, chat.answer(t, text, others, voice, locked=locked)),
         )
         log.info(
             "Hub chat message from %s (%d characters, %d files%s)",
@@ -998,13 +1048,19 @@ async def chat_events(request: Request, me: AppDevice) -> Response:
     stream = chat.open_stream(me.id)
     lineup = _proposals(request, chat, LINEUP)
 
+    def seen(data: Any) -> Any:
+        # Asked at each event: a step-up token that ran out hides what follows.
+        if isinstance(data, dict) and positions_locked_for(request, me):
+            return chat.hidden_positions(data)
+        return data
+
     async def events() -> AsyncIterator[str]:
         try:
             if after is not None:
                 messages, _ = chat.log.page(None, after, 100)
                 for message in messages:
-                    yield sse("message", chat.shown(message), message["seq"])
-            yield sse("state", chat.state())
+                    yield sse("message", seen(chat.shown(message)), message["seq"])
+            yield sse("state", seen(chat.state()))
             yield sse("proposals", {"thread": LINEUP, "proposals": lineup})
             loop = asyncio.get_running_loop()
             ends = loop.time() + STREAM_SECONDS
@@ -1018,7 +1074,7 @@ async def chat_events(request: Request, me: AppDevice) -> Response:
                         break
                     yield ": keep-alive\n\n"
                     continue
-                yield sse(event, data, event_id)
+                yield sse(event, seen(data), event_id)
                 if event in ("message", "message_changed") and data.get("kind") == "proposals":
                     current = _proposals(request, chat, LINEUP)
                     yield sse("proposals", {"thread": LINEUP, "proposals": current})
@@ -1125,7 +1181,10 @@ async def _decide(request: Request, me: Any, approving: bool) -> Response:
                 if go is not None:
                     _went(chat, thread, go, outcome)
                     if thread == LINEUP:
-                        chat.submit(None, lambda t: session.go_on(go), counted=False)
+                        locked = positions_locked_for(request, me)
+                        chat.submit(
+                            None, lambda t: as_device(locked, session.go_on(go)), counted=False
+                        )
                     else:
                         chat.background(session.go_on(go))
             else:
@@ -1211,7 +1270,10 @@ async def answer_choice(choice_id: str, request: Request, me: AppDevice) -> Resp
     session = chat.session
     assert session is not None
     picked = [*selected, chat._s.poll_validate] if choice["multiple"] else list(selected)
-    turn = chat.submit(None, lambda t: session.chose(choice["id"], picked), counted=False)
+    locked = positions_locked_for(request, me)
+    turn = chat.submit(
+        None, lambda t: as_device(locked, session.chose(choice["id"], picked)), counted=False
+    )
     return respond(request, {"turn": turn.as_json()}, 202)
 
 

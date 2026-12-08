@@ -71,6 +71,9 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith(API_PREFIX)) {
     if (NO_CACHE_API.some((path) => url.pathname.startsWith(path))) return;
+    // Read with a passkey check: what it unlocked (a reply saying where the user was) is
+    // never kept for later.
+    if (request.headers.has('X-Hub-Step-Up')) return;
     event.respondWith(apiNetworkFirst(request));
     return;
   }
