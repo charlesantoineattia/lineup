@@ -1,6 +1,6 @@
 ---
 source: docs/foresight.md
-source-sha256: 736ac764754177167bacda687fc67759fe9f334246cd4d1a8f56777c1dd09b59
+source-sha256: c7f2d5b9fb8fdac54342d553629356c0265748729c88deb157acb44c0b15e144
 ---
 
 # Ce que l'assistant apprend de vous
@@ -104,10 +104,12 @@ suivante.
 
 ## Dans l'app Lineup
 
-L'écran Portrait de l'app ([hub-api.md](../hub-api.md) §21) montre tout d'un coup : le
-portrait que vous avez adopté et celui qui attend, ligne par ligne, les faits de la
-mémoire avec le jour où chacun a été écrit, les faits qu'une nuit garderait, et la
-réussite des pronostics. Là, vous adoptez le portrait qui attend après en avoir écarté ou
+L'écran Portrait de l'app ([hub-api.md](../hub-api.md) §21) dit ce que l'assistant sait
+de vous aujourd'hui : le portrait qui attend, ligne par ligne, celui que vous avez adopté,
+les faits de la mémoire avec le jour où chacun a été écrit, et vos habitudes telles qu'elles
+ont été devinées puis vérifiées, en mots plutôt qu'en chiffres. Ce qu'une nuit a appris et
+qui attend encore votre oui se règle sur l'écran Rêves, nuit par nuit ; l'écran Portrait y
+mène. Là, vous adoptez le portrait qui attend après en avoir écarté ou
 reformulé des lignes, vous le refusez, vous reformulez ou oubliez une ligne du portrait
 adopté ou un fait de la mémoire. Chaque changement est votre geste ; un portrait n'est
 adopté que tel que l'app l'a montré en entier, et une ligne que vous écrivez ne garde ni
