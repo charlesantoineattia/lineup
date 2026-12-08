@@ -102,6 +102,9 @@ src/lineup_agent/
                     counted, asked about by the code, applied by ToolRegistry.run
   followups.py      emails followed up: the code watches the Sent folder and the inboxes,
                     asks in the chat, and starts the follow-up's draft on the user's tap
+  mail_watch.py     new mail as it arrives: one IMAP IDLE connection per mailbox, the new
+                    ids handed to a repeating task's run; MailTold keeps it and the tasks
+                    from telling one email twice
   guides.py         workout programmes, recipes and step-by-step guides, and the sessions
                     logged (GuideStore, docs/guides.md); hub_guides.py serves them to Lineup
   meals.py          the food journal, its background estimates and each day's advice
@@ -338,7 +341,8 @@ and `profile.json` (the guesses, ideas and the portrait).
 `coder-sessions.json` (what was already told of the coder's sessions).
 `HUB_DIR/features.json` (the features switched in the Lineup app, read before the tools
 are built: `hub_features.with_choices`).
-`standing-approvals.json`, `memory-copy/`, `followups.json`, `guides/` (unless `GUIDES_DIR`), `meals/` (unless
+`standing-approvals.json`, `memory-copy/`, `followups.json`, `mail-watch.json` and
+`mail-told.json` (the mail watch: last message seen, emails already handled), `guides/` (unless `GUIDES_DIR`), `meals/` (unless
 `MEALS_DIR`). In the hub's folder, with `LOCATION_ENABLED`: `location.json`, `places.json`,
 `location-history.sqlite`, `location-settings.json`.
 `pet-alerts.json`, `departure.json` (the departure under way, Lineup's switch of the check),

@@ -125,6 +125,7 @@ WATCHERS = (
     "foresight",
     "standing_approvals",
     "follow_ups",
+    "mail_realtime",
     "sentinel",
 )
 

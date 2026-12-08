@@ -144,6 +144,7 @@ from lineup_agent.lineup_links import router as lineup_links_router
 from lineup_agent.lineup_web import router as lineup_web_router
 from lineup_agent.llm import ANTHROPIC, LLMClient, LLMError, build_llm_client
 from lineup_agent.loop_watchdog import LoopWatchdog
+from lineup_agent.mail_watch import Arrival, MailTold, MailWatch, new_mail_request
 from lineup_agent.meals import MealStore, llm_meal_adviser, llm_meal_estimator
 from lineup_agent.notify import NotifyError, Ntfy
 from lineup_agent.pet_alerts import PetAlerts
@@ -674,7 +675,9 @@ def build_registry(
         registry.extend(build_calendar_tools(merged, settings.timezone, settings.language))
         registry.calendar = merged
     mailboxes = [ImapMailbox(account) for account in settings.mail_accounts]
-    registry.extend(build_email_tools(mailboxes, settings.timezone))
+    # What the mail watch handled as it arrived, kept apart in the tasks' runs (lifespan).
+    registry.mail_told = MailTold(Path(settings.data_dir) / "mail-told.json") if mailboxes else None
+    registry.extend(build_email_tools(mailboxes, settings.timezone, registry.mail_told))
     writable = [m for m in mailboxes if m.writable]
     registry.extend(build_draft_tools(writable, settings.language))
     registry.followups = None
@@ -2053,6 +2056,32 @@ def build_task_runner(app: FastAPI, http: httpx.AsyncClient) -> TaskRunner | Non
     )
 
 
+def build_mail_watch(app: FastAPI, told: MailTold | None) -> MailWatch | None:
+    """New mail as it arrives (mail_watch.py), told through the run a repeating task gets:
+    tainted from the start, silent when nothing matters."""
+    settings: Settings = app.state.settings
+    accounts = [account for account in settings.mail_accounts if account.realtime]
+    if not settings.mail_realtime or not accounts or told is None:
+        return None
+    if reports_reach(settings) is None:
+        return None
+    s = strings(settings.language)
+
+    async def tell(arrivals: list[Arrival]) -> None:
+        await run_task(
+            app, s.new_mail_title, new_mail_request(s.new_mail_request, arrivals), repeating=True
+        )
+
+    return MailWatch(
+        accounts,
+        told,
+        Path(settings.data_dir) / "mail-watch.json",
+        tell,
+        settings.timezone,
+        (settings.mail_realtime_from_hour, settings.mail_realtime_to_hour),
+    )
+
+
 def task_reports_file(settings: Settings) -> Path:
     return Path(settings.data_dir) / "tasks-reports.json"
 
@@ -3092,6 +3121,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             # An arrival or a departure starts the tasks waiting for it (on_zone).
             location.store.observe(runner.on_zone)
     app.state.task_runner = runner
+    app.state.mail_watch = build_mail_watch(app, getattr(registry, "mail_told", None))
+    if app.state.mail_watch is not None:
+        background.append(app.state.mail_watch.run)
     if location is not None and location.history is not None:
         background.append(location.history.purge_forever)
     # Coding jobs, the coder's permission prompts and the nightly review (docs/jobs.md).
@@ -3156,6 +3188,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "foresight": app.state.foresight is not None,
                 "standing_approvals": registry.autonomy is not None,
                 "follow_ups": watching_follow_ups is not None,
+                "mail_realtime": app.state.mail_watch is not None,
                 "sentinel": isinstance(sentinel, Sentinel),
             }
         )
@@ -3165,6 +3198,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         {
             "Home Assistant": ha is not None,
             "tasks the agent runs by itself": runner is not None,
+            "new mail as it arrives (IMAP IDLE)": app.state.mail_watch is not None,
             "coding jobs": job_runner is not None,
             "chat (" + ", ".join(app.state.chats) + ")" if app.state.chats else "chat": bool(
                 app.state.chats

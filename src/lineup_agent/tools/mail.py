@@ -32,7 +32,7 @@ from email.message import EmailMessage
 from email.policy import default as default_policy
 from email.utils import formatdate, getaddresses, parsedate_to_datetime
 from html.parser import HTMLParser
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 from zoneinfo import ZoneInfo
 
 from lineup_agent.config import MailAccount
@@ -47,6 +47,9 @@ from lineup_agent.tools.base import (
     ToolError,
 )
 from lineup_agent.tools.likeness import subject_key
+
+if TYPE_CHECKING:
+    from lineup_agent.mail_watch import MailTold
 
 MAX_MESSAGES_PER_ACCOUNT = 25
 MAX_HOURS = 30 * 24
@@ -155,6 +158,7 @@ class MailSummary:
     deleted: bool = False
     recipients: str = ""
     sent: bool = False
+    message_id: str = ""
 
 
 class MailSource(Protocol):
@@ -228,6 +232,7 @@ def parse_message(raw: bytes, account: str, unread: bool) -> MailSummary | None:
         unread=unread,
         snippet=_snippet(message),  # type: ignore[arg-type]
         recipients=", ".join(str(message[h]) for h in ("to", "cc") if message[h]),
+        message_id=str(message["message-id"] or "").strip(),
     )
 
 
@@ -1541,7 +1546,18 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
     ]
 
 
-def build_email_tools(sources: list[MailSource], timezone: str) -> list[Tool]:
+TOLD_NOTE = (
+    "Emails with told_in_real_time were already handled when they arrived (the user was "
+    "told what mattered then): don't report them again; act on one only when this task "
+    "asks for something else with it (filing a document, a parcel)."
+)
+
+
+def build_email_tools(
+    sources: list[MailSource], timezone: str, told: MailTold | None = None
+) -> list[Tool]:
+    """``told``: the emails the mail watch handled (mail_watch.py), kept apart in scheduled
+    runs."""
     if not sources:
         return []
     tz = ZoneInfo(timezone)
@@ -1567,9 +1583,9 @@ def build_email_tools(sources: list[MailSource], timezone: str) -> list[Tool]:
 
     async def gathered(
         calls: list[Any], offset: int, limit: int
-    ) -> tuple[list[dict[str, Any]], bool, list[str]]:
+    ) -> tuple[list[dict[str, Any]], bool, list[str], list[MailSummary]]:
         """One page of the accounts' emails merged newest first, whether more are older,
-        and the accounts that couldn't be read."""
+        the accounts that couldn't be read, and the page's emails as read."""
         results = await asyncio.gather(*calls, return_exceptions=True)
         messages: list[MailSummary] = []
         errors = []
@@ -1596,9 +1612,25 @@ def build_email_tools(sources: list[MailSource], timezone: str) -> list[Tool]:
             }
             for m in messages[offset : offset + limit]
         ]
-        return page, len(messages) > offset + limit, errors
+        return page, len(messages) > offset + limit, errors, messages[offset : offset + limit]
 
-    async def get_recent_emails(args: dict[str, Any], _: ToolContext) -> dict[str, Any]:
+    def told_apart(page: list[dict[str, Any]], shown: list[MailSummary]) -> bool:
+        """In a scheduled run: marks the emails the mail watch already handled as they
+        arrived, and notes the others as seen by a task, so neither tells one twice."""
+        assert told is not None
+        marked = False
+        for item, summary in zip(page, shown, strict=True):
+            if summary.sent:
+                continue
+            key = told.key(summary.message_id, summary.uid)
+            if told.by(summary.account, key) == "watch":
+                item["told_in_real_time"] = True
+                marked = True
+            else:
+                told.mark(summary.account, [key], "task")
+        return marked
+
+    async def get_recent_emails(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         hours = number(args, "hours", 24, MAX_HOURS)
         limit = number(args, "limit", MAX_MESSAGES_PER_ACCOUNT, MAX_LIMIT)
         offset = number(args, "offset", 0, MAX_LISTED - limit, low=0)
@@ -1606,15 +1638,17 @@ def build_email_tools(sources: list[MailSource], timezone: str) -> list[Tool]:
         since = datetime.now(UTC) - timedelta(hours=hours)
         # One more than the page, so the page says whether older ones remain.
         count = offset + limit + 1
-        emails, more, errors = await gathered(
+        emails, more, errors, shown = await gathered(
             [s.recent(since, unread_only, count) for s in selected(args)], offset, limit
         )
+        marked = told is not None and ctx.scheduled and told_apart(emails, shown)
         return {
             "hours": hours,
             "unread_only": unread_only,
             "count": len(emails),
             "emails": emails,
             **({"more": f"older ones: offset {offset + limit}"} if more else {}),
+            **({"note": TOLD_NOTE} if marked else {}),
             "errors": errors,
         }
 
@@ -1625,7 +1659,7 @@ def build_email_tools(sources: list[MailSource], timezone: str) -> list[Tool]:
         limit = number(args, "limit", MAX_MESSAGES_PER_ACCOUNT, MAX_LIMIT)
         since = datetime.now(UTC) - timedelta(days=days)
         sent = args.get("sent")
-        emails, more, errors = await gathered(
+        emails, more, errors, _ = await gathered(
             [
                 s.search(terms, since, limit + 1, received=sent is not True, sent=sent is not False)
                 for s in selected(args)

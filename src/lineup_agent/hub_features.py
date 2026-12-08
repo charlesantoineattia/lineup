@@ -116,6 +116,12 @@ def _writable_mail(settings: Settings) -> bool:
     return settings.chat_enabled and any(account.write for account in settings.mail_accounts)
 
 
+def _mail_watch_ready(settings: Settings) -> bool:
+    """What main.build_mail_watch needs besides MAIL_REALTIME: a mailbox and a way to tell."""
+    reach = settings.tasks_store != "off" and (settings.chat_enabled or bool(settings.ntfy_url))
+    return reach and any(account.realtime for account in settings.mail_accounts)
+
+
 def _sentinel_ready(settings: Settings) -> bool:
     reach = settings.chat_enabled or bool(settings.ntfy_url)
     watched = (
@@ -285,6 +291,18 @@ FEATURES: tuple[Feature, ...] = (
         _wizard("Needs the night dreams (DREAMS_ENABLED)", "Il faut les rêves (DREAMS_ENABLED)"),
         requires=lambda s: s.dreams_enabled,
         runs=lambda s: s.foresight_enabled and s.dreams_enabled,
+    ),
+    Feature(
+        "mail_realtime",
+        "MAIL_REALTIME",
+        {"en": "New mail as it arrives", "fr": "Nouveaux mails en temps réel"},
+        _wizard(
+            "Needs a mailbox (MAIL_ACCOUNTS) and a way to reach you (a chat or ntfy)",
+            "Il faut une boîte mail (MAIL_ACCOUNTS) et un moyen de vous joindre (une "
+            "discussion ou ntfy)",
+        ),
+        requires=_mail_watch_ready,
+        runs=lambda s: s.mail_realtime and _mail_watch_ready(s),
     ),
     Feature(
         "memory_notes",

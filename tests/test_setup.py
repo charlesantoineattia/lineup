@@ -708,10 +708,10 @@ def test_features_are_added_to_an_existing_env_without_touching_the_rest(tmp_pat
         "MAIL_ACCOUNTS=\n"
     )
     path.write_text(before)
-    # Add; Docker; the features; a mailbox; the hosting provider; the browser's three names
-    # and no VPN.
+    # Add; Docker; the features; a mailbox and new mail as it arrives; the hosting provider;
+    # the browser's three names and no VPN.
     answers = ["", "", "mail, hosting, browser"]
-    answers += ["other", "Work", "mail.example.com", "sam", "n", "n"]
+    answers += ["other", "Work", "mail.example.com", "sam", "n", "n", ""]
     answers += ["hetzner", "", "", "", "n"]
     read, queue = scripted(answers)
     read_secret, secret_queue = scripted(["mail-pass", "api-secret"])
@@ -814,12 +814,20 @@ def test_a_mailbox_is_asked_for_by_provider_and_only_read_unless_agreed():
     assert (second["name"], second["host"], second["write"]) == ("Work", "mail.example.com", True)
     assert not MailAccount(**first).write and MailAccount(**second).write
 
-    # The mail feature: one mailbox at least, then as many as wanted.
-    read, queue = scripted([*answers[:4], "y", *answers[4:], ""])
+    # The mail feature: one mailbox at least, then as many as wanted; new mail as it arrives
+    # is on unless turned down.
+    read, queue = scripted([*answers[:4], "y", *answers[4:], "", ""])
     read_secret, _ = scripted(["app-pass", "other-pass"])
     env = {}
     setup.ask_mail(setup.Prompter(read, read_secret, lambda _: None), env)
     assert queue == [] and json.loads(env["MAIL_ACCOUNTS"]) == [first, second]
+    assert "MAIL_REALTIME" not in env
+
+    read, queue = scripted([*answers[:4], "", "n"])
+    read_secret, _ = scripted(["app-pass"])
+    env = {}
+    setup.ask_mail(setup.Prompter(read, read_secret, lambda _: None), env)
+    assert queue == [] and env["MAIL_REALTIME"] == "false"
 
 
 def test_a_calendar_on_another_server_asks_for_both_addresses():

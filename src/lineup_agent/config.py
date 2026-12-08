@@ -133,6 +133,9 @@ class MailAccount(BaseModel):
     drafts: str | None = None
     sent: str | None = None
     trash: str | None = None
+    # Watch the inbox for new mail as it arrives (IMAP IDLE, mail_watch.py) when
+    # MAIL_REALTIME is on. Off: this account is only read by the tasks and on request.
+    realtime: bool = True
 
 
 class McpServer(BaseModel):
@@ -567,6 +570,12 @@ class Settings(BaseSettings):
     # whether to draft a reminder. Needs an account with "write" and a chat channel.
     follow_ups: bool = True
     follow_up_days: int = Field(5, ge=1, le=30)
+    # New mail as it arrives (docs/mail-calendar.md): one IMAP IDLE connection per account
+    # whose "realtime" is on; what matters is told between these hours, the rest is left to
+    # the tasks. Needs a way to reach the user (a chat or ntfy).
+    mail_realtime: bool = True
+    mail_realtime_from_hour: int = Field(7, ge=0, le=23)
+    mail_realtime_to_hour: int = Field(22, ge=1, le=24)
 
     # --- Travel time from home (OpenStreetMap: Nominatim + OSRM, no key) ---------------
     travel_enabled: bool = True
