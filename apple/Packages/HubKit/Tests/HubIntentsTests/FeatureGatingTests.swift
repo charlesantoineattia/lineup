@@ -17,12 +17,12 @@ struct FeatureGatingTests {
                "served": false, "switchable": true, "missing": null, "restart_needed": true},
               {"name": "kb", "label": "Base de connaissances", "setting": "KB_URL", "on": false, "default": true,
                "served": false, "switchable": false, "missing": "Il faut KB_URL et KB_TOKEN.", "restart_needed": false},
-              {"name": "dreams", "label": "Rêves", "setting": "DREAMS_ENABLED", "on": true, "default": false,
+              {"name": "car", "label": "Voiture", "setting": "CAR_PROVIDER", "on": true, "default": false,
                "served": true, "switchable": true, "missing": null, "restart_needed": true}
             ]}
             """#.utf8)
         let list = try HubJSON.decoder().decode(FeatureList.self, from: body)
-        #expect(list.features.map(\.name) == ["meals", "kb", "dreams"])
+        #expect(list.features.map(\.name) == ["meals", "kb", "car"])
         #expect(list.features[0].feature == .meals && list.features[0].isDefaultOn)
         #expect(list.features[0].pendingRestart == .stillUsedUntilRestart)
         #expect(list.features[1].feature == .knowledge && list.features[1].missing == "Il faut KB_URL et KB_TOKEN.")

@@ -35,6 +35,10 @@ export const DEEP_LINKS = {
   log: 'log/:id',
   note: 'note/:id',
   pair: 'pair',
+  /** What the assistant learned about the user (docs/hub-api.md §21). */
+  portrait: 'portrait',
+  /** What the assistant thought about at night (§22). */
+  dreams: 'dreams',
 } as const;
 
 export type DeepLinkKind = keyof typeof DEEP_LINKS;
@@ -95,6 +99,8 @@ export const paths = {
   log: (id: string) => `/log/${enc(id)}`,
   note: (id: string) => `/note/${enc(id)}`,
   pair: () => '/pair',
+  portrait: () => '/portrait',
+  dreams: () => '/dreams',
 
   pullRequests: () => '/pr',
   reviews: () => '/review',

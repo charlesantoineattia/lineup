@@ -48,6 +48,9 @@ struct MockDatabase: Sendable {
     var sentinel = SentinelOverview(rules: [])
     var networkDevices: [NetworkDevice] = []
     var autonomy = AutonomyOverview(settings: AutonomySettings(enabled: true, threshold: 3))
+    /// What the assistant learned about the user (§21) and its nights (§22).
+    var portrait = PortraitPage()
+    var dreams: DreamsPage
     var settings: HubSettings
     var notification: NotificationText?
     /// The `n_…` id `notification` answers for: the Azure DevOps push's, as the fixtures pair them.
@@ -86,6 +89,9 @@ struct MockDatabase: Sendable {
         followUpSettings = load("followups-settings", as: FollowUpSettings.self) ?? FollowUpSettings(enabled: true, defaultDays: 5)
         sentinel = load("sentinel", as: SentinelOverview.self) ?? SentinelOverview(rules: [])
         autonomy = load("autonomy", as: AutonomyOverview.self) ?? AutonomyOverview(settings: AutonomySettings(enabled: true, threshold: 3))
+        portrait = load(empty ? "portrait-empty" : "portrait", as: PortraitPage.self) ?? PortraitPage()
+        dreams = load(empty ? "dreams-empty" : "dreams", as: DreamsPage.self)
+            ?? DreamsPage(today: LocalDay(clock.today) ?? LocalDay(year: 2026, month: 11, day: 26))
         notification = load("notification", as: NotificationText.self)
         notificationID = load("push-alert-work", as: PushPayloadIDs.self)?.hub.n
         let reminderList = load("reminders", as: RemindersResponse.self)

@@ -1,0 +1,16 @@
+{
+  "portrait": {"adopted": null, "waiting": null},
+  "memory": {"facts": [], "unavailable": false},
+  "to_keep": [],
+  "guesses": {
+    "days": 14,
+    "checked": 0,
+    "came_true": 0,
+    "sure_checked": 0,
+    "sure_came_true": 0,
+    "sure_from": 0.7,
+    "told_in_the_briefing": false,
+    "today": [],
+    "recent": []
+  }
+}

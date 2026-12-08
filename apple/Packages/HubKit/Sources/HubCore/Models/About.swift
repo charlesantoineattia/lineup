@@ -51,6 +51,10 @@ public enum HubFeature: String, CaseIterable, Codable, Hashable, Sendable {
     case followups
     case sentinel
     case autonomy
+    /// What the assistant learned about the user: the portrait, the memory, the guesses.
+    case portrait
+    /// What the assistant thought about at night.
+    case dreams
     /// "Envoyer à l'assistant", "Demander à l'assistant": a request answered in the chat.
     case requests
     /// A handoff sent to a coding job.
@@ -72,6 +76,8 @@ public enum HubFeature: String, CaseIterable, Codable, Hashable, Sendable {
         case "/followups": self = .followups
         case "/sentinel": self = .sentinel
         case "/autonomy": self = .autonomy
+        case "/portrait": self = .portrait
+        case "/dreams": self = .dreams
         default: return nil
         }
     }

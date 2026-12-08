@@ -71,6 +71,10 @@ import sentinelDevice from './responses/sentinel-device.json';
 import autonomy from './responses/autonomy.json';
 import autonomyGrant from './responses/autonomy-grant.json';
 import type { Autonomy, StandingGrant } from '../api/autonomy';
+import portrait from './responses/portrait.json';
+import dreams from './responses/dreams.json';
+import type { Dreams } from '../api/dreams';
+import type { Portrait } from '../api/portrait';
 import type { FollowUp, FollowUpSettings } from '../api/followups';
 import type { NetworkDevice, SentinelOverview } from '../api/sentinel';
 
@@ -137,6 +141,9 @@ export const fixtures = {
   sentinelDevice: sentinelDevice as unknown as { device: NetworkDevice },
   autonomy: autonomy as unknown as Autonomy,
   autonomyGrant: autonomyGrant as unknown as { grant: StandingGrant },
+  // Portrait and Rêves
+  portrait: portrait as unknown as Portrait,
+  dreams: dreams as unknown as Dreams,
 };
 
 /** A copy, so a test can change it freely. */

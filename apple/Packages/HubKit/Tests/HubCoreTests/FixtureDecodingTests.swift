@@ -33,6 +33,14 @@ nonisolated(unsafe) private let models: [String: any Codable.Type] = [
     "autonomy": AutonomyOverview.self,
     "autonomy-settings": AutonomySettings.self,
     "autonomy-grant": GrantResponse.self,
+    // Written by hand from the portrait and the dreams of docs/hub-api.md §21, §22
+    // (hub_portrait.py, hub_dreams.py).
+    "portrait": PortraitPage.self,
+    "portrait-empty": PortraitPage.self,
+    "portrait-memory-only": PortraitPage.self,
+    "dreams": DreamsPage.self,
+    "dreams-empty": DreamsPage.self,
+    "dream-answered": NightResponse.self,
     "refresh": RefreshResponse.self,
     "overview": Overview.self,
     "overview-pro": Overview.self,
@@ -191,7 +199,8 @@ private let nullable: [String: Set<String>] = [
     "reviews": ["updated"],
     "issues": ["updated", "closed"],
     "issue": ["updated", "closed"],
-    "recent": ["ended"],
+    // The sessions of the overview, and the guesses of the portrait (§21).
+    "recent": ["ended", "came_true"],
     "checks": ["link"],
     "changes": ["author", "file", "excerpt"],
     "attention": ["ref", "host", "at"],
@@ -232,6 +241,16 @@ private let nullable: [String: Set<String>] = [
     "log": ["step"],
     "request": ["finished_at"],
     "stays": ["accuracy_m", "zone", "address"],
+    // The portrait and the dreams (§21, §22).
+    "portrait": ["adopted", "waiting"],
+    "adopted": ["since"],
+    "waiting": ["night", "what_moved"],
+    "sections": ["title"],
+    "facts": ["since", "until", "answer"],
+    "last_night": ["text", "proposal", "told_at", "answer", "idea"],
+    "nights": ["text", "proposal", "told_at", "answer", "idea"],
+    "night": ["text", "proposal", "told_at", "answer", "idea"],
+    "idea": ["told_at", "taken", "answer"],
 ]
 
 private func withNulls(_ value: JSONValue, under parent: String? = nil) -> JSONValue {

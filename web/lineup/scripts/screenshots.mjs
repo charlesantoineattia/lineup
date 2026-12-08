@@ -62,8 +62,19 @@ const API = {
   'GET /hub/v1/sentinel': () => fixture('sentinel'),
   'GET /hub/v1/sentinel/devices': () => fixture('sentinel-devices'),
   'GET /hub/v1/autonomy': () => fixture('autonomy'),
+  // Portrait and Rêves
+  'GET /hub/v1/portrait': () => fixture('portrait'),
+  'GET /hub/v1/dreams': () => fixture('dreams'),
   ...persoApi(fixture),
 };
+
+// Portrait and Rêves, wide and at an iPhone's width (390 × 844); `-end` scrolled to the bottom.
+const NIGHT_SCREENS = [
+  { name: 'portrait', path: '/lineup/portrait' },
+  { name: 'portrait-end', path: '/lineup/portrait', scrollToEnd: true },
+  { name: 'dreams', path: '/lineup/dreams' },
+  { name: 'dreams-end', path: '/lineup/dreams', scrollToEnd: true },
+];
 
 // Réglages and the assistant's three screens.
 const ASSISTANT_SCREENS = [
@@ -232,6 +243,10 @@ try {
     );
     for (const screen of ASSISTANT_SCREENS) {
       files.push(await shoot(browser, base, { ...wide, ...screen }));
+    }
+    for (const screen of NIGHT_SCREENS) {
+      files.push(await shoot(browser, base, { ...wide, ...screen }));
+      files.push(await shoot(browser, base, { ...wide, ...screen, width: 390, height: 844 }));
     }
     for (const { narrow, ...screen } of PERSO_SCREENS) {
       files.push(await shoot(browser, base, { ...wide, ...screen }));
