@@ -35,7 +35,7 @@ export type Feature = (typeof FEATURES)[number];
 
 export interface About {
   assistant_name: string;
-  /** BCP 47 codes, the server's own language first. The app's words are French for now. */
+  /** BCP 47 codes, the server's own language first: the app speaks it unless the device chose. */
   languages: string[];
   /** Absent: every feature. */
   features?: string[];
