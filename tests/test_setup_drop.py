@@ -142,6 +142,47 @@ def test_what_the_web_page_writes_is_taken(folder, tmp_path):
     assert "compose/ollama.yml" in out.read_text()
 
 
+def test_every_group_the_page_offers_is_taken_and_nothing_to_connect_brings_a_secret(
+    folder, tmp_path
+):
+    everything = list(web.feature_groups.ITEMS)
+    answers = {"model": {"provider": "anthropic", "api_key": "sk-x"}, "features": everything}
+    env = web.build_env(answers, address=ADDRESS)
+    del env["AGENT_API_TOKEN"]
+    (folder / "apply.env").write_text(web.wizard.render(env))
+    code, out = run(folder, tmp_path)
+    assert code == 0
+    text = out.read_text()
+    # The speech model's part of the image, made by root from WHISPER_MODEL.
+    assert "WHISPER_MODEL=small" in text and "EXTRAS=documents,voice" in text
+    assert "WANTED_FEATURES=" in text and "STANDING_APPROVALS=true" in text
+    # Everything off that is on by default too.
+    reopen(tmp_path)
+    env = web.build_env({**answers, "features": []}, address=ADDRESS)
+    del env["AGENT_API_TOKEN"]
+    (folder / "apply.env").write_text(web.wizard.render(env))
+    assert run(folder, tmp_path)[0] == 0
+    assert "MEMORY_STORE=off" in out.read_text()
+
+
+def test_the_settings_the_groups_write_are_on_roots_list_with_their_values():
+    for item in web.feature_groups.ITEMS.values():
+        for key, value in {**item.on, **item.off}.items():
+            form = drop.FORMS[key]
+            assert value in form if isinstance(form, set) else form.fullmatch(value), key
+    keys = ",".join(web.feature_groups.ITEMS)
+    assert drop.FORMS["WANTED_FEATURES"].fullmatch(keys)
+    assert not drop.FORMS["WANTED_FEATURES"].fullmatch("mail,MAIL_ACCOUNTS=x")
+
+
+def test_a_compose_only_deploy_refuses_the_voice(folder, tmp_path):
+    (folder / "apply.env").write_text(GOOD + "WHISPER_MODEL=small\nEXTRAS=documents,voice\n")
+    with pytest.raises(drop.Refused, match="voice"):
+        drop.apply(
+            folder, ADDRESS, tmp_path / ".env", tmp_path / "applied", UID, None, compose_only=True
+        )
+
+
 def test_a_link_is_never_followed(folder, tmp_path):
     secret = tmp_path / "root-only"
     secret.write_text(GOOD)

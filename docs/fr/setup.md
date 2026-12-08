@@ -1,6 +1,6 @@
 ---
 source: docs/setup.md
-source-sha256: 33d8c5995ebb2b562f8703b0054e4f9f504b769b939a564c733a6a784e504644
+source-sha256: 23dd1b928873fbb5c782ce265649a850480e58bef83b0d47271089de29cd4cbf
 ---
 
 # L'installation, pas à pas
@@ -31,9 +31,14 @@ dans le formulaire de l'hébergeur à la création du serveur.
 L'assistant d'installation (`scripts/setup.py`) n'a besoin que de Python 3. Il pose une
 courte série de questions (les étapes 2 à 5 ci-dessous), puis affiche un seul menu,
 « What else do you want to set up now? » (que voulez-vous configurer d'autre
-maintenant ?), où vous pouvez ne rien choisir. Relancez-le plus tard et choisissez
-**add** : il garde votre `.env` et ne pose de questions que sur ce que vous choisissez.
-Tout ce qu'il fait peut aussi se faire à la main dans `.env` : chaque étape ci-dessous
+maintenant ?), dans les dix groupes de la page d'installation
+([install.md](install.md#la-page-dinstallation)) : ce qu'il apprend de vous, où lui parler, mails
+et agenda, fichiers, maison et voiture, santé et dehors, lieux, travail et code, argent,
+web, puis le serveur. Le nom d'un groupe le choisit en entier, `none` ne choisit rien.
+Relancez-le plus tard et choisissez **add** : il garde votre `.env` et ne pose de questions
+que sur ce que vous choisissez ; les discussions, les messages vocaux et la façon de
+joindre l'agent sont alors aussi dans le menu, et ce que la page d'installation a marqué
+« à connecter ensuite » y est choisi d'avance. Tout ce qu'il fait peut aussi se faire à la main dans `.env` : chaque étape ci-dessous
 donne les lignes exactes, [.env.example](../../.env.example) liste chaque réglage dans le même
 ordre que cette page, et [settings.md](../settings.md) en est le tableau de référence.
 

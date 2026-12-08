@@ -273,6 +273,40 @@ A name no `Feature` claims is still listed as it runs, but the user cannot turn 
 register it. `tests/test_hub_features.py` checks that every route of a feature's module
 belongs to it.
 
+### 2.6 Still to connect
+
+The setup (its page, or `scripts/setup.py`) offers everything Lineup does in ten groups
+(`src/lineup_agent/feature_groups.py`). What needs no secret is turned on at once; what
+needs an account, a key or a login (mail, a calendar, a drive, a Telegram bot...) never
+holds the setup up: it is kept in `WANTED_FEATURES` as chosen but not connected, and this
+route lists it until it is connected, so the app can say "3 things to connect".
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /to-connect` | | `{"count": int, "items": [ToConnect]}`, in the groups' order |
+
+```json
+ToConnect = {
+  "key": "mail",
+  "label": "Mail, new mail and follow-ups",
+  "group": "mail_calendar",
+  "group_label": "Mail and calendar",
+  "wizard": "mail",
+  "doc": "mail-calendar.md"
+}
+```
+
+- An item leaves the list once one of the settings it comes with is set (`MAIL_ACCOUNTS`
+  for `mail`, `CALDAV_URL` for `calendar`...), read in `.env` as the server started; a
+  feature the user turned off in the app (§2.5) is not one to connect again. Nothing else
+  changes `WANTED_FEATURES`; the wizard drops what is connected when it runs again.
+- `label` and `group_label` follow the language rules of §2.5.
+- `wizard`: the entry of the wizard's menu that connects it (`sudo lineup setup
+  --terminal`, then **add**, on a server of [install.md](install.md); `python3
+  scripts/setup.py` elsewhere); the wizard picks every item still to connect by default.
+  `doc`: its page under `docs/`.
+- Needs an `app` token. A hub that predates the route answers `404`: show nothing.
+
 ## 3. The `space` field
 
 Every item carries `"space": "pro" | "perso"`, decided by the user's rule set. By default
@@ -1722,6 +1756,7 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `PATCH /devices/me` | `app` | §2.3 |
 | `DELETE /devices/{id}` | `app` | §2.3 |
 | `GET /features`, `PUT /features/{name}` | `app` | §2.5 |
+| `GET /to-connect` | `app` | §2.6 |
 | `GET /settings`, `PUT /settings` | `app` | §3 |
 | `POST /refresh` | `app` | §4 |
 | `GET /overview` | `app` | §5 |

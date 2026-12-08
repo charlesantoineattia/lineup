@@ -331,6 +331,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `LINEUP_LINK_HOST` | unset | Where the links the assistant sends to a Lineup screen point. Unset: `PUBLIC_URL/lineup/…`, which a Lineup you build yourself opens. `lineup-agent.tech`: `https://lineup-agent.tech/h/<your host>/…`, which the published app opens ([hub.md](hub.md#universal-links)). |
 | `HUB_SIGNING` | `false` | Handoff notes that run by themselves on one of your computers: the hub signs them with its own key (`HUB_DIR/handoff-key`), which each computer trusts once ([hub.md](hub.md#handoffs-that-run-by-themselves)). Off: no note the hub writes runs by itself. |
 | `HUB_CHAT` | `true` | A chat with the assistant inside the app (iPhone, Mac, web), with the same rules as WhatsApp and Telegram, which it makes optional ([hub-api.md](hub-api.md#20-chat)). It comes after them for what the assistant says by itself. Off: no chat in the app. |
+| `WANTED_FEATURES` | unset | Written by the setup: what you chose that needs an account, a key or a login (`mail`, `calendar`, `drives`...), comma-separated. The app lists those not connected yet ([hub-api.md](hub-api.md#26-still-to-connect)); connecting one takes it off the list, nothing needs to change here. |
 
 ### Where you are
 

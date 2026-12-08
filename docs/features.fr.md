@@ -272,7 +272,7 @@ La recherche avec n'importe quel modèle, des pages lues de site en site, les pa
 
 <!-- category: code -->
 
-Pour qui code : pull requests et dépôts, des tâches de code qui finissent en pull request, une veille de sécurité, vos sessions Claude Code, des passations qui se lancent seules.
+Pour qui code : pull requests et dépôts, des tâches de code qui finissent en pull request, une veille de sécurité, vos sessions Claude Code, des passations qui se lancent seules, vos serveurs.
 
 - **Les pull requests qui vous attendent** : sur GitHub, dans le point du matin ou quand vous demandez. _En option : un jeton GitHub._ [En savoir plus](tasks.md#the-notes-repository) <!-- tools: github -->
 - **Vos dépôts lus** : listés, parcourus et fouillés. _En option : un jeton GitHub et la lecture des dépôts allumée._ [En savoir plus](tasks.md#reading-your-repositories) <!-- tools: repos -->
@@ -290,6 +290,7 @@ Pour qui code : pull requests et dépôts, des tâches de code qui finissent en 
 - **Des passations qui se lancent seules** : une note écrite dans l'app tourne sur un de vos ordinateurs sans personne devant, signée par la clé du hub, et rend compte. _En option : la signature des passations et l'exécuteur sur vos ordinateurs._ [En savoir plus](hub.md#handoffs-that-run-by-themselves) <!-- hub: handoff_signing -->
 - **Une exécution répondue, recadrée ou copiée** : une exécution qui pose une question reçoit sa réponse, repart avec un autre périmètre, dépôt ou branche, ou est copiée pour un autre dépôt, depuis l'app ou la discussion. _En option : la signature des passations._ [En savoir plus](hub.md#handoffs-that-run-by-themselves) <!-- tools: handoff_runs -->
 - **Revue de nuit** : une pull request qui corrige ce qui a fait échouer l'agent la veille. _En option : les tâches de code et une copie privée de ce dépôt._ [En savoir plus](review.md)
+- **Vos serveurs** : état, métriques, sauvegardes, pare-feu, une analyse antivirus, projets Docker et leurs journaux chez Hostinger ou Hetzner Cloud ; un redémarrage, un instantané ou un déploiement sur votre oui. _En option : un jeton d'API de l'hébergeur._ [En savoir plus](hosting.md) <!-- tools: hosting -->
 
 ## Argent
 
@@ -305,12 +306,11 @@ Vos placements, en lecture seule, et toute banque ou outil de comptabilité dot�
 
 <!-- category: apps -->
 
-Notes d'Apple et la connexion iCloud, tout service doté d'un serveur MCP, vos serveurs chez Hostinger ou Hetzner Cloud.
+Notes d'Apple et la connexion iCloud, tout service doté d'un serveur MCP.
 
 - **Notes Apple** : cherchées et lues. _En option : une connexion iCloud._ [En savoir plus](apple.md) <!-- tools: apple_notes -->
 - **La connexion iCloud depuis la discussion** : quand Apple met fin à la session, la connexion se refait depuis une page à usage unique, jamais dans la discussion. _En option : une connexion iCloud._ [En savoir plus](apple.md#when-the-login-expires)
 - **Connecteurs** : tout service qui propose un connecteur pour les assistants IA (un fournisseur cloud, un outil de gestion locative…), connecté une fois : lu librement, un changement toujours montré d'abord, ou en lecture seule. _En option : le connecteur du service (un serveur MCP) et une connexion._ [En savoir plus](connectors.md) <!-- tools: connectors, mcp_client -->
-- **Vos serveurs** : état, métriques, sauvegardes, pare-feu, une analyse antivirus, projets Docker et leurs journaux chez Hostinger ou Hetzner Cloud ; un redémarrage, un instantané ou un déploiement sur votre oui. _En option : un jeton d'API de l'hébergeur._ [En savoir plus](hosting.md) <!-- tools: hosting -->
 
 ## Sécurité
 

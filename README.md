@@ -122,9 +122,9 @@ Everything is off until you configure it, and the assistant only knows about wha
 - **Food & health** (14): A food journal from a photo, workout programmes and their runner, recipes with timers, Withings weight, sleep, heart and sport, all kept on your server.<br><img src="docs/images/features/health.webp" width="420" alt="Food &amp; health">
 - **Reminders & tasks** (7): Scheduled tasks that stay quiet when there is nothing new, reminders on your phone, in a repository or in Apple Reminders.<br><img src="docs/images/features/tasks.webp" width="420" alt="Reminders &amp; tasks">
 - **Web & browser** (14): Search with any model, pages read from site to site, hostile pages caught, investigations, and a real Chrome for the sites behind your login.<br><img src="docs/images/features/web.webp" width="420" alt="Web &amp; browser">
-- **Work & code** (16): For people who code: pull requests and repositories, coding jobs that end in a pull request, a security watch, your Claude Code sessions, handoffs that run by themselves.<br><img src="docs/images/features/code.webp" width="420" alt="Work &amp; code">
+- **Work & code** (17): For people who code: pull requests and repositories, coding jobs that end in a pull request, a security watch, your Claude Code sessions, handoffs that run by themselves, your servers.<br><img src="docs/images/features/code.webp" width="420" alt="Work &amp; code">
 - **Money** (3): Your investments, read-only, and any bank or accounting tool that has an MCP server.
-- **Apps & services** (4): Apple Notes and the iCloud login, any service with an MCP server, your servers at Hostinger or Hetzner Cloud.
+- **Apps & services** (3): Apple Notes and the iCloud login, any service with an MCP server.
 - **Security** (10): Enforced in the code, whatever the model is told: what it reads can't make it act, every write is shown first, word for word, and locks, deletes and the outside world wait for your yes.<br><img src="docs/images/features/security.webp" width="420" alt="Security">
 - **Self-hosting** (17): A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
 

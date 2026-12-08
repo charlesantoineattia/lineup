@@ -688,6 +688,10 @@ class Settings(BaseSettings):
     # A chat with the assistant inside the app (docs/hub-api.md §20), with the same rules
     # as WhatsApp and Telegram, which it makes optional. Needs HUB_ENABLED.
     hub_chat: bool = True
+    # What the user chose at setup that needs an account, a key or a login, by the keys of
+    # feature_groups.ITEMS (mail, calendar, drives...): the app lists those not connected
+    # yet (GET /hub/v1/to-connect). Written by the setup; nothing else reads it.
+    wanted_features: CsvList = []
 
     # --- Where the user is, sent by Lineup on their phone (docs/location.md) ------------
     # The last position and the latest zone crossings, kept in HUB_DIR, for get_my_location
@@ -1103,6 +1107,7 @@ class Settings(BaseSettings):
         "hub_pro_groups",
         "hub_kb_pro_topics",
         "hub_kb_perso_topics",
+        "wanted_features",
         "meals_protein_target_g",
         "meals_kcal_target",
         "router_presence_devices",

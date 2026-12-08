@@ -1,0 +1,542 @@
+"""Everything Lineup can do, in the ten groups the setup offers them in: the setup page
+(scripts/setup_web.py), the terminal wizard's menu (scripts/setup.py) and the hub's list of
+what is still to connect (``GET /hub/v1/to-connect``, docs/hub-api.md §2.6) all read it.
+
+An ``Item`` is one thing the user turns on. One that needs no secret turns on at once
+(``on``: the settings it writes). One that needs an account, a key or a login (``connect``:
+the settings that are there once it is connected) does not hold the setup up: its key goes
+into ``WANTED_FEATURES``, and the app lists it as still to connect until one of those
+settings is set.
+
+Every optional feature of the hub (``hub_features.FEATURES``) belongs to exactly one item,
+and every category of the site's catalogue (docs/features.md) to one group, or to
+``BUILT_IN`` when nothing in it is a choice; tests/test_feature_groups.py keeps them so.
+
+Standard library only: the wizard and the setup page import it before anything is installed.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Item:
+    key: str
+    label: dict[str, str]
+    # The hub_features.FEATURES names it turns on.
+    hub: tuple[str, ...] = ()
+    # Written when chosen: settings that need no secret.
+    on: dict[str, str] = field(default_factory=dict)
+    # Written when not chosen while what it requires is: a setting that is on by default.
+    off: dict[str, str] = field(default_factory=dict)
+    # Set once it is connected (any of them); empty: nothing to connect.
+    connect: tuple[str, ...] = ()
+    # Other items it needs, chosen with it.
+    requires: tuple[str, ...] = ()
+    # Chosen unless the user says otherwise.
+    default: bool = False
+    # The setup page's Lineup chat: always on there, the page pairs the app.
+    fixed: bool = False
+    # An optional part of the image (EXTRAS) it needs.
+    extra: str | None = None
+    # The terminal wizard's menu entry that sets it up (scripts/setup.py, FEATURES).
+    wizard: str | None = None
+    # Its page in docs/.
+    doc: str = ""
+
+
+@dataclass(frozen=True)
+class Group:
+    key: str
+    emoji: str
+    label: dict[str, str]
+    items: tuple[Item, ...]
+    # The site catalogue's categories (docs/features.md) it holds.
+    categories: tuple[str, ...]
+
+
+def _l(en: str, fr: str) -> dict[str, str]:
+    return {"en": en, "fr": fr}
+
+
+GROUPS: tuple[Group, ...] = (
+    Group(
+        "learns",
+        "🧠",
+        _l("What it learns from you", "Ce qu'il apprend de vous"),
+        (
+            Item(
+                "memory",
+                _l("Its memory of you", "Sa mémoire de vous"),
+                hub=("portrait",),
+                off={"MEMORY_STORE": "off"},
+                default=True,
+                wizard="memory",
+                doc="memory.md",
+            ),
+            Item(
+                "dreams",
+                _l("Night dreams", "Rêves de la nuit"),
+                hub=("dreams",),
+                on={"DREAMS_ENABLED": "true"},
+                default=True,
+                wizard="night",
+                doc="dreams.md",
+            ),
+            Item(
+                "foresight",
+                _l("Habits, ideas and a portrait", "Habitudes, idées et portrait"),
+                hub=("foresight",),
+                on={"FORESIGHT_ENABLED": "true"},
+                requires=("dreams",),
+                default=True,
+                wizard="night",
+                doc="foresight.md",
+            ),
+            Item(
+                "autonomy",
+                _l("Standing approvals", "Accords permanents"),
+                hub=("autonomy",),
+                on={"STANDING_APPROVALS": "true"},
+                default=True,
+                wizard="autonomy",
+                doc="standing-approvals.md",
+            ),
+            Item(
+                "kb",
+                _l("Your notes (knowledge base)", "Vos notes (base de connaissances)"),
+                hub=("kb",),
+                connect=("KB_URL",),
+                wizard="knowledge",
+                doc="knowledge.md",
+            ),
+            Item(
+                "memory_notes",
+                _l("Its memory filed by subject", "Sa mémoire rangée par sujet"),
+                hub=("memory_notes",),
+                on={"MEMORY_NOTES": "true"},
+                requires=("github",),
+                wizard="memory-notes",
+                doc="memory-notes.md",
+            ),
+        ),
+        ("learns", "memory"),
+    ),
+    Group(
+        "talk",
+        "💬",
+        _l("Where to talk to it", "Où lui parler"),
+        (
+            Item(
+                "lineup",
+                _l("The Lineup app", "L'app Lineup"),
+                hub=("chat", "requests"),
+                default=True,
+                fixed=True,
+                wizard="hub",
+                doc="hub.md",
+            ),
+            Item(
+                "push",
+                _l("The app's notifications", "Les notifications de l'app"),
+                hub=("push",),
+                connect=("HUB_PUSH",),
+                wizard="hub",
+                doc="hub.md",
+            ),
+            Item(
+                "whatsapp",
+                _l("WhatsApp", "WhatsApp"),
+                connect=("WHATSAPP_CHAT_ID",),
+                wizard="whatsapp",
+                doc="chat.md",
+            ),
+            Item(
+                "telegram",
+                _l("Telegram", "Telegram"),
+                connect=("TELEGRAM_BOT_TOKEN",),
+                wizard="telegram",
+                doc="chat.md",
+            ),
+            Item(
+                "ntfy",
+                _l("Push notifications (ntfy)", "Notifications push (ntfy)"),
+                connect=("NTFY_URL",),
+                wizard="push",
+                doc="setup.md",
+            ),
+            Item(
+                "voice",
+                _l("Voice messages understood", "Messages vocaux compris"),
+                on={"WHISPER_MODEL": "small"},
+                extra="voice",
+                wizard="voice",
+                doc="chat.md",
+            ),
+            Item(
+                "voice_replies",
+                _l("Spoken replies (ElevenLabs)", "Réponses vocales (ElevenLabs)"),
+                hub=("voice_replies",),
+                connect=("ELEVENLABS_API_KEY",),
+                requires=("voice",),
+                wizard="voice",
+                doc="chat.md",
+            ),
+        ),
+        ("talk", "app"),
+    ),
+    Group(
+        "mail_calendar",
+        "✉️",
+        _l("Mail and calendar", "Mails et agenda"),
+        (
+            Item(
+                "mail",
+                _l("Mail, new mail and follow-ups", "Mails, nouveaux mails et relances"),
+                hub=("mail_realtime", "followups"),
+                connect=("MAIL_ACCOUNTS",),
+                wizard="mail",
+                doc="mail-calendar.md",
+            ),
+            Item(
+                "calendar",
+                _l("Calendar and birthdays", "Agenda et anniversaires"),
+                connect=("CALDAV_URL",),
+                wizard="calendar",
+                doc="mail-calendar.md",
+            ),
+            Item(
+                "apple",
+                _l("Apple Reminders, Notes and Find My", "Rappels, Notes et Localiser d'Apple"),
+                connect=("ICLOUD_APPLE_ID",),
+                wizard="apple",
+                doc="apple.md",
+            ),
+        ),
+        ("mail", "apps"),
+    ),
+    Group(
+        "files",
+        "📁",
+        _l("Files and documents", "Fichiers et documents"),
+        (
+            Item(
+                "drives",
+                _l("Your drives", "Vos espaces de stockage"),
+                connect=("DRIVES",),
+                wizard="drives",
+                doc="drives.md",
+            ),
+            Item(
+                "pictures",
+                _l("Pictures and clips made for you", "Images et clips créés pour vous"),
+                connect=("GENERATION_GEMINI_API_KEY", "GENERATION_OPENAI_API_KEY"),
+                wizard="documents",
+                doc="documents.md",
+            ),
+        ),
+        ("files",),
+    ),
+    Group(
+        "home_car",
+        "🏠",
+        _l("Home and car", "Maison et voiture"),
+        (
+            Item(
+                "devices",
+                _l(
+                    "Lights, lock, TV, speaker, pets",
+                    "Lumières, serrure, télé, enceinte, animaux",
+                ),
+                connect=(
+                    "HUE_BRIDGE_URL",
+                    "NUKI_API_TOKEN",
+                    "NETATMO_REFRESH_TOKEN",
+                    "PETKIT_USERNAME",
+                    "DEVIALET_URL",
+                    "ANDROID_TV_HOST",
+                    "APPLE_DEVICES",
+                ),
+                wizard="devices",
+                doc="home-devices.md",
+            ),
+            Item(
+                "home_assistant",
+                _l("Home Assistant", "Home Assistant"),
+                connect=("HA_TOKEN",),
+                wizard="home-assistant",
+                doc="setup.md",
+            ),
+            Item(
+                "cameras",
+                _l("Cameras", "Caméras"),
+                hub=("cameras",),
+                connect=("CAMERAS_RTSP", "AQARA_TOKEN"),
+                wizard="devices",
+                doc="home-devices.md",
+            ),
+            Item(
+                "router",
+                _l("Who is home (the router)", "Qui est à la maison (la box)"),
+                hub=("router", "leaving_home_wifi"),
+                connect=("ROUTER_PROVIDER",),
+                wizard="devices",
+                doc="home-devices.md",
+            ),
+            Item(
+                "sentinel",
+                _l("The home sentinel", "La sentinelle de la maison"),
+                hub=("sentinel",),
+                on={"SENTINEL": "true"},
+                wizard="sentinel",
+                doc="home-devices.md",
+            ),
+            Item(
+                "leaving_home",
+                _l("The home checked when you leave", "La maison vérifiée quand vous partez"),
+                hub=("leaving_home",),
+                on={"DEPARTURE_ON_LEAVING_HOME": "true"},
+                requires=("location", "departure"),
+                wizard="location",
+                doc="home-devices.md",
+            ),
+            Item(
+                "car",
+                _l("The car", "La voiture"),
+                hub=("car",),
+                connect=("CAR_REFRESH_TOKEN",),
+                wizard="devices",
+                doc="home-devices.md",
+            ),
+        ),
+        ("home", "car"),
+    ),
+    Group(
+        "health_outdoors",
+        "🏃",
+        _l("Health, sport, outdoors", "Santé, sport, dehors"),
+        (
+            Item(
+                "guides",
+                _l("Workouts, recipes and guides", "Séances, recettes et guides"),
+                hub=("guides",),
+                on={"GUIDES_ENABLED": "true"},
+                default=True,
+                wizard="guides",
+                doc="guides.md",
+            ),
+            Item(
+                "meals",
+                _l("Food journal", "Journal des repas"),
+                hub=("meals",),
+                on={"MEALS_ENABLED": "true"},
+                wizard="meals",
+                doc="meals.md",
+            ),
+            Item(
+                "workouts",
+                _l("Withings: weight, sleep, workouts", "Withings : poids, sommeil, séances"),
+                hub=("workouts",),
+                connect=("WITHINGS_CLIENT_ID",),
+                wizard="health",
+                doc="health.md",
+            ),
+            Item(
+                "outdoor",
+                _l("Wind, surf and weather windows", "Vent, surf et créneaux météo"),
+                connect=("OUTDOOR_ACTIVITIES",),
+                wizard="outdoor",
+                doc="outdoor.md",
+            ),
+        ),
+        ("health", "outdoors"),
+    ),
+    Group(
+        "places",
+        "📍",
+        _l("Places", "Lieux"),
+        (
+            Item(
+                "location",
+                _l("Where you are", "Où vous êtes"),
+                hub=("location",),
+                on={"LOCATION_ENABLED": "true"},
+                wizard="location",
+                doc="location.md",
+            ),
+            Item(
+                "place_names",
+                _l("Streets and towns named", "Rues et villes nommées"),
+                on={"LOCATION_PLACE_NAMES": "true"},
+                requires=("location",),
+                wizard="location",
+                doc="location.md",
+            ),
+            Item(
+                "departure",
+                _l("The check before you leave", "Le point avant de partir"),
+                off={"DEPARTURE_CHECK": "false"},
+                default=True,
+                doc="home-devices.md",
+            ),
+        ),
+        ("places",),
+    ),
+    Group(
+        "work_code",
+        "💻",
+        _l("Work and code", "Travail et code"),
+        (
+            Item(
+                "github",
+                _l(
+                    "Reminders, handoffs and tasks (GitHub)",
+                    "Rappels, passations et tâches (GitHub)",
+                ),
+                hub=("reminders", "handoffs", "tasks"),
+                connect=("NOTES_REPO",),
+                wizard="github",
+                doc="tasks.md",
+            ),
+            Item(
+                "dev",
+                _l("Dev activity", "Activité de dev"),
+                hub=("dev",),
+                on={"HUB_DEV": "true"},
+                requires=("github",),
+                wizard="dev",
+                doc="dev-activity.md",
+            ),
+            Item(
+                "sessions",
+                _l("Coding sessions", "Sessions de code"),
+                hub=("sessions",),
+                on={"HUB_SESSIONS": "true"},
+                wizard="sessions",
+                doc="sessions.md",
+            ),
+            Item(
+                "signing",
+                _l("Handoffs that run by themselves", "Passations qui se lancent seules"),
+                hub=("handoff_signing",),
+                on={"HUB_SIGNING": "true"},
+                requires=("github",),
+                wizard="signing",
+                doc="hub.md",
+            ),
+            Item(
+                "jobs",
+                _l("Coding jobs", "Tâches de code"),
+                hub=("jobs",),
+                connect=("JOBS_RUNNER",),
+                wizard="jobs",
+                doc="jobs.md",
+            ),
+            Item(
+                "hosting",
+                _l("Your servers", "Vos serveurs"),
+                connect=("HOSTING_API_TOKEN",),
+                wizard="hosting",
+                doc="hosting.md",
+            ),
+        ),
+        ("code", "tasks"),
+    ),
+    Group(
+        "money",
+        "💶",
+        _l("Money", "Argent"),
+        (
+            Item(
+                "investments",
+                _l("Investments (Trade Republic)", "Placements (Trade Republic)"),
+                hub=("investments",),
+                connect=("TRADE_REPUBLIC_PHONE",),
+                wizard="investments",
+                doc="investments.md",
+            ),
+        ),
+        ("money",),
+    ),
+    Group(
+        "web_browser",
+        "🌐",
+        _l("The web", "Le web"),
+        (
+            Item(
+                "web_pages",
+                _l("Public web pages read", "Pages web publiques lues"),
+                off={"WEB_PAGES_ENABLED": "false"},
+                default=True,
+                wizard="web",
+                doc="web.md",
+            ),
+            Item(
+                "investigations",
+                _l("Investigations", "Enquêtes"),
+                on={"INVESTIGATIONS_ENABLED": "true"},
+                wizard="web",
+                doc="web.md",
+            ),
+            Item(
+                "browser",
+                _l("A remote browser", "Un navigateur à distance"),
+                hub=("browser",),
+                connect=("BROWSER_CDP_HOST",),
+                wizard="browser",
+                doc="browser.md",
+            ),
+        ),
+        ("web",),
+    ),
+)
+# Categories of the catalogue with nothing to choose: always there.
+BUILT_IN = ("security", "hosting")
+
+ITEMS: dict[str, Item] = {item.key: item for group in GROUPS for item in group.items}
+GROUP_OF: dict[str, Group] = {item.key: group for group in GROUPS for item in group.items}
+# Values that mean "not set" for a setting read as text.
+UNSET = {"", "off", "false", "0", "none", "[]"}
+
+
+def defaults() -> list[str]:
+    return [key for key, item in ITEMS.items() if item.default]
+
+
+def with_requirements(chosen: Iterable[str]) -> list[str]:
+    """The items chosen and every item they need, in the catalogue's order."""
+    picked: set[str] = set()
+    stack = [key for key in chosen if key in ITEMS]
+    while stack:
+        key = stack.pop()
+        if key not in picked:
+            picked.add(key)
+            stack.extend(ITEMS[key].requires)
+    return [key for key in ITEMS if key in picked]
+
+
+def connected(item: Item, value: Callable[[str], object]) -> bool:
+    """Whether one of the settings that come with a connection is set; ``value`` reads a
+    setting by its name (from .env's text, or from Settings)."""
+    for name in item.connect:
+        found = value(name)
+        if isinstance(found, str):
+            if found.strip().lower() not in UNSET:
+                return True
+        elif found:
+            return True
+    return False
+
+
+def wanted(raw: str | Iterable[str]) -> list[str]:
+    """``WANTED_FEATURES`` as item keys: known ones, each once, in the catalogue's order."""
+    names = raw.split(",") if isinstance(raw, str) else list(raw)
+    given = {name.strip() for name in names}
+    return [key for key in ITEMS if key in given and ITEMS[key].connect]
+
+
+def still_to_connect(raw: str | Iterable[str], value: Callable[[str], object]) -> list[Item]:
+    """The items chosen at setup that are not connected yet."""
+    return [ITEMS[key] for key in wanted(raw) if not connected(ITEMS[key], value)]

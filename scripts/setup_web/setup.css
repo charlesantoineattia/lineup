@@ -137,6 +137,54 @@ pre {
   padding: 12px; overflow-x: auto; font: 15px/1.4 var(--font-mono);
 }
 
+/* The features step: one block per group, its switch, its items folded under it. */
+.groups { display: grid; gap: 10px; margin: 16px 0 8px; }
+.group { border: 1px solid var(--separator); border-radius: 14px; padding: 12px 14px; }
+.group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.group h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 17px/1.3 var(--font-rounded); }
+.emoji { font-size: 20px; line-height: 1; }
+.switch {
+  display: flex; align-items: center; gap: 10px; margin: 0; flex: none;
+  font-weight: 500; font-size: 14px; color: var(--label-secondary); cursor: pointer;
+}
+.switch input {
+  appearance: none; -webkit-appearance: none; width: 44px; height: 26px; margin: 0; padding: 0;
+  border: 0; border-radius: 13px; background: var(--separator); position: relative; flex: none;
+  cursor: pointer; transition: background-color 0.15s;
+}
+.switch input::before {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+.switch input:checked { background: var(--tint); }
+.switch input:checked::before { transform: translateX(18px); }
+.switch input:indeterminate { background: var(--tint-wash); box-shadow: inset 0 0 0 2px var(--tint); }
+.switch input:indeterminate::before { transform: translateX(9px); background: var(--tint); box-shadow: none; }
+.switch input:disabled { opacity: 0.5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .switch input, .switch input::before { transition: none; } }
+.group details { margin: 8px 0 0; border-top: 0; padding-top: 0; }
+.group summary { font-weight: 500; font-size: 15px; color: var(--tint-text); }
+.items { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
+.item {
+  display: flex; gap: 12px; align-items: flex-start; font-weight: 400; margin: 0;
+  padding: 8px 0; cursor: pointer;
+}
+.item input { width: auto; margin: 4px 0 0; accent-color: var(--tint); flex: none; }
+.item input:disabled { cursor: default; }
+.item .text { display: grid; gap: 2px; }
+.item .name { font-weight: 600; }
+.item .hint { margin: 0; }
+.badge {
+  display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.4; padding: 1px 8px;
+  border-radius: 999px; background: var(--tint-wash); color: var(--tint-text); white-space: nowrap;
+}
+.badge.fixed { background: transparent; box-shadow: inset 0 0 0 1px var(--separator); color: var(--label-secondary); }
+.telegram { margin: 0 0 8px 28px; padding: 4px 0 8px; }
+.telegram label { margin-top: 10px; }
+.telegram-title { font-weight: 600; margin: 0 0 4px; }
+.summary { margin: 14px 0 0; font-weight: 600; }
+
 .qr { margin: 8px 0; text-align: center; }
 .qr img {
   width: min(240px, 70vw); height: auto; aspect-ratio: 1; border-radius: 12px;
@@ -159,4 +207,8 @@ pre {
   h1 { font-size: 23px; }
   .row { flex-direction: column; }
   .row button { margin-top: 0; }
+  .group { padding: 10px 12px; }
+  .group-head { flex-wrap: wrap; }
+  .switch span { font-size: 13px; }
+  .telegram { margin-left: 0; }
 }

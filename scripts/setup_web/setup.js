@@ -13,7 +13,7 @@ const KEY_PAGES = {
   openrouter: 'https://openrouter.ai/keys',
 };
 const DEFAULT_MODEL = { anthropic: 'claude-sonnet-5-5', 'claude-subscription': 'claude-sonnet-5-5' };
-const STEPS = ['you', 'model', 'home', 'talk', 'pair'];
+const STEPS = ['you', 'model', 'home', 'features', 'pair'];
 
 let words = {};
 let lang = (navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en';
@@ -21,6 +21,10 @@ let csrf = '';
 let config = null;
 let found = null;
 let chat = null;
+// The items turned on, by key (lineup_agent/feature_groups.py); the groups folded open.
+let chosen = null;
+const opened = new Set();
+let telegramBox = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,7 +38,136 @@ function translate() {
   document.title = t('title');
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   $('ui-lang').value = lang;
-  if (config) drawProviders();
+  if (config) {
+    drawProviders();
+    drawGroups();
+  }
+}
+
+function items() {
+  return config.groups.flatMap((group) => group.items);
+}
+
+function item(key) {
+  return items().find((each) => each.key === key);
+}
+
+// What an item needs comes on with it; what needs an item goes off with it.
+function turn(key, on) {
+  if (on) {
+    if (chosen.has(key)) return;
+    chosen.add(key);
+    for (const needed of item(key)?.requires || []) turn(needed, true);
+  } else {
+    if (!chosen.has(key) || item(key)?.fixed) return;
+    chosen.delete(key);
+    for (const other of items()) if (other.requires.includes(key)) turn(other.key, false);
+  }
+}
+
+function waiting() {
+  return items().filter((each) => each.connect && chosen.has(each.key)
+    && !(each.key === 'telegram' && $('tg_token').value.trim())).length;
+}
+
+function drawSummary() {
+  const count = waiting();
+  $('features-summary').textContent = count
+    ? t('features_summary', { count }) : t('features_summary_none');
+}
+
+function drawGroups() {
+  if (!chosen) chosen = new Set(items().filter((each) => each.default).map((each) => each.key));
+  const box = $('groups');
+  // Drawn again on each change: the switch in use keeps the focus.
+  const focused = document.activeElement?.dataset?.focus;
+  telegramBox.remove();
+  box.replaceChildren();
+  for (const group of config.groups) {
+    const section = document.createElement('section');
+    section.className = 'group';
+    const head = document.createElement('div');
+    head.className = 'group-head';
+    const title = document.createElement('h2');
+    title.id = `group-${group.key}`;
+    const emoji = document.createElement('span');
+    emoji.className = 'emoji';
+    emoji.setAttribute('aria-hidden', 'true');
+    emoji.textContent = group.emoji;
+    title.append(emoji, t(`group_${group.key}`));
+    const free = group.items.filter((each) => !each.fixed);
+    const on = free.filter((each) => chosen.has(each.key)).length;
+    const all = document.createElement('label');
+    all.className = 'switch';
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.setAttribute('aria-describedby', title.id);
+    toggle.checked = free.length > 0 && on === free.length;
+    toggle.indeterminate = on > 0 && on < free.length;
+    toggle.disabled = free.length === 0;
+    toggle.dataset.focus = `all-${group.key}`;
+    toggle.addEventListener('change', () => {
+      for (const each of free) turn(each.key, toggle.checked);
+      drawGroups();
+    });
+    const allText = document.createElement('span');
+    allText.textContent = t('all_on', { count: group.items.length });
+    all.append(toggle, allText);
+    head.append(title, all);
+
+    const details = document.createElement('details');
+    details.open = opened.has(group.key);
+    details.addEventListener('toggle', () => {
+      if (details.open) opened.add(group.key); else opened.delete(group.key);
+    });
+    const summary = document.createElement('summary');
+    summary.textContent = t('details', {
+      on: group.items.filter((each) => chosen.has(each.key)).length, count: group.items.length,
+    });
+    const list = document.createElement('ul');
+    list.className = 'items';
+    for (const each of group.items) {
+      const li = document.createElement('li');
+      const label = document.createElement('label');
+      label.className = 'item';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = chosen.has(each.key);
+      input.disabled = each.fixed;
+      input.dataset.focus = `item-${each.key}`;
+      input.addEventListener('change', () => {
+        turn(each.key, input.checked);
+        drawGroups();
+      });
+      const text = document.createElement('span');
+      text.className = 'text';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = t(`item_${each.key}`);
+      if (each.connect || each.fixed) {
+        const badge = document.createElement('span');
+        badge.className = each.fixed ? 'badge fixed' : 'badge';
+        badge.textContent = t(each.fixed ? 'always_on' : 'to_connect');
+        name.append(' ', badge);
+      }
+      const hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = t(`item_${each.key}_hint`);
+      text.append(name, hint);
+      label.append(input, text);
+      li.append(label);
+      if (each.key === 'telegram') {
+        telegramBox.hidden = !chosen.has('telegram');
+        li.append(telegramBox);
+      }
+      list.append(li);
+    }
+    details.append(summary, list);
+    section.append(head, details);
+    box.append(section);
+  }
+  drawSummary();
+  if (focused) box.querySelector(`[data-focus="${focused}"]`)?.focus({ preventScroll: true });
 }
 
 function show(id) {
@@ -83,6 +216,7 @@ async function unlock(secret, fromLink) {
     csrf = data.csrf;
     config = data;
     drawProviders();
+    drawGroups();
     show('you');
     return;
   }
@@ -151,17 +285,22 @@ function answers() {
       ? { city: $('city').value.trim(), latitude: found.latitude, longitude: found.longitude,
           country_code: found.country_code || '' }
       : { city: $('city').value.trim() },
-    app: { guides: $('guides').checked, meals: $('meals').checked, location: $('location').checked },
-    telegram: { token: $('tg_token').value.trim(), chat_id: chat ? String(chat.id) : '' },
+    features: [...chosen],
+    telegram: chosen.has('telegram')
+      ? { token: $('tg_token').value.trim(), chat_id: chat ? String(chat.id) : '' }
+      : {},
   };
 }
 
 const FIELD_STEP = {
   assistant_name: 'you', user_name: 'you', language: 'you', timezone: 'you', identity: 'you',
   provider: 'model', api_key: 'model', model_name: 'model', base_url: 'model',
-  subscription_token: 'model', city: 'home', telegram_token: 'talk', telegram_chat: 'talk',
+  subscription_token: 'model', city: 'home', telegram_token: 'features',
+  telegram_chat: 'features', features: 'features',
 };
-const FIELD_ERROR = { you: 'you-error', model: 'model-error', home: 'city-error', talk: 'finish-error' };
+const FIELD_ERROR = {
+  you: 'you-error', model: 'model-error', home: 'city-error', features: 'finish-error',
+};
 
 function checkModel() {
   const a = answers().model;
@@ -183,7 +322,7 @@ async function finish() {
     return;
   }
   if (status === 400 && data.field) {
-    const step = FIELD_STEP[data.field] || 'talk';
+    const step = FIELD_STEP[data.field] || 'features';
     show(step);
     error(FIELD_ERROR[step], t(`error_answer_${data.field}`, {}) || t('error_generic'));
     return;
@@ -284,9 +423,13 @@ function wire() {
   $('home').addEventListener('submit', (event) => {
     event.preventDefault();
     if ($('city').value.trim() && !found) return error('city-error', t('error_answer_city'));
-    show('talk');
+    show('features');
   });
-  $('tg_token').addEventListener('input', () => { chat = null; $('tg-found').hidden = true; });
+  $('tg_token').addEventListener('input', () => {
+    chat = null;
+    $('tg-found').hidden = true;
+    drawSummary();
+  });
   $('tg-find').addEventListener('click', async () => {
     error('tg-error', '');
     const { status, data } = await call('telegram', { token: $('tg_token').value.trim() });
@@ -296,7 +439,11 @@ function wire() {
     $('tg-found').hidden = false;
     $('tg-found').textContent = chat ? t('tg_found', { name: chat.name || '', id: chat.id }) : t('tg_none');
   });
-  $('talk').addEventListener('submit', (event) => { event.preventDefault(); error('finish-error', ''); finish(); });
+  $('features').addEventListener('submit', (event) => {
+    event.preventDefault();
+    error('finish-error', '');
+    finish();
+  });
   $('pair-again').addEventListener('click', () => pair(true));
   $('done').addEventListener('click', async () => {
     await call('done', {});
@@ -305,6 +452,7 @@ function wire() {
 }
 
 async function start() {
+  telegramBox = $('telegram');
   words = await (await fetch('/setup/strings.json')).json();
   $('language').value = lang;
   $('timezone').value = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -317,6 +465,7 @@ async function start() {
     csrf = resumed.data.csrf;
     config = resumed.data;
     drawProviders();
+    drawGroups();
     const { data: progress } = await call('progress');
     if (progress.stage && progress.stage !== 'answers') {
       show('wait');

@@ -7,7 +7,9 @@ no terminal (docs/install.md, "The setup page").
 It runs until setup is done, then exits for good. The answers go through the terminal
 wizard's own functions (ask_identity, ask_model, ask_home, ask_channels...), driven by
 what the page sent, and the result is the same .env, written by the same render and
-write_private.
+write_private. What it does is offered in the ten groups of lineup_agent.feature_groups:
+what needs no secret is turned on at once, what needs an account, a key or a login is
+kept in WANTED_FEATURES for the app to list as still to connect (wizard.apply_items).
 
 The page is locked by a setup secret, checked against its SHA-256 in the state folder:
 either made in the user's browser (the site's cloud config carries only its hash and the
@@ -41,15 +43,18 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "setup_web"
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "src"))
 
 from setup_qr import qr_svg  # noqa: E402
+
+from lineup_agent import feature_groups  # noqa: E402
 
 
 def _load_wizard():
@@ -93,6 +98,8 @@ PROVIDERS = [
 # the agent fetches Claude Code at its first start (the subscription), but no Ollama runs
 # next to it.
 COMPOSE_ONLY_PROVIDERS = [p for p in PROVIDERS if p != "ollama"]
+# Nor the parts of the image it was not built with: the speech model (the "voice" extra).
+COMPOSE_ONLY_UNAVAILABLE = ("voice", "voice_replies")
 STATIC = {
     "/setup": ("index.html", "text/html; charset=utf-8"),
     "/setup/": ("index.html", "text/html; charset=utf-8"),
@@ -220,7 +227,13 @@ def _text(value: object, field: str, *, limit: int = 300) -> str:
     return value
 
 
-def build_env(answers: dict, *, address: str, providers: list[str] = PROVIDERS) -> dict[str, str]:
+def build_env(
+    answers: dict,
+    *,
+    address: str,
+    providers: list[str] = PROVIDERS,
+    unavailable: Collection[str] = (),
+) -> dict[str, str]:
     """The .env settings for these answers, through the terminal wizard's own steps."""
     if not isinstance(answers, dict):
         raise BadAnswer("answers")
@@ -297,31 +310,30 @@ def build_env(answers: dict, *, address: str, providers: list[str] = PROVIDERS) 
     env["AGENT_DOMAIN"] = address
     wizard.add_file(env, "deploy")
 
-    app = answers.get("app") or {}
+    chosen = _features(answers.get("features"), unavailable)
     telegram = answers.get("telegram") or {}
-    if not isinstance(app, dict) or not isinstance(telegram, dict):
-        raise BadAnswer("app")
+    if not isinstance(telegram, dict):
+        raise BadAnswer("telegram_token")
     bot = _text(telegram.get("token"), "telegram_token", limit=200)
     chat = _text(telegram.get("chat_id"), "telegram_chat", limit=30)
     if bot and not re.fullmatch(r"\d+:[A-Za-z0-9_-]+", bot):
         raise BadAnswer("telegram_token")
     if chat and not re.fullmatch(r"-?\d+", chat):
         raise BadAnswer("telegram_chat")
+    if bot:
+        chosen.append("telegram")
+    voice = "voice" in feature_groups.with_requirements(chosen)
     channel_steps: list[tuple[str, object]] = [
         ("choose", ["lineup", "telegram"] if bot else ["lineup"]),
         # The hub: no pushes yet (the relay's address comes with the published app).
         ("pick", "off"),
-        ("yes", app.get("guides") is not False),
-        ("yes", app.get("meals") is True),
-        ("yes", app.get("location") is True),
     ]
-    if app.get("location") is True:
-        channel_steps += [("yes", False), ("yes", False)]  # place names, departure check
-    channel_steps += [("yes", False), ("yes", False), ("yes", False)]  # signing, sessions, dev
     if bot:
         channel_steps += [("secret", bot), ("ask", "")]
         channel_steps += [("yes", True)] if chat else [("ask", "")]
-    channel_steps.append(("yes", False))  # voice messages: a large model, set up later
+    channel_steps.append(("yes", voice))  # voice messages: a speech model on the server
+    if voice:
+        channel_steps.append(("secret", ""))  # spoken replies: their key comes later
 
     def find_chat(_token: str) -> tuple[int, str] | None:
         return (int(chat), "") if chat else None
@@ -329,8 +341,49 @@ def build_env(answers: dict, *, address: str, providers: list[str] = PROVIDERS) 
     Script(channel_steps, "channels").run(
         wizard.ask_channels, env, docker=True, find_chat=find_chat
     )
+    # The rest of the groups: on at once, or kept to connect later (WANTED_FEATURES).
+    wizard.apply_items(env, chosen)
     wizard.finish(env, docker=True)
     return env
+
+
+def _features(value: object, unavailable: Collection[str]) -> list[str]:
+    """The items the page sent as chosen (feature_groups.ITEMS); none sent: the defaults.
+    The app's chat is always there: the page pairs the app."""
+    if value is None:
+        chosen = feature_groups.defaults()
+    elif isinstance(value, list) and len(value) <= len(feature_groups.ITEMS):
+        chosen = [key for key in value if isinstance(key, str)]
+        if len(chosen) != len(value) or not set(chosen) <= set(feature_groups.ITEMS):
+            raise BadAnswer("features")
+    else:
+        raise BadAnswer("features")
+    chosen = feature_groups.with_requirements([*chosen, "lineup"])
+    if set(chosen) & set(unavailable):
+        raise BadAnswer("features")
+    return chosen
+
+
+def groups_offered(unavailable: Collection[str] = ()) -> list[dict]:
+    """The groups as the page draws them; their words are in strings.json."""
+    return [
+        {
+            "key": group.key,
+            "emoji": group.emoji,
+            "items": [
+                {
+                    "key": item.key,
+                    "default": item.default,
+                    "connect": bool(item.connect),
+                    "requires": [r for r in item.requires if r not in unavailable],
+                    "fixed": item.fixed,
+                }
+                for item in group.items
+                if item.key not in unavailable
+            ],
+        }
+        for group in feature_groups.GROUPS
+    ]
 
 
 class Setup:
@@ -353,10 +406,12 @@ class Setup:
         find_chat: Callable[[str], tuple[int, str] | None] = wizard.telegram_chat,
         open_url: Callable[..., object] = urllib.request.urlopen,
         providers: list[str] = PROVIDERS,
+        unavailable: Collection[str] = (),
     ) -> None:
         if not re.match(r"^https?://", agent_url):
             raise ValueError("the agent's address is an http(s) URL")
         self.providers = providers
+        self.unavailable = tuple(unavailable)
         self.dir = state
         self.address = address
         self.agent_url = agent_url.rstrip("/")
@@ -566,6 +621,7 @@ class Setup:
             "subscription": wizard.SUBSCRIPTION,
             "keyless": sorted(wizard.KEYLESS),
             "address": self.address,
+            "groups": groups_offered(self.unavailable),
         }
 
     def apply(self, answers: dict) -> tuple[int, dict]:
@@ -573,7 +629,12 @@ class Setup:
             if self.state.get("applied_at"):
                 return 409, {"error": "applied"}
             try:
-                env = build_env(answers, address=self.address, providers=self.providers)
+                env = build_env(
+                    answers,
+                    address=self.address,
+                    providers=self.providers,
+                    unavailable=self.unavailable,
+                )
             except BadAnswer as error:
                 return 400, {"error": "answer", "field": error.field}
             if self.env_out:
@@ -958,6 +1019,7 @@ def main(argv: list[str] | None = None) -> int:
         given_hash=args.given_hash,
         trust_proxy=frozenset(args.trust_proxy or ()),
         providers=COMPOSE_ONLY_PROVIDERS if args.compose_only else PROVIDERS,
+        unavailable=COMPOSE_ONLY_UNAVAILABLE if args.compose_only else (),
     )
     again = "restart this container" if args.compose_only else "sudo lineup setup --new-code"
     if setup.state.get("done") or (setup.status / "closed").exists():
