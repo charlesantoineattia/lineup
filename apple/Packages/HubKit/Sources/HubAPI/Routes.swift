@@ -276,6 +276,12 @@ public enum Routes {
 
         public static func dismiss(issue id: String) -> Endpoint<NoContent> { .send(.delete, "/dev/issues/\(segment(id))") }
 
+        /// "Tout marquer lu" in "Nouveautés": reads the PRs and issues and acks the runs named,
+        /// at most `NewsReadRequest.limit` of each. Answers what it read.
+        public static func markNewsRead(_ request: NewsReadRequest) -> Endpoint<NewsReadResponse> {
+            .send(.post, "/dev/news/read", body: request)
+        }
+
         /// `repo` is `owner/name`.
         public static func dismissIssues(repo: String) -> Endpoint<NoContent> {
             .send(.delete, "/dev/issues", query: [QueryItem("repo", repo)])

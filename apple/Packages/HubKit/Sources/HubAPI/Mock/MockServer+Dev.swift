@@ -8,7 +8,7 @@ extension MockServer {
         let clock = db.clock
         let words: Set = [
             "prs", "ack-all", "read", "ack", "park", "reviews", "track", "builds", "issues", "approve", "merge",
-            "checks", "rerun",
+            "checks", "rerun", "news",
         ]
         let id = parts.count > 1 ? parts[1] : ""
         switch (request.method, Self.shape(parts, words: words)) {
@@ -43,11 +43,24 @@ extension MockServer {
             return .json(PRsResponse(prs: changed))
 
         case ("POST", "prs/*/read"):
-            // As the hub: reading empties the unread lines, so `changes` goes with them.
-            return .json(PRResponse(pr: try updatePR(id) {
-                $0.unread = 0
-                $0.changes = []
-            }))
+            return .json(PRResponse(pr: try readPR(id)))
+
+        case ("POST", "news/read"):
+            let ids = try Self.newsIDs(request.body)
+            var answer = NewsReadResponse()
+            for prID in ids.prs where db.dev.prs.contains(where: { $0.id == prID }) {
+                answer.prs.append(try readPR(prID))
+            }
+            for issueID in ids.issues {
+                guard let index = db.dev.issues.firstIndex(where: { $0.id == issueID }) else { continue }
+                db.dev.issues[index].unread = 0
+                db.dev.issues[index].changes = []
+                answer.issues.append(db.dev.issues[index])
+            }
+            for buildID in ids.builds where db.dev.builds.contains(where: { $0.id == buildID }) {
+                answer.builds.append(try ackBuild(buildID, note: nil))
+            }
+            return .json(answer)
 
         case ("PUT", "prs/*/ack"):
             let body = (try? request.decode(AckRequest.self)) ?? AckRequest()
@@ -95,11 +108,7 @@ extension MockServer {
 
         case ("PUT", "builds/*/ack"):
             let note = (try? request.decode(BuildAckRequest.self))?.note
-            return .json(BuildResponse(build: try updateBuild(id) {
-                $0.ack = Self.ack(until: nil, note: note ?? "", at: clock.now)
-                $0.attention = false
-                $0.tone = .quiet
-            }))
+            return .json(BuildResponse(build: try ackBuild(id, note: note)))
 
         case ("DELETE", "builds/*/ack"):
             return .json(BuildResponse(build: try updateBuild(id) {
@@ -192,6 +201,41 @@ extension MockServer {
         change(&db.dev.prs[index])
         Self.recompute(&db.dev.prs[index], clock: db.clock)
         return db.dev.prs[index]
+    }
+
+    /// As the hub: reading empties the unread lines, so `changes` goes with them; a merged or
+    /// closed PR's read ends its record.
+    private func readPR(_ id: String) throws(APIError) -> PullRequest {
+        let pr = try updatePR(id) {
+            $0.unread = 0
+            $0.changes = []
+        }
+        if pr.status.isFinal { db.dev.prs.removeAll { $0.id == id } }
+        return pr
+    }
+
+    private func ackBuild(_ id: String, note: String?) throws(APIError) -> Build {
+        let now = db.clock.now
+        return try updateBuild(id) {
+            $0.ack = Self.ack(until: nil, note: note ?? "", at: now)
+            $0.attention = false
+            $0.tone = .quiet
+        }
+    }
+
+    /// The body of `POST /dev/news/read`: each field optional, a list of at most 100 ids, else
+    /// `422` naming the field.
+    static func newsIDs(_ body: Data?) throws(APIError) -> NewsReadRequest {
+        let object: Any = body.flatMap { try? JSONSerialization.jsonObject(with: $0) } ?? [String: Any]()
+        guard let fields = object as? [String: Any] else { throw .badRequest(detail: "a JSON object") }
+        func ids(_ name: String) throws(APIError) -> [String] {
+            guard let value = fields[name], !(value is NSNull) else { return [] }
+            guard let list = value as? [String], list.count <= NewsReadRequest.limit else {
+                throw .invalid(field: name, detail: "a list of at most \(NewsReadRequest.limit) ids")
+            }
+            return list
+        }
+        return NewsReadRequest(prs: try ids("prs"), issues: try ids("issues"), builds: try ids("builds"))
     }
 
     private func buildValue(_ id: String) throws(APIError) -> Build {

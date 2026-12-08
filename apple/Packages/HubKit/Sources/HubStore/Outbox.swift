@@ -160,11 +160,14 @@ public actor Outbox {
     }
 
     /// The `/dev/...` routes name their kind in two segments. A bulk route of one kind
-    /// (`/dev/prs/ack-all`, `DELETE /dev/issues`) touches every item of that kind.
+    /// (`/dev/prs/ack-all`, `DELETE /dev/issues`) touches every item of that kind;
+    /// `/dev/news/read` touches the PRs, the issues and the runs alike.
     static func sameItem(_ a: String, _ b: String) -> Bool {
         let (first, second) = (item(of: a), item(of: b))
         if first == second { return true }
-        guard first.first == "dev", second.first == "dev", first.prefix(2) == second.prefix(2) else { return false }
+        guard first.first == "dev", second.first == "dev" else { return false }
+        if first.dropFirst().first == "news" || second.dropFirst().first == "news" { return true }
+        guard first.prefix(2) == second.prefix(2) else { return false }
         return isBulk(first) || isBulk(second)
     }
 

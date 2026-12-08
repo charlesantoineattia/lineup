@@ -229,6 +229,7 @@ struct EndpointTests {
             Routes.Dev.ack(build: "b").routeDescription, Routes.Dev.unack(build: "b").routeDescription,
             Routes.Dev.markRead(issue: "i").routeDescription, Routes.Dev.dismiss(issue: "i").routeDescription,
             Routes.Dev.dismissIssues(repo: "o/r").routeDescription, Routes.Dev.approve(pr: "p").routeDescription,
+            Routes.Dev.markNewsRead(NewsReadRequest(prs: ["p"])).routeDescription,
             Routes.Dev.merge(pr: "p").routeDescription, Routes.Dev.rerun(check: "c", pr: "p").routeDescription,
             Routes.Dev.rerun(build: "b").routeDescription, Routes.Dev.checkJob(pr: "p", check: "c").routeDescription,
             Routes.Sessions.list().routeDescription, Routes.Sessions.facets().routeDescription,
@@ -292,8 +293,23 @@ struct EndpointTests {
         // docs/hub-api.md §13 without the three machine routes (ingest, open, webhook), the
         // places, the follow-ups, sentinel and standing approvals of Réglages › Assistant, and
         // the portrait and the dreams (§21, §22).
-        #expect(routes.count == 126)
-        #expect(shapes.count == 126)
+        #expect(routes.count == 127)
+        #expect(shapes.count == 127)
+    }
+
+    @Test("\"Tout marquer lu\" sends only the kinds it names")
+    func newsReadBody() throws {
+        func body(_ request: NewsReadRequest) throws -> String {
+            String(decoding: try #require(Routes.Dev.markNewsRead(request).body), as: UTF8.self)
+        }
+        #expect(Routes.Dev.markNewsRead(NewsReadRequest()).routeDescription == "POST /dev/news/read")
+        #expect(try body(NewsReadRequest(prs: ["widgets-412-117f2240"], builds: ["b_1"])) == #"{"builds":["b_1"],"prs":["widgets-412-117f2240"]}"#)
+        #expect(try body(NewsReadRequest(issues: ["i_9"])) == #"{"issues":["i_9"]}"#)
+        #expect(NewsReadRequest().isEmpty)
+        let many = NewsReadRequest.batches(prs: (0..<150).map { "p\($0)" }, issues: ["i"], builds: [])
+        #expect(many.map(\.prs.count) == [100, 50])
+        #expect(many.map(\.issues) == [["i"], []])
+        #expect(NewsReadRequest.batches(prs: [], issues: [], builds: []).isEmpty)
     }
 
     @Test("Portrait and dreams: adopting carries the rev shown, the lines dropped and reworded; an answer is kept or dropped")

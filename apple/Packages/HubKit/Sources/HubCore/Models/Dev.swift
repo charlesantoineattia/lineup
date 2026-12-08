@@ -900,6 +900,65 @@ public struct AckAllRequest: Codable, Hashable, Sendable {
     }
 }
 
+/// `POST /dev/news/read`: the PR, issue and run rows of "Nouveautés" read at once, by their
+/// overview `id`. A kind with no id is left out of the body.
+public struct NewsReadRequest: Codable, Hashable, Sendable {
+    /// The server reads at most this many ids of each kind.
+    public static let limit = 100
+
+    public var prs: [String]
+    public var issues: [String]
+    public var builds: [String]
+
+    public init(prs: [String] = [], issues: [String] = [], builds: [String] = []) {
+        self.prs = prs
+        self.issues = issues
+        self.builds = builds
+    }
+
+    public var isEmpty: Bool { prs.isEmpty && issues.isEmpty && builds.isEmpty }
+
+    /// The ids cut into requests of at most `limit` of each kind.
+    public static func batches(prs: [String], issues: [String], builds: [String]) -> [NewsReadRequest] {
+        let count = max(prs.count, issues.count, builds.count)
+        return stride(from: 0, to: count, by: limit).map { start in
+            func slice(_ ids: [String]) -> [String] { Array(ids.dropFirst(start).prefix(limit)) }
+            return NewsReadRequest(prs: slice(prs), issues: slice(issues), builds: slice(builds))
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case prs, issues, builds
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        prs = try container.decodeIfPresent([String].self, forKey: .prs) ?? []
+        issues = try container.decodeIfPresent([String].self, forKey: .issues) ?? []
+        builds = try container.decodeIfPresent([String].self, forKey: .builds) ?? []
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        if !prs.isEmpty { try container.encode(prs, forKey: .prs) }
+        if !issues.isEmpty { try container.encode(issues, forKey: .issues) }
+        if !builds.isEmpty { try container.encode(builds, forKey: .builds) }
+    }
+}
+
+/// `POST /dev/news/read`: what it read; an unknown id is skipped.
+public struct NewsReadResponse: Codable, Hashable, Sendable {
+    public var prs: [PullRequest]
+    public var issues: [TrackedIssue]
+    public var builds: [Build]
+
+    public init(prs: [PullRequest] = [], issues: [TrackedIssue] = [], builds: [Build] = []) {
+        self.prs = prs
+        self.issues = issues
+        self.builds = builds
+    }
+}
+
 /// `PUT /dev/prs/{id}/park`
 public struct ParkRequest: Codable, Hashable, Sendable {
     public var why: String?

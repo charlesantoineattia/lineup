@@ -45,6 +45,8 @@ public actor MockServer: HubTransport {
     func setLatency(_ value: Duration) { options.latency = value }
     func fail(_ pattern: String, with error: APIError) { failures.append(MockFailure(pattern, error)) }
     func clearFailures() { failures.removeAll() }
+    /// Tests only: a state the fixtures do not hold (a run that just succeeded).
+    func edit(_ change: @Sendable (inout MockDatabase) -> Void) { change(&db) }
 
     public func send(_ urlRequest: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let request = MockRequest(urlRequest)
