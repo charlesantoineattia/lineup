@@ -1,8 +1,8 @@
 # Lineup
 
 Lineup is a self-hosted personal assistant for your home and your day. A language model
-of your choice is the brain; Home Assistant, your mailbox, your calendar, your files and
-the web are what it can reach; Siri, a chat in WhatsApp or Telegram, a voice satellite, a
+of your choice is the brain; your home's devices (directly, or through Home Assistant),
+your mailbox, your calendar, your files and the web are what it can reach; Siri, a chat in WhatsApp or Telegram, a voice satellite, a
 push notification or the Lineup app is how you talk to it. It runs on a machine of yours,
 and the rules that keep it safe are enforced by code, not by the prompt.
 
@@ -36,14 +36,14 @@ against the hub's real chat, on demo data; the model and the inbox read are scri
 │ Siri · HA Assist · Alexa  │──HTTPS─►│                          │────────►│ a model: Claude, OpenAI,    │
 │ Google Home · your client │         │          Lineup          │         │ Mistral, Gemini, Ollama...  │
 ├───────────────────────────┤         │                          │         ├─────────────────────────────┤
-│ WhatsApp · Telegram       │◄─polls──│  agent loop + tools      │────────►│ Home Assistant, devices     │
+│ WhatsApp · Telegram       │◄─polls──│  agent loop + tools      │────────►│ devices, Home Assistant     │
 ├───────────────────────────┤         │  rules enforced in code  │         │ mail, calendar, drives      │
 │ push (ntfy)               │◄────────│  memory, tasks, journal  │         │ the web, your services      │
 └───────────────────────────┘         └──────────────────────────┘         └─────────────────────────────┘
 ```
 
 Plain commands ("turn off the living room") are best left to your voice assistant's own
-Home Assistant integration: instant and local. This agent handles what needs reasoning:
+integration with your devices: instant and local. This agent handles what needs reasoning:
 multi-step requests, questions about the house and your day, a morning briefing, things to
 look up, read, file or prepare, and what you would like to be told without asking.
 
@@ -66,14 +66,15 @@ was run from scratch on a clean Ubuntu 24.04: [the run, step by step](docs/clean
 The image is built on your machine; from the first release on, a
 [prebuilt one](docs/setup.md#a-prebuilt-image) for amd64 and arm64 can replace that build.
 
-The wizard asks for the essentials (a name, a model, where you live, Home Assistant or
-not, how you reach it, how you talk to it), then offers the optional features in one menu
-you can leave empty. Run it again later to add one.
+The wizard asks for the essentials (a name, a model, where you live, how it controls the
+home: your devices directly, Home Assistant, both or neither; how you reach it, how you
+talk to it), then offers the optional features in one menu you can leave empty. Run it again later to add one.
 
 **[Setup, step by step](docs/setup.md)** walks through every choice with its alternatives:
 where it runs (a home server, a Raspberry Pi, a VPS, with or without Docker), which model
 (Claude with an API key or on your Claude subscription, OpenAI, Mistral, Gemini, a local
-model with Ollama...), how it reaches Home Assistant, how you reach it (home network,
+model with Ollama...), how it reaches your devices (directly, with a Tailscale subnet
+router at home when it runs elsewhere) or Home Assistant, how you reach it (home network,
 Tailscale, Cloudflare Tunnel, your own domain) and how you talk to it. Then one line per
 feature you can add.
 
@@ -93,7 +94,7 @@ Everything is off until you configure it, and the assistant only knows about wha
 - **The Lineup app** (21): iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro and Perso spaces, widgets, Live Activities, Shortcuts, search, notifications, a demo with no server. Its words are in French for now.<br><img src="docs/images/features/app.webp" width="420" alt="The Lineup app">
 - **Mail & calendar** (10): Any IMAP mailbox read, searched, drafted and filed (never sent), CalDAV calendars, birthdays, follow-ups, parcels, when to leave.<br><img src="docs/images/features/mail.webp" width="420" alt="Mail &amp; calendar">
 - **Files & drives** (18): Google Drive, iCloud Drive, OneDrive, Dropbox, your NAS, S3 and many more through rclone, searched by name and content; PDFs written, forms filled, drawings and generated pictures.
-- **Home & devices** (18): Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP cameras, your router, each driven directly with no hub to install; Home Assistant as one more way; a check when you leave, and a sentinel that alerts and never acts.<br><img src="docs/images/features/home.webp" width="420" alt="Home &amp; devices">
+- **Home & devices** (18): Two ways, alone or together: Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP cameras, your router, each driven directly with no hub to install, or whatever your Home Assistant controls; a check when you leave, and a sentinel that alerts and never acts.<br><img src="docs/images/features/home.webp" width="420" alt="Home &amp; devices">
 - **Car** (5): Its state and position, locked or warmed up on your yes, unlocked only with proof, and what you left open (an Audi so far).
 - **Places & travel** (6): Where you are and where you were, tasks when you arrive or leave, travel time, a home that moves, Find My.<br><img src="docs/images/features/places.webp" width="420" alt="Places &amp; travel">
 - **Weather & outdoors** (9): Weather anywhere, wind per spot, surf per beach, dry windows for a ride or a hike, the wind measured now, tides, and a message when a good window is coming.
@@ -122,9 +123,10 @@ code (`tools/base.py`), not only in the prompt, and hold whatever the model is t
   except `/health`, a picture's short-lived link (below) and the coder's permission
   endpoint, which takes the coder's own token. The API's description (`/docs`, `/redoc`,
   `/openapi.json`) is not served unless `API_DOCS=true`.
-- **What the agent sees of the home.** Only Home Assistant entities in
-  `HA_EXPOSED_DOMAINS`, never a denylisted one. A service can only target entities of its
-  own domain, and targets can't be smuggled in through `data`.
+- **What the agent sees of the home.** Only the devices you set up directly, each with its
+  own tools; through Home Assistant, only entities in `HA_EXPOSED_DOMAINS`, never a
+  denylisted one. A Home Assistant service can only target entities of its own domain, and
+  targets can't be smuggled in through `data`.
 - **Taints.** A request is *tainted* once it has read content written by others: private
   content (an email, a calendar event, a file from a drive, an account, a note), a web
   page, a web search answer, or a file you sent. From the next batch of tool calls on,
@@ -227,7 +229,7 @@ Environment variables, usually in `.env`. The wizard writes the common ones,
 | `ASSISTANT_NAME`, `USER_NAME` | `Assistant`, unset | What it calls itself, and you. |
 | `LANGUAGE`, `TIMEZONE` | `en`, `UTC` | `en` or `fr`; an IANA time zone. |
 | `HOME_LATITUDE`, `HOME_LONGITUDE`, `HOME_CITY`, `HOME_COUNTRY` | unset | Home: weather, travel time, local results. |
-| `HA_URL`, `HA_TOKEN` | local URL, unset | Home Assistant; no token means no home tools. |
+| `HA_URL`, `HA_TOKEN` | local URL, unset | Home Assistant, if you use it; no token means no Home Assistant tools. The devices driven directly have their own settings ([home-devices.md](docs/home-devices.md)). |
 | `COMPOSE_FILE`, `EXTRAS` | the agent alone, `documents` | Docker: the files of `compose/` in use, and the optional parts built into the image. |
 | `NTFY_URL` | unset | Push channel. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS` | unset | A Telegram chat. |

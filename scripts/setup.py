@@ -4,8 +4,8 @@
     python scripts/setup.py            # writes ./.env, or adds features to the one there
     python scripts/setup.py --env path/to/.env
 
-A short essential path first (a name, a model, where you live, Home Assistant, how the
-agent is reached, how you talk to it), then one menu of optional features, none picked by
+A short essential path first (a name, a model, where you live, how it controls the home,
+how the agent is reached, how you talk to it), then one menu of optional features, none picked by
 default. Run on an existing .env, it offers to add features to it: only what you pick is
 asked, and every other line of the file is kept as it is.
 
@@ -553,16 +553,36 @@ def ask_access(p: Prompter, env: dict[str, str]) -> str | None:
         if access == "traefik":
             env["TRAEFIK_NETWORK"] = p.ask("Docker network Traefik shares with services", "proxy")
             env["TRAEFIK_CERTRESOLVER"] = p.ask("Traefik certificate resolver", "letsencrypt")
+    lan = env.pop("_HOME_NETWORK", "") == "yes"
     if access in COMPOSE_FILES:
         add_file(env, COMPOSE_FILES[access])
-    elif env.get("HA_URL") and p.yes(
-        "Is Home Assistant on your Tailscale network, out of this machine's direct reach?",
+        if (
+            access in {"tailscale", "funnel"}
+            and lan
+            and p.yes(
+                "Is this machine away from home, the devices reached through a Tailscale subnet "
+                "router at home?",
+                False,
+            )
+        ):
+            env["TS_EXTRA_ARGS"] = "--accept-routes"
+    elif (env.get("HA_URL") or lan) and p.yes(
+        "Is the home on your Tailscale network, out of this machine's direct reach?",
         False,
     ):
         if key := p.secret("Tailscale auth key (admin console > Settings > Keys)"):
             env["TS_AUTHKEY"] = key
         add_file(env, "tailscale")
+        if lan:
+            env["TS_EXTRA_ARGS"] = "--accept-routes"
     return address
+
+
+SUBNET_ROUTER = (
+    "  Those are on the home network: from a server elsewhere, the agent reaches them\n"
+    "  through a Tailscale subnet router at home, any always-on device (an Apple TV, a\n"
+    "  Raspberry Pi, a NAS): docs/home-devices.md."
+)
 
 
 def ask_brief(p: Prompter, env: dict[str, str]) -> list[str]:
@@ -719,14 +739,32 @@ def ask_mailbox(p: Prompter, number: int) -> dict[str, object]:
     return account
 
 
+HOME_CONTROL = {
+    "direct": "the agent drives your devices itself (Hue, Nuki, Netatmo, cameras, a TV, "
+    "a speaker, the router...): no extra box",
+    "home-assistant": "through Home Assistant: you already run it, or have devices the agent "
+    "doesn't know",
+    "both": "the devices the agent knows directly, the others through Home Assistant",
+    "none": "no home control for now (add it later by running this wizard again)",
+}
+
+
+def ask_home_control(p: Prompter, env: dict[str, str]) -> None:
+    p.say("\n# 3. The home: controlling it (docs/home-devices.md)")
+    way = p.pick("Home control", HOME_CONTROL, "none")
+    if way in {"direct", "both"}:
+        env["_DEVICES_ASKED"] = "yes"
+        if LAN_DEVICES & set(ask_devices(p, env)):
+            env["_HOME_NETWORK"] = "yes"
+    if way in {"home-assistant", "both"}:
+        ask_home_assistant(p, env)
+
+
 def ask_home_assistant(p: Prompter, env: dict[str, str]) -> None:
-    p.say("\n# 3. The home: controlling it")
-    p.say("  Through Home Assistant, which knows nearly every device. Without it the agent")
-    p.say("  still answers, and can drive a few devices by itself (the menu at the end).")
-    if p.yes("Control the home through Home Assistant?", True):
-        env["HA_URL"] = p.ask("Home Assistant URL", "http://homeassistant.local:8123")
-        if token := p.secret("Long-lived access token (HA profile > Security)"):
-            env["HA_TOKEN"] = token
+    p.say("  Home Assistant: a long-lived token, best from a user made for the agent.")
+    env["HA_URL"] = p.ask("Home Assistant URL", "http://homeassistant.local:8123")
+    if token := p.secret("Long-lived access token (HA profile > Security)"):
+        env["HA_TOKEN"] = token
 
 
 def ask_mail(p: Prompter, env: dict[str, str]) -> None:
@@ -886,6 +924,9 @@ DEVICES = {
     "devialet": "a Devialet Phantom speaker",
     "router": "the home's router, read-only: an Orange Livebox (its web interface's calls)",
 }
+# The devices spoken to on the home network (the others through their maker's cloud): from
+# a server elsewhere they need a way in, a Tailscale subnet router at home.
+LAN_DEVICES = {"hue", "cameras", "android-tv", "apple", "devialet", "router"}
 # The providers tools/hosting.py speaks to; any other with an MCP server is a connector.
 HOSTING = {
     "hostinger": "Hostinger VPS, with their Docker projects (token: hPanel > API)",
@@ -932,9 +973,13 @@ def say_steps(p: Prompter, names: list[str]) -> None:
             p.say(f"  - {name}: {step}.")
 
 
-def ask_devices(p: Prompter, env: dict[str, str]) -> None:
-    p.say("\n# Home devices, without Home Assistant (docs/home-devices.md)")
+def ask_devices(p: Prompter, env: dict[str, str]) -> list[str]:
+    p.say("\n# Home devices the agent drives directly (docs/home-devices.md)")
+    p.say("  Give each device on the home network a fixed address in your router (a DHCP")
+    p.say("  reservation): the agent finds it by address.")
     picked = p.choose("Which ones", DEVICES, [])
+    if LAN_DEVICES & set(picked):
+        p.say(SUBNET_ROUTER)
     if "hue" in picked:
         env["HUE_BRIDGE_URL"] = p.ask("Hue bridge address, e.g. http://192.168.1.50")
         if key := p.secret("App key (docs/home-devices.md shows how to get one)"):
@@ -976,6 +1021,7 @@ def ask_devices(p: Prompter, env: dict[str, str]) -> None:
         if name in picked:
             add_extra(env, name)
     say_steps(p, picked)
+    return picked
 
 
 def ask_health(p: Prompter, env: dict[str, str]) -> None:
@@ -1343,6 +1389,7 @@ GROUPS = [
             "TS_AUTHKEY",
             "TS_HOSTNAME",
             "TS_SERVE",
+            "TS_EXTRA_ARGS",
             "TUNNEL_TOKEN",
         ],
     ),
@@ -1590,7 +1637,8 @@ def access_of(env: dict[str, str]) -> str:
 # order is also the one they are asked in: GitHub before the briefing, which may keep its
 # tasks in the notes repository.
 FEATURES = {
-    "devices": "home devices without Home Assistant: Hue, a lock, cameras, a TV, a car...",
+    "devices": "home devices the agent drives directly: Hue, a lock, cameras, a TV, a car...",
+    "home-assistant": "Home Assistant: the devices it knows, beside the direct ones or instead",
     "health": "weigh-ins, activity, sleep and workouts from Withings",
     "mail": "your mailboxes (IMAP): read; drafts and filing if you allow it",
     "calendar": "your calendar (CalDAV) and contacts' birthdays",
@@ -1632,7 +1680,11 @@ def features_on_offer(
             missing["jobs"] = NEEDS["reach"]
     if not reached(env):
         missing["night"] = NEEDS["reach"]
-    return {k: v for k, v in FEATURES.items() if k not in missing}, missing
+    # Already asked at the home step of this run.
+    done = {"devices"} if env.get("_DEVICES_ASKED") else set()
+    if env.get("HA_URL"):
+        done.add("home-assistant")
+    return {k: v for k, v in FEATURES.items() if k not in missing and k not in done}, missing
 
 
 def ask_features(
@@ -1661,6 +1713,7 @@ def ask_features(
 
     steps: dict[str, Callable[[], None]] = {
         "devices": lambda: ask_devices(p, env),
+        "home-assistant": lambda: ask_home_assistant(p, env),
         "health": lambda: ask_health(p, env),
         "mail": lambda: ask_mail(p, env),
         "calendar": lambda: ask_calendar(p, env),
@@ -1691,6 +1744,8 @@ def finish(env: dict[str, str], *, docker: bool) -> str:
     """Turns what was picked into the Compose lines; without Docker, returns the optional
     parts to install with pip instead."""
     env.pop("_ACCESS", None)
+    env.pop("_DEVICES_ASKED", None)
+    env.pop("_HOME_NETWORK", None)
     if docker:
         finish_compose(env)
         return ""
@@ -1833,7 +1888,7 @@ def run(
     ask_identity(p, env)
     ask_model(p, env, docker=docker)
     ask_home(p, env, lookup)
-    ask_home_assistant(p, env)
+    ask_home_control(p, env)
     address = ask_access(p, env) if docker else None
     channels = ask_channels(p, env, docker=docker, find_chat=find_chat)
     ask_features(p, env, docker=docker, access=env.get("_ACCESS", "local"))

@@ -22,7 +22,7 @@ def essentials(
     identity=START,
     model=("", "claude-test"),  # Anthropic and its model
     home=("",),  # no city
-    home_assistant=("n",),
+    home_control=("",),  # none
     access=("",),  # this machine only; never asked without Docker
     channels=("siri",),
     features="",  # the one menu of what is optional: nothing
@@ -34,7 +34,7 @@ def essentials(
         *identity,
         *model,
         *home,
-        *home_assistant,
+        *home_control,
         *(access if docker else ()),
         *channels,
         features,
@@ -285,11 +285,42 @@ def test_own_domain_with_another_server_and_missing_secrets(tmp_path):
 
 def test_home_assistant_on_a_tailnet_brings_the_sidecar(tmp_path):
     # Home Assistant, at its default address; this machine only; then: it is on Tailscale.
-    answers = essentials(home_assistant=("y", ""), access=("", "y"))
+    answers = essentials(home_control=("home-assistant", ""), access=("", "y"))
     env, output = run_with(tmp_path, answers, ["sk-secret", "ha-secret", ""])
     assert env["HA_URL"] == "http://homeassistant.local:8123" and env["HA_TOKEN"] == "ha-secret"
     assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/tailscale.yml"
+    assert "TS_EXTRA_ARGS" not in env  # Home Assistant has its own tailnet name
     assert "ha-secret" not in output and "add to .env before starting: TS_AUTHKEY." in output
+
+
+def test_direct_devices_come_first_and_a_server_away_reaches_them_through_a_subnet_router(
+    tmp_path,
+):
+    # Direct control: a Hue bridge; this machine only; then: the home is on Tailscale.
+    answers = essentials(
+        home_control=("direct", "hue", "http://192.168.1.50"), access=("", "y"), features=""
+    )
+    env, output = run_with(tmp_path, answers, ["sk-secret", "hue-key", ""])
+    assert env["HUE_BRIDGE_URL"] == "http://192.168.1.50" and env["HUE_APP_KEY"] == "hue-key"
+    assert "HA_URL" not in env
+    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/tailscale.yml"
+    assert env["TS_EXTRA_ARGS"] == "--accept-routes"
+    assert "subnet router" in output and not any(k.startswith("_") for k in env)
+    # The devices were asked at the home step: the menu doesn't offer them again.
+    assert "devices: home devices" not in output and "home-assistant:" in output
+
+
+def test_both_ways_ask_the_devices_then_home_assistant(tmp_path):
+    # Both: a Nuki lock (cloud, no way in needed), then Home Assistant at its default address.
+    # This machine only, and Home Assistant within its reach.
+    answers = essentials(home_control=("both", "nuki", ""), access=("", "n"))
+    env, output = run_with(tmp_path, answers, ["sk-secret", "nuki-token", "ha-secret"])
+    assert env["NUKI_API_TOKEN"] == "nuki-token" and env["HA_TOKEN"] == "ha-secret"
+    assert "COMPOSE_FILE" not in env and "TS_EXTRA_ARGS" not in env
+    assert (
+        "devices: home devices" not in output
+        and "home-assistant:" not in output.split("# What else")[1]
+    )
 
 
 def test_file_drives_get_a_sidecar_a_password_and_their_list(tmp_path, monkeypatch):
@@ -553,7 +584,8 @@ def test_the_menu_offers_what_can_be_set_up_here_and_says_why_not_the_rest():
     assert queue == [] and env == {"MEMORY_STORE": "off"}
     # Every feature of the menu has a page that docs/setup.md links.
     guide = (ROOT / "docs" / "setup.md").read_text()
-    pages = {"devices": "home-devices", "calendar": "mail-calendar", "mail": "mail-calendar",
+    pages = {"devices": "home-devices", "home-assistant": "home-devices",
+             "calendar": "mail-calendar", "mail": "mail-calendar",
              "github": "tasks", "briefing": "tasks", "apple": "apple",
              "night": "dreams"}  # fmt: skip
     for feature in setup.FEATURES:

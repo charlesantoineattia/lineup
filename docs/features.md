@@ -147,7 +147,7 @@ Google Drive, iCloud Drive, OneDrive, Dropbox, your NAS, S3 and many more throug
 
 <!-- category: home -->
 
-Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP cameras, your router, each driven directly with no hub to install; Home Assistant as one more way; a check when you leave, and a sentinel that alerts and never acts.
+Two ways, alone or together: Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP cameras, your router, each driven directly with no hub to install, or whatever your Home Assistant controls; a check when you leave, and a sentinel that alerts and never acts.
 
 - **Philips Hue**: lights and scenes, without Home Assistant. _Optional: a Hue bridge._ [More](home-devices.md#philips-hue) <!-- tools: hue -->
 - **Devialet speaker**: volume, play, pause, next, an input chosen, what is playing. _Optional: a Devialet Phantom._ [More](home-devices.md#devialet-phantom) <!-- tools: devialet -->
@@ -161,8 +161,8 @@ Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, Aqara and RTSP camera
 - **A camera event kept**: the picture or the short clip a camera recorded of an event, kept and sent to you. _Optional: Netatmo cameras._ [More](home-devices.md#cameras) <!-- tools: cameras -->
 - **Pet feeder and litter box**: their state, a meal now, a cleaning now, and a push when food or litter runs low. _Optional: PetKit devices._ [More](home-devices.md#petkit-feeder-and-litter-box) <!-- tools: petkit -->
 - **Who is home**: the devices on your network and whose phone is there, read-only. _Optional: a supported router (an Orange Livebox so far)._ [More](home-devices.md#router) <!-- tools: router, livebox; hub: router -->
-- **Home Assistant, as one more way**: whatever your Home Assistant already controls, found, read and driven through services; locks, alarms and covers need your yes in a later message. _Optional: Home Assistant._ [More](setup.md#3-the-home) <!-- tools: home_assistant -->
-- **The home reached from anywhere**: even when Lineup runs on a server far away, it reaches your devices at home through a private link. _Optional: Tailscale or a VPN._ [More](home-devices.md#reaching-the-home-network) <!-- tools: tunnel -->
+- **Home Assistant, the other way**: whatever your Home Assistant controls, found, read and driven through services, instead of the direct devices or beside them (each device under one of the two); locks, alarms and covers need your yes in a later message. _Optional: Home Assistant._ [More](home-devices.md#2-home-assistant) <!-- tools: home_assistant -->
+- **The home reached from anywhere**: even when Lineup runs on a server far away, it reaches your devices at home through a Tailscale subnet router there (an Apple TV, a Raspberry Pi). _Optional: Tailscale or a VPN._ [More](home-devices.md#reaching-the-home-network) <!-- tools: tunnel -->
 - **Leaving home**: what is still unlocked, on or playing when you leave, fixed on your yes; a light you had it turn on lately, for the cat or to look lived in, is left alone. _Optional: a device above or Home Assistant, and a phone automation._ [More](home-devices.md#leaving-home)
 - **Leaving home, by itself**: the same check when the app leaves your home zone or your phone leaves the Wi-Fi. _Optional: the location feature or the router._ [More](home-devices.md#leaving-home) <!-- hub: leaving_home, leaving_home_wifi -->
 - **The sentinel**: a new device on the network, motion while you are away with the picture and a line describing it, low batteries, devices offline; it alerts and never acts. _Optional: turned on, a router, Netatmo or Nuki, and a chat or push._ [More](home-devices.md#the-sentinel) <!-- hub: sentinel -->
