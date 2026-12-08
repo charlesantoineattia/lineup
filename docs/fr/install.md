@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: 5697a0a6f8a89700b2df312c8c2c6c01187b45a0fb1096dab030c2d336fb289f
+source-sha256: e1df20491826ae0d8edb4d1d4dd29a8ff3b49c3251a97f0bb56b6aa2cc95a806
 ---
 
 # Installer sur un serveur, en une commande
@@ -293,8 +293,9 @@ valeur seulement pour les choix (le fournisseur, le modèle, activé ou non), et
 du journal qui disent comment il tourne : erreurs, avertissements, ce qui est activé ou
 non. Aucun secret, par construction : aucune valeur de `.env` n'est montrée, les journaux
 ne gardent aucune ligne sur ce que l'assistant a lu ou ce qu'on lui a dit, et ce qui reste
-perd tout ce qui ressemble à une clé ou un jeton, les adresses e-mail et IP, les paramètres
-des URL et tout ce qui est entre guillemets. C'est du texte brut : lisez-le avant de
+perd tout ce qui ressemble à une clé ou un jeton, les adresses e-mail, IP et matérielles
+(MAC), les paramètres des URL et tout ce qui est entre guillemets ; l'heure des lignes du
+journal reste. C'est du texte brut : lisez-le avant de
 l'envoyer.
 
 **Pour le retirer** : `sudo lineup stop`, `sudo systemctl disable lineup.service

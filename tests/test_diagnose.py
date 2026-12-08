@@ -6,6 +6,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("diagnose", ROOT / "scripts" / "diagnose.py")
 diagnose = importlib.util.module_from_spec(spec)
@@ -121,6 +123,52 @@ def test_it_still_says_how_it_runs():
     assert "ValueError" in text and "agent running Up 3 minutes (healthy)" in text
     assert "setup: unlocked" in text
     assert "system: Ubuntu 24.04.5 LTS" in text
+
+
+@pytest.mark.parametrize(
+    ("line", "gone"),
+    [
+        ("peer 2001:db8::7334 refused", "2001:db8::7334"),
+        ("peer=2001:db8::7334,", "2001:db8::7334"),
+        ("ip:fe80::1 down", "fe80::1"),
+        ("id abc2001:db8::42 seen", "2001:db8::42"),
+        ("full 2001:0db8:85a3:0000:0000:8a2e:0370:7334 up", "8a2e:0370:7334"),
+        ("GET https://[2001:db8::9]:8443/health", "2001:db8::9"),
+        ("bound 2001:db8:0:0:0:0:0:1:8443 now", "2001:db8:0:0:0:0:0:1"),
+        ("via fe80::1%eth0 then", "fe80::1"),
+        ("via fe80::abcd%en0.", "fe80::abcd"),
+        ("loopback ::1 only", "::1"),
+        ("listening on [::]:8000", "[::]"),
+        ("mapped ::ffff:192.0.2.7 in", "192.0.2.7"),
+        ("mapped ::ffff:c000:207 in", "c000:207"),
+        ("odd 1:2:3:4:5 shape", "1:2:3:4:5"),
+        ("device 3c:22:fb:12:34:56 joined", "3c:22:fb:12:34:56"),
+    ],
+)
+def test_ipv6_and_hardware_addresses_go_in_every_form(line, gone):
+    assert gone not in diagnose.clean_line(line, [])
+
+
+def test_ports_after_an_address_stay():
+    assert diagnose.clean_line("GET https://[2001:db8::9]:8443/x", []).endswith("]:8443/x")
+    assert ":8443 now" in diagnose.clean_line("bound 2001:db8:0:0:0:0:0:1:8443 now", [])
+
+
+@pytest.mark.parametrize(
+    "kept",
+    [
+        "2026-12-08 17:44:20,968 WARNING lineup_agent.meals late",
+        "2026-12-08T17:44:20.123+01:00 started",
+        "took 0:00:05.123 to answer",
+        "seen at 09:05 and 9:41:07",
+    ],
+)
+def test_log_times_stay(kept):
+    assert diagnose.clean_line(kept, []) == kept
+
+
+def test_the_agents_log_keeps_its_times():
+    assert "10:34:56,680 INFO lineup_agent.main tools" in make()
 
 
 def test_what_it_read_or_was_told_is_left_out_entirely():
