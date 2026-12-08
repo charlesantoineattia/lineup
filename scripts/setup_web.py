@@ -89,6 +89,9 @@ PROVIDERS = [
     "ollama",
     "openai-compatible",
 ]
+# A Compose-only deploy (deploy/hostinger.yml) runs the published image and nothing else:
+# no Ollama next to it, no Claude Code inside it.
+COMPOSE_ONLY_PROVIDERS = [p for p in PROVIDERS if p not in {wizard.SUBSCRIPTION, "ollama"}]
 STATIC = {
     "/setup": ("index.html", "text/html; charset=utf-8"),
     "/setup/": ("index.html", "text/html; charset=utf-8"),
@@ -216,7 +219,7 @@ def _text(value: object, field: str, *, limit: int = 300) -> str:
     return value
 
 
-def build_env(answers: dict, *, address: str) -> dict[str, str]:
+def build_env(answers: dict, *, address: str, providers: list[str] = PROVIDERS) -> dict[str, str]:
     """The .env settings for these answers, through the terminal wizard's own steps."""
     if not isinstance(answers, dict):
         raise BadAnswer("answers")
@@ -238,7 +241,7 @@ def build_env(answers: dict, *, address: str) -> dict[str, str]:
     if not isinstance(model, dict):
         raise BadAnswer("model")
     provider = _text(model.get("provider"), "provider")
-    if provider not in PROVIDERS:
+    if provider not in providers:
         raise BadAnswer("provider")
     name = _text(model.get("model"), "model_name", limit=120)
     steps: list[tuple[str, object]] = [("pick", provider)]
@@ -348,9 +351,11 @@ class Setup:
         lookup: Callable[[str, str], dict | None] = wizard.geocode,
         find_chat: Callable[[str], tuple[int, str] | None] = wizard.telegram_chat,
         open_url: Callable[..., object] = urllib.request.urlopen,
+        providers: list[str] = PROVIDERS,
     ) -> None:
         if not re.match(r"^https?://", agent_url):
             raise ValueError("the agent's address is an http(s) URL")
+        self.providers = providers
         self.dir = state
         self.address = address
         self.agent_url = agent_url.rstrip("/")
@@ -419,6 +424,21 @@ class Setup:
                     wizard.write_private(self._path("secret.sha256"), hash_secret(code) + "\n")
                 self._save()
             return code
+
+    def reopen_if_unused(self) -> bool:
+        """A new opening when the last one ended without answers (its hour passed, or its
+        one session ended unfinished): for a deploy whose only console is the container's
+        log, where restarting the container is the owner's way to a new code. Never once
+        answers were taken."""
+        with self.lock:
+            if not self.state or self.state.get("applied_at") or self.state.get("done"):
+                return False
+            if self.closed() not in {"expired", "used", "no_secret"}:
+                return False
+            self._forget_secret()
+            self._path("state.json").unlink(missing_ok=True)
+            self.state = {}
+            return True
 
     def closed(self) -> str | None:
         """Why the page takes no secret any more, or None while it does."""
@@ -541,7 +561,7 @@ class Setup:
 
     def defaults(self) -> dict:
         return {
-            "providers": PROVIDERS,
+            "providers": self.providers,
             "subscription": wizard.SUBSCRIPTION,
             "keyless": sorted(wizard.KEYLESS),
             "address": self.address,
@@ -552,7 +572,7 @@ class Setup:
             if self.state.get("applied_at"):
                 return 409, {"error": "applied"}
             try:
-                env = build_env(answers, address=self.address)
+                env = build_env(answers, address=self.address, providers=self.providers)
             except BadAnswer as error:
                 return 400, {"error": "answer", "field": error.field}
             if self.env_out:
@@ -864,7 +884,7 @@ def serve(setup: Setup, host: str, port: int) -> ThreadingHTTPServer:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", type=Path, required=True, help="the state folder")
-    parser.add_argument("--address", required=True, help="the server's address (name or IP)")
+    parser.add_argument("--address", help="the server's address (name or IP)")
     parser.add_argument("--host", default="0.0.0.0")  # noqa: S104 (inside its container)
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--agent-url", default="http://agent:8000")
@@ -877,28 +897,44 @@ def main(argv: list[str] | None = None) -> int:
         metavar="ADDRESS",
         help="the proxy's own address (Caddy's, fixed): X-Forwarded-For is taken from it only",
     )
+    parser.add_argument(
+        "--compose-only",
+        action="store_true",
+        help="deploy/hostinger.yml: only the models the published image runs by itself; a "
+        "restart of this container is the owner's way to a new code",
+    )
+    parser.add_argument("--address-file", type=Path, help="read the address from this file")
     args = parser.parse_args(argv)
+    address = args.address
+    if args.address_file:
+        address = args.address_file.read_text().strip()
+    if not address:
+        parser.error("--address or --address-file is needed")
     setup = Setup(
         args.state,
-        address=args.address,
+        address=address,
         agent_url=args.agent_url,
         env_out=args.env_out,
         status=args.status,
         given_hash=args.given_hash,
         trust_proxy=frozenset(args.trust_proxy or ()),
+        providers=COMPOSE_ONLY_PROVIDERS if args.compose_only else PROVIDERS,
     )
-    if setup.state.get("done"):
+    again = "restart this container" if args.compose_only else "sudo lineup setup --new-code"
+    if setup.state.get("done") or (setup.status / "closed").exists():
         say("setup is done: nothing to serve.")
         return 0
+    if args.compose_only and setup.reopen_if_unused():
+        say("the last setup code expired or was used without finishing: a new one follows")
     code = setup.open()
     reason = setup.closed()
     if reason:
         # Started again after its secret was used, spent or out of time: a session lives
         # in memory only, so nobody could get in. Only the owner opens it again.
-        say(f"closed ({reason}): sudo lineup setup --new-code opens it again")
+        say(f"closed ({reason}): {again} opens it again")
         return 0
     else:
-        say(f"the setup page is open for an hour: https://{args.address}/setup")
+        say(f"the setup page is open for an hour: https://{address}/setup")
         if code:
             # Shown here on purpose, to whoever reads the server's log: the design's way
             # in when no browser made the secret. Spent once setup is applied.
@@ -914,9 +950,9 @@ def main(argv: list[str] | None = None) -> int:
                 say("the time to pair the app is over: the setup page is closed for good")
                 setup.done()
             else:
-                # The hour passed, the tries ran out, or the one session ended unfinished:
-                # only the owner opens it again, from the server (sudo lineup setup --new-code).
-                say(f"closed ({setup.closed()}): sudo lineup setup --new-code opens it again")
+                # The hour passed or the one session ended unfinished: only the owner opens
+                # it again, from the server (sudo lineup setup --new-code) or by a restart.
+                say(f"closed ({setup.closed()}): {again} opens it again")
                 break
     time.sleep(1)  # the last answer reaches the page
     server.shutdown()

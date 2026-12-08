@@ -5,6 +5,7 @@ as uid 10001 and writes only into its drop folder, which root reads as hostile.
     setup_drop.py apply --drop DIR --address ADDR --out /opt/lineup/.env --marker FILE
     setup_drop.py pair --env /opt/lineup/.env --status DIR
     setup_drop.py code --drop DIR
+    setup_drop.py warden --drop D --status D --config D --address-file F   (hostinger.yml)
 
 apply: drop/apply.env is read only when it is a regular file, not a link, with one name,
 owned by the page's uid and small; opened with O_NOFOLLOW so that a link made after the
@@ -18,6 +19,9 @@ until the owner reopens setup on the server (lineup setup --reopen).
 pair: root mints the app's pairing code with the agent's token, which never reaches the
 page, and leaves only the code's link in status/pair.json for the page to show.
 
+warden: the same in a container, for a Compose-only deploy with no root helper
+(deploy/hostinger.yml; class Warden).
+
 Standard library only: it runs on the host, before anything is installed.
 """
 
@@ -28,6 +32,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import stat
 import sys
 import time
@@ -93,6 +98,8 @@ AGENT = "http://127.0.0.1:8000"
 # deploy/lineup closes the page at its end (lineup setup-close).
 PAIRING_WINDOW = 30 * 60
 MAX_CODES = 10
+# deploy/hostinger.yml: the page runs as its own uid there, apart from the agent's 10001.
+HOSTINGER_PAGE_UID = 10003
 
 
 class Refused(ValueError):
@@ -223,9 +230,21 @@ def configured(env_file: Path) -> bool:
         return False
 
 
-def apply(drop: Path, address: str, out: Path, marker: Path, uid: int, acme_ca: str | None) -> None:
+def apply(
+    drop: Path,
+    address: str,
+    out: Path,
+    marker: Path,
+    uid: int,
+    acme_ca: str | None,
+    *,
+    out_group: int | None = None,
+    compose_only: bool = False,
+) -> None:
     """Takes the page's answers once: refused when they were taken already (the marker)
-    or the server is set up (.env with a token)."""
+    or the server is set up (.env with a token). ``out_group``: .env readable by that group
+    too (the agent's, when no root starts it); ``compose_only``: nothing that needs another
+    container or a bigger image than the published one (deploy/hostinger.yml)."""
     try:
         if os.path.lexists(marker):
             raise Refused("answers already applied once: sudo lineup setup --reopen first")
@@ -234,7 +253,13 @@ def apply(drop: Path, address: str, out: Path, marker: Path, uid: int, acme_ca: 
         if acme_ca and not _URL.fullmatch(acme_ca):
             raise Refused("--acme-ca: not an https URL")
         env = checked(read_dropped(drop / "apply.env", uid), address)
-        write_root_file(out, render(env, address, acme_ca))
+        if compose_only and (
+            env.get("ENGINE") == "subscription"
+            or (env.get("LLM_PROVIDER") == "ollama" and "LLM_BASE_URL" not in env)
+        ):
+            raise Refused("this model needs a server installed by deploy/install.sh")
+        mode = 0o600 if out_group is None else 0o640
+        write_root_file(out, render(env, address, acme_ca), mode, group=out_group)
         write_root_file(marker, time.strftime("%Y-%m-%dT%H:%M:%SZ\n", time.gmtime()), 0o644)
     finally:
         # Taken or refused, never read again.
@@ -299,9 +324,179 @@ def pair(
     write_root_file(status / "pair.json", json.dumps(shown), 0o640, group=group)
 
 
+class Warden:
+    """Root's part when no root helper runs: Hostinger's Docker deploy runs only a Compose
+    file (deploy/hostinger.yml), so this container, root without the dangerous
+    capabilities, does what deploy/lineup does on a server: takes the page's answers once,
+    writes the agent's .env with its own token, mints the pairing codes within the window
+    and closes setup at its end. The page's drop folder is read as hostile, as there."""
+
+    def __init__(
+        self,
+        drop: Path,
+        status: Path,
+        config: Path,
+        address: str,
+        *,
+        agent: str = "http://agent:8000",
+        page_uid: int = HOSTINGER_PAGE_UID,
+        page_gid: int | None = None,
+        agent_gid: int = PAGE_UID,
+        opener=urllib.request.urlopen,
+        clock=time.time,
+        sleep=time.sleep,
+        log=None,
+    ) -> None:
+        self.drop, self.status, self.config = drop, status, config
+        self.address = address
+        self.agent = agent
+        self.page_uid, self.agent_gid = page_uid, agent_gid
+        self.page_gid = page_uid if page_gid is None else page_gid
+        self.opener, self.clock, self.sleep = opener, clock, sleep
+        self.log = log or (lambda text: print(f"setup-warden: {text}", flush=True))
+        self.marker = status / "applied"
+        self.env = config / ".env"
+
+    def prepare(self) -> None:
+        """The three folders, each for whom it is: drop/ the page's alone; status/ root's,
+        read by the page's group; config/ root's, read by the agent's group."""
+        for path, owner, group, mode in (
+            (self.drop, self.page_uid, self.page_gid, 0o700),
+            (self.status, 0, self.page_gid, 0o750),
+            (self.config, 0, self.agent_gid, 0o750),
+        ):
+            path.mkdir(parents=True, exist_ok=True)
+            if path.is_symlink():
+                raise Refused(f"{path}: a link")
+            os.chown(path, owner, group)
+            os.chmod(path, mode)
+
+    def _say_status(self, stage: str) -> None:
+        write_root_file(self.status / "apply-status", stage + "\n", 0o640, group=self.page_gid)
+
+    def _taken(self, name: str) -> bool:
+        """Whether the page left this file; it is removed either way, never followed."""
+        path = self.drop / name
+        if not os.path.lexists(path):
+            return False
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            path.unlink(missing_ok=True)
+        return True
+
+    def window_over(self) -> bool:
+        try:
+            return self.clock() - os.lstat(self.marker).st_mtime > PAIRING_WINDOW
+        except FileNotFoundError:
+            return False
+
+    def healthy(self, tries: int = 120, pause: float = 5) -> bool:
+        for _ in range(tries):
+            try:
+                with self.opener(f"{self.agent}/health", timeout=5) as response:  # noqa: S310
+                    if response.status == 200:
+                        return True
+            except (OSError, ValueError):
+                pass
+            self.sleep(pause)
+        return False
+
+    def _pair(self) -> None:
+        pair(
+            self.env,
+            self.status,
+            agent=self.agent,
+            opener=self.opener,
+            group=self.page_gid,
+            marker=self.marker,
+            clock=self.clock,
+        )
+
+    def close(self, why: str) -> None:
+        for entry in list(self.drop.iterdir()) if self.drop.is_dir() else []:
+            if entry.is_dir() and not entry.is_symlink():
+                shutil.rmtree(entry, ignore_errors=True)
+            else:
+                entry.unlink(missing_ok=True)
+        for name in ("pair.json", "pair-count", "apply-status"):
+            (self.status / name).unlink(missing_ok=True)
+        write_root_file(self.status / "closed", why + "\n", 0o640, group=self.page_gid)
+        self.log(f"setup is closed for good ({why})")
+
+    def tick(self) -> bool:
+        """One look at the drop folder; False once setup is over for good."""
+        if self.window_over():
+            self.close("the pairing window is over")
+            return False
+        if os.path.lexists(self.drop / "apply.env"):
+            if os.path.lexists(self.marker) or configured(self.env):
+                self._taken("apply.env")
+                self.log("refused: the setup page's answers were applied once already")
+            else:
+                self._say_status("building")
+                try:
+                    apply(
+                        self.drop,
+                        self.address,
+                        self.env,
+                        self.marker,
+                        self.page_uid,
+                        None,
+                        out_group=self.agent_gid,
+                        compose_only=True,
+                    )
+                except Refused as error:
+                    self.log(f"refused: {error}")
+                    self._say_status("failed")
+                    return True
+                self.log("answers taken: the agent starts")
+                self._say_status("starting")
+                try:
+                    if not self.healthy():
+                        raise Refused("the agent did not answer")
+                    self._pair()
+                    self._say_status("ready")
+                except Refused as error:
+                    self.log(f"failed: {error}")
+                    self._say_status("failed")
+        if self._taken("pair-seen"):
+            (self.status / "pair.json").unlink(missing_ok=True)
+        if self._taken("pair-request") and os.path.lexists(self.marker):
+            try:
+                self._pair()
+            except Refused as error:
+                self.log(f"refused: {error}")
+        if self._taken("done"):
+            self.close("setup is done")
+            return False
+        return True
+
+    def run(self, interval: float = 2) -> int:
+        self.prepare()
+        if os.path.lexists(self.status / "closed"):
+            self.log("setup was closed for good: nothing to do")
+            return 0
+        self.log("waiting for the setup page's answers")
+        while self.tick():
+            self.sleep(interval)
+        return 0
+
+
+def read_address(path: Path) -> str:
+    address = path.read_text().strip()
+    ipv4 = r"(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}"
+    name = r"([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}"
+    if not re.fullmatch(f"{ipv4}|{name}", address):
+        raise Refused(f"{path}: not an IPv4 address or a DNS name")
+    return address
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("what", choices=["apply", "code", "pair"])
+    parser.add_argument("what", choices=["apply", "code", "pair", "warden"])
+    parser.add_argument("--config", type=Path, help="warden: the agent's settings folder")
+    parser.add_argument("--address-file", type=Path, help="warden: the server's address")
     parser.add_argument("--drop", type=Path)
     parser.add_argument("--address")
     parser.add_argument("--out", type=Path, help="apply: the .env to write")
@@ -317,6 +512,11 @@ def main(argv: list[str] | None = None) -> int:
             if not re.fullmatch(r"[2-9A-Z]{5}(-[2-9A-Z]{5}){2}", code):
                 raise Refused("setup-code: not a setup code")
             print(code)
+        elif args.what == "warden":
+            if not (args.drop and args.status and args.config and args.address_file):
+                parser.error("warden needs --drop, --status, --config and --address-file")
+            address = read_address(args.address_file)
+            return Warden(args.drop, args.status, args.config, address).run()
         elif args.what == "pair":
             if not (args.env and args.status and args.marker):
                 parser.error("pair needs --env, --status and --marker")

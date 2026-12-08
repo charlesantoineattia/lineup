@@ -41,6 +41,11 @@ COPY pyproject.toml README.md ./
 COPY src ./src
 # Served at /lineup/ (lineup_web.py, LINEUP_WEB_DIR).
 COPY --from=lineup-web /web/dist ./web/lineup/dist
+# The setup page and root's side of it, for a deploy that runs only this image
+# (deploy/hostinger.yml); some 200 KB, standard library only.
+COPY scripts/setup.py scripts/setup_web.py scripts/setup_qr.py ./scripts/
+COPY scripts/setup_web ./scripts/setup_web
+COPY deploy/setup_drop.py ./deploy/
 # claude-agent-sdk only as a wheel: its source package has no Claude Code in it.
 RUN pip install --only-binary=claude-agent-sdk ".[crypt,hub${EXTRAS:+,$EXTRAS}]" && useradd --create-home --uid 10001 agent \
     && mkdir /app/data && chown agent /app/data

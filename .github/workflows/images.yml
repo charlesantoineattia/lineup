@@ -42,10 +42,12 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
-          # v1.2.3 gives 1.2.3, 1.2 and latest; a run by hand gives the branch and the commit.
+          # v1.2.3 gives 1.2.3, 1.2, 1 (deploy/hostinger.yml runs :1) and latest; a run by
+          # hand gives the branch and the commit.
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=ref,event=branch
             type=sha

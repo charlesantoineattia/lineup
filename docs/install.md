@@ -78,6 +78,57 @@ setup secret made in your browser: useless to whoever reads it. Then the browser
 it opens `https://<the server>/setup#<the secret>` and you type nothing; what comes after
 `#` is never sent to a server, and the page takes it out of the address bar.
 
+## In one click at Hostinger
+
+The **Deploy on Hostinger** button on the project's site creates a VPS in your own
+Hostinger account and runs [deploy/hostinger.yml](../deploy/hostinger.yml) with Hostinger's
+Docker Manager. The button is Hostinger's own link
+([its format](https://www.hostinger.com/support/deploy-on-hostinger-button)):
+`https://www.hostinger.com/docker-hosting?compose_url=<the Compose file>&REFERRALCODE=<code>`;
+the site shows it only with the project's referral code, and says so under it.
+
+Docker Manager runs that one Compose file and nothing else: no install script, no systemd,
+no `lineup` command. Each part of the path above is a container instead, with the same
+rules:
+
+- **The setup code** is in the log of the `setup` container (Docker Manager, the project,
+  its logs), which only your Hostinger account sees. This path has no secret made in the
+  browser: the link carries no cloud config.
+- **Closed?** After an hour unused, restart the `setup` container from Docker Manager: a
+  new code is in its log. Once your answers are in, a restart opens nothing.
+- **Root's side** is the `warden` container: root inside it, without the dangerous
+  capabilities, with no path of the host and no Docker socket. As on a server, it reads
+  what the page writes as hostile, takes your answers once, writes the agent's settings
+  with an API token it makes, mints the pairing codes (within 30 minutes, ten at most),
+  then closes setup for good. The page runs as a user of its own and never sees the
+  agent's settings.
+- **HTTPS** by Caddy, for the server's IP address, as above.
+
+What is different from a server installed by `install.sh`:
+
+- **Models with an API key, or any OpenAI-compatible server.** The Claude subscription and
+  Ollama on the server need the install above: the published image has no Claude Code in
+  it, and nothing else runs next to it.
+- **The page stops itself.** At the end of setup the warden stops reading what the page
+  writes and empties its folder, but it cannot remove the page's container (that needs
+  the Docker socket, which nothing gets here). A page that was taken over could keep
+  answering at `/setup`; it would hold no secret and nothing would read what it writes.
+  Stop the `setup` container in Docker Manager to be sure.
+- **Updates and settings** go through Docker Manager: a newer image tag in the Compose
+  file, the containers' logs to see what happens. Features added later need the
+  settings file in the `agent_config` volume, edited from Hostinger's browser terminal.
+- **It needs the published image** `ghcr.io/robinalexandre/lineup:1`, from the first
+  release (1.0.0) on.
+
+**Tested on 2026-12-08** without Hostinger: the same file run by `docker compose up` on a
+fresh Ubuntu 24.04 with Docker only, the image built there under its published name,
+Pebble standing in for Let's Encrypt (one line added to Caddy's rules to trust it). The
+code showed in the `setup` log only, an IP certificate came, a restart gave a new code,
+Chromium went through every step (the page offered no subscription and no Ollama), the
+agent started with the token the warden made (`.env` `root:10001` 640), and **I'm done**
+left `/setup` answering 404 with the page's volume empty; after a reboot the agent
+answered and the setup containers stayed down. Not run: Hostinger's Docker Manager itself.
+
 ## The setup page
 
 At `https://<the server's address>/setup`, in English or French, phone or computer:

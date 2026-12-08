@@ -91,8 +91,8 @@ build.
 | `LINEUP_SITE_REPO_URL` | the project's repository | Where GitHub, "Edit on GitHub" and the docs' links to other files of the repository lead. |
 | `LINEUP_SITE_GITHUB_SPONSORS` | `robinalexandre` | The GitHub Sponsors account of the Support button. `off`: no button. |
 | `LINEUP_SITE_BUY_ME_A_COFFEE` | `robinalexandre` | The Buy Me a Coffee handle of the second button. `off`: no button. |
-| `LINEUP_SITE_HOSTINGER_REFERRAL` | empty | The project's Hostinger referral code. With `LINEUP_SITE_HOSTINGER_COMPOSE_URL` too, "How to get it" shows a "Deploy on Hostinger" button carrying it, with an affiliate notice right under it. Empty: no button. |
-| `LINEUP_SITE_HOSTINGER_COMPOSE_URL` | empty | The raw `https://` address of the Compose file Hostinger's link deploys (it needs a published image). Empty: no button. |
+| `LINEUP_SITE_HOSTINGER_REFERRAL` | empty | The project's Hostinger referral code. Set, "How to get it" shows a "Deploy on Hostinger" button carrying it ([Hostinger's format](https://www.hostinger.com/support/deploy-on-hostinger-button)), with an affiliate notice right under it. Empty: no button. |
+| `LINEUP_SITE_HOSTINGER_COMPOSE_URL` | `deploy/hostinger.yml` on `main` | The raw `https://` address of the Compose file the button deploys ([install.md](install.md#in-one-click-at-hostinger)). |
 | `TRAEFIK_ENTRYPOINT`, `TRAEFIK_CERTRESOLVER`, `TRAEFIK_NETWORK` | `websecure`, `letsencrypt`, `lineup-site_default` | The Traefik in front. The default network suits a Traefik on the host network. |
 
 ## Sponsors
