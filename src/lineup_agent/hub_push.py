@@ -54,12 +54,14 @@ from lineup_agent.hub_apns import MAX_PAYLOAD_BYTES, ApnsResult, Push
 from lineup_agent.hub_cache import PR_WATCH, CachedFile, Change, HubCache
 from lineup_agent.hub_prs import (
     ADO_URL,
+    ENDED_BY_USER,
     GITHUB_ISSUE_URL,
     GITHUB_URL,
-    attention_codes,
+    asks_user,
     authored,
     build_id,
     place_id,
+    pr_change,
 )
 from lineup_agent.hub_relay import RelayClient, relay_payload
 from lineup_agent.hub_store import HubStore, PushTarget
@@ -262,6 +264,8 @@ class PrView:
     space: str
     # False for a PR followed for its review: its failed CI is its author's to fix.
     authored: bool = True
+    # The user merged or closed it themselves: no news of its end.
+    ended_by_user: bool = False
 
     @property
     def ref(self) -> str:
@@ -375,7 +379,7 @@ def _pr(cached: CachedFile, acks: dict[str, Any], today: str, space: SpaceRule) 
     )
     asked = tuple(sorted(r for r, v in _dict(seen.get("votes")).items() if v in CHANGES_VOTES))
     acked = pr_acked(acks.get(url), text, conflicts, list(unread), today)
-    needs = code in attention_codes(entry) or conflicts or bool(_human_comments(unread))
+    needs = asks_user(entry, code, conflicts, [pr_change(line) for line in unread])
     attention = needs and not parked and not acked and not entry.get("reviewed")
     return PrView(
         id=cached.id,
@@ -394,6 +398,7 @@ def _pr(cached: CachedFile, acks: dict[str, Any], today: str, space: SpaceRule) 
         attention=attention,
         space=space("pr", entry),
         authored=authored(entry),
+        ended_by_user=entry.get(ENDED_BY_USER) is True,
     )
 
 
@@ -631,7 +636,7 @@ def _pr_events(before: World, after: World, s: Strings) -> list[Event]:
             title = s.hub_push_pr_ready.format(ref=pr.ref)
             events.append(_pr_event("pr.ready", pr, title, pr.title))
     for pr_id, pr in after.done.items():
-        if pr_id in before.done or pr.status not in FINAL:
+        if pr_id in before.done or pr.status not in FINAL or pr.ended_by_user:
             continue
         title = s.hub_push_pr_final[pr.status].format(ref=pr.ref)
         events.append(_pr_event("pr.final", pr, title, pr.title, occurrence=""))

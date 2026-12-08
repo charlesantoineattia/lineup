@@ -173,8 +173,11 @@ def test_parked_and_reviewed_prs_need_no_attention(entry):
 def test_a_failed_ci_on_someone_elses_pr_is_no_fix_to_push(entry):
     pr = world({PR_PATH: pr_record(checks=FAILED, **entry)}).prs[PR_ID]
     assert pr.code == "ci_fix" and not pr.attention and not pr.authored
+    # A comment there is news, pushed as a comment, not as something to do.
     commented = pr_record(checks=FAILED, unread=[COMMENT], **entry)
-    assert world({PR_PATH: commented}).prs[PR_ID].attention
+    assert not world({PR_PATH: commented}).prs[PR_ID].attention
+    before = {PR_PATH: pr_record(checks=FAILED, **entry)}
+    assert [e.kind for e in diff(before, {PR_PATH: commented})] == ["pr.comment"]
 
 
 def test_an_acked_pr_needs_no_attention_until_a_comment_comes():

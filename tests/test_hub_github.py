@@ -136,6 +136,8 @@ class FakeHost:
         self.issue_comments = {412: [{"id": 1, "user": {"login": "jane"}, "body": "Looks good"}]}
         self.review_comments: dict[int, list] = {}
         self.reviews: dict[int, list] = {}
+        # Who closed each PR, as its issue says.
+        self.closed_by: dict[int, str] = {}
         self.check_runs = {
             "abc": [
                 {
@@ -243,6 +245,9 @@ class FakeHost:
                     return httpx.Response(409, json={"message": "Head branch was modified."})
                 pull.update(state="closed", merged_at="2026-11-26T14:00:00Z")
                 return httpx.Response(200, json={"merged": True})
+        if rest[0] == "issues" and len(rest) == 2:
+            closer = self.closed_by.get(int(rest[1]))
+            return httpx.Response(200, json={"closed_by": {"login": closer} if closer else None})
         if rest[0] == "issues":
             return httpx.Response(200, json=self.issue_comments.get(int(rest[1]), []))
         if rest[0] == "commits" and rest[2] == "check-runs":

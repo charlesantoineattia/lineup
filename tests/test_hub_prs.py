@@ -433,8 +433,72 @@ BOT = [hub_prs.pr_change("new comment by renovate (bot): hi")]
     ],
 )
 def test_attention_and_tone(row, code, changes, attention, tone):
-    assert hub_prs.needs_attention(row, code, changes) is attention
+    assert hub_prs.needs_attention(row, code, changes, OWN) is attention
     assert hub_prs.pr_tone(row, code, attention) == tone
+
+
+OWN = {"auto": "opened", "note": "opened by you"}
+REPLY = [hub_prs.pr_change("new comment by jane on src/a.py: Fixed in 1a2b3c, thanks")]
+NAMED = [hub_prs.pr_change("new comment by jane: @Sam could you look again?")]
+
+
+@pytest.mark.parametrize(
+    "theirs",
+    [
+        {"auto": "involved", "note": "involves you"},
+        {"auto": "approved", "note": "approved by you"},
+        {"note": hub_prs.REVIEW_NOTE},
+    ],
+)
+@pytest.mark.parametrize(
+    ("row", "code", "changes", "attention"),
+    [
+        # Its author's answer to the user's review is news, not something to do.
+        (_status_row(), "review", REPLY, False),
+        # Its failed CI, its conflicts and the changes asked of it are its author's.
+        (_status_row(), "ci_fix", [], False),
+        (_status_row(conflicts=True), "conflict_fix", [], False),
+        (_status_row(), "changes_from_us", HUMAN, False),
+        # A comment naming the user asks them.
+        (_status_row(), "review", NAMED, True),
+        (_status_row(ack={"until": ""}), "review", NAMED, False),
+        (_status_row(), "merged", NAMED, False),
+    ],
+)
+def test_someone_elses_pr_asks_the_user_only_by_name(theirs, row, code, changes, attention):
+    assert hub_prs.needs_attention(row, code, changes, theirs, "sam") is attention
+    assert hub_prs.attention_codes(theirs) == ()
+
+
+def test_a_mention_is_the_login_alone():
+    assert hub_prs.mentions("thanks @sam!", "Sam")
+    assert hub_prs.mentions("@SAM: see above", "sam")
+    assert not hub_prs.mentions("@samuel see above", "sam")
+    assert not hub_prs.mentions("mail sam@example.com", "sam")
+    assert not hub_prs.mentions("see acme/@sam-bot", "sam")
+    assert not hub_prs.mentions("@sam", "")
+
+
+def test_the_users_own_comment_or_vote_since_the_last_look_is_acting():
+    before = {"comments": {"issue/1": {"author": "jane"}}, "votes": {"jane": "approved"}}
+    own = {**before, "comments": {**before["comments"], "review/2": {"author": "Sam"}}}
+    assert hub_prs.acted(before, own, "sam")
+    assert hub_prs.acted(before, {**before, "votes": {**before["votes"], "sam": "approved"}}, "sam")
+    assert not hub_prs.acted(before, {**before, "votes": {"jane": "changes requested"}}, "sam")
+    assert not hub_prs.acted(own, own, "sam")
+    assert not hub_prs.acted(before, own, "")
+
+
+def test_the_users_own_votes_are_no_news():
+    entry = {
+        "url": "https://github.com/acme/widgets/pull/1",
+        "seen": {"title": "t", "status": "open", "votes": {"sam": "changes requested"}},
+    }
+    now = {"status": "open", "votes": {"sam": "approved", "jane": "approved"}, "comments": {}}
+    lines = hub_prs.changes(
+        {**entry, "seen": {**entry["seen"], "comments": {}}}, now, {"sam"}, set()
+    )
+    assert [line.partition(": ")[2] for line in lines] == ["jane voted approved"]
 
 
 def test_a_pr_can_be_merged_once_it_waits_for_the_merge_without_conflicts():

@@ -287,11 +287,12 @@ def pr_json(
     row: dict[str, Any],
     ctx: Context,
     asked: frozenset[str] = frozenset(),
+    me: str = "",
 ) -> dict[str, Any]:
     code, first = hub_prs.waiting_code(row["waiting"])
     changes = [hub_prs.pr_change(line) for line in row["changes"]]
     entry = state.entry
-    attention = hub_prs.needs_attention(row, code, changes, hub_prs.attention_codes(entry))
+    attention = hub_prs.needs_attention(row, code, changes, entry, me)
     host = hub_prs.host_of(row["url"])
     actions = host == "github" and ctx.github_actions
     after = _number(row["after"]) or None
@@ -471,7 +472,7 @@ class DevView:
             ignore, bots = self.watch.names("ignoreAuthors"), self.watch.names("bots")
             state = hub_prs.pr_state(pr_id, entry, self.watch, ignore, bots, ctx.today)
             row = {"id": pr_id, **state.row, "after": ""}
-            found = pr_json(state, row, ctx, asked_prs(self.status))
+            found = pr_json(state, row, ctx, asked_prs(self.status), self.watch.me)
         if found is None:
             raise not_found("No such PR.")
         return found
@@ -521,6 +522,13 @@ def host_sources(
     return sources
 
 
+def github_login(request: Request) -> str:
+    """The login of the server's GitHub token once it was asked (the user), else ""."""
+    github = getattr(request.app.state, "hub_github", None)
+    login = getattr(getattr(github, "host", None), "login", "")
+    return login if isinstance(login, str) else ""
+
+
 def server_section(request: Request) -> dict[str, Any] | None:
     """The ``github`` section the server's own sync fetched; None while it is off or has
     not fetched yet."""
@@ -561,13 +569,14 @@ def dev_view_now(request: Request, ctx: Context | None = None) -> DevView:
         sections["github"] = own
     watch = watch_of(cache, sections)
     watch.owned = frozenset({"github"}) if own is not None else frozenset()
+    watch.me = github_login(request)
     status = hub_prs.status(watch, ctx.now, ctx.today)
     states = status["states"]
     asked = asked_prs(status)
     return DevView(
         watch=watch,
         status=status,
-        prs=[pr_json(states[row["id"]], row, ctx, asked) for row in status["prs"]],
+        prs=[pr_json(states[row["id"]], row, ctx, asked, watch.me) for row in status["prs"]],
         reviews=[review_json(row, ctx) for row in status["reviews"]],
         builds=[build_json(row, ctx) for row in status["builds"]],
         issues=[issue_json(row, ctx) for row in status["issues"]],
@@ -903,8 +912,12 @@ async def read_pr(pr_id: str, request: Request, me: AppDevice) -> Response:
     if pr_id in view.watch.done and pr_id not in view.watch.records:
         # Read and ended already (a retry after a lost answer).
         return respond(request, {"pr": view.pr(pr_id, ctx)})
-    state = view.state(pr_id)
-    cache = cache_of(request)
+    await _read_record(cache_of(request), view.state(pr_id), ctx)
+    return await _answer_pr(request, pr_id, ctx)
+
+
+async def _read_record(cache: HubCache, state: hub_prs.PrState, ctx: Context) -> None:
+    """A PR read: its unread lines cleared, or its record ended once its status is final."""
     if state.seen["status"] in hub_prs.FINAL:
         await _end_record(cache, state, ctx)
     elif state.news or state.entry.get("unread"):
@@ -917,8 +930,7 @@ async def read_pr(pr_id: str, request: Request, me: AppDevice) -> Response:
                 # When a computer read it on the host, not now: the server asked no host.
                 entry["checked"] = state.row["checked"]
 
-        await _edit_record(cache, pr_id, edit, "read")
-    return await _answer_pr(request, pr_id, ctx)
+        await _edit_record(cache, state.id, edit, "read")
 
 
 async def _end_record(cache: HubCache, state: hub_prs.PrState, ctx: Context) -> None:
@@ -1100,27 +1112,89 @@ async def read_issue(issue_id: str, request: Request, me: AppDevice) -> Response
     ctx = context_of(request)
     view = await dev_view(request, ctx)
     view.row("issues", issue_id)
-    shared = next(
-        row
-        for row in view.watch.shared_rows("issues", view.watch.issues)
-        if hub_prs.is_issue(row) and hub_prs.place_id(row["url"]) == issue_id
-    )
-
-    def edit(stored: dict[str, Any]) -> dict[str, Any]:
-        for key in ("seen", "unread"):
-            if not isinstance(stored.get(key), dict):
-                stored[key] = {}
-        stored["seen"][shared["url"]] = hub_prs.issue_seen(shared)
-        stored["unread"].pop(shared["url"], None)
-        return stored
-
-    path = f"{FOLDER}/issues.json"
-    await rewrite(cache_of(request), path, _json_change(path, {}, edit), "read an issue in")
+    await _read_issues(cache_of(request), view, {issue_id})
     view = await dev_view(request, ctx)
     found = next((i for i in view.issues if i["id"] == issue_id), None)
     if found is None:
         raise not_found("No such issue.")
     return respond(request, {"issue": found})
+
+
+async def _read_issues(cache: HubCache, view: DevView, ids: set[str]) -> None:
+    """These issues read, in one write of ``issues.json``: what they show now is seen."""
+    shared = [
+        row
+        for row in view.watch.shared_rows("issues", view.watch.issues)
+        if hub_prs.is_issue(row) and hub_prs.place_id(row["url"]) in ids
+    ]
+    if not shared:
+        return
+
+    def edit(stored: dict[str, Any]) -> dict[str, Any]:
+        for key in ("seen", "unread"):
+            if not isinstance(stored.get(key), dict):
+                stored[key] = {}
+        for row in shared:
+            stored["seen"][row["url"]] = hub_prs.issue_seen(row)
+            stored["unread"].pop(row["url"], None)
+        return stored
+
+    path = f"{FOLDER}/issues.json"
+    why = "read an issue in" if len(shared) == 1 else "read issues in"
+    await rewrite(cache, path, _json_change(path, {}, edit), why)
+
+
+NEWS_KINDS = ("prs", "issues", "builds")
+NEWS_ITEMS = 100
+
+
+def _news_ids(body: dict[str, Any], kind: str) -> list[str]:
+    value = body.get(kind, [])
+    if (
+        not isinstance(value, list)
+        or len(value) > NEWS_ITEMS
+        or not all(isinstance(item, str) and _ID.fullmatch(item) for item in value)
+    ):
+        raise invalid(kind, f"{kind} is a list of ids (at most {NEWS_ITEMS}).")
+    return list(dict.fromkeys(value))
+
+
+@router.post("/dev/news/read")
+async def read_news(request: Request, me: AppDevice) -> Response:
+    """« Tout marquer lu »: the news rows the app shows, read at once (API §7.2). An id no
+    longer listed (read or gone meanwhile) is skipped."""
+    body = await read_json(request)
+    wanted = {kind: _news_ids(body, kind) for kind in NEWS_KINDS}
+    ctx = context_of(request)
+    view = await dev_view(request, ctx)
+    cache = cache_of(request)
+    prs = [pr_id for pr_id in wanted["prs"] if pr_id in view.status["states"]]
+    for pr_id in prs:
+        await _read_record(cache, view.state(pr_id), ctx)
+    issues = {i["id"] for i in view.issues if i["id"] in wanted["issues"]}
+    await _read_issues(cache, view, issues)
+    builds = [
+        row for row in view.status["builds"] if hub_prs.build_id(row["url"]) in wanted["builds"]
+    ]
+    if builds:
+
+        def edit(acks: dict[str, Any]) -> dict[str, Any]:
+            for row in builds:
+                acks[row["url"]] = _acked(hub_prs.build_alert(row), "", "", ctx)
+            return acks
+
+        path = f"{FOLDER}/acks.json"
+        await rewrite(cache, path, _json_change(path, {}, edit), "read runs in")
+    view = await dev_view(request, ctx)
+    read_builds = {hub_prs.build_id(row["url"]) for row in builds}
+    return respond(
+        request,
+        {
+            "prs": [view.pr(pr_id, ctx) for pr_id in prs],
+            "issues": [i for i in view.issues if i["id"] in issues],
+            "builds": [b for b in view.builds if b["id"] in read_builds],
+        },
+    )
 
 
 async def _dismiss_issues(request: Request, urls: set[str]) -> None:

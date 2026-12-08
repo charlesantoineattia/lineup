@@ -417,19 +417,31 @@ AttentionItem = {
   `review_requested`, §7.1) is one `pr` row with `reason` `review_requested`, opening the
   PR's full detail; the review request gets no row of its own. Its `also` lists what the
   PR adds: `ci_failing` when its CI failed, then the PR's own attention reason when it
-  needs attention (`unread_comment`, `conflict_fix`…; never `ci_fix`), which also raises
-  the row to severity 2 and tone `attention`. Every other row has `also: []`.
+  needs attention (`unread_comment`: a comment naming the user, §7.1), which also raises
+  the row to severity 2 and tone `attention`. Every other row has `also: []`. The row
+  leaves as soon as the PR no longer asks the user's review (they reviewed it, the request
+  was taken back, it closed or turned draft), read on the PR itself at the next poll.
 - `reason` values: the PR `waiting_code`s (§7.1), `unread_comment`, `run_failed`,
   `review_requested`, `due`, `needs_you`, `failed`, `open_elsewhere`; for `news`:
   `voted`, `ci_green`, `commented`, `run_done`, `merged`, `closed`, `updated` (an issue
   relabelled or reopened); `running` in `running`; `merge` in `ready`.
 - What goes where: `running` holds the pipeline runs queued or running (not `stale`) and
   the handoffs running on a computer. `news` holds the PRs with unread changes that need
-  no action (a vote, CI green, a comment from a bot, a final state: a merged or closed PR
-  is news whatever changed on it, with `reason` `merged` or `closed` from its status), the
-  issues with change lines, the runs that succeeded in the last 2 hours (not `stale`, and
-  only the newest ended run of their pipeline: a later failed run is in `attention`
-  instead) and the handoff runs that came back `done`. `since_yesterday` holds the PRs
+  no action (a vote, CI green again, a comment on someone else's PR or from a bot, a final
+  state: a merged or closed PR is news whatever changed on it, with `reason` `merged` or
+  `closed` from its status), the issues with change lines, the runs that succeeded in the
+  last 2 hours (not `stale`, not read, and only the newest ended run of their pipeline: a
+  later failed run is in `attention` instead) and the handoff runs that came back `done`.
+  News fades by itself, and a newer change tells it alone: `commented`, `ci_green`, `voted`
+  and `updated` leave `news` 24 hours after they came (a PR's: when the record took its
+  last unread lines in, `newsAt`, written by the server's poll; else its `updated`; an
+  issue's: its `updated`), `merged` and `closed` at the end of the user's day (`TIMEZONE`)
+  they came on. CI's last word among the unread lines counts: green after a failure is
+  `ci_green`, a failure after green is no news (a fix to make), and green with no failure
+  before it is the PR's normal state, no news either. A PR the user ended themselves
+  (`endedByUser`, §7.1) is no news. « Marquer comme lu » on a row and « Tout marquer lu »
+  on the section are the reads of §7.2 (`POST /dev/news/read` for the section).
+  `since_yesterday` holds the PRs
   merged or closed since the start of yesterday (`TIMEZONE`). `ready` holds the mergeable
   PRs (`can_merge`, not parked). `running`, `news` and `since_yesterday` are newest first.
 - A handoff a coding job of the assistant works on (§6.2) is in `attention` when its job
@@ -796,11 +808,24 @@ at a time. Each poll, with `GITHUB_TOKEN` and its user's login:
   `involved`). None when `config.json`'s `autoTrack` leaves the kind out or `openPrs` is
   off; a merged or closed one is never added.
 - **Every tracked GitHub PR** is asked again and its record brought up to date by the
-  rules of §4's `github` refresh.
+  rules of §4's `github` refresh (`newsAt` says when new unread lines came).
 - **Review requests**, **followed issues** and **pipeline runs** (dispatched by hand, or
   pushed outside a PR, in the repos of the GitHub records, of `githubRepos` and those
   pushed to in the last 24 hours) are found as `pr_watch.py` finds them, in the same row
   shapes.
+- **One search a run.** The three lists a search finds (new PRs, review requests, issues:
+  the issues' two searches are one, `updated:>=` the earlier of their two days) are not
+  all searched each time: GitHub's secondary limit on the search API trips on a few in a
+  row. The first run finds all three; then each run searches one, the list a webhook asked
+  for (§10.2) or else the one found longest ago, so each is found again every three polls
+  (9 minutes by default); a list the limit refused is the next one asked. When each list
+  was last found is kept in `github-sync.json` (`searched`).
+- **Review requests follow the PRs themselves.** Every tracked PR read says whether it
+  asks the user's review (`requested_reviewers`, open and not a draft); a review request
+  nothing tracks has its PR read alone each poll (mostly a free `304`). A row goes as soon
+  as its PR no longer asks the user (they reviewed it, the request was taken back, it
+  closed or turned draft), and a tracked PR that asks them gets its row, whether the
+  search ran this time or not; one asked of a team only keeps the row the search found.
 
 What it found is the `github` section of the snapshot (`by: "assistant"`), kept in
 `HUB_DIR/github-sync.json` (mode `600`). The records that changed and the new ones are
@@ -878,11 +903,23 @@ PR = {
   `merge_first` (with `waiting_for`), `ci`, `review`, `review_then_ci_requeue`, `merge`,
   and the final ones `merged`, `completed`, `closed`, `abandoned`. `waiting` keeps the
   script's English text.
-- `attention`: `waiting_code` in the first four, or `conflicts`, or an unread comment
-  from a human; and not parked, not validly acked, not `reviewed`. `ci_fix` counts only
-  on the user's own PRs, not on one followed for its review (`auto` `involved` or
-  `approved`, or `note` `review requested`). A PR whose status is final never needs
+- `attention`, on the user's own PRs: `waiting_code` in the first four, or `conflicts`,
+  or an unread comment from a human. On someone else's PR (one followed for its review:
+  `auto` `involved` or `approved`, or `note` `review requested`), its failed CI, its
+  conflicts and the changes asked of it are its author's to make, and a comment is news,
+  the author's answer to the user's own review included ("Fixed in …"): only an unread
+  human comment that names the user (`@login`, the server token's) asks them, their
+  review request having its own row (§5). In both cases: not parked, not validly acked,
+  not `reviewed`. The push notifications follow the same rule (a comment naming the user
+  on someone else's PR is pushed as a comment). A PR whose status is final never needs
   attention.
+- What the user does on GitHub is no news to them: their own comments, their own votes
+  (`ignoreAuthors` and the token's login), and a PR they merged or closed themselves (on
+  GitHub, or merged from the app), whose `done/` record says so (`endedByUser: true`): no
+  news, no push. Their own comment, review or vote seen by a poll also reads what was
+  unread on the PR before it, as reading it in the app does.
+- `review_requested`: the PR is also in `reviews`; with the server's GitHub poll, a
+  tracked PR's request is what the PR itself says each time it is read.
 - `ack` is non-null only while the stored alert still matches (same waiting, conflicts
   and comment lines) and `until` has not passed.
 - `can_merge`: `waiting_code == "merge"` and no conflict. `host_actions`: `true` only
@@ -967,10 +1004,17 @@ its next sync. Each answers the updated object.
 | `POST /dev/issues/{id}/read` | | Clears the issue's unread lines |
 | `DELETE /dev/issues/{id}` | | Adds the URL to `dismissed` in `issues.json` |
 | `DELETE /dev/issues?repo=owner/name` | | Dismisses every followed issue of that repo |
+| `POST /dev/news/read` | `{"prs"?: [id], "issues"?: [id], "builds"?: [id]}` (≤100 each) | « Tout marquer lu »: reads each of them as its own `read` does; a run's read is an ack (`PUT /dev/builds/{id}/ack`) |
 
 - Answers: `{"pr": PR}`, `{"prs": [PR]}` for `ack-all`, `{"build": Build}`, `{"issue":
   Issue}`; `204` for the three that stop following. `track` answers `201` when it creates
   the record, `200` when the PR was tracked already.
+- `news/read` answers `{"prs": [PR], "issues": [Issue], "builds": [Build]}`, those it
+  read: the app sends the ids of the rows « Nouveautés » shows, so what came after it drew
+  them stays unread; an id no longer listed (read or gone meanwhile) is skipped, and a
+  field that is not a list of ids answers `422` with that field. One row's « Marquer comme
+  lu » is the item's own route: `POST /dev/prs/{id}/read`, `POST /dev/issues/{id}/read`,
+  `PUT /dev/builds/{id}/ack` for a run (a run read leaves « Nouveautés »).
 - `read` also records what the snapshot shows as seen, so its changes do not come back;
   `checked` keeps the time a computer read the PR on its host, never the time of the
   write.
@@ -1685,7 +1729,7 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `POST /handoffs/{id}/assistant`, `POST /handoffs/{id}/scope` | `app` | §6.2 |
 | `POST /handoffs/{id}/launch`, `GET /handoff-key` (with `HUB_SIGNING`) | `app` | §6.2 |
 | `GET /dev`, `GET /dev/builds/{id}`, `GET /dev/prs/{id}/checks/{name}` | `app` | §7.1 |
-| `POST /dev/prs/{id}/read`, `PUT`/`DELETE /dev/prs/{id}/ack`, `POST /dev/prs/ack-all`, `PUT`/`DELETE /dev/prs/{id}/park`, `DELETE /dev/prs/{id}`, `POST /dev/reviews/{id}/track`, `PUT`/`DELETE /dev/builds/{id}/ack`, `POST /dev/issues/{id}/read`, `DELETE /dev/issues/{id}`, `DELETE /dev/issues` | `app` | §7.2 |
+| `POST /dev/prs/{id}/read`, `PUT`/`DELETE /dev/prs/{id}/ack`, `POST /dev/prs/ack-all`, `PUT`/`DELETE /dev/prs/{id}/park`, `DELETE /dev/prs/{id}`, `POST /dev/reviews/{id}/track`, `PUT`/`DELETE /dev/builds/{id}/ack`, `POST /dev/issues/{id}/read`, `DELETE /dev/issues/{id}`, `DELETE /dev/issues`, `POST /dev/news/read` | `app` | §7.2 |
 | `POST /dev/prs/{id}/approve`, `/merge`, `/checks/rerun`, `POST /dev/builds/{id}/rerun` | `app` | §7.3 |
 | `POST /github/webhook` | none (GitHub's signature) | §10.2 |
 | `POST /sessions/ingest`, `PUT /sessions/open` | `uploader` | §8.2 |
