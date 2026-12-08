@@ -5,10 +5,9 @@
  */
 
 import { assistantName } from '../../shared/assistant';
+import { language, localized, pluralEn, pluralFr } from '../../shared/i18n';
 
-const plural = (n: number, one: string, other: string) => (Math.abs(n) < 2 ? one : other);
-
-export const devCopy = {
+const fr = {
   pullRequests: 'Pull requests',
   reviews: 'Revues demandées',
   pipelines: 'Pipelines',
@@ -39,7 +38,7 @@ export const devCopy = {
     ready: 'Approuvées, en attente de fusion',
     parked: 'De côté',
     recent: 'Fusionnées ou fermées récemment',
-    readyCount: (n: number) => `${n} ${plural(n, 'prête à fusionner', 'prêtes à fusionner')}`,
+    readyCount: (n: number) => `${n} ${pluralFr(n,'prête à fusionner', 'prêtes à fusionner')}`,
     collapsed: 'replié',
     expanded: 'déplié',
     header: (title: string, n: number) => `${title} (${n})`,
@@ -65,7 +64,7 @@ export const devCopy = {
     copyLog: 'Copier',
     logStep: (step: string) => `Lignes de l’étape « ${step} »`,
     logTail: 'Dernières lignes du journal',
-    logLabel: (n: number) => `Journal, ${n} ${plural(n, 'ligne', 'lignes')}`,
+    logLabel: (n: number) => `Journal, ${n} ${pluralFr(n,'ligne', 'lignes')}`,
     logTruncated: 'Extrait seulement : le journal complet est sur GitHub.',
     logUnavailable: 'GitHub n’a pas donné le journal de ce job : il a pu expirer. Les étapes restent visibles.',
     noSteps: 'GitHub ne donne aucune étape pour ce job.',
@@ -88,7 +87,7 @@ export const devCopy = {
     running: 'CI en cours',
     none: 'Pas de CI',
     noChecks: 'Aucun contrôle sur cette PR.',
-    optionalFailed: (n: number) => `${n} ${plural(n, 'optionnelle échouée', 'optionnelles échouées')}`,
+    optionalFailed: (n: number) => `${n} ${pluralFr(n,'optionnelle échouée', 'optionnelles échouées')}`,
   },
 
   vote: {
@@ -99,7 +98,7 @@ export const devCopy = {
     'changes requested': 'modifications demandées',
     unknown: 'a voté',
   } as Record<string, string>,
-  approvals: (n: number) => `${n} ${plural(n, 'approbation', 'approbations')}`,
+  approvals: (n: number) => `${n} ${pluralFr(n,'approbation', 'approbations')}`,
   after: (n: number) => `après #${n}`,
 
   run: {
@@ -144,7 +143,7 @@ export const devCopy = {
     closed: 'fermée',
     closedCompleted: 'fermée (terminée)',
     closedNotPlanned: 'fermée (non planifiée)',
-    comments: (n: number) => `${n} ${plural(n, 'commentaire', 'commentaires')}`,
+    comments: (n: number) => `${n} ${pluralFr(n,'commentaire', 'commentaires')}`,
     by: (author: string) => `Ouverte par ${author}`,
     updated: (ago: string) => `Mise à jour ${ago}`,
     sentenceUpdated: (state: string) => `${state}, avec du nouveau.`,
@@ -341,7 +340,7 @@ export const devCopy = {
     remind: 'Créer aussi un rappel',
     remindAt: 'Le',
     remindFooter: (repo: string) => `Le rappel va dans le groupe ${repo}.`,
-    left: (n: number) => `${n} ${plural(n, 'caractère restant', 'caractères restants')}`,
+    left: (n: number) => `${n} ${pluralFr(n,'caractère restant', 'caractères restants')}`,
   },
 
   park: {
@@ -406,8 +405,419 @@ export const devCopy = {
   },
 };
 
-/** The duration of HubCore `Formatters.duration`: "42 s", "4 min 12", "1 h 05". */
+const en: typeof fr = {
+  pullRequests: 'Pull requests',
+  reviews: 'Review requests',
+  pipelines: 'Pipelines',
+  issues: 'Issues',
+  more: 'More',
+
+  waiting: {
+    conflict_fix: 'Conflict to resolve',
+    ci_requeue: 'CI to rerun',
+    ci_fix: 'CI to fix',
+    changes_from_us: 'Changes requested',
+    mergeFirst: (n: number) => `Waiting for #${n} to merge`,
+    mergeFirstUnknown: 'Waiting for another PR to merge',
+    ci: 'CI running',
+    review: 'Waiting for review',
+    review_then_ci_requeue: 'Waiting for review, then CI to rerun',
+    merge: 'Ready to merge',
+    merged: 'Merged',
+    closed: 'Closed',
+    abandoned: 'Abandoned',
+  },
+  prOpen: 'Open',
+
+  section: {
+    attention: 'To handle',
+    review: 'To review',
+    others: 'Waiting on others',
+    ready: 'Approved, waiting to merge',
+    parked: 'Set aside',
+    recent: 'Recently merged or closed',
+    readyCount: (n: number) => `${n} ready to merge`,
+    collapsed: 'collapsed',
+    expanded: 'expanded',
+    header: (title: string, n: number) => `${title} (${n})`,
+  },
+  repoLabel: (repo: string) => `Repository ${repo}`,
+
+  check: {
+    passed: 'passed',
+    failed: 'failed',
+    broken: 'broken',
+    expired: 'expired',
+    skipped: 'skipped',
+    queued: 'queued',
+    running: 'running',
+    unknown: 'unknown state',
+    required: 'required',
+    optional: 'optional',
+    rerunLabel: (name: string) => `Rerun ${name}`,
+    openSteps: (name: string) => `Steps and log of ${name}`,
+    ended: (ago: string) => `Finished ${ago}`,
+    loading: 'Loading the steps…',
+    log: 'Log',
+    copyLog: 'Copy',
+    logStep: (step: string) => `Lines of the step “${step}”`,
+    logTail: 'Last lines of the log',
+    logLabel: (n: number) => `Log, ${n} ${pluralEn(n, 'line', 'lines')}`,
+    logTruncated: 'Excerpt only: the full log is on GitHub.',
+    logUnavailable: 'GitHub didn’t return this job’s log: it may have expired. The steps are still shown.',
+    noSteps: 'GitHub returns no steps for this job.',
+    stepsComing: 'The job is starting: its steps are on the way.',
+    notActions: 'This check isn’t a GitHub Actions job of this repository: its details are on the site that posted it.',
+    adoHostOnly: 'Azure DevOps is read by one computer only: see this check’s details in Azure DevOps.',
+    offline: 'Offline: the steps load when the network is back.',
+    offlineCached: 'Offline: steps read earlier.',
+    failedAt: (step: string) => `Failed at the step “${step}”.`,
+    passedIn: (duration: string) => `Passed in ${duration}.`,
+    runningSentence: 'Running on GitHub.',
+    backTo: (ref: string) => `Back to ${ref}`,
+  },
+
+  ci: {
+    failed: 'CI failed',
+    green: 'CI green',
+    greenRequired: 'Required CI green',
+    running: 'CI running',
+    none: 'No CI',
+    noChecks: 'No checks on this PR.',
+    optionalFailed: (n: number) => `${n} optional ${pluralEn(n, 'check', 'checks')} failed`,
+  },
+
+  vote: {
+    approved: 'approved',
+    'approved with suggestions': 'approved with suggestions',
+    'waiting for author': 'is waiting for the author',
+    rejected: 'rejected',
+    'changes requested': 'requested changes',
+    unknown: 'voted',
+  },
+  approvals: (n: number) => `${n} ${pluralEn(n, 'approval', 'approvals')}`,
+  after: (n: number) => `after #${n}`,
+
+  run: {
+    queued: 'queued',
+    running: 'running',
+    succeeded: 'succeeded',
+    'partially succeeded': 'succeeded with warnings',
+    failed: 'failed',
+    canceled: 'cancelled',
+    unknown: 'unknown state',
+  },
+  trigger: {
+    manual: 'manual',
+    push: 'push',
+    unknown: 'other',
+  },
+  runAcked: 'acknowledged',
+  runLastSeen: (time: string) => `last seen at ${time}`,
+  runRunningSentence: (duration: string) => `Running for ${duration}.`,
+  runRerunOffline: 'Rerun: unavailable offline.',
+
+  step: {
+    succeeded: 'passed',
+    passed: 'passed',
+    issues: 'with warnings',
+    failed: 'failed',
+    canceled: 'cancelled',
+    skipped: 'skipped',
+    running: 'running',
+    queued: 'waiting',
+    unknown: 'unknown state',
+  },
+  steps: {
+    failedLines: 'Lines with errors',
+    running: 'The steps arrive when the run ends.',
+    starting: 'The steps show as soon as the run starts.',
+    unavailable: 'No steps recorded: no computer has sent them yet.',
+  },
+
+  issue: {
+    open: 'open',
+    closed: 'closed',
+    closedCompleted: 'closed (completed)',
+    closedNotPlanned: 'closed (not planned)',
+    comments: (n: number) => `${n} ${pluralEn(n, 'comment', 'comments')}`,
+    by: (author: string) => `Opened by ${author}`,
+    updated: (ago: string) => `Updated ${ago}`,
+    sentenceUpdated: (state: string) => `${state}, with something new.`,
+    repoMenu: (repo: string) => `Actions for the repository ${repo}`,
+    changeComment: 'new comment',
+    changeCommentBy: (who: string) => `new comment from ${who}`,
+    changeCommentElided: (who: string) => `new comment from ${who}`,
+    changeLabeled: (label: string) => `label ${label}`,
+    changeUnlabeled: (label: string) => `label ${label} removed`,
+    changeReopened: 'reopened',
+  },
+
+  change: {
+    someone: 'Someone',
+    bot: '(bot)',
+    check: 'Check updated',
+    checkFailed: 'A check failed',
+    checkPassed: 'A check passed',
+    ciGreen: 'CI turned green',
+    conflict: 'Conflict with the target branch',
+    commentBy: (who: string) => `Comment from ${who}`,
+    commentElided: (who: string) => `Comment from ${who}`,
+    voted: (who: string) => `${who} voted`,
+    merged: 'Merged',
+    closed: 'Closed',
+    abandoned: 'Abandoned',
+    reopened: 'Reopened',
+    labeled: (label: string) => `Label ${label}`,
+    unlabeled: (label: string) => `Label ${label} removed`,
+  },
+
+  note: {
+    'opened by you': 'opened by you',
+    'approved by you': 'approved by you',
+    'assigned to you': 'assigned to you',
+    'review requested': 'review requested',
+  },
+
+  review: {
+    waiting: 'your review',
+    by: (author: string) => `by ${author}`,
+    sentence: 'Your review is requested.',
+    updated: (ago: string) => `Updated ${ago}`,
+    next: 'Next',
+    trackDetail: 'The PR joins your list and its CI is tracked.',
+    delegateDetail: 'A handoff you pick up on the computer.',
+  },
+
+  state: {
+    conflict: (target: string) => `Conflict with ${target}.`,
+    acked: 'Acknowledged until it changes',
+    ackedUntil: (day: string) => `Acknowledged until ${day}`,
+    parked: 'Set aside',
+    parkedSince: (day: string) => `Set aside since ${day}`,
+    runAcked: 'Acknowledged until it changes',
+    runAckedUntil: (day: string) => `Acknowledged until ${day}`,
+  },
+  ackPhrase: {
+    until: (day: string) => `acknowledged until ${day}`,
+    open: 'acknowledged until it changes',
+  },
+
+  ado: {
+    hostOnly: 'Approve, merge and rerun: from Azure DevOps only.',
+    runHostOnly: 'Rerun: from Azure DevOps only.',
+    seen: (ago: string) => `Azure DevOps · seen by the computer ${ago}.`,
+  },
+
+  detail: {
+    news: 'What’s new',
+    ci: 'CI',
+    votes: 'Votes',
+    description: 'Description',
+    noDescription: 'No description.',
+    showAll: 'Show all',
+    showLess: 'Show less',
+    infos: 'Info',
+    steps: 'Steps',
+    count: (title: string, n: number) => `${title} (${n})`,
+    actions: 'Actions',
+  },
+
+  info: {
+    branches: 'Branches',
+    branch: 'Branch',
+    tracked: 'Tracked',
+    updated: 'Updated',
+    checked: 'Checked',
+    target: 'Target',
+    reviewed: 'Reviewed by you',
+    yes: 'Yes',
+    no: 'No',
+    pipeline: 'Pipeline',
+    trigger: 'Trigger',
+    commit: 'Commit',
+    duration: 'Duration',
+    started: 'Started',
+    requestedBy: 'Requested by',
+    repo: 'Repository',
+    comments: 'Comments',
+    closed: 'Closed',
+  },
+
+  action: {
+    ack: 'Acknowledge',
+    ackOptions: 'Acknowledge…',
+    ackRepo: 'Acknowledge all for this repository',
+    approve: 'Approve',
+    copyLink: 'Copy link',
+    copyPrompt: 'Copy prompt',
+    delegate: 'Hand to Claude…',
+    delegateReview: 'Hand the review to Claude…',
+    diagnose: 'Diagnose with Claude…',
+    merge: 'Merge',
+    open: 'Open',
+    openAdo: 'Open in Azure DevOps',
+    openBrowser: 'Open in the browser',
+    openGithub: 'Open on GitHub',
+    park: 'Set aside',
+    parkOptions: 'Set aside…',
+    reactivate: 'Reactivate',
+    read: 'Mark as read',
+    rerun: 'Rerun',
+    rerunCi: 'Rerun CI',
+    resume: 'Resume',
+    snooze: 'Snooze',
+    stopWatching: 'Stop watching',
+    stopWatchingRepo: 'Stop watching this repository',
+    track: 'Track this PR',
+  },
+
+  confirm: {
+    approve: (ref: string) => `Approve ${ref}?`,
+    merge: (ref: string, target: string) => `Merge ${ref} into ${target}?`,
+    mergeButton: 'Merge',
+    rerunCheck: (name: string, ref: string) => `Rerun ${name} on ${ref}?`,
+    rerunCi: (ref: string) => `Rerun the failed checks of ${ref}?`,
+    rerunRun: (title: string) => `Rerun ${title}?`,
+    dismissRepo: (repo: string) => `Stop watching the issues of ${repo}?`,
+  },
+
+  toast: {
+    acked: (ref: string) => `${ref} acknowledged`,
+    ackedRepo: (repo: string) => `${repo} PRs acknowledged`,
+    approved: (ref: string) => `${ref} approved`,
+    merged: (ref: string) => `${ref} merged`,
+    parked: (ref: string) => `${ref} set aside`,
+    reactivated: (ref: string) => `${ref} reactivated`,
+    resumed: (ref: string) => `${ref} resumed`,
+    stopped: (ref: string) => `${ref} is no longer tracked`,
+    tracked: (ref: string) => `${ref} tracked`,
+    rerun: (name: string) => `${name} rerun`,
+    rerunCi: 'Checks rerun',
+    runAcked: (title: string) => `${title} acknowledged`,
+    runReactivated: (title: string) => `${title} reactivated`,
+    issueStopped: (ref: string) => `${ref} is no longer tracked`,
+    issuesRepo: (repo: string) => `${repo} issues no longer tracked`,
+    linkCopied: 'Link copied',
+    logCopied: 'Log copied',
+    promptCopied: 'Prompt copied',
+    handoffCreated: 'Handoff created · pick it up on the computer',
+    copyFailed: 'This browser can’t copy.',
+  },
+
+  empty: {
+    prs: 'No tracked PRs.',
+    prsDetail: 'PRs opened with Claude Code show up here.',
+    filtered: 'No PRs to handle.',
+    reviews: 'No review requests.',
+    pipelines: 'No recent pipelines.',
+    issues: 'No tracked issues.',
+    noNews: 'Nothing new',
+  },
+
+  filter: {
+    title: 'Filter',
+    active: 'filters on',
+    host: 'Host',
+    allHosts: 'All hosts',
+    repo: 'Repository',
+    allRepos: 'All repositories',
+    unread: 'Unread only',
+    clear: 'Clear filters',
+  },
+
+  ack: {
+    title: 'Acknowledge',
+    hasUntil: 'Until a date',
+    untilLabel: 'Until',
+    untilFooter: 'The alert comes back that day, or sooner if the PR changes.',
+    openFooter: 'Without a date, the alert comes back as soon as the PR changes.',
+    note: 'Note',
+    notePlaceholder: 'Why (optional)',
+    remind: 'Also create a reminder',
+    remindAt: 'On',
+    remindFooter: (repo: string) => `The reminder goes in the ${repo} group.`,
+    left: (n: number) => `${n} ${pluralEn(n, 'character left', 'characters left')}`,
+  },
+
+  park: {
+    title: 'Set aside',
+    why: 'Why?',
+    placeholder: 'Waiting for a decision…',
+    footer: 'The PR leaves “To handle” until you resume it.',
+  },
+
+  delegate: {
+    title: 'Hand to Claude',
+    mode: 'Mode',
+    modes: { fix: 'Fix', review: 'Review', diagnose: 'Diagnose', continue: 'Continue' },
+    computer: 'Computer',
+    computers: { mac: 'Mac', windows: 'PC' },
+    scope: 'Scope',
+    scopes: { read: 'Read', review: 'Post a review', edit: 'Edit', push: 'Push' },
+    reviewFootnote: 'Post a review: posts only blocking and major problems on the PR, and approves it if there are none.',
+    run: 'Run by itself',
+    runFootnote: 'Lineup signs the note: the computer runs it at its next sync, if it trusts Lineup’s key.',
+    sanitised: 'The server cleans the PR text before writing it into the note.',
+    preparing: 'Preparing the text…',
+    failed: 'The text couldn’t be prepared.',
+    fieldTitle: 'Title',
+    fieldGoal: 'Goal',
+    fieldWhere: 'Where it stands',
+    fieldNext: 'Next steps',
+    where: 'Repository',
+    create: 'Create the handoff',
+    get createAndSend() {
+      return `Create and send to ${assistantName()}`;
+    },
+    get assistantFootnote() {
+      return `${assistantName()} starts a coding job on this repository right away, within the chosen scope. The report arrives in the chat.`;
+    },
+    footnote: 'Written from the app, unsigned: it never runs by itself. You pick it up on the computer.',
+    replaceTitle: 'Replace your edited text?',
+    replaceMessage: 'The text proposed for this choice replaces your edits.',
+    replaceConfirm: 'Replace',
+    replaceKeep: 'Keep my text',
+  },
+
+  assistant: {
+    sent: (job: string) => `${assistantName()} is starting job ${job}`,
+    alreadySent: (job: string) => `${assistantName()} already has job ${job}`,
+    createdNotSent: (reason: string) => `Handoff created, not sent to ${assistantName()}: ${reason}`,
+    get needsRepo() {
+      return `This handoff names no GitHub repository: ${assistantName()} can’t run it.`;
+    },
+    jobsOff: 'Coding jobs are turned off on the server.',
+    tooLong: 'Too long for a job: shorten the goal or the next steps.',
+  },
+
+  discard: {
+    title: 'Discard your changes?',
+    confirm: 'Discard',
+    keep: 'Keep editing',
+  },
+
+  keys: {
+    with: (label: string, key: string) => `${label} (${key})`,
+  },
+};
+
+export const devCopy = localized({ fr, en });
+
+function englishDuration(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  if (total < 60) return `${total}s`;
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  if (minutes < 60) return rest > 0 ? `${minutes}m ${String(rest).padStart(2, '0')}s` : `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  const left = minutes % 60;
+  return left > 0 ? `${hours}h ${String(left).padStart(2, '0')}m` : `${hours}h`;
+}
+
+/** The duration of HubCore `Formatters.duration`: "42 s", "4 min 12", "1 h 05"; "42s", "4m 12s", "1h 05m". */
 export function formatDuration(seconds: number): string {
+  if (language() === 'en') return englishDuration(seconds);
   const total = Math.max(0, Math.floor(seconds));
   if (total < 60) return `${total} s`;
   const minutes = Math.floor(total / 60);
