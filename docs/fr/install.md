@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: 6de57220e1da8fbf4d02128d5e122ad52cc42318d4f6a294a19cb4eba1fed53a
+source-sha256: 151457ff50dc068a2fd9013661290aba4af338b2bbc644e8d1ed8ffc8456bf36
 ---
 
 # Installer sur un serveur, en une commande
@@ -267,6 +267,7 @@ En root (`sudo lineup ...`) :
 | `lineup setup --terminal` | Les questions de [setup.md](setup.md) ici à la place (`scripts/setup.py`), puis construit et démarre l'agent. Relancé : ajouter des fonctions, ou tout recommencer. |
 | `lineup status` | Ce qui tourne, et si l'agent répond. |
 | `lineup logs` | Le journal de l'agent, au fil de l'eau (Ctrl-C pour arrêter). |
+| `lineup diagnose` | Un fichier à transmettre en cas de blocage (ci-dessous), dans `/root`, lisible par root seulement. |
 | `lineup start`, `lineup stop` | Le démarrer ou l'arrêter. |
 | `lineup update` | Récupère le code le plus récent de la branche, reconstruit, redémarre. Sur une version, `git -C /opt/lineup checkout v1.2.3` d'abord. |
 
@@ -276,6 +277,18 @@ Tout le reste marche comme dans [setup.md](setup.md) : `cd /opt/lineup` puis
 **Au démarrage**, `lineup.service` lance `lineup start --boot` dès que Docker tourne : les
 conteneurs reviennent ; un serveur pas encore installé rouvre sa page, avec un nouveau code
 sur sa console.
+
+**En cas de blocage**, `sudo lineup diagnose` écrit un diagnostic à envoyer à qui vous aide
+([scripts/diagnose.py](../../scripts/diagnose.py)) ; quand le démarrage échoue pendant
+l'installation, la page d'installation propose le même fichier en téléchargement. Il dit ce
+qui tourne (la machine, les versions, les conteneurs), le nom de chaque réglage avec une
+valeur seulement pour les choix (le fournisseur, le modèle, activé ou non), et les lignes
+du journal qui disent comment il tourne : erreurs, avertissements, ce qui est activé ou
+non. Aucun secret, par construction : aucune valeur de `.env` n'est montrée, les journaux
+ne gardent aucune ligne sur ce que l'assistant a lu ou ce qu'on lui a dit, et ce qui reste
+perd tout ce qui ressemble à une clé ou un jeton, les adresses e-mail et IP, les paramètres
+des URL et tout ce qui est entre guillemets. C'est du texte brut : lisez-le avant de
+l'envoyer.
 
 **Pour le retirer** : `sudo lineup stop`, `sudo systemctl disable lineup.service
 lineup-apply.path`, puis supprimez `/opt/lineup`, `/etc/lineup`, `/var/lib/lineup`,
