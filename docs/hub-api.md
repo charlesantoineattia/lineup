@@ -391,6 +391,11 @@ Passkey = {"id": "pk_3f9a1c2b4d5e6f70", "device": "d_3f9a1c2b", "device_name": "
 - **Kept**: the public key, credential id, signature counter, rpId and origin of each
   passkey, in `HUB_DIR/hub.sqlite` (mode 600), bound to its device: revoking the device
   deletes them (§2.3), and a passkey cannot answer for another device.
+- **Devices paired before passkeys** keep their rights: no trust was recorded then, so
+  every one of them, and every code not yet spent, counts as trusted, whoever minted it.
+  One whose `app_version` starts with `web ` becomes a web device: it keeps everything but
+  the history (and positions in the chat), and has no enrollment window, so it makes a
+  passkey only once paired again.
 
 ## 3. The `space` field
 

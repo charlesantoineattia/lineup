@@ -560,6 +560,77 @@ def test_a_hub_reached_by_ip_keeps_the_history_locked(env, monkeypatch):  # noqa
     get_settings.cache_clear()
 
 
+def token_of(device_id: str) -> str:
+    """A device token in the hub's format, the same for a device each time."""
+    return "hub_" + b64(hashlib.sha256(device_id.encode()).digest())
+
+
+def test_devices_paired_before_passkeys_keep_their_rights(env, monkeypatch):  # noqa: F811
+    """An upgraded hub: every device paired before keeps what it could do, whoever minted
+    its code; a browser gets the history's new lock only."""
+    monkeypatch.setenv("LOCATION_ENABLED", "true")
+    from lineup_agent import main
+    from lineup_agent.config import get_settings
+
+    get_settings.cache_clear()
+    path = Path(get_settings().hub_dir) / "hub.sqlite"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # The hub's database as it was before passkeys: the first four steps only.
+    schema = hub_store._SCHEMA
+    hub_store._SCHEMA = schema[:4]
+    try:
+        before = HubStore(path)
+    finally:
+        hub_store._SCHEMA = schema
+    now = datetime.now(UTC)
+    devices = (
+        ("d_00000001", "ios", "1.4 (40)", "agent"),
+        # Paired with a code from the iPhone.
+        ("d_00000002", "macos", "1.4 (40)", "d_00000001"),
+        ("d_00000003", "macos", "web 0.3.0", "agent"),
+        # Paired with a code the browser made: no trust was recorded then.
+        ("d_00000004", "ios", "1.4 (40)", "d_00000003"),
+    )
+    with before._db:
+        for device_id, platform, version, paired_by in devices:
+            before._db.execute(
+                "INSERT INTO devices (id, token_hash, kind, name, platform, app_version, "
+                "paired_by, created_at) VALUES (?, ?, 'app', 'x', ?, ?, ?, ?)",
+                (device_id, digest(token_of(device_id)), platform, version, paired_by, iso(now)),
+            )
+        # A code the browser made just before the upgrade, not spent yet.
+        before._db.execute(
+            "INSERT INTO pairing_codes (code_hash, kind, name, created_by, created_at, "
+            "expires_at) VALUES (?, 'app', NULL, 'd_00000003', ?, ?)",
+            (digest("ABCDE23456"), iso(now), iso(now + timedelta(minutes=10))),
+        )
+    before.close()
+
+    with TestClient(main.app, base_url=ORIGIN) as client:
+        for device_id in ("d_00000001", "d_00000002", "d_00000004"):
+            token = token_of(device_id)
+            answer = client.get(f"{BASE}/devices/me", headers=bearer(token))
+            assert answer.status_code == 200, (device_id, answer.text)
+            me = answer.json()["device"]
+            assert (me["client"], me["trusted"]) == ("native", True), device_id
+            assert history(client, token, browser=False).status_code == 200, device_id
+
+        browser = token_of("d_00000003")
+        assert client.get(f"{BASE}/location/zones", headers=web(browser)).status_code == 200
+        assert_error(history(client, browser), 403, "no_passkey")
+        me = client.get(f"{BASE}/passkeys/me", headers=web(browser)).json()
+        assert me["client"] == "web" and me["trusted"] and me["enroll_until"] is None
+
+        paired = client.post(
+            f"{BASE}/devices/pair",
+            json={"code": "ABCDE23456", "name": "iPad", "platform": "ios"},
+        )
+        assert paired.status_code == 201, paired.text
+        assert paired.json()["device"]["trusted"] is True
+        assert history(client, paired.json()["token"], browser=False).status_code == 200
+    get_settings.cache_clear()
+
+
 # --- The store ----------------------------------------------------------------------------
 
 
