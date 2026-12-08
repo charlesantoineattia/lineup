@@ -39,12 +39,16 @@ struct RootTabView: View {
                 }
             }
 
-            Tab(ShellCopy.tab(.pro), systemImage: "chevron.left.forwardslash.chevron.right", value: Router.Tab.pro) {
-                TabPanes(tab: .pro) { HubScreen(space: .pro) }
+            if shown.contains(.pro) {
+                Tab(ShellCopy.tab(.pro), systemImage: "chevron.left.forwardslash.chevron.right", value: Router.Tab.pro) {
+                    TabPanes(tab: .pro) { HubScreen(space: .pro) }
+                }
             }
 
-            Tab(ShellCopy.tab(.perso), systemImage: "figure.run", value: Router.Tab.perso) {
-                TabPanes(tab: .perso) { HubScreen(space: .perso) }
+            if shown.contains(.perso) {
+                Tab(ShellCopy.tab(.perso), systemImage: "figure.run", value: Router.Tab.perso) {
+                    TabPanes(tab: .perso) { HubScreen(space: .perso) }
+                }
             }
 
             Tab(value: Router.Tab.search, role: .search) {
@@ -56,10 +60,14 @@ struct RootTabView: View {
         }
         .sensoryFeedback(.selection, trigger: tabChanges)
         .onChange(of: router.tab) {
+            router.leave(hidden: model.capabilities.hiddenSpaces)
             let preferences = model.repository.stores.preferences
             Task {
                 if await preferences.value.haptics { tabChanges += 1 }
             }
+        }
+        .onChange(of: model.capabilities.hiddenSpaces, initial: true) { _, hidden in
+            router.leave(hidden: hidden)
         }
     }
 

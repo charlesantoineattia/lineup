@@ -61,6 +61,7 @@ describe('deep links', () => {
     expect(webUrlOf('hub://note/kb-1', 'https://assistant-agent.cloud')).toBe('https://assistant-agent.cloud/lineup/note/kb-1');
     expect(webPathOf('hub://portrait')).toBe('/portrait');
     expect(webPathOf('hub://dreams')).toBe('/dreams');
+    expect(webPathOf('hub://places')).toBe('/places');
   });
 
   it('refuses what is not a known hub:// link', () => {
@@ -89,6 +90,7 @@ describe('deep links', () => {
       ['portrait', paths.portrait(), 'hub://portrait'],
       ['dreams', paths.dreams(), 'hub://dreams'],
       ['chat', paths.chat(), 'hub://chat'],
+      ['places', paths.places(), 'hub://places'],
     ];
     for (const [, built, link] of cases) expect(built).toBe(webPathOf(link));
     expect(cases.map(([kind]) => kind).sort()).toEqual(Object.keys(DEEP_LINKS).sort());

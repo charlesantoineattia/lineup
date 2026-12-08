@@ -53,6 +53,16 @@ final class HubCapabilities {
         place.features.isEmpty || place.features.contains(where: offers)
     }
 
+    /// Whether the hub serves anything of a space: one of the places of its hub.
+    func offers(_ space: Space) -> Bool {
+        Place.hub(space).contains(where: offers)
+    }
+
+    /// The spaces the hub serves nothing of: no tab on iPhone, no sidebar section on Mac.
+    var hiddenSpaces: Set<Space> {
+        Set([Space.pro, .perso].filter { !offers($0) })
+    }
+
     /// Left out by a hub that lists its features: not worth asking for. A hub that does not
     /// list them is asked, so a feature found missing by a `404` shows again once it answers.
     func isTurnedOff(_ feature: HubFeature) -> Bool {

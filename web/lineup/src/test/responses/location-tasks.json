@@ -1,0 +1,7 @@
+{
+  "tasks": [
+    {"id": "departure", "rev": null, "zone": "home", "zone_name": "Maison", "zones": ["home"], "zone_names": ["Maison"], "kind": "exit", "title": "Vérifier la maison", "request": "L’assistant regarde la serrure, les lumières, l'enceinte et le projecteur, et te demande dans le chat ce qu'il faut fermer ou éteindre. Rien ne change sans ton accord.", "until": null, "enabled": true, "builtin": true},
+    {"id": "2026-11-20-vent-au-lac", "rev": "4b7d0c2e9a1f", "zone": "le-lac", "zone_name": "Le Lac", "zones": ["le-lac", "le-port"], "zone_names": ["Le Lac", "Le Port"], "kind": "enter", "title": "Vent au spot", "request": "Donne-moi le vent mesuré maintenant au spot.", "until": null, "enabled": true, "builtin": false},
+    {"id": "2026-11-24-arrosage", "rev": "9e3a51f0c7d2", "zone": "home", "zone_name": "Maison", "kind": "exit", "title": "Arrosage", "request": "Dis-moi si l'arrosage du jardin est resté ouvert.", "until": "2027-03-31"}
+  ]
+}

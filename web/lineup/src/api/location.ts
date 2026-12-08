@@ -1,0 +1,156 @@
+/**
+ * Where the user is (docs/hub-api.md §15): the places the phone watches, the tasks the
+ * assistant runs on arriving or leaving there, and how many days of positions the hub keeps.
+ * The position history itself (`GET /location/history`) is never read here: the native app
+ * opens it behind the device owner's Face ID or Touch ID, and the web has no such lock.
+ * Every route answers `404` while the hub's location is off.
+ */
+
+import { queryOptions } from '@tanstack/react-query';
+import type { HubClient } from './client';
+
+export type ZoneSource = 'home' | 'spot' | 'config' | 'app';
+
+export interface LocationZone {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  radius_m: number;
+  home: boolean;
+  /** Absent from an older hub: home, else the configuration. */
+  source?: ZoneSource | string;
+  /** Only the places added in the app are changed or deleted. */
+  editable?: boolean;
+}
+
+export type ZoneKind = 'enter' | 'exit';
+
+export interface ZoneTask {
+  id: string;
+  /** Null for the departure check. */
+  rev: string | null;
+  /** The first place; null when no place has that name any more. */
+  zone: string | null;
+  zone_name: string;
+  /** The places that still exist; absent from a hub that knows one place only. */
+  zones?: string[];
+  zone_names?: string[];
+  kind: ZoneKind;
+  title: string;
+  request: string;
+  until: string | null;
+  /** Absent from an older hub: on. */
+  enabled?: boolean;
+  /** The hub's departure check: only its switch changes it. */
+  builtin?: boolean;
+}
+
+export interface LocationSettings {
+  history_days: number;
+  default_days: number;
+  max_days: number;
+}
+
+export interface PlaceForm {
+  name: string;
+  latitude: number;
+  longitude: number;
+  radius_m: number;
+}
+
+export interface ZoneTaskForm {
+  zones: string[];
+  kind: ZoneKind;
+  title: string;
+  request: string;
+  until: string | null;
+  enabled: boolean;
+}
+
+export const MAX_ZONES = 20;
+export const RADIUS = { min: 100, max: 5000, step: 50, initial: 200 } as const;
+
+export const zoneSource = (zone: LocationZone): ZoneSource => {
+  const source = zone.source;
+  if (source === 'home' || source === 'spot' || source === 'config' || source === 'app') return source;
+  return zone.home ? 'home' : 'config';
+};
+
+export const placeIds = (task: ZoneTask): string[] => task.zones ?? (task.zone ? [task.zone] : []);
+export const placeNames = (task: ZoneTask): string[] => task.zone_names ?? [task.zone_name];
+export const isEnabled = (task: ZoneTask): boolean => task.enabled ?? true;
+export const isBuiltin = (task: ZoneTask): boolean => task.builtin ?? false;
+
+const segment = encodeURIComponent;
+
+export function locationZonesQuery(client: HubClient) {
+  return queryOptions({
+    queryKey: ['location', 'zones'] as const,
+    queryFn: () => client.request<{ zones: LocationZone[] }>('/location/zones'),
+  });
+}
+
+export function locationTasksQuery(client: HubClient) {
+  return queryOptions({
+    queryKey: ['location', 'tasks'] as const,
+    queryFn: () => client.request<{ tasks: ZoneTask[] }>('/location/tasks'),
+  });
+}
+
+export function locationSettingsQuery(client: HubClient) {
+  return queryOptions({
+    queryKey: ['location', 'settings'] as const,
+    queryFn: () => client.request<LocationSettings>('/location/settings'),
+  });
+}
+
+/** Lowered, the hub deletes the positions past the new time at once. */
+export function setHistoryDays(client: HubClient, days: number) {
+  return client.request<LocationSettings>('/location/settings', { method: 'PUT', body: { history_days: days } });
+}
+
+export function addZone(client: HubClient, place: PlaceForm) {
+  return client.request<{ zone: LocationZone }>('/location/zones', { method: 'POST', body: place });
+}
+
+export function updateZone(client: HubClient, id: string, place: PlaceForm) {
+  return client.request<{ zone: LocationZone }>(`/location/zones/${segment(id)}`, { method: 'PUT', body: place });
+}
+
+/** The tasks waiting only for this place go with it. */
+export function deleteZone(client: HubClient, id: string) {
+  return client.request<void>(`/location/zones/${segment(id)}`, { method: 'DELETE' });
+}
+
+/** `zone` repeats the first place for a hub that knows one only; `until` is sent only when set. */
+function taskBody(task: ZoneTaskForm) {
+  const { until, ...rest } = task;
+  return { zone: task.zones[0] ?? '', ...rest, ...(until ? { until } : {}) };
+}
+
+export function addTask(client: HubClient, task: ZoneTaskForm) {
+  return client.request<{ task: ZoneTask }>('/location/tasks', { method: 'POST', body: taskBody(task) });
+}
+
+export function updateTask(client: HubClient, id: string, task: ZoneTaskForm, rev: string | null) {
+  return client.request<{ task: ZoneTask }>(`/location/tasks/${segment(id)}`, {
+    method: 'PUT',
+    body: taskBody(task),
+    ifMatch: rev ?? undefined,
+  });
+}
+
+/** The switch alone; the departure check too. */
+export function setTaskEnabled(client: HubClient, id: string, enabled: boolean) {
+  return client.request<{ task: ZoneTask }>(`/location/tasks/${segment(id)}/enabled`, { method: 'PUT', body: { enabled } });
+}
+
+export function deleteTask(client: HubClient, id: string, rev: string | null) {
+  return client.request<void>(`/location/tasks/${segment(id)}`, { method: 'DELETE', ifMatch: rev ?? undefined });
+}
+
+/** Starts the task now, as its crossing would: to try it. */
+export function runTask(client: HubClient, id: string) {
+  return client.request<{ task: ZoneTask; started_at: string }>(`/location/tasks/${segment(id)}/run`, { method: 'POST' });
+}

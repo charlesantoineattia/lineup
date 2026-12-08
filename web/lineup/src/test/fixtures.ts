@@ -75,6 +75,10 @@ import portrait from './responses/portrait.json';
 import dreams from './responses/dreams.json';
 import type { Dreams } from '../api/dreams';
 import type { Portrait } from '../api/portrait';
+import locationZones from './responses/location-zones.json';
+import locationTasks from './responses/location-tasks.json';
+import locationSettings from './responses/location-history-settings.json';
+import type { LocationSettings, LocationZone, ZoneTask } from '../api/location';
 import type { FollowUp, FollowUpSettings } from '../api/followups';
 import type { NetworkDevice, SentinelOverview } from '../api/sentinel';
 
@@ -144,6 +148,10 @@ export const fixtures = {
   // Portrait and Rêves
   portrait: portrait as unknown as Portrait,
   dreams: dreams as unknown as Dreams,
+  // Lieux
+  locationZones: locationZones as unknown as { zones: LocationZone[] },
+  locationTasks: locationTasks as unknown as { tasks: ZoneTask[] },
+  locationSettings: locationSettings as LocationSettings,
 };
 
 /** A copy, so a test can change it freely. */

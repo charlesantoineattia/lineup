@@ -239,23 +239,66 @@ final class ShellLinkTests: XCTestCase {
     /// The panes regroup one path: the leading lists in the list pane, then the item, then what
     /// is pushed beyond it. Folding changes the grouping, never the path (DESIGN §19.5).
     /// Whatever the hub serves, the iPhone bar holds every tab: the system never folds one
-    /// under its own "Autre", whose bar would stack above the tab's.
+    /// under its own "Autre", whose bar would stack above the tab's. Every combination of the
+    /// features the tabs depend on: the assistant's, and those of the places of Pro and Perso.
     func testTheIPhoneBarNeverHoldsMoreThanItsFiveTabs() {
-        let assistant: [HubFeature] = [.chat] + Place.assistant.features
-        let others = HubFeature.allCases.filter { !assistant.contains($0) }
-        for mask in 0..<(1 << assistant.count) {
-            for othersServed in [true, false] {
-                let capabilities = HubCapabilities(defaults: nil)
-                for (index, feature) in assistant.enumerated() { capabilities.record(feature, served: mask & (1 << index) != 0) }
-                for feature in others { capabilities.record(feature, served: othersServed) }
-                let tabs = Router.Tab.shown(by: capabilities)
-                XCTAssertLessThanOrEqual(tabs.count, Router.Tab.barCapacity, "\(tabs)")
-                XCTAssertEqual(tabs.contains(.assistant), mask != 0, "\(tabs)")
-                XCTAssertEqual(tabs.first, .today)
-                XCTAssertEqual(tabs.last, .search)
-            }
+        let assistant = Set([HubFeature.chat] + Place.assistant.features)
+        let pro = Set(Place.hub(.pro).flatMap(\.features))
+        let perso = Set(Place.hub(.perso).flatMap(\.features))
+        let features = Array(assistant.union(pro).union(perso)).sorted { $0.rawValue < $1.rawValue }
+        XCTAssertLessThanOrEqual(features.count, 16, "keep the loop below a few seconds")
+        for mask in 0..<(1 << features.count) {
+            let served = Set(features.enumerated().filter { mask & (1 << $0.offset) != 0 }.map(\.element))
+            let capabilities = HubCapabilities(defaults: nil)
+            for feature in features { capabilities.record(feature, served: served.contains(feature)) }
+            let tabs = Router.Tab.shown(by: capabilities)
+            XCTAssertLessThanOrEqual(tabs.count, Router.Tab.barCapacity, "\(tabs)")
+            XCTAssertEqual(tabs.contains(.assistant), !assistant.isDisjoint(with: served), "\(served)")
+            XCTAssertEqual(tabs.contains(.pro), !pro.isDisjoint(with: served), "\(served)")
+            XCTAssertEqual(tabs.contains(.perso), !perso.isDisjoint(with: served), "\(served)")
+            XCTAssertEqual(tabs.first, .today)
+            XCTAssertEqual(tabs.last, .search)
         }
         XCTAssertLessThanOrEqual(Router.Tab.allCases.count, Router.Tab.barCapacity)
+    }
+
+    /// A space the hub serves nothing of: its tab and its sidebar section go, and a link into
+    /// it lands on Aujourd'hui with its screen above (the feature-off screen), never on a tab
+    /// that is not there.
+    func testALinkIntoAHiddenSpaceLandsOnToday() {
+        let capabilities = HubCapabilities(defaults: nil)
+        for feature in Set(Place.hub(.pro).flatMap(\.features)).subtracting([.knowledge, .reminders]) {
+            capabilities.record(feature, served: false)
+        }
+        XCTAssertTrue(capabilities.offers(Space.pro), "Savoir and Rappels still live in Pro")
+        capabilities.record(.knowledge, served: false)
+        capabilities.record(.reminders, served: false)
+        XCTAssertFalse(capabilities.offers(Space.pro))
+        XCTAssertTrue(capabilities.offers(Space.perso))
+        XCTAssertEqual(capabilities.hiddenSpaces, [.pro])
+        XCTAssertFalse(Router.Tab.shown(by: capabilities).contains(.pro))
+
+        let phone = Router(layout: .tabs)
+        phone.reveal(.dev(.pullRequest(id: "p")))
+        XCTAssertEqual(phone.tab, .pro)
+        phone.leave(hidden: capabilities.hiddenSpaces)
+        XCTAssertEqual(phone.tab, .today)
+        XCTAssertEqual(phone.stacks[.today], [.dev(.pullRequest(id: "p"))])
+        XCTAssertEqual(phone.stacks[.pro] ?? [], [])
+        phone.reveal(Place.places.route())
+        phone.leave(hidden: capabilities.hiddenSpaces)
+        XCTAssertEqual(phone.tab, .perso, "a space still served is left alone")
+
+        let mac = Router(layout: .columns)
+        mac.reveal(.dev(.pullRequest(id: "p")))
+        XCTAssertEqual(mac.sidebar, .pullRequests)
+        mac.leave(hidden: capabilities.hiddenSpaces)
+        XCTAssertEqual(mac.sidebar, .today)
+        XCTAssertEqual(mac.detail, .dev(.pullRequest(id: "p")))
+        mac.reveal(.dev(.pullRequests))
+        mac.leave(hidden: capabilities.hiddenSpaces)
+        XCTAssertEqual(mac.sidebar, .today)
+        XCTAssertEqual(mac.detail, .dev(.pullRequests))
     }
 
     /// The card is the list of the assistant's screens: on the open Duo it slides into the list
@@ -269,6 +312,8 @@ final class ShellLinkTests: XCTestCase {
         XCTAssertEqual(Router.Tab.allCases, [.today, .assistant, .pro, .perso, .search])
         XCTAssertNil(LaunchOptions.from(arguments: ["-HubTab", "places"]).tab)
         XCTAssertEqual(LaunchOptions.from(arguments: ["-HubTab", "places"]).link, .route(.settings(.placesHome)))
+        XCTAssertEqual(DeepLink("hub://places", linkHost: nil), .route(.settings(.placesHome)))
+        XCTAssertEqual(DeepLink.url(for: .settings(.placesHome))?.absoluteString, "hub://places")
         XCTAssertEqual(Place.persoHub.last, .places, "Lieux is a row of the Perso hub")
         XCTAssertFalse(Place.persoSidebar.contains(.places), "the Mac lists Lieux at the top of its sidebar")
 
