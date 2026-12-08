@@ -231,12 +231,31 @@ FeatureState = {
   "served": true,
   "switchable": true,
   "missing": null,
-  "restart_needed": false
+  "restart_needed": false,
+  "set_in": "app",
+  "description": "Meals noted with a photo or a few words, and the day's totals.",
+  "group": "health_outdoors",
+  "group_label": "Health, sport, outdoors",
+  "doc": "meals.md"
 }
 ```
 
-- `label` and `missing` are in the language of `?lang=` (`en`, `fr`), else the first of
-  `Accept-Language` the server speaks, else its `LANGUAGE`.
+- `label`, `missing`, `description` and `group_label` are in the language of `?lang=`
+  (`en`, `fr`), else the first of `Accept-Language` the server speaks, else its `LANGUAGE`.
+- `description`: what it does, in one short line of its own. `group` and `group_label`: the
+  group of the setup it belongs to (one of the ten of §2.6, `feature_groups.py`), so the app
+  lists the features as the setup does; `doc`: its page under `docs/`. All four may be
+  absent or `null` from a hub that predates them: the app then lists the feature under no
+  group and without a line.
+- `set_in`: where the user turns it on and off once it is set up. `app`: this list, when
+  `switchable`. `device`: on each device, in the app's notification settings (`push`).
+  `server`: only in the server's `.env` (`handoff_signing`). A hub that predates the field
+  is read as `device` for `push` and `app` otherwise.
+- How the app reads one, in this order: `missing` set, it is still to connect (say
+  `missing`, link `doc`); `set_in` `device`, a button to the notification settings;
+  `switchable`, a switch on `on`; otherwise its state, on or off, without a switch (a hub
+  may serve a feature and still not let the app switch it). A feature served is never shown
+  as one to set up.
 - `on`: the user's choice, else the setting (`default`, what `.env` says). `served`: in
   `GET /about` now.
 - `switchable`: the app may turn it on and off without a new secret. A feature whose

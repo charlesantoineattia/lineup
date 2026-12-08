@@ -50,6 +50,11 @@ nonisolated(unsafe) private let models: [String: any Codable.Type] = [
     "chat-outcome": ChatOutcomeResponse.self,
     // Written by hand from the main channels of docs/hub-api.md.
     "main-channels": MainChannels.self,
+    // GET /features and GET /to-connect of a hub with notes, push and a few features off.
+    "features": FeatureList.self,
+    // A hub that serves its features without letting the app switch them, and predates the groups.
+    "features-compat": FeatureList.self,
+    "to-connect": ToConnectList.self,
     "refresh": RefreshResponse.self,
     "overview": Overview.self,
     "overview-pro": Overview.self,

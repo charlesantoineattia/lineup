@@ -40,12 +40,15 @@ struct FeatureGatingTests {
         #expect(Routes.Features.list().path == "/features")
     }
 
-    @Test("Demo mode lists every feature on, and its /about lists none: everything shows")
+    @Test("Demo mode lists every screen on, and its /about lists none: everything shows")
     func demoShowsEverything() async throws {
         let mock = MockHubClient(options: .fixed)
         #expect(try await mock.send(Routes.Hub.about()).features == nil)
         let list = try await mock.send(Routes.Features.list())
-        #expect(!list.features.isEmpty && list.features.allSatisfy { $0.on && $0.switchable })
+        let screens = list.features.filter { $0.feature != nil }
+        #expect(!screens.isEmpty && screens.allSatisfy { $0.on && $0.switchable && $0.kind == .on })
+        #expect(list.features.first { $0.name == "push" }?.kind == .onEachDevice)
+        #expect(try await mock.send(Routes.Features.toConnect()).count == 3)
         #expect(try await mock.send(Routes.Features.turn("meals", on: false)).feature.on == false)
         await #expect(throws: APIError.notFound) { try await mock.send(Routes.Features.turn("nope", on: true)) }
     }

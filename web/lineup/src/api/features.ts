@@ -27,6 +27,28 @@ export interface FeatureState {
   missing: string | null;
   /** Part of the change waits for the server's next start. */
   restart_needed: boolean;
+  /**
+   * Where it is turned on and off once set up: this list, each device's notification settings
+   * (push) or the server's settings. Absent from a hub that predates it.
+   */
+  set_in?: 'app' | 'device' | 'server';
+  /** What it does, in one line. This one and the three below are absent from an older hub. */
+  description?: string | null;
+  /** The setup's group it belongs to (`feature_groups.py`), and that group's name. */
+  group?: string | null;
+  group_label?: string | null;
+  /** Its page under docs/ (`meals.md`). */
+  doc?: string | null;
+}
+
+/** One thing chosen at setup that still needs an account, a key or a login (§2.6). */
+export interface ToConnect {
+  key: string;
+  label: string;
+  group: string;
+  group_label: string;
+  wizard: string | null;
+  doc: string;
 }
 
 export function featuresQuery(client: HubClient) {
@@ -34,6 +56,16 @@ export function featuresQuery(client: HubClient) {
   return queryOptions({
     queryKey: ['features', lang] as const,
     queryFn: () => client.request<{ features: FeatureState[] }>('/features', { query: { lang } }),
+  });
+}
+
+/** `GET /to-connect`; a hub that predates it answers 404, which shows nothing. */
+export function toConnectQuery(client: HubClient) {
+  const lang = language();
+  return queryOptions({
+    queryKey: ['to-connect', lang] as const,
+    queryFn: () => client.request<{ count: number; items: ToConnect[] }>('/to-connect', { query: { lang } }),
+    retry: false,
   });
 }
 

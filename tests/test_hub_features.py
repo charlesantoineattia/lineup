@@ -97,6 +97,15 @@ def test_every_feature_has_a_unique_name_and_both_languages():
         assert re.fullmatch(r"[a-z][a-z_]*", feature.name)
 
 
+def test_every_feature_says_what_it_does_in_one_short_line():
+    """Each row of the app's list gets its own line, never one shared sentence."""
+    for language in ("en", "fr"):
+        lines = [feature.about[language] for feature in FEATURES]
+        assert len(lines) == len(set(lines))
+        for feature, line in zip(FEATURES, lines, strict=True):
+            assert line.endswith(".") and len(line) <= 90, (feature.name, line)
+
+
 def test_every_name_the_server_can_list_is_in_the_list():
     known = {name for feature in FEATURES for name in feature.names}
     assert known >= {
@@ -278,6 +287,11 @@ def test_the_features_say_on_switchable_and_what_is_missing(app):
         "switchable": True,
         "missing": None,
         "restart_needed": False,
+        "set_in": "app",
+        "description": "Meals noted with a photo or a few words, and the day's totals.",
+        "group": "health_outdoors",
+        "group_label": "Health, sport, outdoors",
+        "doc": "meals.md",
     }
     assert state["guides"]["on"] is False and state["guides"]["switchable"] is True
     assert state["kb"]["switchable"] is False and "KB_URL" in state["kb"]["missing"]
@@ -288,9 +302,26 @@ def test_the_features_say_on_switchable_and_what_is_missing(app):
     assert state["followups"]["on"] is False and state["followups"]["missing"]
 
 
+def test_the_features_say_where_each_is_switched_and_where_it_belongs(app):
+    """The app groups the list like the setup and never mistakes a feature it cannot switch
+    for one still to set up: ``set_in`` says where its switch is."""
+    state = features(app)
+    assert state["push"]["set_in"] == "device"
+    assert state["handoff_signing"]["set_in"] == "server"
+    assert {
+        f["set_in"] for name, f in state.items() if name not in {"push", "handoff_signing"}
+    } == {"app"}
+    assert [f["name"] for f in state.values() if f["group"] is None] == []
+    assert state["reminders"]["group"] == "work_code" and state["reminders"]["doc"] == "tasks.md"
+    assert state["chat"]["group"] == state["requests"]["group"] == "talk"
+    assert len({f["description"] for f in state.values()}) == len(state)
+
+
 def test_the_features_speak_the_callers_language(app):
     state = features(app, **{"Accept-Language": "fr-FR,fr;q=0.9"})
     assert state["meals"]["label"] == "Repas"
+    assert state["meals"]["group_label"] == "Santé, sport, dehors"
+    assert state["meals"]["description"].startswith("Tes repas")
     assert "assistant de configuration" in state["kb"]["missing"]
     answer = app.get(f"{BASE}/features?lang=fr", headers={"Accept-Language": "en"})
     assert answer.json()["features"][0]["label"] == "Notifications"

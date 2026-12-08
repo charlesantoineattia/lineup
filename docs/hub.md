@@ -231,8 +231,10 @@ only those screens.
 
 ## Turning features off and on from the app
 
-Settings > Features in the app lists every optional feature: the meals, the workouts and
-recipes, the reminders, the knowledge base... Turning one off hides it everywhere in the
+Settings > Features in the app lists every optional feature in the setup's ten groups, each
+with a line on what it does and one state: on, off, to connect (with what is missing and its
+guide) or, for notifications, set on each device. What you chose at setup and have not
+connected yet comes first ("3 things to connect"). Turning one off hides it everywhere in the
 app (screens, cards, widgets, shortcuts) and on every device; its data stays, so turning
 it on again brings it all back. A feature that is a plain on/off in `.env`
 (`MEALS_ENABLED`, `GUIDES_ENABLED`, `STANDING_APPROVALS`, `FOLLOW_UPS`, `SENTINEL`) can

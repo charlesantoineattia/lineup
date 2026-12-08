@@ -53,6 +53,7 @@ const bodies = [
   fixtures.sentinelDevices,
   fixtures.autonomy,
   features,
+  fixtures.toConnect,
 ];
 
 function open(path: string, routes: MockRoutes = {}) {
@@ -65,6 +66,7 @@ function open(path: string, routes: MockRoutes = {}) {
     'GET /hub/v1/sentinel/devices': { body: fixtures.sentinelDevices },
     'GET /hub/v1/autonomy': { body: fixtures.autonomy },
     'GET /hub/v1/features': { body: features },
+    'GET /hub/v1/to-connect': { body: fixtures.toConnect },
     ...routes,
   });
   return { ...renderApp(path), calls };
@@ -94,7 +96,13 @@ describe('Settings in English', () => {
     expect(await screen.findByRole('switch', { name: 'Repas' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Features' })).toBeInTheDocument();
     expect(screen.getByText('Hidden; Sam uses it until the server next starts.')).toBeInTheDocument();
-    expect(screen.getByText('Set on each device, in its notifications.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: '3 things to connect' })).toBeInTheDocument();
+    expect(screen.getByText('They connect on the server: run the setup assistant again, it offers them first.')).toBeInTheDocument();
+    // Served but not switchable from the app: on, never "to set up" nor a per-device sentence.
+    const sentinel = row('feature-sentinel');
+    expect(within(sentinel).getByText('On')).toBeInTheDocument();
+    expect(within(row('feature-push')).getByText('To connect')).toBeInTheDocument();
+    expect(screen.queryByText(/Settings › Notifications/)).toBeNull();
     expect(french()).toEqual([]);
   });
 

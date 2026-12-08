@@ -65,13 +65,13 @@ struct DemoModeTests {
         _ = try await demo.send(Routes.Autonomy.overview())
     }
 
-    @Test("The demo shows every feature: /about lists none to hide, /features has them all on")
+    @Test("The demo shows every feature: /about lists none to hide, /features has every screen on")
     func demoShowsEveryFeature() async throws {
         let demo = MockHubClient(options: .demo)
         let about = try await demo.send(Routes.Hub.about())
         #expect(about.features == nil, "a hub that lists no features hides none")
         let features = try await demo.send(Routes.Features.list()).features
         #expect(!features.isEmpty)
-        #expect(features.allSatisfy { $0.on && $0.served })
+        #expect(features.filter { $0.feature != nil }.allSatisfy { $0.on && $0.served })
     }
 }

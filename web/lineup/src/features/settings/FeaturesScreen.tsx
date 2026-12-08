@@ -1,21 +1,22 @@
 /**
- * Réglages › Fonctionnalités (docs/hub-api.md §2.5): every optional feature of the hub, a
- * switch for those the app may turn off and on, and for the others what to set up on the
- * server. A change holds for every device; the app reads `/about` again right after, so
- * what was turned off leaves the sidebar, Aujourd’hui and the palette at once. Where the
- * server's warden runs WhatsApp and the remote browser (deploy/hostinger.yml), their rows
- * also link WhatsApp (its QR code) and open the browser's page.
+ * Réglages › Fonctionnalités (docs/hub-api.md §2.5 and §2.6): what is still to connect at the top,
+ * then every feature in the setup's groups, each with its own line and one clear state (on, off,
+ * to connect, set on each phone). A switch holds for every device; the app reads `/about` again
+ * right after, so what was turned off leaves the sidebar, Aujourd’hui and the palette at once.
+ * Where the server's warden runs WhatsApp and the remote browser (deploy/hostinger.yml), their
+ * rows also link WhatsApp (its QR code) and open the browser's page.
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { featuresQuery, switchFeature, type FeatureState } from '../../api/features';
+import { featuresQuery, switchFeature, toConnectQuery, type FeatureState, type ToConnect } from '../../api/features';
 import { hub } from '../../api/hub';
 import { isHubError } from '../../api/errors';
 import { browserDoor, whatsappLink } from '../../api/services';
 import { refreshAbout } from '../../shared/AboutProvider';
 import { useToast } from '../../shared/toast';
-import { AssistantPage, AssistantProblem, FormSection, SwitchRow, assistantErrorText } from './AssistantParts';
+import { AssistantPage, AssistantProblem, FormSection, assistantErrorText } from './AssistantParts';
 import { assistantCopy, featuresCopy as copy } from './copy';
+import { docUrl, featureKind, groupFeatures, hasSwitch, setIn } from './featureList';
 
 export function featureErrorText(error: unknown): string {
   if (isHubError(error) && error.body?.code === 'not_set_up') return copy.notSetUp;
@@ -83,10 +84,82 @@ function BrowserDoorRow() {
   );
 }
 
+function GuideLink({ doc, label }: { doc: string | null | undefined; label: string }) {
+  const url = docUrl(doc);
+  if (!url) return null;
+  return (
+    <a className="feature-row__guide t-footnote" href={url} target="_blank" rel="noreferrer" aria-label={copy.guideFor(label)}>
+      {copy.guide}
+    </a>
+  );
+}
+
+function ToConnectSection({ items }: { items: ToConnect[] }) {
+  if (items.length === 0) return null;
+  return (
+    <FormSection title={copy.toConnect(items.length)} footer={copy.toConnectFooter}>
+      {items.map((item) => (
+        <div key={item.key} className="feature-row">
+          <div className="feature-row__text">
+            <span>{item.label}</span>
+            <span className="t-footnote t-secondary">{item.group_label}</span>
+          </div>
+          <div className="feature-row__end">
+            <GuideLink doc={item.doc} label={item.label} />
+          </div>
+        </div>
+      ))}
+    </FormSection>
+  );
+}
+
+function FeatureRow({ feature, onTurn }: { feature: FeatureState; onTurn: (on: boolean) => void }) {
+  const kind = featureKind(feature);
+  const note = restartNote(feature);
+  const withSwitch = hasSwitch(feature);
+  const detail =
+    kind === 'connect'
+      ? feature.missing
+      : kind === 'device'
+        ? copy.perDevice
+        : !withSwitch && setIn(feature) === 'server'
+          ? copy.serverOnly
+          : null;
+  const running = feature.on && feature.served;
+  return (
+    <div className="feature-item">
+      <div className={`feature-row feature-row--${kind}`} data-testid={`feature-${feature.name}`}>
+        <div className="feature-row__text">
+          <span>{feature.label}</span>
+          {feature.description ? <span className="t-footnote t-secondary">{feature.description}</span> : null}
+          {detail ? <span className="feature-row__detail t-footnote">{detail}</span> : null}
+          {note ? <span className="feature-row__detail t-footnote">{note}</span> : null}
+        </div>
+        <div className="feature-row__end">
+          {kind === 'connect' ? <GuideLink doc={feature.doc} label={feature.label} /> : null}
+          {withSwitch ? (
+            <label className="feature-row__switch">
+              <span className="t-footnote t-secondary" aria-hidden="true">
+                {copy.state[kind]}
+              </span>
+              <input type="checkbox" role="switch" aria-label={feature.label} checked={feature.on} onChange={(event) => onTurn(event.target.checked)} />
+            </label>
+          ) : (
+            <span className={`chip feature-state feature-state--${kind}`}>{copy.state[kind]}</span>
+          )}
+        </div>
+      </div>
+      {feature.name === 'whatsapp' && running ? <WhatsAppLinkRow /> : null}
+      {feature.name === 'browser' && running ? <BrowserDoorRow /> : null}
+    </div>
+  );
+}
+
 export function FeaturesScreen() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const list = useQuery(featuresQuery(hub));
+  const toConnect = useQuery(toConnectQuery(hub));
   const key = featuresQuery(hub).queryKey;
 
   const change = async (feature: FeatureState, on: boolean) => {
@@ -97,7 +170,7 @@ export function FeaturesScreen() {
     try {
       const after = await switchFeature(hub, feature.name, on);
       queryClient.setQueryData(key, (old) =>
-        old ? { features: old.features.map((entry) => (entry.name === after.name ? after : entry)) } : old,
+        old ? { features: old.features.map((entry) => (entry.name === after.name ? { ...entry, ...after } : entry)) } : old,
       );
       toast.show({ text: on ? copy.turnedOn(after.label) : copy.turnedOff(after.label) });
       await refreshAbout(queryClient);
@@ -107,39 +180,21 @@ export function FeaturesScreen() {
     }
   };
 
-  const features = list.data?.features ?? [];
-  const switchable = features.filter((feature) => feature.switchable);
-  const serverSide = features.filter((feature) => !feature.switchable);
+  const groups = groupFeatures(list.data?.features ?? [], copy.other);
 
   return (
     <AssistantPage title={copy.title}>
+      {list.data ? <p className="t-subheadline t-secondary">{copy.intro}</p> : null}
       {list.error ? <AssistantProblem text={featureErrorText(list.error)} onRetry={() => void list.refetch()} /> : null}
       {!list.error && list.isPending ? <p className="t-secondary">{assistantCopy.loading}</p> : null}
-      {switchable.length > 0 ? (
-        <FormSection title={copy.switchable} footer={copy.footer}>
-          {switchable.map((feature) => {
-            const note = restartNote(feature);
-            return (
-              <div key={feature.name} className="feature-switch">
-                <SwitchRow label={feature.label} checked={feature.on} onChange={(on) => void change(feature, on)} />
-                {note ? <p className="assistant-row t-footnote t-secondary">{note}</p> : null}
-                {feature.name === 'whatsapp' && feature.on && feature.served ? <WhatsAppLinkRow /> : null}
-                {feature.name === 'browser' && feature.on && feature.served ? <BrowserDoorRow /> : null}
-              </div>
-            );
-          })}
-        </FormSection>
-      ) : null}
-      {serverSide.length > 0 ? (
-        <FormSection title={copy.serverSide}>
-          {serverSide.map((feature) => (
-            <div key={feature.name} className="assistant-row feature-server">
-              <span className="t-headline">{feature.label}</span>
-              <span className="t-subheadline t-secondary">{feature.missing ?? copy.perDevice}</span>
-            </div>
+      <ToConnectSection items={toConnect.data?.items ?? []} />
+      {groups.map((group, index) => (
+        <FormSection key={group.key || 'other'} title={group.label ?? undefined} footer={index === groups.length - 1 ? copy.footer : undefined}>
+          {group.features.map((feature) => (
+            <FeatureRow key={feature.name} feature={feature} onTurn={(on) => void change(feature, on)} />
           ))}
         </FormSection>
-      ) : null}
+      ))}
     </AssistantPage>
   );
 }

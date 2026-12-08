@@ -1,0 +1,29 @@
+{
+  "count": 3,
+  "items": [
+    {
+      "key": "mail",
+      "label": "Mails, nouveaux mails et relances",
+      "group": "mail_calendar",
+      "group_label": "Mails et agenda",
+      "wizard": "mail",
+      "doc": "mail-calendar.md"
+    },
+    {
+      "key": "calendar",
+      "label": "Agenda et anniversaires",
+      "group": "mail_calendar",
+      "group_label": "Mails et agenda",
+      "wizard": "calendar",
+      "doc": "mail-calendar.md"
+    },
+    {
+      "key": "drives",
+      "label": "Vos espaces de stockage",
+      "group": "files",
+      "group_label": "Fichiers et documents",
+      "wizard": "drives",
+      "doc": "drives.md"
+    }
+  ]
+}

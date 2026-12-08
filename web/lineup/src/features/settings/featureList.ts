@@ -1,0 +1,84 @@
+/**
+ * Réglages › Fonctionnalités as the user reads it (docs/hub-api.md §2.5): each feature in one of
+ * four states, listed in the setup's ten groups.
+ *
+ * The state comes from what the hub says, in this order: something `missing` means it is still
+ * to connect; `set_in: device` (push) is set on each phone; otherwise it is on or off, with a
+ * switch only when the hub lets the app switch it. A hub may serve a feature without letting the
+ * app switch it, so "not switchable" never means "to set up".
+ */
+
+import type { FeatureState } from '../../api/features';
+
+export type FeatureKind = 'on' | 'off' | 'connect' | 'device';
+
+/** The setup's groups, in its order (`src/lineup_agent/feature_groups.py`). */
+export const GROUP_ORDER = [
+  'learns',
+  'talk',
+  'mail_calendar',
+  'files',
+  'home_car',
+  'health_outdoors',
+  'places',
+  'work_code',
+  'money',
+  'web_browser',
+] as const;
+
+const DOCS = 'https://lineup-agent.tech/docs/';
+
+export function setIn(feature: FeatureState): 'app' | 'device' | 'server' {
+  return feature.set_in ?? (feature.name === 'push' ? 'device' : 'app');
+}
+
+export function featureKind(feature: FeatureState): FeatureKind {
+  if (feature.missing) return 'connect';
+  if (setIn(feature) === 'device') return 'device';
+  return feature.on ? 'on' : 'off';
+}
+
+/** A switch only where the app may change it. */
+export function hasSwitch(feature: FeatureState): boolean {
+  const kind = featureKind(feature);
+  return feature.switchable && (kind === 'on' || kind === 'off');
+}
+
+export interface FeatureGroup {
+  key: string;
+  /** `null` when the hub names no group for any feature: one list, no heading. */
+  label: string | null;
+  features: FeatureState[];
+}
+
+/**
+ * The features by group, in the setup's order; in a group, the ones still to connect last. A
+ * feature with no group (an older hub, a feature newer than this app) goes under `other`.
+ */
+export function groupFeatures(features: FeatureState[], other: string): FeatureGroup[] {
+  const byKey = new Map<string, FeatureGroup>();
+  for (const feature of features) {
+    const key = feature.group ?? '';
+    const group = byKey.get(key) ?? { key, label: feature.group_label ?? null, features: [] };
+    group.features.push(feature);
+    byKey.set(key, group);
+  }
+  const rank = (key: string) => {
+    const at = (GROUP_ORDER as readonly string[]).indexOf(key);
+    if (key === '') return GROUP_ORDER.length + 1;
+    return at === -1 ? GROUP_ORDER.length : at;
+  };
+  const groups = [...byKey.values()].sort((a, b) => rank(a.key) - rank(b.key));
+  for (const group of groups) {
+    group.features.sort((a, b) => Number(featureKind(a) === 'connect') - Number(featureKind(b) === 'connect'));
+    if (group.key === '') group.label = groups.length > 1 ? other : null;
+  }
+  return groups;
+}
+
+/** The published page of a doc (`meals.md` → …/docs/meals/). */
+export function docUrl(doc: string | null | undefined): string | null {
+  if (!doc) return null;
+  const name = doc.replace(/#.*$/, '').replace(/\.md$/, '');
+  return /^[a-z0-9-]+$/.test(name) ? `${DOCS}${name}/` : null;
+}

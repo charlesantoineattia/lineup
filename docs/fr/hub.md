@@ -1,6 +1,6 @@
 ---
 source: docs/hub.md
-source-sha256: 583aeced671a523072bb0a435f1342e709ee275008344b9cc515a23dd8b8195e
+source-sha256: 3215569ed7f1e6f5c51048b9382acc798b32d94adf64be672d7d07e8a00a10a3
 ---
 
 # Le hub : l'API de l'app Lineup
@@ -263,8 +263,11 @@ propre à chacun dans `DATA_DIR` et l'emportent sur les réglages du serveur.
 
 ## Éteindre et rallumer des fonctions depuis l'app
 
-Réglages › Fonctionnalités, dans l'app, liste toutes les fonctions en option : les repas,
-les séances et les recettes, les rappels, la base de connaissances... En éteindre une la
+Réglages › Fonctionnalités, dans l'app, liste toutes les fonctions en option, rangées dans
+les dix groupes de l'installation, chacune avec une ligne sur ce qu'elle fait et un état :
+activée, désactivée, à connecter (avec ce qui manque et son guide) ou, pour les
+notifications, réglée sur chaque appareil. Ce que vous avez choisi à l'installation sans
+l'avoir encore connecté vient en premier (« 3 choses à connecter »). En éteindre une la
 cache partout dans l'app (écrans, cartes, widgets, raccourcis) et sur tous les appareils ;
 ses données restent, et la rallumer ramène tout. Une fonction qui est un simple interrupteur
 dans `.env` (`MEALS_ENABLED`, `GUIDES_ENABLED`, `STANDING_APPROVALS`, `FOLLOW_UPS`,
