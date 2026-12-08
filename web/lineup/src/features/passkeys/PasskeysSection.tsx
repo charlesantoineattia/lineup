@@ -8,9 +8,7 @@ import { useSession } from '../../auth/session';
 import { ConfirmDialog } from '../../design/Dialog';
 import { commonCopy } from '../../shared/copy';
 import { shortDate } from '../../shared/format';
-import { passkeyCopy } from './copy';
-
-const copy = passkeyCopy.list;
+import { passkeyListCopy as copy } from './copy';
 
 export function PasskeysSection() {
   const { device } = useSession();

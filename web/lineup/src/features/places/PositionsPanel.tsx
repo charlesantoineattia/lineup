@@ -15,10 +15,8 @@ import { getPasskeyStatus, type PasskeyStatus } from '../../api/passkeys';
 import { forgetStepUp, PasskeyCancelled, passkeysSupported, STEP_UP_MS, unlockWithPasskey } from '../../auth/passkey';
 import { Icon } from '../../design/Icon';
 import { clock, dayTitle } from '../../shared/format';
-import { passkeyCopy } from '../passkeys/copy';
+import { positionsCopy as copy } from '../passkeys/copy';
 import { placesCopy } from './copy';
-
-const copy = passkeyCopy.positions;
 
 export const passkeyStatusQuery = () => ({
   queryKey: ['passkeys', 'me'] as const,

@@ -1,8 +1,9 @@
 /**
  * The words of the web's passkeys (docs/hub-api.md §2.6): the step after pairing, the lock
- * on « Mes positions » in Lieux, and the list in Réglages. French first; the English table
- * has the same keys, for the app's English once it lands (`passkeyCopy` reads French today).
+ * on « Mes positions » in Lieux, and the list in Réglages, in French and English.
  */
+
+import { localized } from '../../shared/i18n';
 
 /** French typography: a narrow no-break space before : ; ? ! and inside « », a no-break one before a unit. */
 const NNBSP = ' ';
@@ -62,10 +63,7 @@ const fr = {
   },
 };
 
-export const passkeyCopy = fr;
-
-/** The same words in English (typed against the French table, so no key is missing). */
-export const passkeyCopyEn: typeof fr = {
+const en: typeof fr = {
   enroll: {
     title: 'A passkey for your positions',
     body: 'In this browser, your position history opens only with a passkey: Face ID, Touch ID, Windows Hello or a security key. It is made now, right after pairing, or never on this browser.',
@@ -116,3 +114,10 @@ export const passkeyCopyEn: typeof fr = {
     failed: 'The hub could not remove the passkey. Try again.',
   },
 };
+
+export const passkeyCopy = localized({ fr, en });
+// Each part on its own, so a screen may name it at the top of its module and still read the
+// current language.
+export const enrollCopy = localized({ fr: fr.enroll, en: en.enroll });
+export const positionsCopy = localized({ fr: fr.positions, en: en.positions });
+export const passkeyListCopy = localized({ fr: fr.list, en: en.list });
