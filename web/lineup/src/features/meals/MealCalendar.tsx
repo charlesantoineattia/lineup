@@ -3,10 +3,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LocalDay } from '../../api/types';
 import { Icon } from '../../design/Icon';
+import { locale } from '../../shared/i18n';
 import { mealsCopy as copy } from './copy';
 import { dateOf, localDay } from './mealsModel';
 
-const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+/** One letter per weekday, Monday first ("L M M J V S D", "M T W T F S S"). */
+function weekdayLetters(): string[] {
+  const format = new Intl.DateTimeFormat(locale(), { weekday: 'narrow' });
+  // 2024-01-01 is a Monday.
+  return Array.from({ length: 7 }, (_, index) => format.format(new Date(2024, 0, 1 + index, 12)).toLocaleUpperCase(locale()));
+}
 
 function monthOf(day: LocalDay): { year: number; month: number } {
   const date = dateOf(day);
@@ -45,7 +51,8 @@ export function MealCalendar({
     ...Array.from({ length: lead }, () => null),
     ...Array.from({ length }, (_, index) => localDay(new Date(shown.year, shown.month, index + 1, 12))),
   ];
-  const title = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(first);
+  const title = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' }).format(first);
+  const dayLabel = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const atToday = shown.year === monthOf(today).year && shown.month === monthOf(today).month;
   const step = (delta: number) =>
     setShown((current) => {
@@ -82,7 +89,7 @@ export function MealCalendar({
         </button>
       </div>
       <div className="meal-calendar__grid">
-        {WEEKDAYS.map((letter, index) => (
+        {weekdayLetters().map((letter, index) => (
           <span key={index} className="meal-calendar__weekday t-caption t-secondary" aria-hidden="true">
             {letter}
           </span>
@@ -98,7 +105,7 @@ export function MealCalendar({
               disabled={day > today}
               aria-current={day === selected ? 'date' : undefined}
               data-today={day === today ? true : undefined}
-              aria-label={`${new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))}${
+              aria-label={`${dayLabel.format(dateOf(day))}${
                 daysWithMeals.has(day) ? `, ${copy.calendar.hasMeals}` : ''
               }`}
               onClick={() => onChoose(day)}

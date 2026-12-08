@@ -9,6 +9,7 @@ import { refreshSources } from '../../api/refresh';
 import { searchSessions, type SessionSearch } from '../../api/sessions';
 import { offers } from '../../shared/assistant';
 import { commonCopy, errorMessage } from '../../shared/copy';
+import { useLanguage } from '../../shared/i18n';
 import { useScope } from '../../shared/scope';
 import { useToast } from '../../shared/toast';
 import { useOverview } from '../../shared/useOverview';
@@ -21,7 +22,9 @@ import { buildItems, inboxItems, parsePaletteQuery, recents, type Command, type 
 export function useSearchIndex(enabled = true): { items: SearchItem[]; inbox: SearchItem[]; loading: boolean; anyData: boolean } {
   const { corpus, loading, anyData } = useCorpus(enabled);
   const overview = useOverview().data?.data;
-  const items = useMemo(() => buildItems(corpus), [corpus]);
+  const language = useLanguage();
+  // The items hold words of the copy: a new language builds them again.
+  const items = useMemo(() => buildItems(corpus), [corpus, language]);
   const inbox = useMemo(() => inboxItems(overview, items), [overview, items]);
   return { items, inbox, loading, anyData: anyData || overview !== undefined };
 }

@@ -21,10 +21,8 @@ import { ConfirmDialog, Dialog } from '../../design/Dialog';
 import { commonCopy } from '../../shared/copy';
 import { agoAge, parseInstant, shortDate, clock } from '../../shared/format';
 import { useToast } from '../../shared/toast';
-import { settingsCopy } from './copy';
+import { assistantCopy, followUpsCopy, sentinelCopy as copy } from './copy';
 import { FormSection, AssistantPage, AssistantProblem, SwitchRow, assistantErrorText } from './AssistantParts';
-
-const copy = settingsCopy.sentinel;
 
 const shownName = (device: NetworkDevice) => device.label ?? device.name;
 
@@ -94,7 +92,7 @@ export function SentinelScreen() {
   const away = overview.data?.away;
 
   return (
-    <AssistantPage title={settingsCopy.assistant.sentinel}>
+    <AssistantPage title={assistantCopy.sentinel}>
       {error ? (
         <AssistantProblem
           text={assistantErrorText(error, copy.off)}
@@ -104,7 +102,7 @@ export function SentinelScreen() {
           }}
         />
       ) : null}
-      {!error && overview.isPending ? <p className="t-secondary">{settingsCopy.assistant.loading}</p> : null}
+      {!error && overview.isPending ? <p className="t-secondary">{assistantCopy.loading}</p> : null}
       {overview.data ? (
         <>
           <FormSection title={copy.rules} footer={away === true ? copy.away : away === false ? copy.home : copy.awayUnknown}>
@@ -146,7 +144,7 @@ export function SentinelScreen() {
                 {device.label ? <p className="t-subheadline t-secondary">{device.name}</p> : null}
                 <p className="t-footnote t-secondary">{where(device, now)}</p>
               </div>
-              <div className="assistant-row__actions" role="group" aria-label={settingsCopy.assistant.actions(shownName(device))}>
+              <div className="assistant-row__actions" role="group" aria-label={assistantCopy.actions(shownName(device))}>
                 {device.status !== 'known' ? (
                   <button type="button" className="button button--plain" onClick={() => void update(device, { status: 'known' })}>
                     {copy.markKnown}
@@ -213,7 +211,7 @@ function RenameDialog({ device, onClose, onSave }: { device: NetworkDevice; onCl
             {commonCopy.cancel}
           </button>
           <button type="button" className="button button--primary" onClick={() => void save()} disabled={busy}>
-            {settingsCopy.followUps.save}
+            {followUpsCopy.save}
           </button>
         </>
       }

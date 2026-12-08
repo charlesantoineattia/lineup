@@ -1,6 +1,6 @@
 ---
 source: docs/lineup-web.md
-source-sha256: f42afd01ad09c5c1ec66c1bd0d3083fb707037cb7acfc2c816267a9fda5d6284
+source-sha256: 747534e41eba13127a7c1a69cbaa5e5cfb5117b4289d618612f33ac56ded4c80
 ---
 
 # Lineup sur le web
@@ -48,10 +48,12 @@ L'API du hub est décrite dans `docs/hub-api.md`. En plus, l'app lit une petite 
 ```
 
 - `assistant_name` est le réglage `ASSISTANT_NAME`. Chaque phrase de l'app qui nomme
-  l'assistant l'utilise (« Tâches de Sam », « Demander à Sam »). L'app garde la dernière
-  réponse sur l'appareil ; avant la première, elle dit « Assistant ».
-- `languages` : les langues que parle le serveur, la sienne en premier. Les mots de l'app
-  sont en français pour l'instant ; le champ est là pour le jour où elle en aura d'autres.
+  l'assistant l'utilise (« Tâches de Sam », « Demander à Sam » ; "Sam's tasks", "Ask Sam"
+  en anglais). L'app garde la dernière réponse sur l'appareil ; avant la première, elle
+  dit « Assistant ».
+- `languages` : les langues que parle le serveur, la sienne en premier (le réglage
+  `LANGUAGE` qu'écrit l'installation). L'app parle la première, français ou anglais (voir
+  [Langue](#langue)).
 - `features` : les parties du hub que ce serveur propose. Chacune, quand elle est absente,
   cache une partie de l'app : `dev` (pull requests, demandes de relecture, pipelines,
   tickets), `reminders`, `handoffs`, `sessions`, `knowledge`, `tasks` (les tâches de
@@ -83,6 +85,24 @@ Les pull requests Azure DevOps (`host: "ado"`, la source `ado`) ne s'affichent q
 serveur les envoie : Azure DevOps est lu par un ordinateur qui y a accès, jamais par le
 serveur.
 
+## Langue
+
+L'app parle français ou anglais, chaque écran dans les deux :
+
+1. la langue choisie sur l'appareil, dans Réglages › Cet appareil › Langue (Settings › This
+   device › Language), gardée dans ce navigateur seulement ;
+2. sinon la langue du hub, la première de `languages` dans `GET /about` : un hub installé
+   en anglais montre l'anglais partout ;
+3. avant que le hub ait répondu (l'écran d'appairage), ou s'il ne parle aucune des deux,
+   la langue du navigateur, l'anglais quand ce n'est aucune des deux.
+
+Les dates, heures, nombres et listes suivent la langue et la région du navigateur
+(« 26 nov. », "7:30 PM" en `en-US`, "19:30" en `en-GB`). Les libellés de Réglages ›
+Fonctionnalités et de Discussion principale sont demandés dans la même langue
+(`GET /features?lang=`, `GET /main-channels?lang=`). Ce que le hub et
+l'utilisateur ont écrit (rappels, notes, sessions, recettes, réponses de l'assistant)
+s'affiche tel quel.
+
 ## Discussion
 
 `/lineup/chat` est la discussion avec l'assistant ([hub-api.md §20](../hub-api.md#20-chat)),
@@ -103,7 +123,8 @@ native ne le listent pas.
 
 ## Pas dans cette version
 
-- Les mots de l'app sont en français seulement.
+- Les langues autres que le français et l'anglais : l'app passe à l'anglais. Le manifeste
+  d'installation (la description de l'app et ses deux raccourcis) est en français seulement.
 - Les liens profonds de l'app Apple (`hub://…`) ouvrent ici les mêmes chemins ; la
   vérification que les deux listent les mêmes types ne tourne que là où les sources de
   l'app Apple sont à côté de celles-ci.

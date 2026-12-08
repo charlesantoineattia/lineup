@@ -7,6 +7,7 @@
 import type { KBCluster, KBGraph, KBNode, KBRoot } from '../../api/kb';
 import type { Scope } from '../../api/types';
 import { commonCopy } from '../../shared/copy';
+import { locale } from '../../shared/i18n';
 import { knowledgeCopy } from './copy';
 
 // --- Categories, folders ------------------------------------------------------------------
@@ -184,7 +185,21 @@ export interface Vec3 {
   z: number;
 }
 
-const collator = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
+/** One Intl object per locale and kind, made at first use: the language can change at run time. */
+const formats = new Map<string, Intl.Collator | Intl.NumberFormat | Intl.DateTimeFormat>();
+
+function format<T extends Intl.Collator | Intl.NumberFormat | Intl.DateTimeFormat>(kind: string, make: (tag: string) => T): T {
+  const tag = locale();
+  const key = `${kind}:${tag}`;
+  let value = formats.get(key) as T | undefined;
+  if (!value) {
+    value = make(tag);
+    formats.set(key, value);
+  }
+  return value;
+}
+
+const collator = () => format('collator', (tag) => new Intl.Collator(tag, { sensitivity: 'base', numeric: true }));
 
 export class KnowledgeGraph {
   readonly graph: KBGraph;
@@ -323,7 +338,8 @@ export class KnowledgeGraph {
 
   /** Liste: the matching fiches in sections, in the chosen order (DESIGN §7.12.8). */
   sections(indices: number[], sort: SortMode): ListSection[] {
-    const byTitle = (a: number, b: number) => collator.compare(this.nodes[a]!.title, this.nodes[b]!.title);
+    const titles = collator();
+    const byTitle = (a: number, b: number) => titles.compare(this.nodes[a]!.title, this.nodes[b]!.title);
     switch (sort) {
       case 'byGroup': {
         const buckets = new Map<string, number[]>();
@@ -473,11 +489,9 @@ export function relationWord(relation: Relation, score?: number): string {
   }
 }
 
-const scoreFormat = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 /** "0,72". */
 export function scoreText(score: number): string {
-  return scoreFormat.format(score);
+  return format('score', (tag) => new Intl.NumberFormat(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 })).format(score);
 }
 
 function dayDate(day: string | null | undefined): Date | null {
@@ -487,19 +501,18 @@ function dayDate(day: string | null | undefined): Date | null {
   return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
 }
 
-const longFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const shortFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-
 /** "2 mars 2026" from "2026-03-02". */
 export function longDay(day: string | null | undefined): string | null {
   const date = dayDate(day);
-  return date ? longFormat.format(date) : null;
+  if (!date) return null;
+  return format('long', (tag) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })).format(date);
 }
 
 /** "1 janv. 2027". */
 export function shortDay(day: string | null | undefined): string | null {
   const date = dayDate(day);
-  return date ? shortFormat.format(date) : null;
+  if (!date) return null;
+  return format('short', (tag) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })).format(date);
 }
 
 /** Days from `day` to `now`, or null without a date. */
@@ -524,7 +537,7 @@ export function sourceWord(source: string | null | undefined): string | null {
 export function rowAccessibility(node: KBNode, links: number, similar: number): string {
   const parts = [
     node.title,
-    typeWord(node.type).toLocaleLowerCase('fr'),
+    typeWord(node.type).toLocaleLowerCase(locale()),
     commonCopy.space[node.space],
     knowledgeCopy.count.links(links),
     knowledgeCopy.count.similar(similar),

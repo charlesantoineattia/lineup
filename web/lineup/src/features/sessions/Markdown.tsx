@@ -261,7 +261,7 @@ export function CodeBlock({
 
 export function Markdown({ text, needle, onCopy }: { text: string; needle?: string; onCopy: (text: string) => void }) {
   return (
-    <div className="markdown">
+    <div className="markdown" data-hub-content>
       {parseBlocks(text).map((block, index) => {
         switch (block.kind) {
           case 'paragraph':

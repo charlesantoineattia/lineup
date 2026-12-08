@@ -327,7 +327,7 @@ function HitRow({ hit, to }: { hit: SearchHit; to: string }) {
           <Glyph name={hit.role === 'user' ? 'person' : 'sparkle'} size={11} />
           {label}
         </span>
-        <span className="hit-row__snippet">
+        <span className="hit-row__snippet" data-hub-content>
           <Snippet text={hit.snippet} />
         </span>
       </Link>

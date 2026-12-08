@@ -33,9 +33,9 @@ import {
   ReminderText,
   repeatText,
   TITLE_LIMIT,
-  WEEKDAY_LETTERS,
-  WEEKDAY_NAMES,
   weekdayFromMonday,
+  weekdayLetter,
+  weekdayName,
   type DraftField,
   type ReminderDraft,
   type RepeatChoice,
@@ -65,15 +65,9 @@ function partValue(draft: ReminderDraft, part: Part, text: ReminderText): string
   }
 }
 
-const PART_LABEL: Record<Part, string> = {
-  title: copy.form.title,
-  when: copy.form.when,
-  repeat: copy.form.repeat,
-  until: copy.form.until,
-  space: copy.form.space,
-  group: copy.form.group,
-  details: copy.form.details,
-};
+function partLabel(part: Part): string {
+  return copy.form[part];
+}
 
 function takePart(into: ReminderDraft, from: ReminderDraft, part: Part): ReminderDraft {
   switch (part) {
@@ -188,7 +182,7 @@ export function ReminderFormDialog({
   };
 
   const repeating = draftRepeat(draft).kind !== 'never';
-  const startDay = WEEKDAY_NAMES[weekdayFromMonday(draft.start)] ?? '';
+  const startDay = weekdayName(weekdayFromMonday(draft.start));
   const suggestions = groups.filter((group) => group !== draft.group.trim());
 
   const choices: { value: RepeatChoice; label: string }[] = [
@@ -233,13 +227,13 @@ export function ReminderFormDialog({
                 {differences.map((part) => (
                   <li key={part} className="form-row">
                     <span className="draft-part">
-                      <span className="t-subheadline">{PART_LABEL[part]}</span>
+                      <span className="t-subheadline">{partLabel(part)}</span>
                       <span>{partValue(theirs, part, text)}</span>
                     </span>
                     <button
                       type="button"
                       className="button button--plain"
-                      aria-label={`${copy.form.draftTake} ${PART_LABEL[part].toLowerCase()}`}
+                      aria-label={`${copy.form.draftTake} ${partLabel(part).toLowerCase()}`}
                       onClick={() => setDraft((current) => takePart(current, theirs, part))}
                     >
                       {copy.form.draftTake}
@@ -364,7 +358,7 @@ export function ReminderFormDialog({
                 </div>
                 {draft.customMode === 'days' ? (
                   <div className="form-row weekday-chips" role="group" aria-label={copy.form.customDays}>
-                    {WEEKDAY_LETTERS.map((letter, day) => {
+                    {[0, 1, 2, 3, 4, 5, 6].map((day) => {
                       const on = draft.customDays.includes(day) || (draft.customDays.length === 0 && day === weekdayFromMonday(draft.start));
                       return (
                         <button
@@ -372,14 +366,14 @@ export function ReminderFormDialog({
                           type="button"
                           className={`weekday-chip${on ? ' is-on' : ''}`}
                           aria-pressed={on}
-                          aria-label={WEEKDAY_NAMES[day]}
+                          aria-label={weekdayName(day)}
                           onClick={() => {
                             const current = draft.customDays.length === 0 ? [weekdayFromMonday(draft.start)] : draft.customDays;
                             const next = current.includes(day) ? current.filter((d) => d !== day) : [...current, day];
                             update({ customDays: next.sort((a, b) => a - b) });
                           }}
                         >
-                          {letter}
+                          {weekdayLetter(day)}
                         </button>
                       );
                     })}

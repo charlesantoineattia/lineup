@@ -22,8 +22,6 @@ import { chatCopy } from './copy';
 import '../settings/settings.css';
 import './chat.css';
 
-const copy = chatCopy.profile;
-
 const FEATURE: Record<AssistantScreen, Feature> = {
   portrait: 'portrait',
   dreams: 'dreams',
@@ -84,6 +82,7 @@ export function AssistantAvatar({ size = 28 }: { size?: number }) {
 /** The chat's title: the assistant's face and name, a dot when something waits, the card one click away. */
 export function AssistantCardTitle() {
   const waits = cardWaits(useCardPages());
+  const copy = chatCopy.profile;
   return (
     <Link
       className="chat__who"
@@ -104,6 +103,7 @@ export function AssistantCardTitle() {
 export function AssistantCardScreen() {
   const pages = useCardPages();
   const titleId = useId();
+  const copy = chatCopy.profile;
   const screens = ASSISTANT_SCREENS.filter((screen) => offers(FEATURE[screen]));
   const back: BackState = { back: { to: paths.assistantCard(), label: copy.title } };
   return (

@@ -186,7 +186,7 @@ export function ReminderDetail({
             </button>
           ) : null}
           {offer.delete ? (
-            <button type="button" className="button reminder-detail__destructive" onClick={onDelete} title={`${copy.action.deleteLong} (Suppr)`}>
+            <button type="button" className="button reminder-detail__destructive" onClick={onDelete} title={`${copy.action.deleteLong} (${copy.action.deleteKey})`}>
               <Icon name="trash" size={14} />
               {copy.action.deleteLong}
             </button>

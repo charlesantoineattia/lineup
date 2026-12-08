@@ -1,14 +1,15 @@
 /**
- * Réglages (DESIGN §9.3): this device and "Déconnecter", the features, the main chats, then
- * the assistant's three screens.
+ * Réglages (DESIGN §9.3): this device, its language and "Déconnecter", the features, the
+ * main chats, then the assistant's three screens.
  */
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { paths } from '../../app/links';
 import { useSession } from '../../auth/session';
 import { Icon } from '../../design/Icon';
 import { offers } from '../../shared/assistant';
+import { LANGUAGES, LANGUAGE_NAMES, browserLanguage, hubLanguage, languageChoice, supported, useLanguage } from '../../shared/i18n';
 import { settingsCopy as copy } from './copy';
 import { MainChannelsSection } from './MainChannelsSection';
 import './settings.css';
@@ -43,6 +44,7 @@ export function SettingsScreen() {
           <p className="t-subheadline">{device?.machine ? copy.machine(device.machine) : copy.noMachine}</p>
           <p className="t-subheadline">{copy.version(__APP_VERSION__)}</p>
         </div>
+        <LanguagePicker />
         <button type="button" className="button settings__sign-out" onClick={onSignOut} disabled={working}>
           <Icon name="signOut" size={15} />
           {working ? copy.signingOut : copy.signOut}
@@ -76,5 +78,41 @@ export function SettingsScreen() {
       ) : null}
       <p className="t-secondary">{copy.rest}</p>
     </section>
+  );
+}
+
+/** The app's language on this device; none chosen follows the hub's, else the browser's. */
+function LanguagePicker() {
+  const id = useId();
+  const footerId = useId();
+  useLanguage();
+  const choice = languageChoice.use();
+  const hub = hubLanguage();
+  const follow = hub ? copy.languageHub(LANGUAGE_NAMES[hub]) : copy.languageBrowser(LANGUAGE_NAMES[browserLanguage()]);
+  return (
+    <>
+      <div className="settings__card settings__language">
+        <label className="t-headline" htmlFor={id}>
+          {copy.language}
+        </label>
+        <select
+          id={id}
+          className="assistant__select"
+          value={choice ?? ''}
+          aria-describedby={footerId}
+          onChange={(event) => languageChoice.set(supported(event.target.value))}
+        >
+          <option value="">{follow}</option>
+          {LANGUAGES.map((language) => (
+            <option key={language} value={language} lang={language}>
+              {LANGUAGE_NAMES[language]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="t-subheadline" id={footerId}>
+        {copy.languageFooter}
+      </p>
+    </>
   );
 }

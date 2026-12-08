@@ -79,7 +79,7 @@ A chat in the app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home 
 
 <!-- category: app -->
 
-iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro and Perso spaces, widgets, Live Activities, Shortcuts, search, notifications, a demo with no server. Its words are in French for now.
+iPhone, Mac and the web: Today, reminders, handoffs, the assistant's tasks, Pro and Perso spaces, widgets, Live Activities, Shortcuts, search, notifications, a demo with no server. The web app speaks French and English; the iPhone and Mac apps French for now.
 
 - **Connecting the app**: tap the link the assistant sends you, type a code or scan a QR code; each phone or computer gets its own key, which you can take back. _Optional: the hub on, the agent reachable over HTTPS._ [More](hub.md#pairing-the-first-device) <!-- tools: hub_pairing -->
 - **Your devices**: which device paired which, another device paired from one already paired, a device revoked with those it paired. _Optional: the hub._ [More](hub.md#pairing-the-first-device)

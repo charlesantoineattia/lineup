@@ -8,10 +8,8 @@ import { RADIUS, type PlaceForm } from '../../api/location';
 import { ConfirmDialog, Dialog } from '../../design/Dialog';
 import { commonCopy } from '../../shared/copy';
 import { AssistantProblem } from '../settings/AssistantParts';
-import { placesCopy } from './copy';
+import { placeCopy as copy, placesCopy } from './copy';
 import { placeForm, type PlaceDraft } from './placesModel';
-
-const copy = placesCopy.place;
 
 export function PlaceEditorDialog({
   initial,
@@ -21,7 +19,7 @@ export function PlaceEditorDialog({
 }: {
   initial: PlaceDraft;
   onClose: () => void;
-  /** The failure in French, or null once saved. */
+  /** The failure in words, or null once saved. */
   onSave: (form: PlaceForm) => Promise<string | null>;
   onDelete?: () => Promise<string | null>;
 }) {

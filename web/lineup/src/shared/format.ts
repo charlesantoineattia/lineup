@@ -1,11 +1,11 @@
 /**
- * Dates, times and ages in French, as the native app writes them (HubDesign `RelativeAge`,
- * HubCore `Formatters`), in the browser's time zone.
+ * Dates, times and ages in the app's language, as the native app writes them in French
+ * (HubDesign `RelativeAge`, HubCore `Formatters`), in the browser's time zone.
  */
 
 import { commonCopy } from './copy';
+import { language, locale } from './i18n';
 
-const LOCALE = 'fr-FR';
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 
@@ -45,7 +45,7 @@ function bucket(date: Date, now: Date): Bucket {
 
 /** "26 nov.", with the year outside the current one. */
 export function shortDate(date: Date, now: Date = new Date()): string {
-  return new Intl.DateTimeFormat(LOCALE, {
+  return new Intl.DateTimeFormat(locale(), {
     day: 'numeric',
     month: 'short',
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
@@ -101,31 +101,38 @@ export function duration(ms: number): string {
 
 /** "14:32". */
 export function clock(date: Date): string {
-  return new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(date);
+}
+
+/** A time of day in English, as the browser's locale writes it: "19:30" or "7:30 PM". */
+function englishTime(hour: number, minute: number): string {
+  return new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, hour, minute));
 }
 
 /** "19 h 30", "9 h 00" (HubCore `Formatters.time`). */
 export function timeOfDay(hour: number, minute: number): string {
+  if (language() === 'en') return englishTime(hour, minute);
   return `${hour} h ${String(minute).padStart(2, '0')}`;
 }
 
 /** "17 h 30", "9 h" (the sentence's `TodayText.time`: whole hours drop the minutes). */
 export function spokenTime(hour: number, minute: number): string {
+  if (language() === 'en') return englishTime(hour, minute);
   return minute === 0 ? `${hour} h` : `${hour} h ${String(minute).padStart(2, '0')}`;
 }
 
 /** "jeudi 26 novembre", the kicker of Aujourd'hui. */
 export function dayKicker(date: Date): string {
-  return new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+  return new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
 }
 
 /** "aujourd’hui", "demain", "hier", or the weekday ("mardi") within the week around today. */
 export function relativeDay(day: Date, now: Date = new Date()): string {
   const gap = daysBetween(now, day);
-  if (gap === 0) return 'aujourd’hui';
-  if (gap === 1) return 'demain';
-  if (gap === -1) return 'hier';
-  return new Intl.DateTimeFormat(LOCALE, { weekday: 'long' }).format(day);
+  if (gap === 0) return commonCopy.day.today;
+  if (gap === 1) return commonCopy.day.tomorrow;
+  if (gap === -1) return commonCopy.day.yesterday;
+  return new Intl.DateTimeFormat(locale(), { weekday: 'long' }).format(day);
 }
 
 /** A local `YYYY-MM-DD` as a date at midnight in the browser's time zone. */
@@ -141,7 +148,7 @@ function capitalised(text: string): string {
 /** "24 novembre", and the year outside `today`'s (HubCore `Formatters.longDay`). */
 export function longDay(day: string, today: Date = new Date()): string {
   const date = dayOf(day);
-  return new Intl.DateTimeFormat(LOCALE, {
+  return new Intl.DateTimeFormat(locale(), {
     day: 'numeric',
     month: 'long',
     ...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }),
@@ -151,19 +158,19 @@ export function longDay(day: string, today: Date = new Date()): string {
 /** The end of a sentence: "aujourd’hui", "hier", "le 24 novembre" (`Formatters.onDay`). */
 export function onDay(day: string, today: Date = new Date()): string {
   const gap = daysBetween(dayOf(day), today);
-  if (gap === 0) return 'aujourd’hui';
-  if (gap === 1) return 'hier';
-  return `le ${longDay(day, today)}`;
+  if (gap === 0) return commonCopy.day.today;
+  if (gap === 1) return commonCopy.day.yesterday;
+  return commonCopy.day.on(longDay(day, today));
 }
 
 /** "Aujourd’hui", "Hier", "Mardi 24 novembre", and the year outside `today`'s (`Formatters.dayTitle`). */
 export function dayTitle(day: string, today: Date = new Date()): string {
   const date = dayOf(day);
   const gap = daysBetween(date, today);
-  if (gap === 0) return 'Aujourd’hui';
-  if (gap === 1) return 'Hier';
+  if (gap === 0) return commonCopy.day.todayTitle;
+  if (gap === 1) return commonCopy.day.yesterdayTitle;
   return capitalised(
-    new Intl.DateTimeFormat(LOCALE, {
+    new Intl.DateTimeFormat(locale(), {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -179,13 +186,13 @@ export function dayTitle(day: string, today: Date = new Date()): string {
 export function nightTitle(night: string, today: Date = new Date()): string {
   const date = dayOf(night);
   const gap = daysBetween(date, today);
-  if (gap <= 1) return 'Cette nuit';
+  if (gap <= 1) return commonCopy.day.lastNight;
   if (gap <= 6) {
-    const weekday = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' });
+    const weekday = new Intl.DateTimeFormat(locale(), { weekday: 'long' });
     const morning = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
-    return `Nuit de ${weekday.format(date)} à ${weekday.format(morning)}`;
+    return commonCopy.day.nightBetween(weekday.format(date), weekday.format(morning));
   }
-  return `Nuit du ${longDay(night, today)}`;
+  return commonCopy.day.nightOf(longDay(night, today));
 }
 
 /** A local `YYYY-MM-DD` read as that day (for `today` fields the hub sends). */
@@ -220,7 +227,7 @@ export function parseInstant(text: string | null | undefined): Date | null {
 
 /** "1 180" with a narrow no-break space, as French writes thousands. */
 export function number(value: number, digits = 0): string {
-  return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: digits }).format(value);
+  return new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(value);
 }
 
 /** "12:05" or "1:02:05", the elapsed time of a running item. */

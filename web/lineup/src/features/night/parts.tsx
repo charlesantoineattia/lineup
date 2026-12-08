@@ -1,6 +1,6 @@
 /**
  * What Portrait and Rêves share: the page with its one line saying what it is for, a failure
- * in French and the dialog that rewords a line. Every text shown here was written by the model
+ * in words and the dialog that rewords a line. Every text shown here was written by the model
  * or the user: React renders it as text, never as markup.
  */
 
@@ -51,7 +51,7 @@ export function NightPage({
   );
 }
 
-/** A failed call in French; `off` for a feature the hub does not serve (`404`). */
+/** A failed call in words; `off` for a feature the hub does not serve (`404`). */
 export function nightErrorText(error: unknown, off: string): string {
   if (!isHubError(error)) return commonCopy.error.unknown;
   const raw = error.body?.code;

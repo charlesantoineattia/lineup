@@ -7,6 +7,7 @@
  * asked from that same click, once.
  */
 
+import { locale } from '../../shared/i18n';
 import { timersCopy as copy } from './copy';
 
 /** How often the alarm repeats while a timer rings. */
@@ -61,12 +62,12 @@ export function playAlarm(): void {
   }
 }
 
-/** "Cuisson des pâtes, c’est l’heure", in French, when the browser can speak. */
+/** "Cuisson des pâtes, c’est l’heure", in the app's language, when the browser can speak. */
 export function speakExpiry(label: string): void {
   try {
     if (typeof window.speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return;
     const utterance = new SpeechSynthesisUtterance(copy.spokenExpiry(label));
-    utterance.lang = 'fr-FR';
+    utterance.lang = locale();
     utterance.rate = 1.05;
     window.speechSynthesis.speak(utterance);
   } catch {

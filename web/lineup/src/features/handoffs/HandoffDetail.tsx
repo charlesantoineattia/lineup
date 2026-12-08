@@ -29,6 +29,7 @@ import {
 import { Markdown } from './Markdown';
 import { ReplyComposer } from './ReplyComposer';
 import { offers } from '../../shared/assistant';
+import { language } from '../../shared/i18n';
 
 export interface HandoffDetailActions {
   done: () => void;
@@ -154,11 +155,15 @@ export function HandoffDetail({
   );
 }
 
-/** Notes are often written in English: a screen reader reads those titles in English. */
+/** A title in the other language than the app's: a screen reader reads it in its own language. */
 function guessLang(text: string): string | undefined {
   const lowered = ` ${text.toLowerCase()} `;
-  if (/[éèàçê]| (le|la|les|des|du|de|un|une) /.test(lowered)) return undefined;
-  return / (the|and|to|of|with|fix|write|continue|add|update) /.test(lowered) ? 'en' : undefined;
+  const guess = /[éèàçê]| (le|la|les|des|du|de|un|une) /.test(lowered)
+    ? 'fr'
+    : / (the|and|to|of|with|fix|write|continue|add|update) /.test(lowered)
+      ? 'en'
+      : undefined;
+  return guess === language() ? undefined : guess;
 }
 
 function Chip({ icon, children, label, mono = false, tone }: { icon: IconName; children: ReactNode; label?: string; mono?: boolean; tone?: 'handoff' }) {

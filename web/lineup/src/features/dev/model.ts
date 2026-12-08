@@ -364,7 +364,7 @@ export function unlinked(text: string): string {
     .trim();
 }
 
-function frenchState(word: string): string {
+function shownState(word: string): string {
   const words = devCopy.check as unknown as Record<string, string>;
   const known = ['passed', 'failed', 'broken', 'expired', 'skipped', 'queued', 'running'];
   return known.includes(word.toLowerCase()) ? (words[word.toLowerCase()] ?? word) : word;
@@ -373,7 +373,7 @@ function frenchState(word: string): string {
 /** "build passed -> failed https://…" reads "build réussi → échoué", the URL dropped. */
 export function machineLine(text: string): string {
   const line = unlinked(text).replace(/->/g, '→').trim();
-  return line.replace(/(\S+)( → )(\S+)/g, (_match, from: string, arrow: string, to: string) => `${frenchState(from)}${arrow}${frenchState(to)}`);
+  return line.replace(/(\S+)( → )(\S+)/g, (_match, from: string, arrow: string, to: string) => `${shownState(from)}${arrow}${shownState(to)}`);
 }
 
 export function startsWithVowel(name: string): boolean {

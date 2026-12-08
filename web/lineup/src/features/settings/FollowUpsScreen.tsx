@@ -21,10 +21,8 @@ import { hub } from '../../api/hub';
 import { ConfirmDialog, Dialog } from '../../design/Dialog';
 import { commonCopy } from '../../shared/copy';
 import { useToast } from '../../shared/toast';
-import { settingsCopy } from './copy';
+import { assistantCopy, followUpsCopy as copy } from './copy';
 import { FormSection, AssistantPage, AssistantProblem, NumberRow, SwitchRow, assistantErrorText, shortDay } from './AssistantParts';
-
-const copy = settingsCopy.followUps;
 
 export function statusText(item: FollowUp): string {
   switch (item.status) {
@@ -86,7 +84,7 @@ export function FollowUpsScreen() {
   const closed = followUps.filter((item) => CLOSED_STATUSES.includes(item.status));
 
   return (
-    <AssistantPage title={settingsCopy.assistant.followUps}>
+    <AssistantPage title={assistantCopy.followUps}>
       {error ? (
         <AssistantProblem
           text={assistantErrorText(error, copy.off)}
@@ -96,7 +94,7 @@ export function FollowUpsScreen() {
           }}
         />
       ) : null}
-      {!error && (settings.isPending || list.isPending) ? <p className="t-secondary">{settingsCopy.assistant.loading}</p> : null}
+      {!error && (settings.isPending || list.isPending) ? <p className="t-secondary">{assistantCopy.loading}</p> : null}
       {settings.data ? (
         <FormSection footer={settings.data.enabled ? copy.footer : copy.footerOff}>
           <SwitchRow label={copy.enabled} checked={settings.data.enabled} onChange={(enabled) => void update({ enabled })} />
@@ -163,7 +161,7 @@ function FollowUpRow({ item, onMove, onDrop }: { item: FollowUp; onMove?: () => 
         <p className={`t-footnote ${item.status === 'asked' ? 'assistant-row__pending' : 't-secondary'}`}>{statusText(item)}</p>
       </div>
       {onMove && onDrop ? (
-        <div className="assistant-row__actions" role="group" aria-label={settingsCopy.assistant.actions(who(item))}>
+        <div className="assistant-row__actions" role="group" aria-label={assistantCopy.actions(who(item))}>
           <button type="button" className="button button--plain" onClick={onMove}>
             {copy.move}
           </button>

@@ -1,4 +1,4 @@
-/** What Lieux computes: the drafts its two forms edit, the lines its rows say, its failures in French. */
+/** What Lieux computes: the drafts its two forms edit, the lines its rows say, its failures in words. */
 
 import { isHubError } from '../../api/errors';
 import {
@@ -14,9 +14,10 @@ import {
 } from '../../api/location';
 import type { IconName } from '../../design/Icon';
 import { commonCopy, errorMessage } from '../../shared/copy';
+import { listOf } from '../../shared/i18n';
 import { placesCopy as copy } from './copy';
 
-/** A failed call in French; `off` for a `404` (the hub's location off, or no tasks folder). */
+/** A failed call in words; `off` for a `404` (the hub's location off, or no tasks folder). */
 export function placesErrorText(error: unknown, off: string): string {
   if (!isHubError(error)) return commonCopy.error.unknown;
   const raw = error.body?.code;
@@ -44,10 +45,8 @@ export function originText(zone: LocationZone): string {
   return copy.origin[zoneSource(zone)](Math.round(zone.radius_m));
 }
 
-const orList = new Intl.ListFormat('fr', { type: 'disjunction' });
-
 export function whenText(kind: ZoneKind, places: string[]): string {
-  const place = orList.format(places);
+  const place = listOf(places, 'disjunction');
   return kind === 'exit' ? copy.whenExit(place) : copy.whenEnter(place);
 }
 

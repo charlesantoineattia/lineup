@@ -17,6 +17,13 @@
   border-radius: var(--radius-md);
   background: var(--bg-grouped);
 }
+.settings__language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s) var(--space-m);
+}
 .settings__sign-out {
   color: var(--status-attention-text);
 }

@@ -22,11 +22,31 @@ import { PullRequestDetail, RecentPRDetail } from './PullRequestDetail';
 import { useDev } from './useDev';
 import './dev.css';
 
-const LIST: Record<ListKind, { title: string; path: () => string }> = {
-  pr: { title: devCopy.pullRequests, path: paths.pullRequests },
-  review: { title: devCopy.reviews, path: paths.reviews },
-  run: { title: devCopy.pipelines, path: paths.pipelines },
-  issue: { title: devCopy.issues, path: paths.issues },
+const LIST: Record<ListKind, { readonly title: string; path: () => string }> = {
+  pr: {
+    get title() {
+      return devCopy.pullRequests;
+    },
+    path: paths.pullRequests,
+  },
+  review: {
+    get title() {
+      return devCopy.reviews;
+    },
+    path: paths.reviews,
+  },
+  run: {
+    get title() {
+      return devCopy.pipelines;
+    },
+    path: paths.pipelines,
+  },
+  issue: {
+    get title() {
+      return devCopy.issues;
+    },
+    path: paths.issues,
+  },
 };
 
 export function DevScreen({ kind }: { kind: ListKind }) {

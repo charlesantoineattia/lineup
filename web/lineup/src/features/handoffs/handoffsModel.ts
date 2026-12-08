@@ -8,6 +8,7 @@
 import type { Handoff } from '../../api/handoffs';
 import type { ItemStatus } from '../../design/components';
 import { shortDate, timeOfDay } from '../../shared/format';
+import { locale } from '../../shared/i18n';
 import { handoffsCopy as copy } from './copy';
 
 // --- Dates ---------------------------------------------------------------------------------
@@ -44,7 +45,7 @@ export function noteDay(date: Date, now: Date): string {
     case -1:
       return copy.dates.yesterday;
     default:
-      return new Intl.DateTimeFormat('fr-FR', {
+      return new Intl.DateTimeFormat(locale(), {
         weekday: 'short',
         day: 'numeric',
         month: 'short',

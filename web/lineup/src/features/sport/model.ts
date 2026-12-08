@@ -16,6 +16,7 @@ import type {
   WorkoutSession,
 } from '../../api/guides';
 import type { LocalDay } from '../../api/types';
+import { compareText, locale } from '../../shared/i18n';
 import { sportCopy as copy } from './copy';
 
 // --- Durations and amounts -------------------------------------------------------------------
@@ -55,7 +56,7 @@ export function plannedReps(exercise: Exercise): string {
 export function repsDisplay(reps: string): { value: string; unit: string; isCount: boolean } {
   const digits = /^[0-9]*/.exec(reps)![0];
   const rest = reps.slice(digits.length).trimStart();
-  const isUnit = /^\p{L}/u.test(rest) && !['à', 'a', 'x', 'ou'].includes((/^\p{L}+/u.exec(rest)?.[0] ?? '').toLowerCase());
+  const isUnit = /^\p{L}/u.test(rest) && !['à', 'a', 'x', 'ou', 'to', 'or'].includes((/^\p{L}+/u.exec(rest)?.[0] ?? '').toLowerCase());
   if (!digits || !(rest === '' || isUnit)) return { value: reps || copy.amount.go, unit: '', isCount: false };
   const unit = rest || (Number(digits) <= 1 ? copy.amount.unitOne : copy.amount.unitMany);
   return { value: digits, unit, isCount: true };
@@ -223,13 +224,13 @@ export function toggleQuickNote(note: string, quick: string): string {
     .split(',')
     .map((part) => part.trim())
     .filter(Boolean);
-  const same = (part: string) => part.localeCompare(quick, 'fr', { sensitivity: 'accent' }) === 0;
+  const same = (part: string) => compareText(part, quick, { sensitivity: 'accent' }) === 0;
   const next = parts.some(same) ? parts.filter((part) => !same(part)) : [...parts, quick];
   return next.join(', ');
 }
 
 export function hasQuickNote(note: string, quick: string): boolean {
-  return note.split(',').some((part) => part.trim().localeCompare(quick, 'fr', { sensitivity: 'accent' }) === 0);
+  return note.split(',').some((part) => compareText(part.trim(), quick, { sensitivity: 'accent' }) === 0);
 }
 
 export function feelingLabel(feeling: number | null | undefined): string | null {
@@ -397,7 +398,7 @@ export function sortLogs(logs: Log[]): Log[] {
 
 /** "mar. 24", or "lun. 23 nov." with the month. */
 export function shortDay(day: LocalDay, withMonth = false): string {
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(locale(), {
     weekday: 'short',
     day: 'numeric',
     ...(withMonth ? { month: 'short' } : {}),
@@ -407,14 +408,14 @@ export function shortDay(day: LocalDay, withMonth = false): string {
 /** "17 nov.". */
 export function dayAndMonth(day: LocalDay, today?: LocalDay): string {
   const sameYear = !today || today.slice(0, 4) === day.slice(0, 4);
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(dayDate(day));
+  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(dayDate(day));
 }
 
 /** "Aujourd’hui", "Hier", "Mardi 24 novembre". */
 export function dayTitle(day: LocalDay, today: LocalDay): string {
   if (day === today) return copy.history.today;
   if (day === addDays(today, -1)) return copy.history.yesterday;
-  const text = new Intl.DateTimeFormat('fr-FR', {
+  const text = new Intl.DateTimeFormat(locale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

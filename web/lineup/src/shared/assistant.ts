@@ -8,7 +8,8 @@
 import type { About, Feature } from '../api/about';
 import { localValue } from './localValue';
 
-export const DEFAULT_ABOUT: About = { assistant_name: 'Assistant', languages: ['fr'] };
+/** No language before the hub answers: the app then speaks the browser's (`i18n.ts`). */
+export const DEFAULT_ABOUT: About = { assistant_name: 'Assistant', languages: [] };
 
 export function readAbout(raw: unknown): About | null {
   const about = raw as Partial<About> | null;
@@ -29,6 +30,11 @@ export const assistantName = (): string => aboutStore.get().assistant_name;
 /** A word French elides before: a vowel, accented or not, or an h (taken as mute). */
 const elides = (word: string) => /^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(word.trim());
 
+/*
+ * The French helpers below are for the French tables only. English needs no elision: its
+ * tables write `assistantName()` as it is, and `possessive()` for "Sam’s".
+ */
+
 /**
  * « que », « de », « le » or « la » before a name, elided where French says so (HubCore
  * `French.before`): « qu’Alma », « que Sam », « d’Élise », « l’Hugo ».
@@ -42,6 +48,12 @@ export const ofAssistant = (): string => before('de', assistantName());
 
 /** « qu’Assistant », « que Sam ». */
 export const thatAssistant = (): string => before('que', assistantName());
+
+/** English possessive: "Sam’s", "Alma’s", "James’s". */
+export const possessive = (name: string): string => `${name}’s`;
+
+/** "Sam’s", for the English tables. */
+export const assistantPossessive = (): string => possessive(assistantName());
 
 /** Whether the server offers a feature; a server that does not say offers them all. */
 export function offers(feature: Feature): boolean {

@@ -1,11 +1,12 @@
 /** The words of the chat (docs/hub-api.md §20). */
 
-import { assistantName, before } from '../../shared/assistant';
+import { assistantName, assistantPossessive, before } from '../../shared/assistant';
+import { localized, pluralEn, pluralFr } from '../../shared/i18n';
 
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
-const counted = (count: number, one: string, many: string) => `${count} ${plural(count, one, many)}`;
+const counted = (count: number, one: string, many: string) => `${count} ${pluralFr(count, one, many)}`;
+const countedEn = (count: number, one: string, many: string) => `${count} ${pluralEn(count, one, many)}`;
 
-export const chatCopy = {
+const fr = {
   get title() {
     return `Discussion avec ${assistantName()}`;
   },
@@ -63,7 +64,7 @@ export const chatCopy = {
     stopHint: 'Échap',
     queued: 'En attente',
   },
-  steps: (count: number) => `${count} ${plural(count, 'étape', 'étapes')}`,
+  steps: (count: number) => `${count} ${pluralFr(count,'étape', 'étapes')}`,
   composer: {
     get placeholder() {
       return `Message à ${assistantName()}`;
@@ -101,7 +102,7 @@ export const chatCopy = {
     title: (count: number) =>
       count === 0
         ? 'Actions proposées'
-        : `${count} ${plural(count, 'action attend', 'actions attendent')} ton accord`,
+        : `${count} ${pluralFr(count,'action attend', 'actions attendent')} ton accord`,
     others:
       'Ces actions viennent d’une demande qui a lu un contenu écrit par d’autres (un e-mail, une page, un fichier). Vérifie chaque ligne avant d’accepter.',
     hostile:
@@ -122,19 +123,19 @@ export const chatCopy = {
     },
     changed: 'Ces actions ont changé depuis : voici la liste à jour, choisis à nouveau.',
     busy: (name: string) => `${name} travaille encore dans cette discussion : réessaie dans un instant.`,
-    done: (count: number) => `${count} ${plural(count, 'action faite', 'actions faites')}`,
-    declined: (count: number) => `${count} ${plural(count, 'action refusée', 'actions refusées')}`,
+    done: (count: number) => `${count} ${pluralFr(count,'action faite', 'actions faites')}`,
+    declined: (count: number) => `${count} ${pluralFr(count,'action refusée', 'actions refusées')}`,
     expires: (when: string) => `Expire ${when}`,
   },
   other: {
     title: 'Ailleurs',
     waiting: (count: number, label: string) =>
-      `${count} ${plural(count, 'action attend', 'actions attendent')} dans ${label}`,
+      `${count} ${pluralFr(count,'action attend', 'actions attendent')} dans ${label}`,
     note: (label: string) => `Le résultat est envoyé dans ${label}, comme si tu avais coché son sondage.`,
   },
   choice: {
     send: 'Répondre',
-    answered: 'Ta réponse',
+    answered: (answers: string) => `Ta réponse : ${answers}`,
   },
   result: 'Résultat',
   link: {
@@ -161,3 +162,168 @@ export const chatCopy = {
   loadFailed: 'La discussion n’a pas pu être chargée.',
   retry: 'Réessayer',
 };
+
+const en: typeof fr = {
+  get title() {
+    return `Chat with ${assistantName()}`;
+  },
+  place: 'Chat',
+  empty: {
+    get title() {
+      return `Write to ${assistantName()}`;
+    },
+    body: 'A question, a photo, a voice message. Anything that would act is offered to you here first, and only goes ahead once you agree.',
+  },
+  older: 'Earlier messages',
+  loadingOlder: 'Loading…',
+  newMessages: 'New messages',
+  you: 'You',
+  get assistant() {
+    return assistantName();
+  },
+  profile: {
+    get title() {
+      return `${assistantPossessive()} profile`;
+    },
+    waits: 'something is waiting for you',
+    back: 'Chat',
+    rows: {
+      get portrait() {
+        return `What ${assistantName()} knows about you`;
+      },
+      get dreams() {
+        return `${assistantPossessive()} nights`;
+      },
+      followUps: 'Follow-ups',
+      get sentinel() {
+        return `What ${assistantName()} watches`;
+      },
+      get approvals() {
+        return `What ${assistantName()} does on its own`;
+      },
+    },
+    portraitWaiting: (n: number) => countedEn(n, 'line to confirm', 'lines to confirm'),
+    portraitFacts: (n: number) => countedEn(n, 'fact remembered', 'facts remembered'),
+    portraitNone: 'Nothing remembered yet',
+    dreamsDream: 'A dream last night',
+    dreamsIdea: 'An idea this morning',
+    dreamsFacts: (n: number) => countedEn(n, 'thing learned last night', 'things learned last night'),
+    dreamsNone: 'Nothing new',
+    followUpsAsked: (n: number) => countedEn(n, 'follow-up to decide', 'follow-ups to decide'),
+    followUpsOpen: (n: number) => countedEn(n, 'email tracked', 'emails tracked'),
+    followUpsNone: 'No email tracked',
+    sentinelNew: (n: number) => countedEn(n, 'new device', 'new devices'),
+    sentinelRules: (n: number) => countedEn(n, 'active rule', 'active rules'),
+    sentinelNone: 'No active rule',
+    approvalsGrants: (n: number) => countedEn(n, 'approval', 'approvals'),
+    approvalsNone: 'No approvals yet',
+    approvalsOff: 'Off',
+  },
+  working: {
+    get label() {
+      return `${assistantName()} is working`;
+    },
+    stop: 'Stop',
+    stopHint: 'Esc',
+    queued: 'Waiting',
+  },
+  steps: (count: number) => `${count} ${pluralEn(count, 'step', 'steps')}`,
+  composer: {
+    get placeholder() {
+      return `Message ${assistantName()}`;
+    },
+    label: 'Message',
+    send: 'Send',
+    attach: 'Attach a file',
+    photo: 'Take a photo',
+    remove: (name: string) => `Remove ${name}`,
+    hint: 'Enter to send, Shift + Enter for a new line',
+    tooMany: 'Four files at most per message.',
+    tooBig: (name: string) => `${name} is over 10 MB.`,
+    tooMuch: 'The files are over 15 MB together.',
+    dropHere: 'Drop the files to attach them',
+    failed: 'The message didn’t go out. Try again.',
+  },
+  voice: {
+    record: 'Voice message',
+    recordHint: 'Tap to record, or hold and release to send',
+    recording: 'Recording',
+    send: 'Send the voice message',
+    cancel: 'Cancel the recording',
+    unavailable: 'Voice messages need transcription on the hub (WHISPER_MODEL).',
+    unsupported: 'This browser can’t record from the microphone.',
+    denied: 'The microphone is blocked: allow it in the site settings, then try again.',
+    noDevice: 'No microphone found.',
+    failed: 'The recording failed.',
+    transcribing: 'Transcribing…',
+    transcript: 'Transcript',
+    play: 'Play',
+    pause: 'Pause',
+    tooShort: 'Too short: hold a little longer.',
+  },
+  card: {
+    title: (count: number) =>
+      count === 0
+        ? 'Proposed actions'
+        : `${count} ${pluralEn(count, 'action waits', 'actions wait')} for your approval`,
+    others:
+      'These actions come from a request that read content written by others (an email, a page, a file). Check each line before you accept.',
+    hostile:
+      'The content read held instructions meant for an assistant. These actions may come from its author, not from you: check each line, nothing is ticked for you.',
+    plan: 'Multi-step plan',
+    approveSelected: (count: number) => (count > 0 ? `Accept selected (${count})` : 'Accept selected'),
+    approveAll: 'Accept all',
+    confirmAll: 'Confirm: accept all',
+    decline: 'Decline selected',
+    shortcut: 'Ctrl Enter accepts the selection',
+    status: {
+      pending: 'Waiting',
+      running: 'Running',
+      done: 'Done',
+      failed: 'Failed',
+      declined: 'Declined',
+      expired: 'Expired',
+    },
+    changed: 'These actions have changed since: here is the updated list, choose again.',
+    busy: (name: string) => `${name} is still working in this chat: try again in a moment.`,
+    done: (count: number) => `${count} ${pluralEn(count, 'action done', 'actions done')}`,
+    declined: (count: number) => `${count} ${pluralEn(count, 'action declined', 'actions declined')}`,
+    expires: (when: string) => `Expires ${when}`,
+  },
+  other: {
+    title: 'Elsewhere',
+    waiting: (count: number, label: string) =>
+      `${count} ${pluralEn(count, 'action waits', 'actions wait')} in ${label}`,
+    note: (label: string) => `The result is sent to ${label}, as if you had ticked its poll.`,
+  },
+  choice: {
+    send: 'Reply',
+    answered: (answers: string) => `Your answer: ${answers}`,
+  },
+  result: 'Result',
+  link: {
+    leads: 'This link leads to',
+    elsewhere: 'This link leads elsewhere',
+    check: 'Check before you open it.',
+    open: 'Open anyway',
+    cancel: 'Cancel',
+    reasons: {
+      scheme: 'It isn’t an ordinary web link.',
+      userinfo: 'The address hides another name before “@”.',
+      ip: 'It leads to an address in digits, not to a site name.',
+      homograph: 'The site name has characters that imitate other letters.',
+      shortener: 'It’s a shortened link: its real destination only shows once opened.',
+      mismatch: 'Its text shows a different site from the one it leads to.',
+      unfamiliar: 'The assistant wrote it after reading other people’s content, and you have never opened this site here.',
+      deeplink: 'It triggers an action in Lineup, and the assistant wrote it after reading other people’s content.',
+    },
+  },
+  file: (name: string, size: string) => `${name}, ${size}`,
+  sizes: { kb: 'KB', mb: 'MB' },
+  offline: 'Offline: the chat resumes as soon as the network is back.',
+  polling: 'Live connection unavailable: refreshing every few seconds.',
+  loadFailed: 'The chat couldn’t be loaded.',
+  retry: 'Try again',
+};
+
+export const chatCopy = localized({ fr, en });

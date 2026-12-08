@@ -1,4 +1,9 @@
-/** The words of Lieux (the native app's `settings.places.*` and `settings.positions.*`). */
+/**
+ * The words of Lieux (the native app's `settings.places.*` and `settings.positions.*`), in
+ * French and English (`shared/i18n.ts`).
+ */
+
+import { localized } from '../../shared/i18n';
 
 /** French typography: a narrow no-break space before : ; ? ! and inside « », a no-break one before a unit. */
 const NNBSP = ' ';
@@ -6,8 +11,10 @@ const NBSP = ' ';
 
 const quoted = (text: string) => `«${NNBSP}${text}${NNBSP}»`;
 const radius = (n: number) => `rayon de ${n}${NBSP}m`;
+const quotedEn = (text: string) => `“${text}”`;
+const radiusEn = (n: number) => `${n}${NBSP}m radius`;
 
-export const placesCopy = {
+const fr = {
   title: 'Lieux',
   loading: 'Chargement…',
   off: 'Les lieux ne sont pas en place sur le hub.',
@@ -85,3 +92,89 @@ export const placesCopy = {
     coordinates: 'Latitude entre -90 et 90, longitude entre -180 et 180.',
   },
 };
+
+const en: typeof fr = {
+  title: 'Places',
+  loading: 'Loading…',
+  off: 'Places aren’t set up on the hub.',
+  tasksOff: 'The hub has no tasks folder: your places are here, not their tasks.',
+  save: 'Save',
+  edit: 'Edit',
+
+  positions: {
+    title: 'My positions',
+    inApp: 'They open in the Lineup app on iPhone or Mac, behind Face ID or Touch ID.',
+    keep: 'Keep the history',
+    keptDays: (days: number) =>
+      days === 0 ? 'Last position only' : days === 1 ? '1 day' : days === 365 || days === 366 ? '1 year' : `${days} days`,
+    confirm: 'Erase older positions?',
+    confirmDetail: 'The hub erases the positions beyond the new duration right away.',
+    confirmAction: 'Shorten and erase',
+  },
+
+  origin: {
+    home: (n: number) => `Your home, ${radiusEn(n)}.`,
+    spot: (n: number) => `A wing spot, ${radiusEn(n)}.`,
+    app: (n: number) => `Added in Lineup, ${radiusEn(n)}.`,
+    config: (n: number) => `A place from the hub’s configuration, ${radiusEn(n)}.`,
+  },
+  editPlace: (name: string) => `Edit ${quotedEn(name)}`,
+  lost: 'Place not found',
+  add: 'Add a place',
+  footer: 'iOS watches 20 places at most. Home, the spots and the places from the hub’s configuration can’t be changed here; you can add tasks to them.',
+  builtin: 'Built into the assistant: it can be turned off, not edited.',
+  whenEnter: (place: string) => `When I arrive at ${place}`,
+  whenExit: (place: string) => `When I leave ${place}`,
+  started: (title: string) => `${quotedEn(title)} started: the assistant replies in the chat.`,
+
+  place: {
+    new: 'New place',
+    edit: 'Edit the place',
+    name: 'Name',
+    latitude: 'Latitude',
+    longitude: 'Longitude',
+    coordinatesFooter: 'In decimal degrees, as on a map: 48.8566 and 2.3522 for Paris.',
+    radius: 'Radius',
+    radiusValue: (n: number) => `${n}${NBSP}m`,
+    delete: 'Delete the place',
+    deleteTitle: (name: string) => `Delete ${quotedEn(name)}?`,
+    deleteMessage: 'Its tasks are deleted with it.',
+  },
+
+  task: {
+    add: 'Add a task',
+    new: 'New task',
+    edit: 'Edit the task',
+    kind: 'Trigger',
+    enter: 'On arriving',
+    exit: 'On leaving',
+    enabled: 'Active',
+    places: 'Places',
+    allSpots: 'All spots',
+    placesFooter: 'The task runs on arriving at one of these places, or on leaving it.',
+    title: 'Title',
+    request: 'What the assistant does',
+    requestFooter: `Write it as a request to the assistant, for example ${quotedEn('Give me the wind measured now')}.`,
+    run: 'Run now',
+    runFooter: 'The assistant does the task right away, as if you had just arrived or left, and replies in the chat: to check it works.',
+    runStarted: 'Started: the assistant replies in the chat.',
+    delete: 'Delete the task',
+  },
+
+  error: {
+    nameTaken: 'A place already has this name. Choose another one.',
+    tooMany: '20 places at most: delete one first.',
+    readOnly: 'This place comes from the hub’s configuration: it can’t be changed here.',
+    disabled: 'The hub runs no tasks: nothing would reach you.',
+    storage: 'The hub couldn’t keep the change. Try again.',
+    invalid: 'The hub refused this value.',
+    coordinates: 'Latitude between -90 and 90, longitude between -180 and 180.',
+  },
+};
+
+export const placesCopy = localized({ fr, en });
+
+// One part each, for the dialogs that only read it: a module-level `placesCopy.x` would keep the
+// language of the first read.
+export const placeCopy = localized({ fr: fr.place, en: en.place });
+export const taskCopy = localized({ fr: fr.task, en: en.task });

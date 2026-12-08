@@ -1,8 +1,10 @@
 /** The words of Minuteurs and the timer alarm (the native `Timers` table). */
 
+import { localized } from '../../shared/i18n';
+
 const NBSP = ' ';
 
-export const timersCopy = {
+const fr = {
   title: 'Minuteurs',
   newTimer: 'Nouveau minuteur',
   empty: 'Aucun minuteur en cours.',
@@ -57,3 +59,55 @@ export const timersCopy = {
     title: 'Minuteurs',
   },
 };
+
+const en: typeof fr = {
+  title: 'Timers',
+  newTimer: 'New timer',
+  empty: 'No timer running.',
+  emptyDetail: 'Start one from a recipe step, or a free timer below.',
+  section: {
+    ringing: 'Time’s up',
+    running: 'Running',
+    quick: 'Start a timer',
+  },
+  otherDuration: 'Other duration…',
+  stop: 'Stop',
+  pause: 'Pause',
+  resume: 'Resume',
+  cancelTimer: 'Cancel the timer',
+  addMinute: `+1${NBSP}min`,
+  addMinuteSpoken: 'Add a minute',
+  cancelled: 'Timer cancelled',
+  undo: 'Undo',
+  paused: 'Paused',
+  ringing: 'Ringing',
+  freeTimer: 'Free timer',
+  duration: 'Duration',
+  name: 'Name',
+  namePlaceholder: 'Optional: “Eggs”, “Tea”…',
+  start: 'Start',
+  presets: 'Common durations',
+  unit: { hours: 'h', minutes: 'min', seconds: 's' },
+  alreadyRunning: (label: string) => `“${label}” is already running.`,
+  expired: (label: string) => `${label}: time’s up!`,
+  spokenExpiry: (label: string) => `${label}, time’s up`,
+  defaultLabel: (duration: string) => `Timer ${duration}`,
+  button: (duration: string, label: string) => `${duration} · ${label}`,
+  buttonSpoken: (label: string, duration: string) => `Start the timer ${label}, ${duration}`,
+  remaining: (duration: string) => `${duration} left`,
+  durationInvalid: 'Choose a duration.',
+
+  durationText: {
+    seconds: (n: number) => `${n}${NBSP}s`,
+    minutes: (n: number) => `${n}${NBSP}min`,
+    minutesSeconds: (m: number, s: number) => `${m}${NBSP}min${NBSP}${String(s).padStart(2, '0')}`,
+    hours: (n: number) => `${n}${NBSP}h`,
+    hoursMinutes: (h: number, m: number) => `${h}${NBSP}h${NBSP}${String(m).padStart(2, '0')}`,
+  },
+
+  notification: {
+    title: 'Timers',
+  },
+};
+
+export const timersCopy = localized({ fr, en });

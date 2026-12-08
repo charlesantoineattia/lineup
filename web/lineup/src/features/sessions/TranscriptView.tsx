@@ -582,7 +582,7 @@ export function TranscriptView({ sessionId, stream, message, keep, findSignal }:
               type="button"
               className="button transcript__resume"
               onClick={() => void copy(command, sessionsCopy.action.resumeCopied)}
-              title={`${sessionsCopy.action.copyResume} : ${command}`}
+              title={sessionsCopy.action.copyResumeTitle(command)}
               aria-label={sessionsCopy.action.copyResume}
             >
               <Glyph name="terminal" size={14} />
@@ -657,10 +657,10 @@ export function TranscriptView({ sessionId, stream, message, keep, findSignal }:
               {findCount}
             </span>
           </label>
-          <button type="button" className="button button--icon" onClick={() => step(-1)} disabled={matches.length === 0} aria-label={sessionsCopy.find.previous} title={`${sessionsCopy.find.previous} (Maj Entrée)`}>
+          <button type="button" className="button button--icon" onClick={() => step(-1)} disabled={matches.length === 0} aria-label={sessionsCopy.find.previous} title={`${sessionsCopy.find.previous} (${sessionsCopy.find.previousKeys})`}>
             <Glyph name="chevronUp" size={15} />
           </button>
-          <button type="button" className="button button--icon" onClick={() => step(1)} disabled={matches.length === 0} aria-label={sessionsCopy.find.next} title={`${sessionsCopy.find.next} (Entrée)`}>
+          <button type="button" className="button button--icon" onClick={() => step(1)} disabled={matches.length === 0} aria-label={sessionsCopy.find.next} title={`${sessionsCopy.find.next} (${sessionsCopy.find.nextKeys})`}>
             <Glyph name="chevronUp" size={15} className="is-flipped" />
           </button>
           <button type="button" className="button button--plain" onClick={closeFind}>

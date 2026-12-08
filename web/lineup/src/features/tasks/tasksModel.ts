@@ -5,6 +5,7 @@
 
 import type { AssistantTask } from '../../api/tasks';
 import type { Space } from '../../api/types';
+import { compareText } from '../../shared/i18n';
 import {
   parseClock,
   parseLocalMoment,
@@ -150,7 +151,7 @@ export class TaskText {
         if (left && right && left !== right) return left < right ? -1 : 1;
         if (!left && right) return 1;
         if (left && !right) return -1;
-        return a.title.localeCompare(b.title, 'fr');
+        return compareText(a.title, b.title);
       });
     const ids = new Set(inSection.map((task) => task.id));
     const lines: TaskLine[] = [];

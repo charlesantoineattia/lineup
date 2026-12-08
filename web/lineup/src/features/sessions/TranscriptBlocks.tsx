@@ -85,13 +85,13 @@ export function PromptBlock({
         {at ? `${who} · ${clock(at)}` : who}
       </p>
       {capsule ? (
-        <p className="prompt-block__command t-mono">
+        <p className="prompt-block__command t-mono" data-hub-content>
           {message.kind === 'shell' ? <Glyph name="terminal" size={13} /> : null}
           <MarkedText text={text} needle={context.needle} />
         </p>
       ) : text ? (
         <Foldable long={isLong(text)} unfolded={unfolded} onToggle={onToggleFold}>
-          <p className="prompt-block__text">
+          <p className="prompt-block__text" data-hub-content>
             <MarkedText text={text} needle={context.needle} />
           </p>
         </Foldable>
@@ -140,7 +140,7 @@ function ToolRow({ tool, needle }: { tool: ToolCall; needle?: string }) {
         {shortToolName(tool.name)}
       </span>
       {tool.label ? (
-        <span className="tool-row__label">
+        <span className="tool-row__label" data-hub-content>
           <MarkedText text={tool.label} needle={needle} />
         </span>
       ) : null}
@@ -266,7 +266,7 @@ export function Marker({ message, needle }: { message: Message; needle?: string 
   }
   if (message.kind === 'away' && message.text) {
     return (
-      <p className="marker marker--away">
+      <p className="marker marker--away" data-hub-content>
         <MarkedText text={message.text} needle={needle} />
       </p>
     );

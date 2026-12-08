@@ -24,10 +24,8 @@ import { ConfirmDialog } from '../../design/Dialog';
 import { commonCopy } from '../../shared/copy';
 import { agoAge, parseInstant } from '../../shared/format';
 import { useToast } from '../../shared/toast';
-import { settingsCopy } from './copy';
+import { approvalsCopy as copy, assistantCopy } from './copy';
 import { FormSection, AssistantPage, AssistantProblem, NumberRow, SwitchRow, assistantErrorText, sentenceCased } from './AssistantParts';
-
-const copy = settingsCopy.approvals;
 
 function uses(grant: StandingGrant, now: Date): string {
   if (grant.uses === 0) return copy.usesNone;
@@ -87,9 +85,9 @@ export function ApprovalsScreen() {
   const data = query.data;
 
   return (
-    <AssistantPage title={settingsCopy.assistant.approvals}>
+    <AssistantPage title={assistantCopy.approvals}>
       {query.error ? <AssistantProblem text={assistantErrorText(query.error, copy.off)} onRetry={() => void query.refetch()} /> : null}
-      {!query.error && query.isPending ? <p className="t-secondary">{settingsCopy.assistant.loading}</p> : null}
+      {!query.error && query.isPending ? <p className="t-secondary">{assistantCopy.loading}</p> : null}
       {data ? (
         <>
           <FormSection footer={copy.explainer}>

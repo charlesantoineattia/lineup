@@ -61,11 +61,16 @@ export function writeFailure(error: HubError, fetchedAt: number): string {
   }
 }
 
-const MOVE_TOAST: Record<HandoffMove, string> = {
-  done: copy.toast.done,
-  cancel: copy.toast.canceled,
-  restore: copy.toast.restored,
-};
+function moveToast(kind: HandoffMove): string {
+  switch (kind) {
+    case 'done':
+      return copy.toast.done;
+    case 'cancel':
+      return copy.toast.canceled;
+    case 'restore':
+      return copy.toast.restored;
+  }
+}
 
 export function useHandoffs() {
   const { session } = useSession();
@@ -97,7 +102,7 @@ export function useHandoffs() {
     async (handoff: Handoff, kind: HandoffMove) => {
       try {
         putHandoff(queryClient, handoff.id, (await moveHandoff(hub, handoff.id, kind)).handoff);
-        toast.show({ text: MOVE_TOAST[kind] });
+        toast.show({ text: moveToast(kind) });
       } catch (error) {
         failed(error, () => void move(handoff, kind));
       }

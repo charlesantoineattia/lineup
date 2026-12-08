@@ -52,7 +52,9 @@ const remindersOf = (space: Space) => (pathname: string, search: URLSearchParams
 
 export const TODAY: Place = {
   id: 'today',
-  title: shellCopy.place.today,
+  get title() {
+    return shellCopy.place.today;
+  },
   icon: 'today',
   color: 'var(--tint)',
   to: paths.today(),
@@ -64,7 +66,9 @@ export const TODAY: Place = {
 export const CHAT: Place = {
   id: 'chat',
   feature: 'chat',
-  title: shellCopy.place.chat,
+  get title() {
+    return shellCopy.place.chat;
+  },
   icon: 'chat',
   color: 'var(--assistant-text)',
   to: paths.chat(),
@@ -76,7 +80,9 @@ export const CHAT: Place = {
 export const KNOWLEDGE: Place = {
   id: 'knowledge',
   feature: 'knowledge',
-  title: shellCopy.place.knowledge,
+  get title() {
+    return shellCopy.place.knowledge;
+  },
   icon: 'knowledge',
   color: 'var(--tint)',
   to: paths.knowledge(),
@@ -87,7 +93,9 @@ export const KNOWLEDGE: Place = {
 export const PORTRAIT: Place = {
   id: 'portrait',
   feature: 'portrait',
-  title: shellCopy.place.portrait,
+  get title() {
+    return shellCopy.place.portrait;
+  },
   icon: 'portrait',
   color: 'var(--assistant-text)',
   to: paths.portrait(),
@@ -98,7 +106,9 @@ export const PORTRAIT: Place = {
 export const DREAMS: Place = {
   id: 'dreams',
   feature: 'dreams',
-  title: shellCopy.place.dreams,
+  get title() {
+    return shellCopy.place.dreams;
+  },
   icon: 'moon',
   color: 'var(--assistant-text)',
   to: paths.dreams(),
@@ -110,7 +120,9 @@ export const DREAMS: Place = {
 export const PLACES: Place = {
   id: 'places',
   feature: 'location',
-  title: shellCopy.place.places,
+  get title() {
+    return shellCopy.place.places;
+  },
   icon: 'places',
   color: 'var(--tint)',
   to: paths.places(),
@@ -122,7 +134,9 @@ export const PRO_PLACES: Place[] = [
   {
     id: 'pullRequests',
     feature: 'dev',
-    title: shellCopy.place.pullRequests,
+    get title() {
+      return shellCopy.place.pullRequests;
+    },
     icon: 'pullRequests',
     color: 'var(--tint)',
     to: paths.pullRequests(),
@@ -133,7 +147,9 @@ export const PRO_PLACES: Place[] = [
   {
     id: 'reviews',
     feature: 'dev',
-    title: shellCopy.place.reviews,
+    get title() {
+      return shellCopy.place.reviews;
+    },
     icon: 'reviews',
     color: 'var(--tint)',
     to: paths.reviews(),
@@ -144,7 +160,9 @@ export const PRO_PLACES: Place[] = [
   {
     id: 'pipelines',
     feature: 'dev',
-    title: shellCopy.place.pipelines,
+    get title() {
+      return shellCopy.place.pipelines;
+    },
     icon: 'pipelines',
     color: 'var(--tint)',
     to: paths.pipelines(),
@@ -155,7 +173,9 @@ export const PRO_PLACES: Place[] = [
   {
     id: 'issues',
     feature: 'dev',
-    title: shellCopy.place.issues,
+    get title() {
+      return shellCopy.place.issues;
+    },
     icon: 'issues',
     color: 'var(--tint)',
     to: paths.issues(),
@@ -165,7 +185,9 @@ export const PRO_PLACES: Place[] = [
   {
     id: 'proReminders',
     feature: 'reminders',
-    title: shellCopy.place.proReminders,
+    get title() {
+      return shellCopy.place.proReminders;
+    },
     icon: 'reminders',
     color: 'var(--domain-reminders)',
     to: paths.reminders('pro'),
@@ -176,7 +198,9 @@ export const PRO_PLACES: Place[] = [
   {
     id: 'handoffs',
     feature: 'handoffs',
-    title: shellCopy.place.handoffs,
+    get title() {
+      return shellCopy.place.handoffs;
+    },
     icon: 'handoffs',
     color: 'var(--domain-handoffs)',
     to: paths.handoffs(),
@@ -187,7 +211,9 @@ export const PRO_PLACES: Place[] = [
   {
     id: 'sessions',
     feature: 'sessions',
-    title: shellCopy.place.sessions,
+    get title() {
+      return shellCopy.place.sessions;
+    },
     icon: 'sessions',
     color: 'var(--tint)',
     to: paths.sessions(),
@@ -200,7 +226,9 @@ export const PERSO_PLACES: Place[] = [
   {
     id: 'sport',
     feature: 'guides',
-    title: shellCopy.place.sport,
+    get title() {
+      return shellCopy.place.sport;
+    },
     icon: 'sport',
     color: 'var(--domain-sport)',
     to: paths.sport(),
@@ -210,7 +238,9 @@ export const PERSO_PLACES: Place[] = [
   {
     id: 'meals',
     feature: 'meals',
-    title: shellCopy.place.meals,
+    get title() {
+      return shellCopy.place.meals;
+    },
     icon: 'meals',
     color: 'var(--domain-meals)',
     to: paths.meals(),
@@ -220,7 +250,9 @@ export const PERSO_PLACES: Place[] = [
   {
     id: 'recipes',
     feature: 'guides',
-    title: shellCopy.place.recipes,
+    get title() {
+      return shellCopy.place.recipes;
+    },
     icon: 'recipes',
     color: 'var(--domain-recipes)',
     to: paths.recipes(),
@@ -230,7 +262,9 @@ export const PERSO_PLACES: Place[] = [
   {
     id: 'guides',
     feature: 'guides',
-    title: shellCopy.place.guides,
+    get title() {
+      return shellCopy.place.guides;
+    },
     icon: 'guides',
     color: 'var(--domain-guides)',
     to: paths.guides(),
@@ -240,7 +274,9 @@ export const PERSO_PLACES: Place[] = [
   {
     id: 'persoReminders',
     feature: 'reminders',
-    title: shellCopy.place.persoReminders,
+    get title() {
+      return shellCopy.place.persoReminders;
+    },
     icon: 'reminders',
     color: 'var(--domain-reminders)',
     to: paths.reminders('perso'),
@@ -264,7 +300,9 @@ export const PERSO_PLACES: Place[] = [
 
 export const SEARCH: Place = {
   id: 'search',
-  title: shellCopy.place.search,
+  get title() {
+    return shellCopy.place.search;
+  },
   icon: 'search',
   color: 'var(--tint)',
   to: paths.search(),
@@ -274,7 +312,9 @@ export const SEARCH: Place = {
 
 export const SETTINGS: Place = {
   id: 'settings',
-  title: shellCopy.place.settings,
+  get title() {
+    return shellCopy.place.settings;
+  },
   icon: 'settings',
   color: 'var(--label-secondary)',
   to: paths.settings(),
@@ -284,7 +324,9 @@ export const SETTINGS: Place = {
 
 export const TIMERS: Place = {
   id: 'timers',
-  title: shellCopy.place.timers,
+  get title() {
+    return shellCopy.place.timers;
+  },
   icon: 'timers',
   color: 'var(--timer-alarm)',
   to: paths.timers(),

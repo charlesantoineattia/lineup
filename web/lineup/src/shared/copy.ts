@@ -1,15 +1,16 @@
 /**
- * Words used by more than one feature (the native app's `Common` table). French typography:
+ * Words used by more than one feature (the native app's `Common` table), one table per
+ * language (`i18n.ts`); English keeps the typographic apostrophe and puts no space before
+ * ? ! : ;. French typography:
  * a typographic apostrophe (’), a narrow no-break space ( ) before ? ! : ; and a
  * no-break space ( ) between a number and its unit. `copy.test.ts` checks every copy
  * module for it.
  */
 
 import type { HubError } from '../api/errors';
+import { localized, pluralEn, pluralFr } from './i18n';
 
-const plural = (n: number, one: string, other: string) => (Math.abs(n) < 2 ? one : other);
-
-export const commonCopy = {
+const fr = {
   appName: 'Lineup',
   cancel: 'Annuler',
   close: 'Fermer',
@@ -33,7 +34,7 @@ export const commonCopy = {
     pro: 'Pro',
     perso: 'Perso',
     hiddenAttention: (n: number, name: string) =>
-      `${name}, ${n} ${plural(n, 'élément à traiter', 'éléments à traiter')}`,
+      `${name}, ${n} ${pluralFr(n,'élément à traiter', 'éléments à traiter')}`,
   },
 
   age: {
@@ -46,7 +47,19 @@ export const commonCopy = {
     agoHours: (n: number) => `il y a ${n} h`,
     agoDays: (n: number) => `il y a ${n} j`,
     durationHours: (n: number) => `${n} h`,
-    durationDays: (n: number) => `${n} ${plural(n, 'jour', 'jours')}`,
+    durationDays: (n: number) => `${n} ${pluralFr(n,'jour', 'jours')}`,
+  },
+
+  day: {
+    today: 'aujourd’hui',
+    tomorrow: 'demain',
+    yesterday: 'hier',
+    todayTitle: 'Aujourd’hui',
+    yesterdayTitle: 'Hier',
+    on: (day: string) => `le ${day}`,
+    lastNight: 'Cette nuit',
+    nightBetween: (evening: string, morning: string) => `Nuit de ${evening} à ${morning}`,
+    nightOf: (day: string) => `Nuit du ${day}`,
   },
 
   source: {
@@ -121,6 +134,133 @@ export const commonCopy = {
     unknown: 'Quelque chose n’a pas marché. Réessaie.',
   },
 };
+
+const en: typeof fr = {
+  appName: 'Lineup',
+  cancel: 'Cancel',
+  close: 'Close',
+  retry: 'Try again',
+  refresh: 'Refresh',
+  refreshed: 'Refreshed.',
+  refreshedAdo: 'Refreshed. Azure DevOps updates from the computer that can reach it.',
+  loading: 'Loading',
+  preparing: 'Preparing…',
+  open: 'Open',
+  soon: 'Coming soon.',
+  nothingSelected: 'Nothing selected.',
+  seeAll: (n: number) => `See all (${n})`,
+  seeLess: 'Show less',
+  unread: 'unread',
+  unreadFeminine: 'unread',
+
+  scope: {
+    label: 'Space shown',
+    all: 'All',
+    pro: 'Pro',
+    perso: 'Perso',
+    hiddenAttention: (n: number, name: string) =>
+      `${name}, ${n} ${pluralEn(n, 'item to handle', 'items to handle')}`,
+  },
+
+  age: {
+    now: 'just now',
+    minutes: (n: number) => `${n} min`,
+    hours: (n: number) => `${n} h`,
+    yesterday: 'yesterday',
+    days: (n: number) => `${n} d`,
+    agoMinutes: (n: number) => `${n} min ago`,
+    agoHours: (n: number) => `${n} h ago`,
+    agoDays: (n: number) => `${n} d ago`,
+    durationHours: (n: number) => `${n} h`,
+    durationDays: (n: number) => `${n} ${pluralEn(n, 'day', 'days')}`,
+  },
+
+  day: {
+    today: 'today',
+    tomorrow: 'tomorrow',
+    yesterday: 'yesterday',
+    todayTitle: 'Today',
+    yesterdayTitle: 'Yesterday',
+    on: (day: string) => `on ${day}`,
+    lastNight: 'Last night',
+    nightBetween: (evening: string, _morning: string) => `${evening} night`,
+    nightOf: (day: string) => `Night of ${day}`,
+  },
+
+  source: {
+    github: 'GitHub',
+    ado: 'Azure DevOps',
+    notes: 'Reminders and handoffs',
+    kb: 'Knowledge',
+    sessions: 'Sessions',
+  },
+
+  freshness: {
+    chip: (source: string, age: string) => `${source} · ${age}`,
+    chipBy: (source: string, computer: string, age: string) => `${source} · ${computer}, ${age}`,
+    never: 'Never refreshed',
+    lowPower: ' · refreshing less often (battery)',
+    errors: 'The PR watch ran into an error',
+    detail: (day: string, time: string, by: string) => `Refreshed on ${day} at ${time} by ${by}.`,
+    detailNoMachine: (day: string, time: string) => `Refreshed on ${day} at ${time}.`,
+    adoNote: 'Azure DevOps pull requests are read only by the computer that can reach it. The app shows the last state it sent.',
+    bannerStale: (source: string, span: string) => `${source} hasn’t been refreshed for ${span}.`,
+    bannerStaleNotes: (span: string) => `Reminders and handoffs haven’t been refreshed for ${span}.`,
+    bannerAdo: (span: string) => `The computer that reads Azure DevOps hasn’t synced for ${span}. These PRs may have changed.`,
+    staleMany: (names: string) => `Data behind: ${names}.`,
+  },
+
+  banner: {
+    offline: (time: string) => `Offline · data from ${time}`,
+    offlineShort: 'Offline.',
+    unpaired: 'This device is no longer paired.',
+    unpairedAction: 'Pair again',
+  },
+
+  state: {
+    offlineEmpty: 'Offline, and nothing saved yet.',
+    sendFailed: 'Couldn’t send',
+    unavailableOffline: 'Unavailable offline',
+  },
+
+  status: {
+    attention: 'To handle',
+    waiting: 'Waiting',
+    running: 'Running',
+    ready: 'Ready',
+    quiet: 'Nothing to do',
+    acknowledged: 'Acknowledged',
+    parked: 'Set aside',
+    asLastSeen: 'state last seen',
+  },
+
+  space: {
+    pro: 'Pro',
+    perso: 'Perso',
+  },
+
+  error: {
+    unauthorized: 'This device is no longer paired.',
+    notFound: 'Not found: it may have been closed on a computer.',
+    runsByItself: 'This handoff runs by itself: change it on the computer.',
+    hostUnreachable: 'From Azure DevOps only.',
+    hostRefused: (detail: string) => `GitHub refused: ${detail}`,
+    hostRefusedUnknown: 'GitHub refused this action. See the PR on GitHub.',
+    disabled: 'GitHub actions are turned off on the server.',
+    changedElsewhere: 'Changed elsewhere in the meantime. Here is the latest version.',
+    tooLarge: 'Too large. Shorten the text or shrink the photo.',
+    rateLimited: 'Too many tries. Try again in a minute.',
+    nameTaken: 'A note already has this name. Change the title and try again.',
+    upstream: (time: string) => `GitHub isn’t answering. Your data stays as of ${time}.`,
+    upstreamUnknown: 'GitHub isn’t answering.',
+    server: (ago: string) => `The server isn’t answering. Last sync ${ago}.`,
+    serverUnknown: 'The server isn’t answering.',
+    offline: 'Offline.',
+    unknown: 'Something went wrong. Try again.',
+  },
+};
+
+export const commonCopy = localized({ fr, en });
 
 /**
  * The sentence for a failed call (DESIGN §10). `dataFrom` is the time of what stays shown

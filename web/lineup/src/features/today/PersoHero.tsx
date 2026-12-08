@@ -24,8 +24,6 @@ import { clockText, elapsedFraction } from '../timers/timersModel';
 import { todayCopy } from './copy';
 import { chooseHero, nextSessionOf, recentProgramme, type HeroChoice, type HeroMoment } from './heroModel';
 
-const copy = todayCopy.hero;
-
 const MOMENT_ICON: Record<HeroMoment, IconName> = { breakfast: 'cup', lunch: 'meals', dinner: 'moon' };
 
 export function PersoHero({ lastWorkout }: { lastWorkout: LastWorkout | null }) {
@@ -79,6 +77,7 @@ interface Content {
 }
 
 function content(choice: HeroChoice, now: number): Content {
+  const copy = todayCopy.hero;
   switch (choice.kind) {
     case 'run':
       return {
@@ -133,6 +132,7 @@ function content(choice: HeroChoice, now: number): Content {
 
 export function PersoHeroCard({ choice, now }: { choice: HeroChoice; now: number }) {
   const card = content(choice, now);
+  const copy = todayCopy.hero;
   return (
     <section className={`perso-hero perso-hero--${card.tone}`} aria-label={copy.label} data-hero={choice.kind}>
       <Link to={card.to} className="perso-hero__head">
@@ -156,6 +156,7 @@ export function PersoHeroCard({ choice, now }: { choice: HeroChoice; now: number
 }
 
 function HeroButtons({ choice }: { choice: HeroChoice }) {
+  const copy = todayCopy.hero;
   switch (choice.kind) {
     case 'run':
       return (

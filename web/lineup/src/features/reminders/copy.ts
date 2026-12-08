@@ -1,20 +1,24 @@
 /** The words of Rappels (the native `Reminders.xcstrings`), the same screens in Pro and Perso. */
 
+import { localized, pluralEn, pluralFr } from '../../shared/i18n';
+
 const NNBSP = ' ';
 const NBSP = ' ';
-const plural = (n: number, one: string, other: string) => (Math.abs(n) < 2 ? one : other);
 
-export const remindersCopy = {
+const fr = {
   title: 'Rappels',
   titleIn: (space: string) => `Rappels ${space}`,
   new: 'Nouveau rappel',
   empty: 'Aucun rappel.',
-  count: (n: number) => `${n} ${plural(n, 'rappel', 'rappels')}`,
+  count: (n: number) => `${n} ${pluralFr(n, 'rappel', 'rappels')}`,
   expand: 'Déplier',
   collapse: 'Replier',
   checkbox: (action: string, title: string) => `${action}, ${title}`,
   folder: (name: string) => `dossier ${name}`,
   machine: (name: string) => `ordinateur ${name}`,
+  /** Monday first, as the repetition's days are numbered. */
+  weekdays: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'],
+  weekdayLetters: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
 
   section: {
     now: 'Maintenant',
@@ -69,6 +73,7 @@ export const remindersCopy = {
     edit: 'Modifier',
     delete: 'Supprimer',
     deleteLong: 'Supprimer le rappel',
+    deleteKey: 'Suppr',
     moveToPro: 'Déplacer vers Pro',
     moveToPerso: 'Déplacer vers Perso',
     more: 'Plus',
@@ -175,3 +180,180 @@ export const remindersCopy = {
     undo: 'Annuler',
   },
 };
+
+const en: typeof fr = {
+  title: 'Reminders',
+  titleIn: (space: string) => `${space} reminders`,
+  new: 'New reminder',
+  empty: 'No reminders.',
+  count: (n: number) => `${n} ${pluralEn(n, 'reminder', 'reminders')}`,
+  expand: 'Expand',
+  collapse: 'Collapse',
+  checkbox: (action: string, title: string) => `${action}, ${title}`,
+  folder: (name: string) => `folder ${name}`,
+  machine: (name: string) => `computer ${name}`,
+  weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  weekdayLetters: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+
+  section: {
+    now: 'Now',
+    later: 'Upcoming',
+    expired: 'Expired',
+    expiredFooter: 'Expired reminders don’t show up anywhere else.',
+    past: 'Done',
+  },
+
+  group: {
+    general: 'General',
+    machineOnly: (machine: string) => `${machine} only`,
+  },
+
+  day: {
+    today: 'today',
+    tomorrow: 'tomorrow',
+    yesterday: 'yesterday',
+  },
+
+  repeat: {
+    day: 'every day',
+    weekday: 'on weekdays',
+    month: 'every month',
+    everyDays: (n: number) => `every ${n}${NBSP}days`,
+    weekly: (days: string) => `every ${days}`,
+  },
+
+  context: {
+    due: 'to do',
+    next: (when: string) => `next: ${when}`,
+    doneToday: 'done today',
+    until: (day: string) => `until ${day}`,
+    expired: (day: string) => `expired on ${day}`,
+    closedRelative: (day: string) => `done ${day}`,
+    closedOn: (day: string) => `done on ${day}`,
+  },
+
+  action: {
+    done: 'Mark as done',
+    doneShort: 'Done',
+    doneToday: 'Done for today',
+    snooze: 'Snooze',
+    snoozeTomorrow: 'Tomorrow',
+    snoozeNextMonday: 'Next Monday',
+    snoozePick: 'Pick a date…',
+    stop: 'Stop',
+    stopLong: 'Stop this reminder',
+    stopTitle: 'Stop this reminder for good?',
+    stopMessage: (title: string) => `“${title}” won’t come back. You can restore it from Done.`,
+    restore: 'Restore',
+    edit: 'Edit',
+    delete: 'Delete',
+    deleteLong: 'Delete reminder',
+    deleteKey: 'Del',
+    moveToPro: 'Move to Pro',
+    moveToPerso: 'Move to Perso',
+    more: 'More',
+  },
+
+  detail: {
+    title: 'Reminder',
+    when: 'When',
+    start: 'Start',
+    time: 'Time',
+    times: 'Times',
+    repeat: 'Repeat',
+    until: 'Until',
+    next: 'Next time',
+    lastDone: 'Last done',
+    closed: 'Done',
+    details: 'Details',
+    filing: 'Filing',
+    space: 'Space',
+    group: 'Group',
+    folder: 'Folder',
+    machine: 'Computer',
+    readOnly: 'This reminder is edited on a computer.',
+    computerCaption: 'Changed on a computer.',
+    state: {
+      due: 'Now',
+      later: 'Upcoming',
+      expired: 'Expired',
+      past: 'Done',
+    },
+  },
+
+  form: {
+    newTitle: 'New reminder',
+    editTitle: 'Edit reminder',
+    title: 'Title',
+    titleError: 'A title is needed.',
+    when: 'When',
+    start: 'Start',
+    startError: 'A start date is needed.',
+    time: 'Time',
+    until: 'Until',
+    untilError: 'The end can’t come before the start.',
+    repeat: 'Repeat',
+    repeatError: 'This repetition doesn’t work. Pick another one.',
+    never: 'Never',
+    daily: 'Every day',
+    weekdays: 'On weekdays',
+    weeklyOn: (day: string) => `Every ${day}`,
+    monthly: 'Every month',
+    custom: 'Custom…',
+    customMode: 'Custom',
+    customDays: 'Days of the week',
+    customInterval: 'Every N days',
+    everyDays: (n: number) => `Every ${n}${NBSP}days`,
+    times: 'Times',
+    timeItem: (n: number) => `Time ${n}`,
+    addTime: 'Add a time',
+    removeTime: 'Remove this time',
+    space: 'Space',
+    group: 'Group',
+    groupPlaceholder: 'None',
+    groupUse: (group: string) => `Group ${group}`,
+    details: 'Details',
+    detailsPlaceholder: 'Empty: the title is enough.',
+    counter: (count: string, limit: string) => `${count} / ${limit}`,
+    filing: 'Filing',
+    save: 'Save',
+    cancel: 'Cancel',
+    draft: 'Your draft',
+    draftFooter: 'The form shows the latest version. “Use” puts back a value from your draft; Save sends what the form shows.',
+    draftTake: 'Use',
+    draftEmpty: 'Empty',
+    discardTitle: 'Discard your changes?',
+    discardConfirm: 'Discard',
+    discardKeep: 'Keep editing',
+  },
+
+  quickAdd: {
+    label: 'Add a reminder',
+    placeholder: 'Call the accountant tomorrow 9am…',
+    preview: (when: string, title: string) => `Reminder · ${when} · ${title}`,
+  },
+
+  snooze: {
+    title: 'Snooze',
+    other: 'Another date',
+    day: 'Day',
+    time: 'Time',
+    confirm: 'Snooze',
+    preview: (when: string) => `New date: ${when}`,
+  },
+
+  toast: {
+    created: 'Reminder created',
+    saved: 'Reminder saved',
+    done: 'Reminder done',
+    deleted: 'Reminder deleted',
+    restored: 'Reminder restored',
+    stopped: 'Reminder stopped',
+    snoozed: (when: string) => `Snoozed: ${when}`,
+    movedToPro: 'Moved to Pro',
+    movedToPerso: 'Moved to Perso',
+    undo: 'Undo',
+  },
+};
+
+export const remindersCopy = localized({ fr, en });

@@ -6,6 +6,7 @@
 import type { Ingredient, Step, StepsGuide } from '../../api/guides';
 import type { MealMoment } from '../../api/meals';
 import { number } from '../../shared/format';
+import { language, listOf } from '../../shared/i18n';
 import { recipesCopy as copy } from './copy';
 
 // --- Quantities ------------------------------------------------------------------------------
@@ -135,7 +136,7 @@ export const ASK_TEXT_LIMIT = 2000;
 
 function andList(items: string[]): string {
   try {
-    return new Intl.ListFormat('fr', { type: 'conjunction' }).format(items);
+    return listOf(items);
   } catch {
     return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')}${copy.ask.prompt.and}${items[items.length - 1]}`;
   }
@@ -169,7 +170,7 @@ export function startingIngredients(guide: StepsGuide | null | undefined): strin
   const seen = new Set<string>();
   const names: string[] = [];
   for (const { name } of guide.ingredients) {
-    const lower = name.trim().toLocaleLowerCase('fr');
+    const lower = name.trim().toLocaleLowerCase(language());
     if (lower && !seen.has(lower)) {
       seen.add(lower);
       names.push(lower);

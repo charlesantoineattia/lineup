@@ -16,18 +16,8 @@ import { Icon, type IconName } from './Icon';
 /** DESIGN §4.2. */
 export type ItemStatus = 'attention' | 'waiting' | 'running' | 'ready' | 'acknowledged' | 'quiet' | 'parked';
 
-const STATUS_WORD: Record<ItemStatus, string> = {
-  attention: commonCopy.status.attention,
-  waiting: commonCopy.status.waiting,
-  running: commonCopy.status.running,
-  ready: commonCopy.status.ready,
-  acknowledged: commonCopy.status.acknowledged,
-  quiet: commonCopy.status.quiet,
-  parked: commonCopy.status.parked,
-};
-
 export function statusWord(status: ItemStatus): string {
-  return STATUS_WORD[status];
+  return commonCopy.status[status];
 }
 
 /** The status colour family of a state: what tints its glyph and its context words. */

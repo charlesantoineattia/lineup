@@ -7,10 +7,10 @@
 import type { GuideKind } from '../../api/guides';
 import type { MealMoment } from '../../api/meals';
 import { assistantName, ofAssistant } from '../../shared/assistant';
+import { localized, pluralEn, pluralFr } from '../../shared/i18n';
 
 type StepsKind = Exclude<GuideKind, 'workout'>;
 
-const plural = (n: number, one: string, other: string) => (Math.abs(n) < 2 ? one : other);
 const byKind = (kind: StepsKind, recipe: string, guide: string) => (kind === 'guide' ? guide : recipe);
 
 /** "45 s", "5 min", "7 min 30", "1 h", "1 h 05" (HubCore `Formatters.duration`). */
@@ -25,7 +25,7 @@ export function durationText(seconds: number): string {
   return left > 0 ? `${hours} h ${String(left).padStart(2, '0')}` : `${hours} h`;
 }
 
-export const recipesCopy = {
+const fr = {
   recipes: 'Recettes',
   guides: 'Guides',
   listTitle: (kind: StepsKind) => byKind(kind, 'Recettes', 'Guides'),
@@ -43,7 +43,7 @@ export const recipesCopy = {
   stopStepper: 'Arrêter le pas à pas',
   stepsTitle: 'Étapes',
   timersTitle: 'Minuteurs en cours',
-  steps: (n: number) => `${n} ${plural(n, 'étape', 'étapes')}`,
+  steps: (n: number) => `${n} ${pluralFr(n,'étape', 'étapes')}`,
   stepPosition: (n: number, total: number) => `Étape ${n} sur ${total}`,
   stepNumber: (n: number) => `Étape ${n}`,
   inProgress: (n: number) => `En cours · étape ${n}`,
@@ -126,7 +126,7 @@ export const recipesCopy = {
   meal: {
     title: 'Ajouter comme repas',
     portions: 'Portions mangées',
-    portion: (value: string, amount: number) => `${value} ${plural(amount, 'portion', 'portions')}`,
+    portion: (value: string, amount: number) => `${value} ${pluralFr(amount,'portion', 'portions')}`,
     makes: (servings: string) => `La recette fait : ${servings}`,
     when: 'Quand',
     date: 'Jour',
@@ -233,7 +233,7 @@ export const recipesCopy = {
     get running() {
       return `${assistantName()} cherche des recettes…`;
     },
-    done: (n: number) => `${n} ${plural(n, `nouvelle recette ${ofAssistant()}`, `nouvelles recettes ${ofAssistant()}`)}`,
+    done: (n: number) => `${n} ${pluralFr(n,`nouvelle recette ${ofAssistant()}`, `nouvelles recettes ${ofAssistant()}`)}`,
     get doneNone() {
       return `${assistantName()} a répondu dans le chat.`;
     },
@@ -243,3 +243,218 @@ export const recipesCopy = {
     dismiss: 'Fermer',
   },
 };
+
+const en: typeof fr = {
+  recipes: 'Recipes',
+  guides: 'Guides',
+  listTitle: (kind: StepsKind) => byKind(kind, 'Recipes', 'Guides'),
+  kicker: (kind: StepsKind) => byKind(kind, 'Recipe', 'Guide'),
+  checklistTitle: (kind: StepsKind) => byKind(kind, 'Ingredients', 'Equipment'),
+
+  get empty() {
+    return `Nothing here yet: ask ${assistantName()}.`;
+  },
+  start: 'Start step by step',
+  startShort: 'Start',
+  resume: 'Resume step by step',
+  resumeShort: 'Resume',
+  restart: 'Start over',
+  stopStepper: 'Stop step by step',
+  stepsTitle: 'Steps',
+  timersTitle: 'Running timers',
+  steps: (n: number) => `${n} ${pluralEn(n, 'step', 'steps')}`,
+  stepPosition: (n: number, total: number) => `Step ${n} of ${total}`,
+  stepNumber: (n: number) => `Step ${n}`,
+  inProgress: (n: number) => `In progress · step ${n}`,
+  duration: (minutes: number) => durationText(minutes * 60),
+
+  checklist: {
+    uncheckAll: 'Uncheck all',
+    empty: 'Nothing to prepare.',
+    count: (n: number, total: number) => `${n} of ${total}`,
+  },
+
+  scale: {
+    label: 'Quantities for',
+    less: 'One serving less',
+    more: 'One serving more',
+    recipeMakes: (servings: string) => `The recipe is written for ${servings}.`,
+    reset: 'Back to the recipe’s quantities',
+  },
+
+  stepper: {
+    previous: 'Previous',
+    next: 'Next',
+    finish: 'Done',
+    get noSteps() {
+      return `No steps yet: ask ${assistantName()} to write them.`;
+    },
+    progress: 'Progress',
+    close: 'Close',
+    done: (kind: StepsKind) => byKind(kind, 'Enjoy your meal!', 'All done!'),
+    goTo: (n: number) => `Go to step ${n}`,
+  },
+
+  timer: {
+    button: (duration: string, label: string) => `${duration} · ${label}`,
+    spoken: (label: string, duration: string) => `Start the ${label} timer, ${duration}`,
+    alreadyRunning: (label: string) => `“${label}” is already running.`,
+    expired: (label: string) => `${label}: time’s up!`,
+    stop: 'Stop',
+    pause: 'Pause',
+    resume: 'Resume',
+    addMinute: '+1 min',
+    addMinuteSpoken: 'Add one minute',
+    cancel: 'Cancel the timer',
+    stepLabel: (n: number) => `Step ${n}`,
+  },
+
+  action: {
+    more: 'More',
+    addMeal: 'Add as a meal',
+    edit: 'Edit',
+    get askAssistant() {
+      return `Ask ${assistantName()}`;
+    },
+    see: 'View',
+    delete: (kind: StepsKind) => byKind(kind, 'Delete the recipe', 'Delete the guide'),
+    deleteConfirm: 'Delete',
+  },
+
+  delete: {
+    title: (kind: StepsKind) => byKind(kind, 'Delete this recipe?', 'Delete this guide?'),
+    message: (_kind: StepsKind) =>
+      `It stays in the bin for 30 days: ${assistantName()} can bring it back if you ask.`,
+  },
+
+  toast: {
+    deleted: (kind: StepsKind) => byKind(kind, 'Recipe deleted', 'Guide deleted'),
+    saved: (kind: StepsKind) => byKind(kind, 'Recipe saved', 'Guide saved'),
+    mealAdded: (title: string) => `Added to the journal: ${title}`,
+    get asked() {
+      return `Request sent: ${assistantName()} answers in the chat.`;
+    },
+    undo: 'Undo',
+  },
+
+  meal: {
+    title: 'Add as a meal',
+    portions: 'Servings eaten',
+    portion: (value: string, amount: number) => `${value} ${pluralEn(amount, 'serving', 'servings')}`,
+    makes: (servings: string) => `The recipe makes: ${servings}`,
+    when: 'When',
+    date: 'Day',
+    time: 'Time',
+    moment: 'Meal',
+    get footnote() {
+      return `${assistantName()} estimates the share eaten from the recipe’s ingredients.`;
+    },
+    save: 'Add',
+    less: 'Half a serving less',
+    more: 'Half a serving more',
+  },
+
+  moments: {
+    breakfast: 'Breakfast',
+    lunch: 'Lunch',
+    snack: 'Snack',
+    aperitif: 'Aperitif',
+    dinner: 'Dinner',
+  },
+
+  edit: {
+    title: (kind: StepsKind) => byKind(kind, 'Edit the recipe', 'Edit the guide'),
+    name: 'Title',
+    servings: 'Servings',
+    servingsPlaceholder: '4 people',
+    duration: 'Total time',
+    durationNone: 'Not set',
+    durationLess: 'Five minutes less',
+    durationMore: 'Five minutes more',
+    description: 'Description',
+    addIngredient: 'Add an ingredient',
+    addStep: 'Add a step',
+    ingredient: (n: number) => `Ingredient ${n}`,
+    ingredientName: 'Ingredient',
+    quantity: 'Quantity',
+    group: 'Group (optional)',
+    stepTitle: 'Title (optional)',
+    stepText: 'What to do',
+    timer: 'Timer',
+    timerMinutes: 'Minutes',
+    timerSeconds: 'Seconds',
+    timerLabel: 'Timer name',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    remove: 'Remove',
+    currentVersion: 'Version saved elsewhere',
+    useCurrent: 'Use this version',
+    save: 'Save',
+    cancel: 'Cancel',
+    error: {
+      title: 'A title, at least.',
+      steps: 'One step, at least.',
+      step: 'Each step says what to do.',
+      ingredient: 'Each ingredient has a name.',
+    },
+    discardTitle: 'Discard the changes?',
+    discardConfirm: 'Discard',
+    discardKeep: 'Keep editing',
+  },
+
+  ask: {
+    get title() {
+      return `Ask ${assistantName()}`;
+    },
+    ingredients: 'Ingredients',
+    ingredientPlaceholder: 'Courgette, feta…',
+    add: 'Add',
+    remove: (name: string) => `Remove ${name}`,
+    options: 'Options',
+    count: 'Number of recipes',
+    fewer: 'One recipe fewer',
+    more: 'One recipe more',
+    maxTime: 'Maximum time',
+    servings: 'People',
+    any: 'Any',
+    get message() {
+      return `Message to ${assistantName()}`;
+    },
+    rewrite: 'Rewrite from the options',
+    get footnote() {
+      return `${assistantName()} answers in the chat; the saved recipes show up here.`;
+    },
+    send: 'Send',
+    counter: (n: string, limit: string) => `${n} of ${limit}`,
+    get disabled() {
+      return `No chat is connected to the server: ${assistantName()} can’t answer.`;
+    },
+    prompt: {
+      oneFree: 'Suggest a recipe.',
+      manyFree: (n: number) => `Suggest ${n} recipes.`,
+      one: (list: string) => `Suggest a recipe with ${list}.`,
+      many: (n: number, list: string) => `Suggest ${n} recipes with ${list}.`,
+      time: (minutes: number) => `${minutes} minutes maximum.`,
+      servings: (n: number) => `For ${n} people.`,
+      saveOne: 'Save it to my recipes.',
+      saveMany: 'Save them to my recipes.',
+      and: ' and ',
+    },
+  },
+
+  assistant: {
+    get running() {
+      return `${assistantName()} is looking for recipes…`;
+    },
+    done: (n: number) => `${n} new ${pluralEn(n, 'recipe', 'recipes')} from ${assistantName()}`,
+    get doneNone() {
+      return `${assistantName()} answered in the chat.`;
+    },
+    get failed() {
+      return `${assistantName()} couldn’t answer: check the chat.`;
+    },
+    dismiss: 'Close',
+  },
+};
+
+export const recipesCopy = localized({ fr, en });
