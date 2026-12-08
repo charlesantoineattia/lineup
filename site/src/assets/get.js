@@ -4,6 +4,8 @@
 // this site (nothing is sent anywhere), not to the provider (it gets the hash), not to the
 // server's logs (what follows "#" is never sent with a request).
 
+import { wireCopy } from './copy.js';
+
 // The setup page's alphabet (scripts/setup_web.py): no 0/O, 1/I/L, U/V to mix up.
 export const ALPHABET = '23456789ABCDEFGHJKMNPQRSTWXYZ';
 export const SECRET_LENGTH = 27; // about 131 bits
@@ -46,6 +48,20 @@ export function setupLink(address, secret) {
   return `https://${address}/setup#${secret}`;
 }
 
+/**
+ * A secret and its block, the hash worked out ahead: "Copy the block" pressed before "Make
+ * my block" makes the block and copies it in the same click, with no wait that would cost
+ * the click its right to write to the clipboard. The secret is kept only once used.
+ */
+export function prepare(generic, secret = makeSecret(), hash = hashSecret) {
+  const next = { secret, block: null };
+  next.ready = hash(secret).then((digest) => {
+    next.block = withHash(generic, digest);
+    return next;
+  });
+  return next;
+}
+
 function wire() {
   const block = document.getElementById('cloud-config');
   const make = document.getElementById('make-block');
@@ -53,27 +69,57 @@ function wire() {
   const form = document.getElementById('open-setup');
   const input = document.getElementById('server-address');
   const open = document.getElementById('open-link');
+  const status = document.getElementById('copy-status');
   if (!block || !make || !form) return;
   const generic = block.textContent;
 
-  async function show(secret) {
-    block.textContent = withHash(generic, await hashSecret(secret));
+  function show(made) {
+    sessionStorage.setItem(KEY, made.secret);
+    block.textContent = made.block;
     block.dataset.made = 'yes';
-    copy.hidden = false;
     form.hidden = false;
   }
 
+  // The next block to show; taken, it is replaced at once by a new one.
+  let next = null;
+  function take() {
+    const taken = next;
+    next = prepare(generic);
+    return taken;
+  }
+
+  // Never a block without the hash on the clipboard: until it is made, the block cannot be
+  // selected (site.css) and its Copy button makes it first. Without this script the block
+  // stays selectable: the server then shows a setup code on its console instead.
+  block.dataset.made = 'no';
   const kept = sessionStorage.getItem(KEY);
-  if (kept) show(kept);
+  next = kept ? prepare(generic, kept) : prepare(generic);
+  const restoring = kept ? take().ready.then(show) : null;
   make.addEventListener('click', async () => {
-    const secret = makeSecret();
-    sessionStorage.setItem(KEY, secret);
-    await show(secret);
+    const taken = take();
+    show(taken.block ? taken : await taken.ready);
   });
-  copy.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(block.textContent);
-    copy.textContent = copy.dataset.done;
+  wireCopy(copy, {
+    block,
+    status,
+    before() {
+      if (block.dataset.made === 'yes') return undefined;
+      if (restoring) return restoring.then(() => undefined);
+      const taken = take();
+      if (taken.block) {
+        show(taken);
+        return copy.dataset.made;
+      }
+      return taken.ready.then((made) => {
+        show(made);
+        return copy.dataset.made;
+      });
+    },
   });
+  for (const button of document.querySelectorAll('button[data-copy]')) {
+    const target = document.getElementById(button.dataset.copy);
+    if (target) wireCopy(button, { block: target, status });
+  }
   input.addEventListener('input', () => {
     const address = serverAddress(input.value);
     const secret = sessionStorage.getItem(KEY);

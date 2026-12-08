@@ -283,6 +283,29 @@ def test_the_page_reads_links_as_the_agent_does():
     assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-2000:]
 
 
+@pytest.mark.skipif(NODE is None, reason="needs Node.js")
+def test_get_it_makes_the_block_and_copies_it_with_its_hash():
+    result = subprocess.run(
+        [NODE, "--test", "tests/get.test.js", "tests/copy.test.js"],
+        cwd=SITE,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-2000:]
+
+
+def test_every_copy_button_has_its_words_in_both_languages(tmp_path):
+    out = built(tmp_path)
+    assert (out / "assets" / "copy.js").is_file()
+    for lang, copied in (("en", "Copied"), ("fr", "Copié")):
+        page = (out / lang / "index.html").read_text()
+        assert 'id="copy-block"' in page and 'data-copy="install-command"' in page
+        assert f'data-done="{copied}"' in page and 'id="copy-status"' in page
+        assert "{{" not in page
+    doc = (out / "fr" / "docs" / "install" / "index.html").read_text()
+    assert 'id="copy-status"' in doc and 'data-copy="Copier"' in doc
+
+
 def test_nginx_sends_the_headers_serves_the_association_as_json_and_logs_no_hub():
     conf = (SITE / "nginx.conf").read_text()
     headers = (SITE / "site-headers.conf").read_text()

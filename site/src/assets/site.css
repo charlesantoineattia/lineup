@@ -224,7 +224,10 @@ main {
   align-items: center;
   min-height: 48px;
   padding: 0 22px;
+  border: 0;
   border-radius: 999px;
+  font-family: inherit;
+  cursor: pointer;
   background: var(--tint);
   color: var(--tint-contrast);
   font-weight: 600;
@@ -581,6 +584,55 @@ h2 {
 
 .get .note {
   font-size: 13.5px;
+}
+
+/* Until it holds the hash, the block cannot be selected: its Copy button makes it first */
+#cloud-config[data-made="no"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Copy buttons sit under their block, outside what scrolls, so a phone always shows them */
+.copy-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+/* As wide as the block above it: 44em at the block's 12.5px */
+.get > .copy-row {
+  max-width: 550px;
+  margin-top: 8px;
+}
+
+.button.small {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14.5px;
+}
+
+.button .tick {
+  margin-left: 0.3em;
+}
+
+/* The text area the copy falls back on, off screen */
+.copy-buffer {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  font-size: 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .open-setup {

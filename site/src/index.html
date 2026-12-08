@@ -145,7 +145,7 @@
         <p>{{get_step2_text}}</p>
         <p><button class="button" type="button" id="make-block">{{get_make}}</button></p>
         <pre class="block"><code id="cloud-config">[[cloud_config]]</code></pre>
-        <p><button class="button secondary" type="button" id="copy-block" data-done="{{get_copied}}" hidden>{{get_copy}}</button></p>
+        <p class="copy-row"><button class="button secondary" type="button" id="copy-block" data-done="{{copied}}" data-said="{{get_copy_said}}" data-made="{{get_made_copied}}" data-failed="{{copy_failed}}" hidden>{{get_copy}}</button></p>
         <p class="note">{{get_block_note}}</p>
       </li>
       <li>
@@ -160,7 +160,9 @@
       </li>
     </ol>
     <p>{{get_terminal}}</p>
-    <pre class="block"><code>[[install_command]]</code></pre>
+    <pre class="block"><code id="install-command">[[install_command]]</code></pre>
+    <p class="copy-row"><button class="button secondary small" type="button" data-copy="install-command" data-done="{{copied}}" data-said="{{copy_said}}" data-failed="{{copy_failed}}" hidden>{{copy}}</button></p>
+    <p id="copy-status" class="visually-hidden" role="status" aria-live="polite"></p>
     <p><a class="more" href="{{install_url}}">{{get_guide}}</a> · <a class="more" href="{{setup_url}}">{{host_link}}</a></p>
     <p class="next">{{promise_next}}</p>
   </section>
