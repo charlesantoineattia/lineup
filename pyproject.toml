@@ -178,6 +178,8 @@ extend-immutable-calls = ["fastapi.Depends"]
 "tests/test_hub_backup.py" = ["S105", "S106", "S603"]
 # Runs the installed shellcheck, when there is one, and looks for /tmp paths in scripts.
 "tests/test_deploy.py" = ["S105", "S106", "S108", "S603", "S607"]
+# Log lines as the agent writes them, long on purpose.
+"tests/test_diagnose.py" = ["S105", "S106", "E501"]
 # Runs scripts/update.sh on git repositories made in tmp, with a stand-in for docker.
 "tests/test_update_script.py" = ["S105", "S106", "S603", "S607"]
 # Runs scripts/dc with stand-ins for docker and doppler.

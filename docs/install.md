@@ -239,6 +239,7 @@ Run as root (`sudo lineup ...`):
 | `lineup setup --terminal` | The questions of [setup.md](setup.md) here instead (`scripts/setup.py`), then builds and starts the agent. Run again: add features, or start over. |
 | `lineup status` | What runs, and whether the agent answers. |
 | `lineup logs` | The agent's log, as it goes (Ctrl-C to stop). |
+| `lineup diagnose` | A file to share when stuck (below), in `/root`, readable by root only. |
 | `lineup start`, `lineup stop` | Start or stop it. |
 | `lineup update` | Fetches the newest code of the branch, rebuilds, restarts. On a release tag, `git -C /opt/lineup checkout v1.2.3` first. |
 
@@ -247,6 +248,16 @@ Everything else works as in [setup.md](setup.md): `cd /opt/lineup` and use `scri
 
 **At boot**, `lineup.service` runs `lineup start --boot` once Docker runs: the containers
 come back; a server not set up yet opens its page again, with a new code on its console.
+
+**When it is stuck**, `sudo lineup diagnose` writes a diagnostic to send to whoever helps
+you ([scripts/diagnose.py](../scripts/diagnose.py)); when the start fails during setup, the
+setup page offers the same file to download. It says what runs (the machine, the
+versions, the containers), every setting's name with a value only for the choices (the
+provider, the model, on or off), and the log lines that say how it runs: errors,
+warnings, what is on and off. No secret by construction: a value of `.env` is never
+shown, the logs keep no line about what the assistant read or was told, and what is left
+loses anything that looks like a key or token, e-mail and IP addresses, URL queries and
+anything in quotes. It is plain text: read it before you send it.
 
 **To remove it**: `sudo lineup stop`, `sudo systemctl disable lineup.service
 lineup-apply.path`, then delete `/opt/lineup`, `/etc/lineup`, `/var/lib/lineup`,

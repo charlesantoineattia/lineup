@@ -9,6 +9,7 @@
 #   lineup stop              stop it
 #   lineup status            what runs, and whether the agent answers
 #   lineup logs              the agent's log (follows it; Ctrl-C to stop)
+#   lineup diagnose          a file to share when stuck, with no secret in it
 #   lineup update            fetch the newest code of the branch, rebuild, restart
 #   lineup configured        exit 0 once .env is written
 set -eu
@@ -107,7 +108,8 @@ close_page() {
   # The page and what it could write go; root's mark that answers were taken stays.
   setup_compose rm -sf setup >/dev/null 2>&1 || true
   rm -rf "$DROP"
-  rm -f "$STATUS/pair.json" "$STATUS/pair-count" "$STATUS/given.sha256" "$STATUS/apply-status"
+  rm -f "$STATUS/pair.json" "$STATUS/pair-count" "$STATUS/given.sha256" "$STATUS/apply-status" \
+    "$STATUS/diagnostic.txt"
 }
 
 close_later() {
@@ -116,6 +118,17 @@ close_later() {
   systemd-run --quiet --collect --on-active=1800 --unit="lineup-setup-close-$(date +%s)" \
     "$(readlink -f "$0")" setup-close >/dev/null 2>&1 \
     || say "could not schedule the page's closing: run  sudo lineup setup-close  in 30 minutes"
+}
+
+diagnose_for_page() {
+  # The start failed: a secret-free diagnostic (scripts/diagnose.py) the page offers to
+  # download, readable by root and the page's group only, written through a new file.
+  if python3 scripts/diagnose.py --env .env --status "$STATUS" >"$STATUS/.diagnostic.new" 2>/dev/null \
+    && chown "root:$PAGE_UID" "$STATUS/.diagnostic.new" && chmod 640 "$STATUS/.diagnostic.new"; then
+    mv -f "$STATUS/.diagnostic.new" "$STATUS/diagnostic.txt"
+  else
+    rm -f "$STATUS/.diagnostic.new"
+  fi
 }
 
 command=${1:-status}
@@ -188,9 +201,11 @@ case "$command" in
             --marker "$STATUS/applied" >>"$STATUS/apply.log" 2>&1; then
             echo ready >"$STATUS/apply-status"
           else
+            diagnose_for_page
             echo failed >"$STATUS/apply-status"
           fi
         else
+          diagnose_for_page
           echo failed >"$STATUS/apply-status"
         fi
       fi
@@ -248,6 +263,14 @@ case "$command" in
     ;;
   logs)
     scripts/dc logs --tail 200 -f agent
+    ;;
+  diagnose)
+    # A file to share when stuck: no secret in it by construction (scripts/diagnose.py).
+    need_root diagnose
+    out="/root/lineup-diagnostic-$(date -u +%Y%m%dT%H%M%SZ).txt"
+    umask 077
+    python3 scripts/diagnose.py --env .env --status "$STATUS" >"$out"
+    say "written: $out (read it before you share it)"
     ;;
   update)
     need_root update

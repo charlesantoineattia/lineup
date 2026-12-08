@@ -616,6 +616,15 @@ class Setup:
             healthy = False
         return {"stage": "ready" if healthy else stage if stage != "ready" else "starting"}
 
+    def diagnostic(self) -> bytes | None:
+        """The diagnostic root wrote when the start failed (scripts/diagnose.py, through
+        deploy/lineup): secret-free by construction, for the user to share."""
+        try:
+            data = (self.status / "diagnostic.txt").read_bytes()
+        except OSError:
+            return None
+        return data[: 512 * 1024] or None
+
     def _shown_pair(self, link: str, expires_at: object) -> tuple[int, dict]:
         if not re.fullmatch(r"hub://pair\?host=[A-Za-z0-9.:%\[\]-]+&code=[A-Z0-9-]+", link):
             return 503, {"error": "agent"}
@@ -784,7 +793,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(200, {"csrf": csrf, **self.app.defaults()})
             return
-        if path not in {"/setup/api/progress", "/setup/api/pair.svg"}:
+        if path not in {"/setup/api/progress", "/setup/api/pair.svg", "/setup/api/diagnostic"}:
             self._send(404, b"", "text/plain")
             return
         if not self.app.session(self._cookie(), None, write=False):
@@ -794,6 +803,13 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, self.app.progress())
         elif path == "/setup/api/pair.svg" and self.app.pair_link:
             self._send(200, qr_svg(self.app.pair_link).encode(), "image/svg+xml")
+        elif path == "/setup/api/diagnostic" and (diagnostic := self.app.diagnostic()):
+            self._send(
+                200,
+                diagnostic,
+                "text/plain; charset=utf-8",
+                {"Content-Disposition": 'attachment; filename="lineup-diagnostic.txt"'},
+            )
         else:
             self._send(404, b"", "text/plain")
 
