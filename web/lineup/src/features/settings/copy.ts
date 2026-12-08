@@ -148,6 +148,17 @@ export const settingsCopy = {
     notSetUp: 'Il faut d’abord la mettre en place sur le serveur.',
   },
 
+  mainChannels: {
+    title: 'Discussion principale',
+    get footer() {
+      return `${assistantName()} t’écrit et te pose ses questions ici. La première réponse compte.`;
+    },
+    lastOne: 'Il en faut au moins une.',
+    notConfigured: 'Pas configuré',
+    off: 'Ce hub ne permet pas encore de choisir la discussion principale.',
+    refused: 'Le hub a refusé ce choix : il faut au moins une discussion, parmi celles configurées.',
+  },
+
   featureOff: {
     title: (label: string) => `« ${label} » est coupée sur ton hub`,
     titleUnknown: 'Cette fonctionnalité est coupée sur ton hub',

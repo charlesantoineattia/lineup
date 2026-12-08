@@ -1,0 +1,100 @@
+/**
+ * Réglages › Discussion principale: the chats where the assistant writes by itself and asks
+ * its questions (`/main-channels`). Each configured one is a switch, the last one on stays
+ * on, and the others the hub knows are shown greyed with what they need. Hidden while the
+ * hub does not offer it or has a single chat configured: there is nothing to choose then.
+ */
+
+import { useId } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { hub } from '../../api/hub';
+import { isHubError } from '../../api/errors';
+import { mainChannelsQuery, setMainChannels, withChannel, type MainChannel, type MainChannels } from '../../api/mainChannels';
+import { offers } from '../../shared/assistant';
+import { useToast } from '../../shared/toast';
+import { assistantErrorText, FormSection } from './AssistantParts';
+import { settingsCopy } from './copy';
+
+const copy = settingsCopy.mainChannels;
+
+export function mainChannelsErrorText(error: unknown): string {
+  if (isHubError(error, 'invalid')) return copy.refused;
+  return assistantErrorText(error, copy.off);
+}
+
+/** Whether there is a choice to show: two configured chats at least. */
+export function hasChoice(state: MainChannels | undefined): state is MainChannels {
+  return (state?.channels.filter((channel) => channel.configured).length ?? 0) >= 2;
+}
+
+export function MainChannelsSection() {
+  const offered = offers('main_channels');
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const query = mainChannelsQuery(hub);
+  const state = useQuery({ ...query, enabled: offered, retry: false });
+
+  if (!offered || !hasChoice(state.data)) return null;
+
+  const change = async (channel: MainChannel, on: boolean) => {
+    const before = queryClient.getQueryData(query.queryKey);
+    if (!before) return;
+    const wanted = withChannel(before, channel.id, on);
+    queryClient.setQueryData(query.queryKey, wanted);
+    try {
+      queryClient.setQueryData(query.queryKey, await setMainChannels(hub, wanted.main));
+    } catch (error) {
+      queryClient.setQueryData(query.queryKey, before);
+      toast.show({ text: mainChannelsErrorText(error) });
+    }
+  };
+
+  const onCount = state.data.channels.filter((channel) => channel.configured && channel.main).length;
+
+  return (
+    <FormSection title={copy.title} footer={copy.footer}>
+      {state.data.channels.map((channel) =>
+        channel.configured ? (
+          <ChannelSwitch
+            key={channel.id}
+            channel={channel}
+            locked={channel.main && onCount <= 1}
+            onChange={(on) => void change(channel, on)}
+          />
+        ) : (
+          <div key={channel.id} className="main-channel main-channel--off">
+            <span className="t-headline">{channel.label}</span>
+            <span className="t-subheadline">{copy.notConfigured}</span>
+            {channel.missing ? <span className="t-footnote">{channel.missing}</span> : null}
+          </div>
+        ),
+      )}
+    </FormSection>
+  );
+}
+
+function ChannelSwitch({ channel, locked, onChange }: { channel: MainChannel; locked: boolean; onChange: (on: boolean) => void }) {
+  const id = useId();
+  const reasonId = useId();
+  return (
+    <div className="main-channel">
+      <div className="form-row form-toggle">
+        <label htmlFor={id}>{channel.label}</label>
+        <input
+          id={id}
+          type="checkbox"
+          role="switch"
+          checked={channel.main}
+          disabled={locked}
+          aria-describedby={locked ? reasonId : undefined}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+      </div>
+      {locked ? (
+        <p id={reasonId} className="main-channel__reason t-footnote t-secondary">
+          {copy.lastOne}
+        </p>
+      ) : null}
+    </div>
+  );
+}

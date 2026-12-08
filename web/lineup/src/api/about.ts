@@ -27,6 +27,8 @@ export const FEATURES = [
   'portrait',
   'dreams',
   'location',
+  // Choosing the main chats in Réglages (`/main-channels`).
+  'main_channels',
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];

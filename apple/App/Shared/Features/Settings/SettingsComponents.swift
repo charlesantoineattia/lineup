@@ -50,7 +50,9 @@ extension SettingsRoute.Section {
         groups
             .map { group in
                 group.filter { section in
-                    if section == .assistant { return capabilities.offers(Place.assistant) }
+                    if section == .assistant {
+                        return capabilities.offers(Place.assistant) || capabilities.offers(.mainChannels)
+                    }
                     return section.feature.map(capabilities.offers) ?? true
                 }
             }

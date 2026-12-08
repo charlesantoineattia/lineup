@@ -1,0 +1,36 @@
+{
+  "channels": [
+    {
+      "id": "lineup",
+      "label": "Lineup",
+      "configured": true,
+      "main": true,
+      "missing": null
+    },
+    {
+      "id": "whatsapp",
+      "label": "WhatsApp",
+      "configured": true,
+      "main": true,
+      "missing": null
+    },
+    {
+      "id": "telegram",
+      "label": "Telegram",
+      "configured": false,
+      "main": false,
+      "missing": "Il faut TELEGRAM_BOT_TOKEN sur le serveur."
+    }
+  ],
+  "main": [
+    "lineup",
+    "whatsapp"
+  ],
+  "default": [
+    "whatsapp",
+    "lineup"
+  ],
+  "chosen_in_app": true,
+  "updated_at": "2026-11-26T14:12:00Z",
+  "updated_by": "dev_7f3a"
+}

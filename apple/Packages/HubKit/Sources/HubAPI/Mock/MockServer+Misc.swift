@@ -106,6 +106,37 @@ extension MockServer {
         }
     }
 
+    /// `GET /main-channels`, `PUT /main-channels`: the hub's checks, at least one main chat and
+    /// only configured ones.
+    func mainChannelsRoute(_ request: MockRequest, parts: [String]) throws(APIError) -> MockResponse {
+        guard parts.count == 1 else { throw .notFound }
+        switch request.method {
+        case "GET":
+            return .json(db.mainChannels)
+        case "PUT":
+            let wanted = try request.decode(MainChannelsUpdate.self).main
+            guard !wanted.isEmpty else { throw .invalid(field: "main", detail: "Keep at least one main channel.") }
+            let configured = Set(db.mainChannels.configured.map(\.id))
+            if let refused = wanted.first(where: { !configured.contains($0) }) {
+                throw .invalid(field: "main", detail: "Not a configured channel: \(refused).")
+            }
+            var answer = db.mainChannels
+            answer.channels = answer.channels.map { channel in
+                var copy = channel
+                copy.main = wanted.contains(channel.id)
+                return copy
+            }
+            answer.main = answer.channels.filter(\.main).map(\.id)
+            answer.chosenInApp = true
+            answer.updatedAt = db.clock.now
+            answer.updatedBy = "dev_demo"
+            db.mainChannels = answer
+            return .json(answer)
+        default:
+            throw .notFound
+        }
+    }
+
     static let demoFeatures: [FeatureState] = [
         ("reminders", "Rappels"), ("handoffs", "Passations"), ("tasks", "Tâches de l’assistant"),
         ("requests", "Demandes à l’assistant"), ("jobs", "Tâches de code"), ("kb", "Base de connaissances"),

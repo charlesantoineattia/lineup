@@ -76,6 +76,19 @@ public enum Routes {
         }
     }
 
+    /// Where the assistant writes by itself and asks its questions (hub-api.md, main channels).
+    public enum MainChannels {
+        /// Every chat the hub knows, and which are main; what they need in French.
+        public static func get() -> Endpoint<HubCore.MainChannels> {
+            .get("/main-channels", query: [QueryItem("lang", "fr")])
+        }
+
+        /// The main chats, for every device: at least one, among the configured ones.
+        public static func set(_ main: [String]) -> Endpoint<HubCore.MainChannels> {
+            .send(.put, "/main-channels", body: MainChannelsUpdate(main: main), query: [QueryItem("lang", "fr")])
+        }
+    }
+
     // MARK: Settings, overview, freshness (§3 to §5)
 
     public static func settings() -> Endpoint<HubSettings> { .get("/settings") }

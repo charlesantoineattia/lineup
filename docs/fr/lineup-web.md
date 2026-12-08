@@ -1,6 +1,6 @@
 ---
 source: docs/lineup-web.md
-source-sha256: 8ba6a85431ca0f50789fbdb4f72a48721200b899fb237664ac8cced97b8e68a8
+source-sha256: f42afd01ad09c5c1ec66c1bd0d3083fb707037cb7acfc2c816267a9fda5d6284
 ---
 
 # Lineup sur le web
@@ -57,8 +57,10 @@ L'API du hub est décrite dans `docs/hub-api.md`. En plus, l'app lit une petite 
   tickets), `reminders`, `handoffs`, `sessions`, `knowledge`, `tasks` (les tâches de
   l'assistant), `guides` (programmes, recettes, guides), `meals`, `requests` (« Envoyer
   à… », « Demander à… »), `jobs` (une passation envoyée à une tâche de code), `followups`,
-  `sentinel` et `autonomy` (les trois écrans de Réglages), et `chat` (Discussion). Sans ce
-  champ, toutes les parties s'affichent. Une fonction que l'utilisateur a éteinte dans
+  `sentinel` et `autonomy` (les trois écrans de Réglages), `chat` (Discussion), et
+  `main_channels` (Réglages › Discussion principale : les discussions où l'assistant écrit
+  de lui-même et pose ses questions, `GET`/`PUT /main-channels`, affiché seulement avec au
+  moins deux discussions configurées). Sans ce champ, toutes les parties s'affichent. Une fonction que l'utilisateur a éteinte dans
   Réglages › Fonctionnalités n'est pas listée non plus
   ([hub-api.md](../hub-api.md#25-optional-features)) : ses entrées dans la barre latérale,
   ses lignes dans Aujourd’hui, ses verbes dans la palette et ses résultats de recherche
