@@ -1,0 +1,46 @@
+/* Mails (Perso): the grouped rows of Réglages › Autorisations, with a symbol per row. */
+.mail__header {
+  display: grid;
+  gap: var(--space-xxs);
+}
+.mail__inline-link {
+  color: var(--tint);
+}
+.mail-rule,
+.mail-action {
+  flex-wrap: nowrap;
+}
+.mail-rule__symbol {
+  flex: none;
+  display: inline-flex;
+  padding-top: 2px;
+  color: var(--tint);
+}
+.mail-rule--paused .t-headline,
+.mail-rule--paused .mail-rule__symbol {
+  color: var(--label-secondary);
+}
+.mail-rule__paused,
+.mail-action__undone {
+  margin-left: var(--space-xs);
+  vertical-align: middle;
+}
+.mail-rule__actions {
+  flex: none;
+  align-items: center;
+}
+.mail-action__subject {
+  overflow-wrap: anywhere;
+}
+.mail-action--undone .mail-action__subject {
+  color: var(--label-secondary);
+}
+.mail-offer .t-headline {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .mail-rule,
+  .mail-action {
+    flex-wrap: wrap;
+  }
+}

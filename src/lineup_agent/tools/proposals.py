@@ -85,6 +85,8 @@ def build_proposal_tools(
                     # Approved as shown and done: one more toward asking for a standing
                     # approval of the same kind (autonomy.py).
                     registry.autonomy.approved(proposal.tool, proposal.pattern)
+                for hook in getattr(registry, "on_approved", ()):
+                    hook(proposal)
         return {"done": done, "failed": failed}
 
     async def drop_proposals(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:

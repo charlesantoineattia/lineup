@@ -73,6 +73,7 @@ async def test_the_app_reads_grants_counts_and_what_can_be_granted(hub):
         "created_at": "",
         "uses": 0,
         "last_used_at": None,
+        "enabled": True,
     }
     assert [(c["rule"], c["count"], c["asked"]) for c in body["counting"]] == [
         ("tick a reminder of the list “Groceries”", 1, False),

@@ -43,6 +43,8 @@ export const DEEP_LINKS = {
   chat: 'chat',
   /** Lieux: the places the phone watches and their tasks (§15). */
   places: 'places',
+  /** Mails: what the assistant does to the user's emails by itself (§25). */
+  mails: 'mails',
 } as const;
 
 export type DeepLinkKind = keyof typeof DEEP_LINKS;
@@ -123,6 +125,7 @@ export const paths = {
   recipes: () => '/recipes',
   guides: () => '/guides',
   tasks: () => '/tasks',
+  mails: () => '/mails',
   knowledge: () => '/note',
   search: () => '/search',
   chat: () => '/chat',

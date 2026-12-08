@@ -131,6 +131,7 @@ public actor MockServer: HubTransport {
         case "followups": return try followUpsRoute(request, parts: parts)
         case "sentinel": return try sentinelRoute(request, parts: parts)
         case "autonomy": return try autonomyRoute(request, parts: parts)
+        case "mail": return try mailAutomationsRoute(request, parts: parts)
         case "portrait": return try portraitRoute(request, parts: parts)
         case "dreams": return try dreamsRoute(request, parts: parts)
         case "chat": return try chatRoute(request, parts: Array(parts.dropFirst()))

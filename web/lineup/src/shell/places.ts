@@ -296,6 +296,18 @@ export const PERSO_PLACES: Place[] = [
     space: 'perso',
     matches: under('/tasks'),
   },
+  {
+    id: 'mails',
+    feature: 'mail_automations',
+    get title() {
+      return shellCopy.place.mails;
+    },
+    icon: 'envelopeOpen',
+    color: 'var(--tint)',
+    to: paths.mails(),
+    space: 'perso',
+    matches: under('/mails'),
+  },
 ];
 
 export const SEARCH: Place = {

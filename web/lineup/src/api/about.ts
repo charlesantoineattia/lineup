@@ -23,6 +23,8 @@ export const FEATURES = [
   'followups',
   'sentinel',
   'autonomy',
+  // The Mails screen (docs/hub-api.md §25): absent from a hub that predates it.
+  'mail_automations',
   'chat',
   'portrait',
   'dreams',

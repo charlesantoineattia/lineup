@@ -1,0 +1,75 @@
+{
+  "days": 30,
+  "activity": [
+    {
+      "id": "a_a715914e7e",
+      "rule_id": "g_78873d72",
+      "kind": "file",
+      "account": "Home",
+      "folder": "Factures",
+      "to_account": "Home",
+      "subject": "Facture internet de novembre",
+      "from": "Box <noreply@box.example>",
+      "done": "Rangé dans « Factures »",
+      "at": "2026-11-26T14:20:00Z",
+      "undoable": true,
+      "undone_at": null
+    },
+    {
+      "id": "a_908a530c35",
+      "rule_id": "g_6620faad",
+      "kind": "file",
+      "account": "Home",
+      "folder": "Locataires/Sam Lee",
+      "to_account": "Home",
+      "subject": "Fuite sous l'évier",
+      "from": "Sam Lee <sam@example.com>",
+      "done": "Rangé dans « Locataires/Sam Lee »",
+      "at": "2026-11-26T13:50:00Z",
+      "undoable": true,
+      "undone_at": null
+    },
+    {
+      "id": "a_a5553a233f",
+      "rule_id": "g_6620faad",
+      "kind": "file",
+      "account": "Home",
+      "folder": "Locataires/Sam Lee",
+      "to_account": "Home",
+      "subject": "Quittance de novembre",
+      "from": "Sam Lee <sam@example.com>",
+      "done": "Rangé dans « Locataires/Sam Lee »",
+      "at": "2026-11-25T09:05:00Z",
+      "undoable": true,
+      "undone_at": null
+    },
+    {
+      "id": "a_b9eb8d3fde",
+      "rule_id": "g_2e526cd3",
+      "kind": "flag",
+      "account": "Work",
+      "folder": null,
+      "to_account": null,
+      "subject": "Revue du budget 2027",
+      "from": "Jo Park <jo@work.example>",
+      "done": "Signalé",
+      "at": "2026-11-24T16:40:00Z",
+      "undoable": true,
+      "undone_at": null
+    },
+    {
+      "id": "a_a1efcac1a6",
+      "rule_id": "g_78873d72",
+      "kind": "file",
+      "account": "Home",
+      "folder": "Factures",
+      "to_account": "Home",
+      "subject": "Votre facture d'électricité",
+      "from": "Énergie <factures@energie.example>",
+      "done": "Rangé dans « Factures »",
+      "at": "2026-11-20T07:12:00Z",
+      "undoable": false,
+      "undone_at": "2026-11-20T08:00:00Z"
+    }
+  ]
+}

@@ -36,6 +36,7 @@ from html.parser import HTMLParser
 from typing import TYPE_CHECKING, Any, Protocol
 from zoneinfo import ZoneInfo
 
+from lineup_agent.autonomy import address_part
 from lineup_agent.config import MailAccount
 from lineup_agent.conversations import Attachment, safe_filename
 from lineup_agent.i18n import strings
@@ -145,6 +146,9 @@ _slots_lock = threading.Lock()
 _ALL_MAIL_FILTER = 'X-GM-RAW "-in:sent -in:drafts -in:chats -in:inbox -in:trash -in:spam"'
 # What a folder suggestion learns from each email already filed (mail_folders.py).
 _FILED_PART = "BODY.PEEK[HEADER.FIELDS (FROM MESSAGE-ID)]"
+# An email's headers read for one write, reused for that long (ImapMailbox.envelope).
+_ENVELOPE_SECONDS = 60
+_MAX_ENVELOPES = 200
 
 
 @dataclass(frozen=True)
@@ -527,6 +531,7 @@ class ImapMailbox:
     def __init__(self, account: MailAccount) -> None:
         self.name = account.name
         self._account = account
+        self._envelopes: dict[str, tuple[float, dict[str, str]]] = {}
 
     @contextmanager
     def _session(self, timeout: int = 15) -> Iterator[imaplib.IMAP4]:
@@ -943,14 +948,85 @@ class ImapMailbox:
         headers of its newest ``per_folder`` emails, and the folders' separator."""
         return await self._run(self._filed, per_folder)
 
-    async def headline(self, uid: str) -> tuple[str, str]:
-        """The email's subject and who sent it, for the user to see which one moves."""
+    async def envelope(self, uid: str) -> dict[str, str]:
+        """The email's subject, who sent it (as shown and their address alone) and its
+        Message-ID. One write reads it several times within a second (its line for the
+        user, its pattern, its activity): kept a minute."""
         split_id(uid, self._account.mailbox)
-        raw = await self._run(self._fetch_one, uid, "BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)]")
+        cached = self._envelopes.get(uid)
+        if cached is not None and time.monotonic() - cached[0] < _ENVELOPE_SECONDS:
+            return cached[1]
+        raw = await self._run(
+            self._fetch_one, uid, "BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID)]"
+        )
         if raw is None:
             raise ToolError("No email with this id: it may have been moved or deleted.")
         message = email.message_from_bytes(raw, policy=default_policy)
-        return _shown(message["subject"], "(no subject)"), _shown(message["from"], "?")
+        pairs = getaddresses([str(message["from"] or "")])
+        found = {
+            "subject": _shown(message["subject"], "(no subject)"),
+            "from": _shown(message["from"], "?"),
+            "sender": (pairs[0][1] if pairs else "").strip().casefold(),
+            "message_id": str(message["message-id"] or "").strip(),
+        }
+        if len(self._envelopes) >= _MAX_ENVELOPES:
+            self._envelopes.clear()
+        self._envelopes[uid] = (time.monotonic(), found)
+        return found
+
+    async def headline(self, uid: str) -> tuple[str, str]:
+        """The email's subject and who sent it, for the user to see which one moves."""
+        found = await self.envelope(uid)
+        return found["subject"], found["from"]
+
+    def _return(self, folder: str, message_id: str, back_to: str) -> dict[str, Any]:
+        with self._session() as imap:
+            capabilities = _capabilities(imap)
+            folders = self._list(imap)
+            here = next((f for f in folders if f.name == folder), None)
+            inbox = self._account.mailbox
+            to = next((f for f in folders if f.name == back_to), None)
+            # Back to the inbox or one of the user's own folders, never the trash, the junk,
+            # the sent emails or the drafts.
+            if here is None or to is None or not (to.name == inbox or to.files_mail):
+                raise ToolError("This email can't be put back there.")
+            if here.is_all or not here.files_mail:
+                raise ToolError("This email isn't in one of the user's own folders.")
+            _select(imap, here.name, readonly=False)
+            found = sorted(search_uids(imap, f'HEADER Message-ID "{message_id}"'), key=int)
+            if not found:
+                raise ToolError("The email is no longer in that folder.")
+            uid = found[-1].decode()
+            if "MOVE" in capabilities:
+                status, data = imap.uid("MOVE", uid, _quoted(to.name))
+            elif "UIDPLUS" in capabilities:
+                status, data = imap.uid("COPY", uid, _quoted(to.name))
+                if status == "OK":
+                    imap.uid("STORE", uid, "+FLAGS.SILENT", r"(\Deleted)")
+                    imap.uid("EXPUNGE", uid)
+            else:
+                raise ToolError("This server can't move an email back without deleting one.")
+            if status != "OK":
+                raise imaplib.IMAP4.error(f"cannot move back to {to.name}: {data}")
+        return {"moved_to": f"{self.name}/{to.name}"}
+
+    async def return_email(self, folder: str, message_id: str, back_to: str = "") -> dict[str, Any]:
+        """Undo a filing: the email found by its Message-ID in ``folder`` goes back to
+        ``back_to`` (the inbox by default), as move_email would move it; nothing is deleted."""
+        if not message_id or not message_id.isprintable() or any(c in message_id for c in '"\\'):
+            raise ToolError("This email has no usable Message-ID: it can't be found again.")
+        return await self._run(self._return, folder, message_id, back_to or self._account.mailbox)
+
+    def _store_unflag(self, email: str) -> bool:
+        with self._session() as imap:
+            uid, _ = self._open(imap, email, readonly=False)
+            status, data = imap.uid("STORE", uid, "-FLAGS", r"(\Flagged)")
+        return status == "OK" and bool(data and data[0])
+
+    async def unflag(self, uid: str) -> None:
+        split_id(uid, self._account.mailbox)
+        if not await self._run(self._store_unflag, uid):
+            raise ToolError("No email with this id: it may have been moved or deleted.")
 
     def _move_inside(self, email: str, name: str) -> dict[str, Any]:
         with self._session() as imap:
@@ -1304,14 +1380,31 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
         )
 
     async def move_pattern(args: dict[str, Any]) -> dict[str, str]:
-        return {
-            "account": account(args.get("account")).name,
+        """The folder and accounts, and the sender the code reads from the email itself: a
+        rule for one sender's emails covers only theirs (autonomy.py)."""
+        source = account(args.get("account"))
+        pattern = {
+            "account": source.name,
             "folder": str(args.get("folder") or ""),
             "to_account": move_target(args).name,
         }
+        try:
+            sender = (await source.envelope(str(args.get("id") or "")))["sender"]
+        except ToolError:
+            sender = ""
+        # An address a rule could not hold leaves the pattern as for every other email.
+        if address_part("sender", sender) and (
+            domain := address_part("domain", sender[sender.rfind("@") + 1 :])
+        ):
+            pattern.update(sender=sender, domain=domain)
+        return pattern
 
     async def flag_pattern(args: dict[str, Any]) -> dict[str, str]:
         return {"account": account(args.get("account")).name}
+
+    async def about_email(args: dict[str, Any]) -> dict[str, str]:
+        found = await account(args.get("account")).envelope(str(args.get("id") or ""))
+        return {k: found[k] for k in ("subject", "from", "message_id")}
 
     async def describe_move(args: dict[str, Any]) -> str:
         source, target = account(args.get("account")), move_target(args)
@@ -1416,6 +1509,7 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
             proposable=True,
             describe=describe_flag,
             pattern=flag_pattern,
+            about=about_email,
         ),
         Tool(
             name="save_email_draft",
@@ -1519,6 +1613,7 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
             proposable=True,
             describe=describe_move,
             pattern=move_pattern,
+            about=about_email,
         ),
         Tool(
             name="list_email_drafts",

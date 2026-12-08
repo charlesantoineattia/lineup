@@ -144,6 +144,7 @@ extension Place {
         case .tasks: [.tasks]
         case .assistant: [.portrait, .dreams, .followups, .sentinel, .autonomy]
         case .places: [.location]
+        case .mails: [.mailAutomations]
         }
     }
 }
@@ -183,6 +184,7 @@ extension SettingsRoute {
         case .portrait, .portraitFacts, .portraitGuesses: [.portrait]
         case .dreams: [.dreams]
         case .places, .placesHome: [.location]
+        case .mailsHome: [.mailAutomations]
         case .section(let section): section.feature.map { [$0] } ?? []
         default: []
         }

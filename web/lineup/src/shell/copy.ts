@@ -34,6 +34,7 @@ const fr = {
     get tasks() {
       return `Tâches ${ofAssistant()}`;
     },
+    mails: 'Mails',
     timers: 'Minuteurs',
     search: 'Recherche',
     settings: 'Réglages',
@@ -100,6 +101,7 @@ const en: typeof fr = {
     get tasks() {
       return `${assistantPossessive()} tasks`;
     },
+    mails: 'Mail',
     timers: 'Timers',
     search: 'Search',
     settings: 'Settings',

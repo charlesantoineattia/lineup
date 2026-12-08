@@ -6,7 +6,7 @@
 | **What you need** | Mail with writing on, or Apple Reminders; a chat channel (WhatsApp or Telegram) to be asked in. |
 | **Settings** | `STANDING_APPROVALS=true`, `STANDING_APPROVALS_THRESHOLD`. All of them: [settings.md](settings.md#tasks-and-alerts). |
 | **Check it works** | File an invoice from an email into the same folder three times, approving each; a choice asks whether to do it without asking. Then "what do you do without asking me?". |
-| **Verified** | Not run against the real services yet: the test suite only, against simulated mailboxes and a simulated chat. |
+| **Verified** | Not run against the real services yet: the test suite only, against simulated mailboxes and a simulated chat. The Mails screen's undo was only run against a simulated IMAP server. |
 
 A request that read an email can't write on its own: the email could be steering it, so
 the write waits for your go ([the security model](../README.md#security-model)). Some
@@ -28,6 +28,11 @@ Never a draft, a sending, a deletion, a payment, a connector's write, a drive, t
 memory, a task, a home device or a coding job. The list is in the code (`ELIGIBLE` in
 `autonomy.py`) and a test freezes it.
 
+A filing rule may also fix the sender (or the sender's domain): "file the emails from
+sam@example.com in “Tenants/Sam”". The code reads the sender from the email itself, never
+from what the model wrote, and such a rule covers only that sender's emails: narrower than
+a rule for the whole folder, never wider.
+
 ## How a rule is made
 
 - **Counted by the code.** Each write of that list you approve as shown counts toward its
@@ -37,6 +42,11 @@ memory, a task, a home device or a coding job. The list is in the code (`ELIGIBL
   default) the code asks in the chat, in its own words: "You approved this 3 times: file
   an email in “Invoices” (work). Shall I do it without asking from now on?" **Yes** makes
   the rule; **No** means that one is never asked about again.
+- **Offered for one sender.** When you accept the folder suggested for a sender's email
+  twice for the same folder ([folder suggestions](mail-calendar.md#folder-suggestions), in
+  the chat's card or the app), the code asks once: "Always file the emails from
+  sam@example.com in “Tenants/Sam”?" **Yes** makes that sender's rule; **No** means it is
+  never offered again. The Lineup app's Mails screen shows the same offer.
 - **Or asked by you.** "File the invoices from that account into Invoices without asking"
   makes the agent propose the rule; it waits for your go like any write, and only from
   your own message, never after it read anything.
@@ -57,4 +67,27 @@ A rule never applies:
 - in a scheduled task, for a write only your own message may ask for (filing an email);
 - to a write that always waits (a connector's write, a plan).
 
-The rules, the counts and your answers are kept in `DATA_DIR/standing-approvals.json`.
+A folder suggestion the chat shows for an email whose sender has a rule is filed at once,
+under that rule and the same checks, instead of waiting as a card.
+
+## The Mails screen
+
+With a mailbox with write access, the Lineup app (iPhone, iPad, Mac and web) has a
+**Mails** screen in Perso that shows what runs by itself on your mail:
+
+- **Rules**: each filing or flag rule as a sentence ("Emails from sam@example.com are
+  filed in “Tenants/Sam”"), when it was made, how many emails it handled and the last one.
+  A switch pauses a rule without losing it; deleting one asks first, and the rule is then
+  never offered again.
+- **Offers**: the sender rules the code offered and you have not answered yet.
+- **Activity**: what was done under a rule in the last 30 days, with the email's subject
+  and sender as the chat showed them. **Undo** puts a filed email back where it came from
+  (found again by its Message-ID, moved as `move_email` moves, nothing deleted) or takes a
+  flag off. A copy into another account, or a Gmail label added from All Mail, can't be
+  undone from there.
+
+There are no rules for marking an email read or archiving it: the agent has no such
+write. The screen's routes are in [hub-api.md §25](hub-api.md#25-mail-automations).
+
+The rules, the counts, your answers and the activity (30 days) are kept in
+`DATA_DIR/standing-approvals.json`.

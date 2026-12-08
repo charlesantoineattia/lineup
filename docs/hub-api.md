@@ -204,7 +204,9 @@ Device = {
   `HUB_SESSIONS`, `dev` (§7) with `HUB_DEV` and a notes repository, `chat` (§20) with
   `HUB_CHAT` (on by default), `portrait` (§21) with a memory or foresight, `dreams`
   (§22) while the night dreams run, `autonomy` (§17), `followups` (§18) and
-  `sentinel` (§16) when the server runs them, and `main_channels` (§20.8) whenever the
+  `sentinel` (§16) when the server runs them, `mail_folders` (§23) and `mail_automations`
+  (§25, the Mails screen: standing approvals on and a mailbox with write access; off
+  whenever `autonomy` is), and `main_channels` (§20.8) whenever the
   hub runs (no switch: the setting is only shown with at least two chats set up).
 - The app reads it again when it comes to the foreground, after it switches a feature,
   and on a silent push whose `changed` holds `features` (§11.2).
@@ -1935,6 +1937,8 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `GET /dreams`, `POST /dreams/{night}/answer`, `/facts/{id}`, `/idea` | `app` | §22 |
 | `GET /mail/{account}/{id}/folder-suggestion`, `POST …/accept`, `POST …/dismiss` | `app` | §23 |
 | `GET /updates`, `PUT /updates`, `POST /updates/install` (API level 2) | `app` | §24 |
+| `GET /mail/automations/rules`, `PATCH`/`DELETE /mail/automations/rules/{id}`, `POST /mail/automations/offers/{id}` | `app` | §25 |
+| `GET /mail/automations/activity`, `POST /mail/automations/activity/{id}/undo` | `app` | §25 |
 
 ## 14. Knowledge base
 
@@ -2227,7 +2231,10 @@ is off.
 | `complete_reminder` | `list` |
 
 Nothing else can be granted (`ELIGIBLE` in `autonomy.py`, frozen by
-`tests/test_autonomy.py`).
+`tests/test_autonomy.py`). A `move_email` pattern may also hold `sender` (one address) or
+`domain` (`acme.example`), in lower case: that grant covers only the emails the code reads
+that sender or domain from, a narrower rule (the Mails screen's "emails from Sam are filed
+in …", §25). A server that predates them refuses such a pattern with `422`.
 
 | Method + path | Request | Response |
 |---|---|---|
@@ -2242,7 +2249,8 @@ Settings = {"enabled": true, "threshold": 3}
 Grant = {"id": "g_3f9a1c2b", "tool": "move_email", "label": "File an email in one of your folders",
          "pattern": {"account": "Personal", "folder": "Invoices", "to_account": "Personal"},
          "rule": "file an email in “Invoices” (Personal)", "source": "vote" | "message" | "app",
-         "created_at": instant, "uses": 4, "last_used_at": instant | null}
+         "created_at": instant, "uses": 4, "last_used_at": instant | null,
+         "enabled": true}   // false: paused from the Mails screen (§25); absent before it
 Counted = {"tool", "pattern", "rule", "count": 2, "last_at": instant, "asked": false}
 Declined = {"tool", "pattern", "rule", "declined_at": instant}
 Eligible = {"tool": "complete_reminder", "label": "Tick a reminder done", "pattern_keys": ["list"],
@@ -2752,7 +2760,7 @@ a cross. Nothing moves without that tap, and Accept runs exactly the suggestion 
 | Method + path | Request | Response |
 |---|---|---|
 | `GET /mail/{account}/{id}/folder-suggestion` | `?lang=` or `Accept-Language` for `label` | `{"suggestion": Suggestion \| null}`. `null` when nothing is sure enough: a newsletter, a notification or a no-reply sender, the user's own email, one already filed, a sender dismissed in the last 30 days, no history and no model. `502 upstream` when the mailbox can't be read. The answer is kept an hour per email |
-| `POST /mail/{account}/{id}/folder-suggestion/accept` | `{"id": "<Suggestion.id>"}` | `{"filed": {"folder": "Tenants/Sam Lee", "account": "iCloud", "created": bool, "result": {...}}}`: the folder made first when `create`, then the email filed (between accounts: copied, checked, archived where the server can). `409 suggestion_changed` when the id is not the suggestion the server makes now (ask again); `409 not_filed` when the mailbox refused (the folder is gone, the email moved), with the reason in `detail` |
+| `POST /mail/{account}/{id}/folder-suggestion/accept` | `{"id": "<Suggestion.id>"}` | `{"filed": {"folder": "Tenants/Sam Lee", "account": "iCloud", "created": bool, "result": {...}}, "offer": Offer \| null}`: the folder made first when `create`, then the email filed; `offer` (§25) when this was the second acceptance for that sender and folder (absent from a server that predates it) (between accounts: copied, checked, archived where the server can). `409 suggestion_changed` when the id is not the suggestion the server makes now (ask again); `409 not_filed` when the mailbox refused (the folder is gone, the email moved), with the reason in `detail` |
 | `POST /mail/{account}/{id}/folder-suggestion/dismiss` | `{"id": "<Suggestion.id>"}` | `{"suggestion": null}`: no suggestion for that sender's emails for 30 days. `409 suggestion_changed` as above |
 
 ```json
@@ -2774,6 +2782,8 @@ Suggestion = {
   `name`, `account` and `create`.
 - **In the chat** the same suggestion is a card (§20.5) of the reply that showed the email:
   `create_email_folder` then `move_email`; declining the move dismisses the sender too.
+  Under a rule the user gave for that sender (§25) it is filed at once instead, and the
+  reply lists it as done.
 - **Kept**: who is filed where in `DATA_DIR/mail-folder-index.json` (read again daily), the
   dismissals in `DATA_DIR/mail-folder-suggestions.json`.
 
@@ -2813,3 +2823,88 @@ Updates = {
 - Only a paired app chooses the mode or installs: no tool of the model, no deep link. The
   chat's Install button (a choice, §20.6) does the same as `POST /updates/install`.
 - **Kept** in `DATA_DIR/self-update.json`.
+
+## 25. Mail automations
+
+The Lineup app's **Mails** screen (in Perso): what runs by itself on the user's mail
+(`hub_mail_automations.py`, over `mail_automations.py` and the standing approvals of §17;
+[standing-approvals.md](standing-approvals.md#the-mails-screen)). Its rules are the
+standing approvals of `move_email` and `flag_email`; marking read and archiving are not
+writes the agent has, so they have no rules.
+
+- **Feature detection.** Served while `GET /about` lists `mail_automations`: standing
+  approvals on (`STANDING_APPROVALS`, and `autonomy` not turned off in the app) and a
+  mailbox with `"write":true`. The app may hide it (`PUT /features/mail_automations`); it
+  goes whenever `autonomy` is turned off. An app that does not find it shows no Mails tab;
+  an older app never calls these routes. Off, they answer `404`.
+- **Language.** `rule`, `question` and `done` are sentences in the language of `?lang=`,
+  else the first of `Accept-Language` the server speaks, else its `LANGUAGE`. The folder,
+  account and sender names inside them are the user's: text only.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /mail/automations/rules` | | `{"applying": bool, "rules": [Rule], "offers": [Offer]}`. `applying: false` while the standing approvals' own switch is off (§17 `enabled`): no rule applies, all are kept |
+| `PATCH /mail/automations/rules/{id}` | `{"enabled": bool}` | `{"rule": Rule}`. Paused, a rule is kept and listed and applies to nothing; `404` for no such mail rule |
+| `DELETE /mail/automations/rules/{id}` | | `204`, also when it is gone already. Taken back for good: its pattern is never offered or asked about again (§17's `DELETE`). The app asks first |
+| `POST /mail/automations/offers/{id}` | `{"accept": bool}`; `Idempotency-Key` | `{"rule": Rule}` when accepted (the rule already there when it was), `{"rule": null}` when declined (never offered again). `404` for an offer the code never made, `409 too_many` at 50 rules |
+| `GET /mail/automations/activity` | | `{"days": 30, "activity": [Action]}`, newest first: each write done under a rule in the last 30 days |
+| `POST /mail/automations/activity/{id}/undo` | `{}` | `{"action": Action}` with `undone_at` set. `409 not_undoable` when `undoable` is false (already undone, a copy into another account, a Gmail label added from All Mail); `409 not_undone` when the mailbox refused (the email moved again), with the reason in `detail`; `404` for no such action |
+
+```json
+Rule = {
+  "id": "g_3f9a1c2b",                // the grant's id (§17)
+  "kind": "file" | "flag",
+  "tool": "move_email" | "flag_email",
+  "account": "Home",                 // the email's account
+  "folder": "Tenants/Sam Lee" | null, // null for a flag
+  "to_account": "Home" | null,       // the folder's account
+  "sender": "sam@example.com" | null, // a rule for one sender's emails only
+  "domain": "acme.example" | null,   // ... or one domain's
+  "rule": "Les mails de sam@example.com sont rangés dans « Tenants/Sam Lee »",
+  "enabled": true,
+  "source": "vote" | "message" | "app",
+  "created_at": instant,
+  "uses": 4,                         // how many emails it handled
+  "last_used_at": instant | null,
+  "last": {"subject": "Rent for December", "from": "Sam Lee <sam@example.com>",
+           "at": instant} | null     // the last one, while it is in the activity
+}
+Offer = {
+  "id": "o_5e2c90ab14f7",            // send it back to answer exactly this offer
+  "tool": "move_email", "pattern": {...},  // as §17's POST /autonomy/grants takes it
+  "sender": "sam@example.com", "folder": "Tenants/Sam Lee",
+  "account": "Home", "to_account": "Home",
+  "question": "Toujours ranger les mails de sam@example.com dans « Tenants/Sam Lee » ?",
+  "rule": "Les mails de sam@example.com sont rangés dans « Tenants/Sam Lee »",
+  "accepted": 2                      // the suggestions accepted for it
+}
+Action = {
+  "id": "a_0c4f9e2d1b",
+  "rule_id": "g_3f9a1c2b",
+  "kind": "file" | "flag",
+  "account": "Home", "folder": "Tenants/Sam Lee" | null, "to_account": "Home" | null,
+  "subject": "Rent for December",    // as the chat showed it, cut at 80 characters
+  "from": "Sam Lee <sam@example.com>",
+  "done": "Rangé dans « Tenants/Sam Lee »",
+  "at": instant,
+  "undoable": true,
+  "undone_at": instant | null
+}
+```
+
+- **Offers.** When the user accepts the folder suggested for a sender's email (§23, the
+  app's Accept or the chat's card) twice for the same folder, the code offers that sender's
+  rule once: in the main chats as its own choice (« Toujours ranger les mails de … dans
+  « … » ? », Yes or No) and here. The accept route answers it at once in `offer`. Accepting
+  creates the standing approval with `source: "app"`, exactly as `POST /autonomy/grants`
+  with the offer's `pattern` would; nothing else creates one, and only the user's tap does.
+- **Where a rule applies** is §17's: a write the request's reads alone would park, never
+  after a hostile read, never a filing in a scheduled task. A folder suggestion shown in
+  the chat for a sender with a rule is filed at once, under that rule.
+- **Undo** puts a filed email back where it came from (its inbox, or the user's own folder
+  it was in), found again in the folder by its Message-ID and moved as `move_email` moves:
+  `MOVE`, else copy then remove that one email where the server has `UIDPLUS`; a server
+  with neither answers `not_undone`, as it would leave a second copy. A flag comes off.
+  Nothing is deleted. The rule stays: pause or delete it to stop it.
+- **Kept** with the standing approvals in `DATA_DIR/standing-approvals.json`: the activity
+  30 days, 500 actions at most.

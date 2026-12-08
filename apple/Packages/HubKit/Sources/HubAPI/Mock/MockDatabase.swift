@@ -49,6 +49,9 @@ struct MockDatabase: Sendable {
     var sentinel = SentinelOverview(rules: [])
     var networkDevices: [NetworkDevice] = []
     var autonomy = AutonomyOverview(settings: AutonomySettings(enabled: true, threshold: 3))
+    /// The Mails screen (§24): the mail rules, the sender rules offered, and what they did.
+    var mailRules = MailRulesPage()
+    var mailActivity = MailActivityPage()
     /// What the assistant learned about the user (§21) and its nights (§22).
     var portrait = PortraitPage()
     var dreams: DreamsPage
@@ -101,6 +104,8 @@ struct MockDatabase: Sendable {
         followUpSettings = load("followups-settings", as: FollowUpSettings.self) ?? FollowUpSettings(enabled: true, defaultDays: 5)
         sentinel = load("sentinel", as: SentinelOverview.self) ?? SentinelOverview(rules: [])
         autonomy = load("autonomy", as: AutonomyOverview.self) ?? AutonomyOverview(settings: AutonomySettings(enabled: true, threshold: 3))
+        mailRules = load("mail-automations-rules", as: MailRulesPage.self) ?? MailRulesPage()
+        mailActivity = load("mail-automations-activity", as: MailActivityPage.self) ?? MailActivityPage()
         portrait = load(empty ? "portrait-empty" : "portrait", as: PortraitPage.self) ?? PortraitPage()
         dreams = load(empty ? "dreams-empty" : "dreams", as: DreamsPage.self)
             ?? DreamsPage(today: LocalDay(clock.today) ?? LocalDay(year: 2026, month: 11, day: 26))
@@ -130,6 +135,8 @@ struct MockDatabase: Sendable {
             autonomy.grants = []
             autonomy.counting = []
             autonomy.declined = []
+            mailRules = MailRulesPage()
+            mailActivity = MailActivityPage()
             return
         }
 

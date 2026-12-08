@@ -73,6 +73,8 @@ struct LaunchOptions: Equatable {
             if raw.lowercased() == "places" {
                 // Lieux, once a tab, is a row of Perso: the same screen, reached as a link would.
                 if options.link == nil { options.link = .route(Place.places.route()) }
+            } else if raw.lowercased() == "mails" {
+                if options.link == nil { options.link = .route(Place.mails.route()) }
             } else {
                 options.tab = Router.Tab(rawValue: raw.lowercased())
                 if options.tab == nil { logger.error("-HubTab \(raw, privacy: .public): unknown, ignored") }

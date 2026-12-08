@@ -156,7 +156,13 @@ extension MockServer {
             if let supplier = pattern["counterparty"] {
                 pattern["counterparty"] = String(supplier.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased().prefix(60))
             }
-            guard Set(pattern.keys) == Set(eligible.patternKeys), pattern.values.allSatisfy({ (1...200).contains($0.count) }) else {
+            // A filing rule may also fix the sender or its domain (§17): a narrower rule.
+            let optional: Set<String> = form.tool == "move_email" ? ["sender", "domain"] : []
+            let keys = Set(pattern.keys)
+            let required = Set(eligible.patternKeys)
+            guard required.isSubset(of: keys), keys.isSubset(of: required.union(optional)),
+                pattern.values.allSatisfy({ (1...200).contains($0.count) })
+            else {
                 throw .invalid(
                     field: "pattern",
                     detail: "pattern of \(form.tool) holds exactly: \(eligible.patternKeys.joined(separator: ", ")), each a string of 1 to 200 characters.")
@@ -182,6 +188,53 @@ extension MockServer {
                     DeclinedPattern(tool: grant.tool, pattern: grant.pattern, rule: grant.rule, declinedAt: db.clock.now))
             }
             return .noContent
+
+        default:
+            throw .notFound
+        }
+    }
+
+    /// The Mails screen (§24): the rules paused, resumed or deleted, the offers answered, an
+    /// action undone.
+    func mailAutomationsRoute(_ request: MockRequest, parts: [String]) throws(APIError) -> MockResponse {
+        switch (request.method, Self.shape(parts, words: ["mail", "automations", "rules", "offers", "activity", "undo"])) {
+        case ("GET", "mail/automations/rules"):
+            return .json(db.mailRules)
+
+        case ("PATCH", "mail/automations/rules/*"):
+            guard let index = db.mailRules.rules.firstIndex(where: { $0.id == parts[3] }) else { throw .notFound }
+            let body = try request.decode([String: JSONValue].self)
+            guard case .bool(let on) = body["enabled"] else { throw .invalid(field: "enabled", detail: "enabled must be true or false.") }
+            db.mailRules.rules[index].enabled = on
+            return .json(MailRuleResponse(rule: db.mailRules.rules[index]))
+
+        case ("DELETE", "mail/automations/rules/*"):
+            db.mailRules.rules.removeAll { $0.id == parts[3] }
+            return .noContent
+
+        case ("POST", "mail/automations/offers/*"):
+            let body = try request.decode([String: JSONValue].self)
+            guard case .bool(let accept) = body["accept"] else { throw .invalid(field: "accept", detail: "accept must be true or false.") }
+            guard let index = db.mailRules.offers.firstIndex(where: { $0.id == parts[3] }) else { throw .notFound }
+            let offer = db.mailRules.offers.remove(at: index)
+            guard accept else { return .json(MailOfferResult()) }
+            let rule = MailRule(
+                id: "g_\(db.nextHex(8))", kind: .file, tool: offer.tool, account: offer.account, folder: offer.folder,
+                toAccount: offer.toAccount, sender: offer.sender, rule: offer.rule, source: .app, createdAt: db.clock.now)
+            db.mailRules.rules.insert(rule, at: 0)
+            return .json(MailOfferResult(rule: rule))
+
+        case ("GET", "mail/automations/activity"):
+            return .json(db.mailActivity)
+
+        case ("POST", "mail/automations/activity/*/undo"):
+            guard let index = db.mailActivity.activity.firstIndex(where: { $0.id == parts[3] }) else { throw .notFound }
+            guard db.mailActivity.activity[index].undoable, !db.mailActivity.activity[index].isUndone else {
+                throw .server(status: 409, code: "not_undoable", detail: "This one can't be undone from here.")
+            }
+            db.mailActivity.activity[index].undoneAt = db.clock.now
+            db.mailActivity.activity[index].undoable = false
+            return .json(MailActionResponse(action: db.mailActivity.activity[index]))
 
         default:
             throw .notFound

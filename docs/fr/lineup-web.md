@@ -1,13 +1,13 @@
 ---
 source: docs/lineup-web.md
-source-sha256: 513a7ad408b55942f4d37891d23acf19156c21bd1a2f43d4ac7e714e6bf524cd
+source-sha256: 08239b3a004d2dccc2b60ab12612de6a709ac9b877ff973f19c73dd5ee75e116
 ---
 
 # Lineup sur le web
 
 | | |
 |---|---|
-| **Ce que ça fait** | Lineup, l'app du hub, sous forme d'app web installable (PWA) à `https://<your domain>/lineup/` : la vue d'ensemble du jour, les rappels, les passations, les pull requests et les exécutions, les sessions, la carte des connaissances, les programmes, les recettes, les repas, les minuteurs et les tâches de l'assistant, dans les espaces Pro et Perso. |
+| **Ce que ça fait** | Lineup, l'app du hub, sous forme d'app web installable (PWA) à `https://<your domain>/lineup/` : la vue d'ensemble du jour, les rappels, les passations, les pull requests et les exécutions, les sessions, la carte des connaissances, les programmes, les recettes, les repas, les minuteurs, les tâches de l'assistant et ce qu'il fait seul sur vos mails, dans les espaces Pro et Perso. |
 | **Ce qu'il vous faut** | L'API du hub sur le même serveur (`/hub/v1`), l'agent joignable en HTTPS (étape 4 de [setup.md](setup.md)), et un appareil appairé. L'image Docker construit l'app elle-même. |
 | **Réglages** | `LINEUP_WEB_DIR` (le dossier de la compilation, déjà bon dans l'image). |
 | **Vérifier que ça marche** | Ouvrez `https://<your domain>/lineup/` : l'écran d'appairage s'affiche. Sans compilation, `/lineup/` répond 404. |

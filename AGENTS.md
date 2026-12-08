@@ -116,6 +116,9 @@ src/lineup_agent/
   mail_folders.py   a folder suggested for the email the user reads (history of the
                     folders, names, one model call), parked for the user's go in the chat;
                     hub_mail.py serves it to Lineup (docs/hub-api.md §23)
+  mail_automations.py  the Lineup app's Mails screen over the standing approvals of mail
+                    writes: the rules as sentences, the offers, the activity and its undo;
+                    hub_mail_automations.py serves it (docs/hub-api.md §25)
   guides.py         workout programmes, recipes and step-by-step guides, and the sessions
                     logged (GuideStore, docs/guides.md); hub_guides.py serves them to Lineup
   meals.py          the food journal, its background estimates and each day's advice
@@ -292,7 +295,8 @@ of the tools used stay in memory.
 | `clean_runs_in_tasks` | In a repeating task's run, refused with a note that later runs start clean. |
 | `starts_job` | Starts a coding job on `args["repo"]`: a scheduled task whose `jobs:` line covers that repository (`JobGrant`, `ctx.job_grant`) runs it without the user's go, while its run read nothing, a few per run, never in an approved plan or a quoting reply; the code lists each job started under the task's report. |
 | `writes_from_data` | With `starts_job`: the model gives only the target and the code writes the job's request from data it reads itself (`start_security_bump`), so a task's grant still covers it after the run read others' content. |
-| `pattern` | `async (args) -> dict[str, str]`: what a standing approval fixes (the folder, the list), read by the code. Only on the writes `autonomy.ELIGIBLE` names; a test freezes them. |
+| `pattern` | `async (args) -> dict[str, str]`: what a standing approval fixes (the folder, the list), read by the code. Only on the writes `autonomy.ELIGIBLE` names; a test freezes them. It may add the optional keys the code reads from the item (`move_email`: the sender), which only a narrower grant fixes. |
+| `about` | `async (args) -> dict[str, str]`: what the user is shown of the item (an email's subject and sender), read before a write runs under a standing approval and kept in its activity. |
 
 Parking: `ToolRegistry.run` stores a `Proposal` (tool, exact arguments, summary) in the
 conversation and adds a `{"type": "proposal", "number", "summary"}` action; the tool

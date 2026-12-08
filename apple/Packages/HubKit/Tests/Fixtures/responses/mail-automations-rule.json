@@ -1,0 +1,1 @@
+{"rule": {"id": "g_3f9a1c2b", "kind": "file", "tool": "move_email", "account": "iCloud", "folder": "Factures", "to_account": "iCloud", "rule": "Les mails à ranger dans « Factures » y vont sans demander", "enabled": false, "source": "vote", "created_at": "2026-11-18T09:14:00Z", "uses": 4, "last_used_at": "2026-11-25T17:42:00Z"}}

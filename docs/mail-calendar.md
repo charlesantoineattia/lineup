@@ -256,9 +256,17 @@ nor your own.
 last step only, from what the model answers about the email, which is someone else's
 words: the answer can only name one of your folders or a new sub-folder next to existing
 ones, and it runs only on your tap, exactly as shown. In the chat it is parked like any
-write after a read (`create_email_folder`, then `move_email`): never under a standing
-approval, never in a scheduled task, at most one per request. Every rule of filing stays:
-never the trash, the junk, the sent or the drafts, nothing deleted.
+write after a read (`create_email_folder`, then `move_email`): never in a scheduled task,
+at most one per request, and filed at once only under a rule you gave for that sender (see
+below). Every rule of filing stays: never the trash, the junk, the sent or the drafts,
+nothing deleted.
+
+**From suggestions to rules.** Accept the same folder for a sender's emails twice (in the
+chat or the app) and the code offers, once: "Always file the emails from sam@example.com
+in “Tenants/Sam”?". Yes makes a [standing approval](standing-approvals.md) for that sender
+only, through the same mechanism and checks as the others; no means it is never offered
+again. The Lineup app's Mails screen lists these rules, what they did in the last 30 days,
+and undoes a filing ([standing-approvals.md](standing-approvals.md#the-mails-screen)).
 
 `MAIL_FOLDER_SUGGESTIONS=false` turns it off; with the hub, the Lineup app lists it among
 the features (`mail_folders`) and turns it on or off at once. Dismissals are kept in

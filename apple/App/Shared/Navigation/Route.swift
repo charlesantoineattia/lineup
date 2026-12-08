@@ -315,6 +315,9 @@ enum SettingsRoute: Hashable, Sendable {
     /// The Lieux tab (iPhone) and sidebar item (Mac): the position this iPhone shares, then
     /// the places it watches.
     case placesHome
+    /// `hub://mails`, the Mails row of Perso (iPhone) and its sidebar item (Mac): the mail rules,
+    /// the sender rules offered, and what they did in the last 30 days.
+    case mailsHome
 
     var presentation: Route.Presentation {
         if case .root = self { return .sheet }

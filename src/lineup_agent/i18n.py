@@ -79,6 +79,15 @@ class Strings:
     # it: {folder} is the folder's own name, {where} " (account)" when it is in another one.
     mail_folder_suggestion: str
     mail_folder_suggestion_new: str
+    # The Mails screen of the app (mail_automations.py): each rule as a sentence ({sender}
+    # an address or a domain; {accounts} " (Gmail → iCloud)" when it files across accounts),
+    # and what was done to an email under one.
+    mail_rule_sender: str  # {sender} {folder} {accounts}
+    mail_rule_folder: str  # {folder} {accounts}
+    mail_rule_flag: str  # {account}
+    mail_done_moved: str  # {folder}
+    mail_done_copied: str  # {folder} {to_account}
+    mail_done_flagged: str
     draft_update_summary: str
     draft_delete_summary: str
     draft_change_recipients: str
@@ -419,6 +428,10 @@ class Strings:
     autonomy_grant_summary: str  # {rule}
     autonomy_labels: dict[str, str]
     autonomy_rule_move: str  # {folder} {to_account}
+    # A rule for one sender's emails only ({sender}: an address or a domain), and the
+    # code's offer of it once the user accepted its folder suggestion twice.
+    autonomy_rule_move_sender: str  # {sender} {folder} {to_account}
+    autonomy_question_sender: str  # {sender} {folder}
     autonomy_rule_move_from: str  # {account}
     autonomy_rule_flag: str  # {account}
     autonomy_rule_complete: str  # {list}
@@ -647,6 +660,12 @@ LANGUAGES: dict[str, Strings] = {
         ),
         mail_folder_suggestion='File in "{folder}"{where}?',
         mail_folder_suggestion_new='Create "{folder}"{where} and file it there?',
+        mail_rule_sender="Emails from {sender} are filed in “{folder}”{accounts}",
+        mail_rule_folder="Emails filed in “{folder}” go there without asking{accounts}",
+        mail_rule_flag="Emails flagged in {account} are flagged without asking",
+        mail_done_moved="Filed in “{folder}”",
+        mail_done_copied="Copied to “{folder}” ({to_account})",
+        mail_done_flagged="Flagged",
         draft_update_summary=(
             "Change the draft of {account} {headline}: {what} (the old one goes to the trash)"
         ),
@@ -1169,6 +1188,8 @@ LANGUAGES: dict[str, Strings] = {
             "complete_reminder": "Tick a reminder done",
         },
         autonomy_rule_move="file an email in “{folder}” ({to_account})",
+        autonomy_rule_move_sender="file the emails from {sender} in “{folder}” ({to_account})",
+        autonomy_question_sender="Always file the emails from {sender} in “{folder}”?",
         autonomy_rule_move_from=", from {account}",
         autonomy_rule_flag="flag an email ({account})",
         autonomy_rule_complete="tick a reminder of the list “{list}”",
@@ -1562,6 +1583,12 @@ LANGUAGES: dict[str, Strings] = {
         ),
         mail_folder_suggestion="Ranger dans « {folder} »{where} ?",
         mail_folder_suggestion_new="Créer « {folder} »{where} et y ranger ?",
+        mail_rule_sender="Les mails de {sender} sont rangés dans « {folder} »{accounts}",
+        mail_rule_folder="Les mails à ranger dans « {folder} » y vont sans demander{accounts}",
+        mail_rule_flag="Les mails à signaler dans {account} le sont sans demander",
+        mail_done_moved="Rangé dans « {folder} »",
+        mail_done_copied="Copié dans « {folder} » ({to_account})",
+        mail_done_flagged="Signalé",
         draft_update_summary=(
             "Modifier le brouillon de {account} {headline} : {what} (l'ancien va à la corbeille)"
         ),
@@ -2119,6 +2146,8 @@ LANGUAGES: dict[str, Strings] = {
             "complete_reminder": "Cocher un rappel fait",
         },
         autonomy_rule_move="classer un mail dans « {folder} » ({to_account})",
+        autonomy_rule_move_sender="ranger les mails de {sender} dans « {folder} » ({to_account})",
+        autonomy_question_sender="Toujours ranger les mails de {sender} dans « {folder} » ?",
         autonomy_rule_move_from=", depuis {account}",
         autonomy_rule_flag="signaler un mail ({account})",
         autonomy_rule_complete="cocher un rappel de la liste « {list} »",

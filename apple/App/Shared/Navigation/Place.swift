@@ -29,13 +29,17 @@ enum Place: String, Hashable, Sendable, CaseIterable {
     /// The position this iPhone shares and the places it watches: a row of the Perso hub on
     /// iPhone, a Mac sidebar item.
     case places
+    /// What the assistant does to the user's mail by itself (the rules, the offers, the last 30
+    /// days of activity): a row of the Perso hub on iPhone, above Lieux; an item of the Perso
+    /// group on Mac.
+    case mails
     /// Mac sidebar foot, only while a timer runs.
     case timers
 
     static let proHub: [Place] = [.pullRequests, .reviews, .pipelines, .issues, .proReminders, .handoffs, .sessions, .knowledge]
-    static let persoHub: [Place] = [.sport, .meals, .recipes, .guides, .persoReminders, .tasks, .knowledge, .places]
+    static let persoHub: [Place] = [.sport, .meals, .recipes, .guides, .persoReminders, .tasks, .knowledge, .mails, .places]
     static let proSidebar: [Place] = [.pullRequests, .reviews, .pipelines, .issues, .proReminders, .handoffs, .sessions]
-    static let persoSidebar: [Place] = [.sport, .meals, .recipes, .guides, .persoReminders, .tasks]
+    static let persoSidebar: [Place] = [.sport, .meals, .recipes, .guides, .persoReminders, .tasks, .mails]
 
     static func hub(_ space: Space) -> [Place] { space == .pro ? proHub : persoHub }
 
@@ -65,6 +69,7 @@ enum Place: String, Hashable, Sendable, CaseIterable {
         case .tasks: "sparkles"
         case .assistant: "sparkles"
         case .places: "mappin.and.ellipse"
+        case .mails: "envelope"
         case .timers: "timer"
         }
     }
@@ -87,15 +92,15 @@ enum Place: String, Hashable, Sendable, CaseIterable {
     /// The space a place belongs to; `nil` for the cross-space ones.
     var space: Space? {
         switch self {
-        case .today, .chat, .knowledge, .assistant, .places, .timers: nil
+        case .today, .chat, .knowledge, .assistant, .places, .mails, .timers: nil
         case .pullRequests, .reviews, .pipelines, .issues, .proReminders, .handoffs, .sessions: .pro
         case .sport, .meals, .recipes, .guides, .persoReminders, .tasks: .perso
         }
     }
 
-    /// The iPhone hub whose list holds the place: its space, and Perso for Lieux.
+    /// The iPhone hub whose list holds the place: its space, and Perso for Lieux and Mails.
     var phoneHub: Space? {
-        self == .places ? .perso : space
+        self == .places || self == .mails ? .perso : space
     }
 
     /// The route the place opens. Savoir takes the space filter of the hub it was opened from.
@@ -119,6 +124,7 @@ enum Place: String, Hashable, Sendable, CaseIterable {
         case .tasks: .tasks(.list)
         case .assistant: .settings(.assistantHome)
         case .places: .settings(.placesHome)
+        case .mails: .settings(.mailsHome)
         case .timers: .timers(.board)
         }
     }
@@ -151,6 +157,7 @@ enum Place: String, Hashable, Sendable, CaseIterable {
             .settings(.portrait), .settings(.portraitFacts), .settings(.portraitGuesses), .settings(.dreams), .settings(.assistantCard):
             .assistant
         case .settings(.placesHome), .settings(.places): .places
+        case .settings(.mailsHome): .mails
         case .chat: .chat
         case .search, .onboarding, .settings: nil
         }

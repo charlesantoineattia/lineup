@@ -1,6 +1,6 @@
 ---
 source: docs/mail-calendar.md
-source-sha256: 959d36a974fe7c40133addf41b7c5bcae4e39e6478b4bf84002d808b0bab8573
+source-sha256: c4e385c7d59c5e1b8bd4b318f02da133fd5f10acb103b45dbd925806437e32a5
 ---
 
 # Mails, agenda et contacts
@@ -289,10 +289,19 @@ le code et, pour la dernière étape seulement, à partir de ce que le modèle r
 mail, qui est écrit par quelqu'un d'autre : sa réponse ne peut nommer que l'un de vos
 dossiers ou un nouveau sous-dossier à côté de ceux qui existent, et elle ne s'exécute que
 sur votre geste, exactement comme affichée. Dans la discussion, elle attend comme toute
-écriture après une lecture (`create_email_folder`, puis `move_email`) : jamais sous un
-accord permanent, jamais dans une tâche planifiée, au plus une par demande. Toutes les
-règles du classement restent : jamais la corbeille, les indésirables, les envoyés ni les
-brouillons, rien n'est supprimé.
+écriture après une lecture (`create_email_folder`, puis `move_email`) : jamais dans une
+tâche planifiée, au plus une par demande, et rangée tout de suite seulement sous une règle
+que vous avez donnée pour cet expéditeur (voir plus bas). Toutes les règles du classement
+restent : jamais la corbeille, les indésirables, les envoyés ni les brouillons, rien n'est
+supprimé.
+
+**Des suggestions aux règles.** Acceptez deux fois le même dossier pour les mails d'un
+expéditeur (dans la discussion ou l'app) et le code propose, une fois : « Toujours ranger
+les mails de sam@example.com dans « Locataires/Sam » ? ». Oui crée un [accord
+permanent](standing-approvals.md) pour cet expéditeur seulement, par le même mécanisme et
+les mêmes contrôles que les autres ; non veut dire qu'il n'est plus jamais proposé. L'écran
+Mails de l'app Lineup liste ces règles, ce qu'elles ont fait ces 30 derniers jours, et
+annule un classement ([standing-approvals.md](standing-approvals.md#lécran-mails)).
 
 `MAIL_FOLDER_SUGGESTIONS=false` les éteint ; avec le hub, l'app Lineup les liste parmi les
 fonctions (`mail_folders`) et les allume ou les éteint aussitôt. Les expéditeurs écartés
