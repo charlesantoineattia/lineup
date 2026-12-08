@@ -18,6 +18,8 @@ public enum CacheKey: Hashable, Sendable, CustomStringConvertible {
     case sessionMessages(id: String, page: Int)
     case knowledgeGraph
     case knowledgeNote(id: String)
+    /// The latest page of the app's chat, shown at once and offline.
+    case chat
 
     public var file: String {
         switch self {
@@ -35,6 +37,7 @@ public enum CacheKey: Hashable, Sendable, CustomStringConvertible {
         case .sessionMessages(let id, let page): "session-\(Self.safe(id))-messages-\(page)"
         case .knowledgeGraph: "kb-graph"
         case .knowledgeNote(let id): "kb-note-\(Self.safe(id))"
+        case .chat: "chat-messages"
         }
     }
 

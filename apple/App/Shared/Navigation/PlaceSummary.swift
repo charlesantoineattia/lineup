@@ -166,6 +166,11 @@ extension AppModel {
         case .assistant, .places:
             return PlaceSummary(line: .about)
 
+        case .chat:
+            // What waits for the user's go, in the app's thread and the other chats.
+            let pending = chat.overview?.threads.reduce(0) { $0 + $1.pending } ?? chat.overview?.thread.pending ?? 0
+            return PlaceSummary(line: .about, count: pending)
+
         case .timers:
             return PlaceSummary(line: .about, count: timers.board.timers.count)
         }

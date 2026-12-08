@@ -26,5 +26,7 @@
 	<string>$(LINEUP_LINK_HOST)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Lineup utilise la caméra pour photographier tes repas.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Lineup utilise le micro pour enregistrer les messages vocaux que tu envoies à l’assistant. L’enregistrement ne va qu’à ton hub.</string>
 </dict>
 </plist>

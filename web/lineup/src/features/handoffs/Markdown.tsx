@@ -6,7 +6,18 @@
  * not clickable, with the address in its tooltip.
  */
 
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, createContext, useContext, type MouseEvent, type ReactNode } from 'react';
+
+/**
+ * Who decides about a link before it opens (the chat's link check): the address it points
+ * to (null keeps it plain text) and what a click does. Without one, links open as they are.
+ */
+export interface LinkGuard {
+  href: (url: string) => string | null;
+  click: (url: string, text: string, event: MouseEvent<HTMLAnchorElement>) => void;
+}
+
+export const LinkGuardContext = createContext<LinkGuard | null>(null);
 
 type Block =
   | { kind: 'heading'; level: number; text: string }
@@ -92,7 +103,21 @@ function safeHref(url: string): string | null {
 }
 
 function Link({ text, url, links }: { text: string; url: string; links: boolean }) {
-  const href = links ? safeHref(url) : null;
+  const guard = useContext(LinkGuardContext);
+  const href = links ? (guard ? guard.href(url) : safeHref(url)) : null;
+  if (href && guard) {
+    return (
+      <a
+        className="md-link"
+        href={href}
+        target={href.startsWith('/') ? undefined : '_blank'}
+        rel="noopener noreferrer nofollow"
+        onClick={(event) => guard.click(url, text === url ? '' : text, event)}
+      >
+        {text}
+      </a>
+    );
+  }
   if (!href) {
     return (
       <span className="md-link md-link--off" title={url}>

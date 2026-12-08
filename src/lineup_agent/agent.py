@@ -24,7 +24,7 @@ from lineup_agent.llm import LLMClient
 from lineup_agent.office import is_iwork, iwork_preview, office_text
 from lineup_agent.prompts import PromptConfig, build_system_prompt
 from lineup_agent.tools import ToolContext, ToolError, ToolRegistry
-from lineup_agent.tools.base import JobGrant, WithImage, bare_name
+from lineup_agent.tools.base import JobGrant, WithImage, bare_name, request_context
 from lineup_agent.tools.long_results import PART_CHARS, LongResult, first_part, keep_long
 from lineup_agent.tools.web_pages import INSTRUCTIONS
 
@@ -222,6 +222,7 @@ class Agent:
             follow_up_to=follow_up_to,
         )
         ctx.job_grant = job_grant if scheduled else None
+        request_context.set(ctx)
         ctx.name_hosts(own)
         # The agent's earlier words and results must not leave in what it writes now; what
         # the user's own words spell out may.

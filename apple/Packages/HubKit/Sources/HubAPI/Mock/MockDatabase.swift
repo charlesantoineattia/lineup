@@ -59,6 +59,7 @@ struct MockDatabase: Sendable {
     var noteDetail: KBNoteDetail?
     var notesSource: SourceFreshness
     var counter = 0
+    var chat = MockChat()
 
     let targets = MealTargets(proteinG: Band(low: 100, high: 125), kcal: Band(low: 2300, high: 2500))
     let moments: [String: String] = [
@@ -144,6 +145,9 @@ struct MockDatabase: Sendable {
         estimating = meals.filter { $0.estimate == nil && $0.date.description == clock.today }
             .reduce(into: [:]) { $0[$1.id] = Date() }
         seedAdvice()
+        seedChat { name in
+            (try? Fixtures.data(name)).flatMap { String(data: $0, encoding: .utf8) }.map { Data(clock.shift(json: $0).utf8) }
+        }
     }
 
     /// Moving the fixtures shifts local stamps by whole days, so at 08:00 today's 15:02 handoff and
@@ -173,6 +177,7 @@ struct MockDatabase: Sendable {
         finishEstimates()
         finishAdvice()
         finishAssistantRequests()
+        finishChatTurns()
     }
 
     /// A fresh `rev`, a fresh id: stable across runs so tests can rely on them.

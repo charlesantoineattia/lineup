@@ -68,6 +68,7 @@ final class AppModel {
     let devices: DevicesStore
     let settings: SettingsStore
     let knowledge: KnowledgeStore
+    let chat: ChatStore
 
     let workout: WorkoutEngine
     let timers: TimerEngine
@@ -108,6 +109,7 @@ final class AppModel {
         devices = DevicesStore(repository: repository)
         settings = SettingsStore(repository: repository)
         knowledge = KnowledgeStore(repository: repository)
+        chat = ChatStore(repository: repository)
         workout = WorkoutEngine(local: stores.local)
         timers = TimerEngine(local: stores.local)
         let guides = guides
@@ -159,6 +161,9 @@ final class AppModel {
             await capabilities.refresh(using: client)
             if KBRoot.assistantName != before, knowledge.state.value != nil { await knowledge.rebuild() }
         }
+        // `GET /chat` also tells a hub that does not list its features whether it has the chat.
+        let chat = chat
+        Task { await chat.refreshOverview() }
         await repository.stores.cache.applyRetention(now: repository.now())
         watchNetwork()
         async let replay: Void = flushOutbox()
@@ -197,6 +202,7 @@ final class AppModel {
             if tasks.state.fetchedAt != nil { group.addTask { await self.tasks.refresh() } }
             if devices.state.fetchedAt != nil { group.addTask { await self.devices.refresh() } }
             if settings.state.fetchedAt != nil { group.addTask { await self.settings.refresh() } }
+            if chat.isLoaded { group.addTask { await self.chat.load() } }
         }
     }
 
@@ -220,6 +226,7 @@ final class AppModel {
     func didLoseAuthorization() {
         guard !pairing.needsPairing else { return }
         pairing = .revoked
+        chat.forget()
         Task {
             await repository.stores.clearCache()
             notifications.removeDelivered()
@@ -232,6 +239,7 @@ final class AppModel {
     /// included, so none is flushed to the next server.
     func forgetPairedData() async {
         capabilities.forget()
+        chat.forget()
         await notifications.unregister()
         await spotlight.removeAll()
         PendingWrites.shared?.removeAll()
@@ -547,6 +555,7 @@ extension View {
             .environment(model.devices)
             .environment(model.settings)
             .environment(model.knowledge)
+            .environment(model.chat)
             .environment(model.workout)
             .environment(model.timers)
             .environment(model.appLock)

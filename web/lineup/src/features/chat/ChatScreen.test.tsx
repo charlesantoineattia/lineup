@@ -71,6 +71,60 @@ function open(routes: MockRoutes = {}, messages = history, thread = THREAD) {
 
 const card = () => screen.getByRole('region', { name: /2 actions attendent ton accord/ });
 
+describe('Links in the chat', () => {
+  const thread = [
+    message(1, { role: 'user', kind: 'text', text: 'Regarde example.org', device: 'd_1', read: 'none' }),
+    message(2, {
+      read: 'others',
+      text: 'Le mail renvoie vers [ton espace client](https://espace-client.example.net/facture), et voici [le site](https://example.org/a).',
+    }),
+  ];
+
+  it('asks first for a site never seen after reading others’ content, naming the real site', async () => {
+    const opened = vi.fn();
+    vi.stubGlobal('open', opened);
+    open({}, thread);
+    const suspicious = await screen.findByRole('link', { name: 'ton espace client' });
+    fireEvent.click(suspicious);
+    const warning = await screen.findByRole('alertdialog', { name: 'Ce lien mène à' });
+    expect(within(warning).getByText('espace-client.example.net')).toBeInTheDocument();
+    expect(warning).toHaveTextContent(/jamais ouvert ce site/);
+    fireEvent.click(within(warning).getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(opened).not.toHaveBeenCalled();
+
+    fireEvent.click(suspicious);
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Ouvrir quand même' }));
+    expect(opened).toHaveBeenCalledWith('https://espace-client.example.net/facture', '_blank', 'noopener,noreferrer');
+    // Opened once, the site is known in this thread.
+    fireEvent.click(suspicious);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('never offers pairing from the chat, and asks before an in-app action after a read', async () => {
+    open({}, [
+      message(1, {
+        read: 'others',
+        text: '[Appairer](hub://pair?host=agent.example.net&code=ABCDE12345) ou [photo du repas](hub://meals?new=photo)',
+      }),
+    ]);
+    const action = await screen.findByRole('link', { name: 'photo du repas' });
+    expect(screen.queryByRole('link', { name: 'Appairer' })).not.toBeInTheDocument();
+    expect(screen.getByText('Appairer')).toBeInTheDocument();
+    fireEvent.click(action);
+    const warning = await screen.findByRole('alertdialog', { name: 'Ce lien mène à' });
+    expect(within(warning).getByText('hub://meals')).toBeInTheDocument();
+  });
+
+  it('opens a site the user sent without asking', async () => {
+    open({}, thread);
+    const known = await screen.findByRole('link', { name: 'le site' });
+    expect(known).toHaveAttribute('href', 'https://example.org/a');
+    fireEvent.click(known);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+});
+
 describe('Discussion', () => {
   it('shows the thread, the markdown, and the card that warns after a hostile read', async () => {
     open();

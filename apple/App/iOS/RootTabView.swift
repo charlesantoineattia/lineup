@@ -30,7 +30,14 @@ struct RootTabView: View {
                 TabPanes(tab: .perso) { HubScreen(space: .perso) }
             }
 
-            if model.capabilities.offers(Place.assistant) {
+            // With the chat, the assistant's tab opens on the conversation; Relances, Sentinelle
+            // and Autorisations stay one tap away in its bar (DESIGN §7.13).
+            if model.capabilities.offers(Place.chat) {
+                Tab(model.capabilities.assistantName, systemImage: Place.chat.symbol, value: Router.Tab.assistant) {
+                    TabPanes(tab: .assistant) { ChatRootView(route: .thread) }
+                }
+                .badge(model.chat.overview?.thread.pending ?? 0)
+            } else if model.capabilities.offers(Place.assistant) {
                 Tab(model.capabilities.assistantName, systemImage: Place.assistant.symbol, value: Router.Tab.assistant) {
                     TabPanes(tab: .assistant) { SettingsRootView(route: .assistantHome) }
                 }

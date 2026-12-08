@@ -30,4 +30,8 @@ public struct FeatureWatchingClient: HubClientProtocol {
     public func perform(_ request: RequestDescriptor) async throws(APIError) -> RawResponse {
         try await base.perform(request)
     }
+
+    public func lines(_ request: RequestDescriptor, lastEventID: String?) async throws(APIError) -> AsyncThrowingStream<String, any Error> {
+        try await base.lines(request, lastEventID: lastEventID)
+    }
 }

@@ -9,6 +9,9 @@ public actor ImageStore {
     public enum Kind: Sendable, Hashable {
         case guide
         case mealPhoto
+        /// A picture of the chat, `<sha256>.<ext>` (`ChatFile.imageCacheName`), read from
+        /// `/chat/files/<sha256>`.
+        case chatFile
     }
 
     private let cache: CacheStore
@@ -29,7 +32,12 @@ public actor ImageStore {
         let client = self.client
         let cache = self.cache
         let task = Task<Data, any Error> {
-            let endpoint = kind == .guide ? Routes.Images.guide(file) : Routes.Images.mealPhoto(file)
+            let endpoint: Endpoint<Data> =
+                switch kind {
+                case .guide: Routes.Images.guide(file)
+                case .mealPhoto: Routes.Images.mealPhoto(file)
+                case .chatFile: Routes.Chat.file(String(file.prefix { $0 != "." }))
+                }
             let data = try await client.send(endpoint)
             try await cache.writeImage(file, data: data)
             return data

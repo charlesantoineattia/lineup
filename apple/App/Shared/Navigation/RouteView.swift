@@ -44,6 +44,7 @@ struct RouteView: View {
         case .search(let route): SearchRootView(route: route)
         case .onboarding(let route): OnboardingRootView(route: route)
         case .settings(let route): SettingsRootView(route: route)
+        case .chat(let route): ChatRootView(route: route)
         case .guide(let id): GuideRouteView(id: id)
         }
     }

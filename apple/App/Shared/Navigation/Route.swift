@@ -22,6 +22,8 @@ enum Route: Hashable, Sendable {
     case search(SearchRoute)
     case onboarding(OnboardingRoute)
     case settings(SettingsRoute)
+    /// The chat with the assistant (DESIGN §7.13).
+    case chat(ChatRoute)
     /// `hub://guide/<id>`: the shell opens a programme or a recipe once it knows the guide's kind.
     case guide(id: String)
 
@@ -49,7 +51,22 @@ enum Route: Hashable, Sendable {
         case .search: .push
         case .onboarding: .cover
         case .settings(let route): route.presentation
+        case .chat(let route): route.presentation
         }
+    }
+}
+
+enum ChatRoute: Hashable, Sendable {
+    /// `hub://chat`: the app's thread.
+    case thread
+    /// Mac: the list column of "Discussion", the app's thread and the other chats.
+    case threads
+    /// What waits for the user's go in another chat (WhatsApp, Telegram), answered here (sheet).
+    case waiting(thread: String)
+
+    var presentation: Route.Presentation {
+        if case .waiting = self { return .sheet }
+        return .push
     }
 }
 

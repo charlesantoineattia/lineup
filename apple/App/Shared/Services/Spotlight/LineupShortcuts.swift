@@ -15,6 +15,11 @@ struct LineupShortcuts: AppShortcutsProvider {
             shortTitle: "Ce qui m'attend",
             systemImageName: "tray.full")
         AppShortcut(
+            intent: AskAssistantIntent(),
+            phrases: ["Demander à \(.applicationName)", "Écrire à l'assistant dans \(.applicationName)"],
+            shortTitle: "Demander",
+            systemImageName: "bubble.left.and.text.bubble.right")
+        AppShortcut(
             intent: MealPhotoIntent(),
             phrases: ["Photo du repas avec \(.applicationName)", "Prendre mon repas en photo avec \(.applicationName)"],
             shortTitle: "Photo du repas",

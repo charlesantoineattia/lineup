@@ -51,6 +51,7 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | Rêves (`hub://dreams`): last night's dream, its proposal, the facts and the idea of the morning, and the nights before; keep, drop, or turn into a reminder | here only; hub-driven: listed while the hub serves `dreams` (§22). Not in the earlier build: there the dream came in the briefing only |
 | Recherche and the Mac palette | same; a feature off on the hub leaves them |
 | Feature off screen ("Coupée sur ton hub", "Rallumer") | here only |
+| Discussion: the in-app chat (thread, proposals card, choices, voice notes, what waits in WhatsApp or Telegram) | here only (hub-driven: only while the hub serves `chat`); on iPhone it opens the assistant's tab, whose portrait, dreams, follow-ups, sentinel and approvals move to its "Ce qu'il sait et fait seul" menu and stay in Réglages |
 
 ## 3. Settings (Réglages)
 
@@ -77,8 +78,9 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | App Intents and App Shortcuts (open / complete / snooze reminders, open a PR, a session, a guide, start a workout, log a meal, start a timer, search sessions, "what's waiting") | same type names, so saved Shortcuts keep working; refused with "turned off on your hub" when the feature is off |
 | Focus filter (`SpaceFocusFilter`) | same |
 | Spotlight | same; the index name is a build setting (**ported** in #82) |
-| Home Screen quick actions (reminder, meal photo, log, handoff) | same; types are `$(LINEUP_ID_PREFIX).compose.<entry>`, so the earlier build's `<bundle id>.compose.<entry>` come back with its prefix (**ported** in this pull request) |
-| Notification categories and actions (`pr.attention` … `workout.step`, `lineup.done` …) | same identifiers |
+| Home Screen quick actions (reminder, meal photo, log, handoff) | same; types are `$(LINEUP_ID_PREFIX).compose.<entry>`, so the earlier build's `<bundle id>.compose.<entry>` come back with its prefix (**ported** in #94) |
+| Notification categories and actions (`pr.attention` … `workout.step`, `lineup.done` …) | same identifiers; `chat.reply` and `chat.proposal` here only |
+| App Shortcut "Demander à Lineup" (`AskAssistantIntent`), microphone permission (voice notes) | here only |
 | Background refresh (`<bundle id>.refresh`) | same |
 | URL schemes | `hub://` in both; `lineup://` here too |
 | Universal links | the earlier build always carried `applinks:` for its hub; here a build setting, default host `lineup-agent.tech`, off unless `LINEUP_UNIVERSAL_LINKS = YES` |
@@ -107,7 +109,7 @@ values go in the gitignored `Config/Signing.xcconfig`, never in the repository
 | App Group | `LINEUP_APP_GROUP` | build setting |
 | Keychain service | `LINEUP_KEYCHAIN_SERVICE` | build setting |
 | Widget kinds, control kinds, Spotlight index | `LINEUP_ID_PREFIX` | build setting (**ported** in #82); the earlier build used its bundle id as the prefix |
-| Home Screen quick action types | `$(LINEUP_ID_PREFIX).compose.<entry>` (Info.plist and `ComposeMenu.Entry`) | build setting (**ported** in this pull request); the earlier build's were `<bundle id>.compose.<entry>` |
+| Home Screen quick action types | `$(LINEUP_ID_PREFIX).compose.<entry>` (Info.plist and `ComposeMenu.Entry`) | build setting (**ported** in #94); the earlier build's were `<bundle id>.compose.<entry>` |
 | Background task id | `$(LINEUP_BUNDLE_ID).refresh` | same pattern |
 | Defaults suite of the App Group | `LINEUP_APP_GROUP` | build setting |
 | Intent and entity ids, notification categories, Live Activity attributes | type names and fixed strings | same |

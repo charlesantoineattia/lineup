@@ -104,7 +104,7 @@ public actor MockServer: HubTransport {
 
     private func route(_ request: MockRequest, ifMatch: String?) throws(APIError) -> MockResponse {
         let parts = request.segments
-        if parts.first != "meals", (request.body?.count ?? 0) > Self.bodyLimit { throw .tooLarge }
+        if parts.first != "meals", parts.first != "chat", (request.body?.count ?? 0) > Self.bodyLimit { throw .tooLarge }
         switch parts.first {
         case "overview": return try overviewRoute(request)
         case "reminders": return try remindersRoute(request, parts: Array(parts.dropFirst()), ifMatch: ifMatch)
@@ -129,6 +129,7 @@ public actor MockServer: HubTransport {
         case "autonomy": return try autonomyRoute(request, parts: parts)
         case "portrait": return try portraitRoute(request, parts: parts)
         case "dreams": return try dreamsRoute(request, parts: parts)
+        case "chat": return try chatRoute(request, parts: Array(parts.dropFirst()))
         default: throw .notFound
         }
     }

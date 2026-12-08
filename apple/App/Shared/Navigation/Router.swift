@@ -33,7 +33,7 @@ final class Router {
         init?(root place: Place) {
             switch place {
             case .today: self = .today
-            case .assistant: self = .assistant
+            case .assistant, .chat: self = .assistant
             case .places: self = .places
             default: return nil
             }
@@ -299,10 +299,12 @@ final class Router {
                 tab = .today
                 popToRoot(.today)
             default:
-                // Aujourd'hui, Assistant and Lieux: the place is the tab's root view.
+                // Aujourd'hui, Assistant and Lieux: the place is the tab's root view. The chat is
+                // the assistant tab's root when the hub serves it.
                 if let target = Tab(root: place) {
                     tab = target
-                    stacks[target] = route == place.route() ? [] : [route]
+                    let isRoot = route == place.route() || route == .chat(.thread)
+                    stacks[target] = isRoot ? [] : [route]
                     return
                 }
                 let hub = place.space ?? tab.space ?? .pro
@@ -390,7 +392,7 @@ extension Route {
             }
         case .reminders(.list), .handoffs(.list), .tasks(.list), .sessions(.list), .sessions(.search): true
         case .sport(.home), .sport(.history), .recipes(.list), .meals(.day), .knowledge(.home), .search: true
-        case .settings(.assistantHome), .settings(.placesHome): true
+        case .settings(.assistantHome), .settings(.placesHome), .chat(.threads): true
         default: false
         }
     }

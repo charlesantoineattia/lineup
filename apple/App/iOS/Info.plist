@@ -74,6 +74,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Lineup utilise l’appareil photo pour photographier tes repas et scanner le code d’appairage affiché sur ton Mac.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Lineup utilise le micro pour enregistrer les messages vocaux que tu envoies à l’assistant. L’enregistrement ne va qu’à ton hub.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Lineup lit ta photothèque pour joindre une photo à un repas.</string>
 	<key>NSFaceIDUsageDescription</key>

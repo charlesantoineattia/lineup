@@ -68,6 +68,13 @@ public struct NotificationActionPlanner: Sendable {
         if action == .stopTimer || action == .addMinute {
             return timerKey.map { .timer(action, key: $0) } ?? .nothing
         }
+        if action == .reply, payload?.kind == .chatReply {
+            // The user's own words to the assistant, as typed in the chat (API §20.3).
+            let reply = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !reply.isEmpty else { return .nothing }
+            let message = ChatMessageIn(text: String(reply.prefix(ChatMessageIn.textLimit)))
+            return .write(NotificationWrite(Routes.Chat.send(message), label: NotificationCopy.outboxLabel(action, about: title)))
+        }
         guard let payload, let id = payload.id else { return .nothing }
         let label = NotificationCopy.outboxLabel(action, about: title)
         let kind = payload.kind.attentionKind
