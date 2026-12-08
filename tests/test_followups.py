@@ -278,7 +278,7 @@ async def test_a_tap_waits_drops_or_starts_the_draft(watched):
 
     assert followups.answer("P9", [WAIT]) is None  # another choice
     vote = followups.answer("P1", [WAIT])
-    assert vote.said == "OK, I'll ask you again on 2026-12-15 if Sam Lee still hasn't answered."
+    assert vote.said == "OK, I'll ask you again on Tuesday 15 Dec if Sam Lee still hasn't answered."
     assert (entry.status, entry.due, vote.draft) == (WAITING_REPLY, "2026-12-15", None)
 
     assert followups.answer("P1", [DROP]).said == "OK, I'm dropping the follow-up for Sam Lee."
@@ -313,7 +313,7 @@ async def test_draft_starts_a_turn_the_code_writes_drafting_to_that_address(tmp_
 
     await chat.session.chose("true_15550100@c.us_P1", [WAIT])
     assert chat.channel.sent == [
-        "OK, I'll ask you again on 2026-12-15 if Sam Lee still hasn't answered."
+        "OK, I'll ask you again on Tuesday 15 Dec if Sam Lee still hasn't answered."
     ]
     assert chat.agent.calls == []
 

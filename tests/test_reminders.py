@@ -50,7 +50,7 @@ def tool(tools, name):
     return next(t for t in tools if t.name == name)
 
 
-async def test_reminders_due_first_then_undated(ctx):
+async def test_reminders_due_first_then_undated(ctx, today):
     get = tool(build_reminder_tools(FakeReminders(REMINDERS), "Europe/Rome"), "get_reminders")
 
     result = await get.handler({}, ctx)
@@ -69,6 +69,7 @@ async def test_reminders_due_first_then_undated(ctx):
         "id": "r4",
         "title": "Call Jo",
         "due": "2099-01-01T08:00+01:00",
+        "when": "Thursday 1 Jan 2099 at 8:00",
         "overdue": False,
         "list": "General",
         "notes": None,
@@ -102,17 +103,19 @@ async def test_bad_until_is_reported_to_the_model(ctx):
         await get.handler({"until": "tomorrow"}, ctx)
 
 
-async def test_writes_wait_after_a_read_and_show_what_they_do():
+async def test_writes_wait_after_a_read_and_show_what_they_do(today):
     tools = build_reminder_tools(FakeReminders(REMINDERS), "Europe/Rome")
     for name in ("create_reminder", "update_reminder", "complete_reminder"):
         assert tool(tools, name).needs_clean_turn and tool(tools, name).proposable
 
     create = tool(tools, "create_reminder")
-    line = await create.summary({"title": "Oil change", "due": "2026-11-03 09:00", "list": "Tasks"})
-    assert line == 'Create the reminder "Oil change" in Tasks, due 2026-11-03T09:00+01:00'
+    line = await create.summary({"title": "Oil change", "due": "2026-11-28 09:00", "list": "Tasks"})
+    assert line == 'Create the reminder "Oil change" in Tasks, due Saturday 28 Nov at 9:00'
     done = await tool(tools, "complete_reminder").summary({"id": "r3"})
     assert done == 'Tick the reminder "Taxes" (General)'
     french = build_reminder_tools(FakeReminders(REMINDERS), "Europe/Rome", "fr")
+    line = await tool(french, "create_reminder").summary({"title": "Vidange", "due": "2026-12-01"})
+    assert line == "Créer le rappel « Vidange », pour le mardi 1er déc."
     done = await tool(french, "complete_reminder").summary({"id": "r3"})
     assert done == "Cocher le rappel « Taxes » (General)"
     change = await tool(tools, "update_reminder").summary({"id": "r3", "notes": "by post"})

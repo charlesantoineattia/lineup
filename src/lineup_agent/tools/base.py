@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 from lineup_agent.conversations import Conversation
 from lineup_agent.i18n import strings
 from lineup_agent.leaks import Leaks
+from lineup_agent.when import say_when
 
 log = logging.getLogger(__name__)
 
@@ -365,13 +366,25 @@ def named_in(plan: str, args: dict[str, Any]) -> bool:
     return True
 
 
-def describe_whole(label: str) -> Describer:
+def describe_whole(
+    label: str,
+    dates: tuple[str, ...] = (),
+    timezone: str = "UTC",
+    language: str = "en",
+) -> Describer:
     """A write shown argument by argument, line breaks as ⏎: what the user approves is
-    every word that will be written."""
+    every word that will be written. The arguments named in ``dates`` are moments, shown
+    as people say them (when.py)."""
+
+    def value_of(key: str, value: Any) -> str:
+        text = str(value).strip()
+        if key in dates:
+            return say_when(text, timezone, language, relative=False)
+        return text.replace(chr(10), " ⏎ ")
 
     async def describe(args: dict[str, Any]) -> str:
         shown = " · ".join(
-            f"{key.replace('_', ' ')}: {str(value).strip().replace(chr(10), ' ⏎ ')}"
+            f"{key.replace('_', ' ')}: {value_of(key, value)}"
             for key, value in args.items()
             if value not in (None, "")
         )

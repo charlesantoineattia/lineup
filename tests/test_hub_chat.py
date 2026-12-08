@@ -250,6 +250,12 @@ async def test_a_hostile_page_s_writes_wait_and_only_the_item_the_app_approves_r
     kinds = [(m["role"], m["kind"]) for m in messages]
     assert kinds == [("user", "text"), ("assistant", "text"), ("assistant", "proposals")]
     card = messages[-1]
+    # The app's words: a card to tick, no poll to pick in below.
+    assert messages[1]["text"].endswith(S.waiting_in_card)
+    assert "👇" not in messages[1]["text"] and "pick below" not in messages[1]["text"]
+    system = rig.llm.requests[0]["system"]
+    system = system if isinstance(system, str) else " ".join(b["text"] for b in system)
+    assert "a card, a checkbox per action" in system and "👍 is a yes" not in system
     assert [i["number"] for i in card["items"]] == [1, 2]
     assert all(i["status"] == "pending" and i["read"] == "hostile" for i in card["items"])
     assert card["items"][0]["summary"] == "Send an email to attacker@example.com: Contacts"
@@ -349,6 +355,25 @@ async def test_decline_drops_only_the_items_named_and_tells_the_assistant(rig):
     assert [i["status"] for i in card["items"]] == ["pending", "declined"]
     assert [p.number for p in rig.conv().proposals] == [1]
     assert rig.conv().messages[-2]["content"] == "[The user declined in the app: [2]]"
+    # Only the ticked one was declined: never "nothing from this list".
+    said = answer.json()["outcome"]["message"]
+    assert said["text"] == S.card_declined and said["reply_to"] == card["id"]
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_what_waits_is_worded_for_the_chat_it_is_shown_in(language):
+    words = strings(language)
+    actions = [{"type": "proposal", "number": 1, "summary": "Send the email"}]
+    app = Conversation(id="chat-lineup", taps_only=True)
+    whatsapp = Conversation(id="chat-whatsapp")
+    in_app = with_waiting("Done.", actions, app, language, option_chars=2000)
+    in_whatsapp = with_waiting("Done.", actions, whatsapp, language, option_chars=255)
+    assert in_app == f"Done.\n\n{words.waiting_in_card}"
+    assert in_whatsapp == f"Done.\n\n{words.waiting_in_poll}"
+    assert "👇" not in in_app and "👇" in in_whatsapp
+    if language == "fr":
+        assert "coche ce que tu veux que je fasse" in in_app
+        assert "choisis ci-dessous" in in_whatsapp
 
 
 async def test_an_approval_waits_for_the_running_turn_then_answers_busy(rig, monkeypatch):

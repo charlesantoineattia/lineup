@@ -197,12 +197,12 @@ async def test_a_fact_with_an_end_date_leaves_after_that_day(ctx):
                 await mem.remember("A fact", until)
 
 
-async def test_the_list_under_the_reply_shows_the_end_date(tmp_path):
+async def test_the_list_under_the_reply_shows_the_end_date(tmp_path, today):
     english = {t.name: t for t in build_memory_tools(local(tmp_path))}["remember"]
     french = {t.name: t for t in build_memory_tools(local(tmp_path), "fr")}["remember"]
     args = {"fact": "Jo stays here", "until": "2026-12-20"}
-    assert await english.describe(args) == "Remember “Jo stays here” until 2026-12-20"
-    assert await french.describe(args) == "Retenir « Jo stays here » jusqu'au 2026-12-20"
+    assert await english.describe(args) == "Remember “Jo stays here” until Sunday 20 Dec"
+    assert await french.describe(args) == "Retenir « Jo stays here » jusqu'au dimanche 20 déc."
 
 
 @respx.mock

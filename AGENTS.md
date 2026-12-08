@@ -38,6 +38,8 @@ src/lineup_agent/
                     calls; engines.py builds one engine per model (docs/subscription.md)
   prompts.py        system prompt, built from what is configured
   i18n.py           every word the code says to the user, per language
+  when.py           dates and times as people say them ("tomorrow at 9:00", "samedi 28
+                    nov. à 9 h"), for every line a person reads; JSON fields stay ISO
   ha_client.py      the Home Assistant REST client behind tools/home_assistant.py
   activities.py     outdoor activity catalog (stdlib only, used by scripts/setup.py)
   activity_alerts.py  a message when a good window is coming for an activity: the watch,

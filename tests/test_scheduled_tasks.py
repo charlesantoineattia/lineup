@@ -103,6 +103,7 @@ async def test_the_agent_schedules_lists_changes_and_deletes_a_local_task(tmp_pa
                 "id": task,
                 "title": "Call the plumber",
                 "at": "2026-10-23 18:00",
+                "when": None,
                 "every": "monday, thursday",
                 "times": "08:00, 18:00",
                 "on_zone": None,
@@ -206,15 +207,16 @@ async def test_updating_a_task_swaps_its_time_for_a_zone_and_back(tmp_path, ctx)
     assert "on_zone" not in text and "\non: 2026-10-25 20:00\n" in text
 
 
-async def test_a_task_asked_for_after_a_read_waits_for_the_users_go(tmp_path, ctx):
+async def test_a_task_asked_for_after_a_read_waits_for_the_users_go(tmp_path, ctx, today):
     tools, folder = local(tmp_path, "fr")
     registry = ToolRegistry(list(tools.values()))
     ctx.read_page("example.com")
     task = {"title": "Wind", "at": "2026-11-13 08:00", "request": "Check the wind\nand the tide"}
     parked = await registry.run("schedule_task", task, ctx)
     assert parked["status"] == "waiting_for_the_user"
+    # Every word that will be written, the moment said as people say it.
     assert ctx.actions[0]["summary"] == (
-        "Tâche planifiée — title: Wind · at: 2026-11-13 08:00 · "
+        "Tâche planifiée — title: Wind · at: vendredi 13 nov. à 8 h · "
         "request: Check the wind ⏎ and the tide"
     )
     assert await folder.named_files() == {}
@@ -236,6 +238,7 @@ async def test_the_briefing_from_the_settings_is_listed_but_changed_in_the_setti
             "id": "morning-briefing",
             "title": "Morning briefing",
             "at": "2000-01-01 07:30",
+            "when": None,
             "every": "day",
             "times": None,
             "on_zone": None,

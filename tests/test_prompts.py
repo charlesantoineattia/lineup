@@ -1,5 +1,7 @@
+import pytest
+
 from lineup_agent.activities import CATALOG
-from lineup_agent.prompts import PromptConfig, build_system_prompt
+from lineup_agent.prompts import DISPLAYS, PromptConfig, build_system_prompt
 
 ALL_TOOLS = {
     "get_my_location",
@@ -286,9 +288,30 @@ def test_french_prompt():
     assert "the language of the user's message (French when unsure" in text
     assert '"le briefing"' in text
     assert "Tu veux le détail pour North Beach ?" in text
-    assert "8h20" in build_system_prompt(
+    assert "8 h 20" in build_system_prompt(
         PromptConfig("Nova", "fr", "UTC", tools={"get_weather"}), display="notification"
     )
+
+
+@pytest.mark.parametrize("display", DISPLAYS)
+def test_dates_are_said_as_people_say_them_never_as_timestamps(display):
+    english = build_system_prompt(PromptConfig("Nova", "en", "UTC"), display=display)
+    french = build_system_prompt(PromptConfig("Nova", "fr", "UTC"), display=display)
+    assert '"tomorrow at 9:00"' in english and "Never a timestamp" in english
+    assert "« samedi 28 nov. à 9 h »" in french and "« aujourd'hui à 14 h 30 »" in french
+
+
+def test_the_app_chat_speaks_of_its_card_and_whatsapp_of_its_poll():
+    tools = {"ask_in_poll", "run_proposals", "propose_action"}
+    cfg = PromptConfig("Nova", "fr", "UTC", tools=tools)
+    messaging = build_system_prompt(cfg, display="chat")
+    app = build_system_prompt(cfg, display="chat", cards=True)
+    assert "👍 is a yes" in messaging and '("yes", "yes except 2")' in messaging
+    assert "a card, a checkbox per action" in app and 'never ask them to answer "yes"' in app
+    assert "never call it a poll" in app
+    assert "👍" not in app and "yes except 2" not in app
+    # Both still have what every chat shares.
+    assert all("ask_in_poll so the user taps" in text for text in (messaging, app))
 
 
 def test_travel_time_needs_the_calendar():
@@ -309,7 +332,7 @@ def test_chat_display_memory_and_user_name():
     cfg = PromptConfig("Nova", "fr", "UTC", tools={"get_weather"}, user_name="Lena")
     text = build_system_prompt(cfg, display="chat", memory="- Likes tea.")
     assert "a message in a chat" in text and "read aloud" not in text
-    assert '"Tu veux le détail ?"' in text and "8h20" in text
+    assert '"Tu veux le détail ?"' in text and "8 h 20" in text
     assert "The user is called Lena" in text
     assert "What you remember about the user" in text and "- Likes tea." in text
     assert "What you remember" not in build_system_prompt(cfg)

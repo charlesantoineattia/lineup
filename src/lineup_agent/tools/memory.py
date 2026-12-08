@@ -33,6 +33,7 @@ from lineup_agent.config_crypt import ConfigCrypt, CryptError
 from lineup_agent.i18n import strings
 from lineup_agent.tools.base import Tool, ToolContext, ToolError
 from lineup_agent.tools.github import API_URL
+from lineup_agent.when import say_when
 
 log = logging.getLogger(__name__)
 
@@ -350,7 +351,9 @@ def _without_expired(text: str, today: str) -> str:
     return "".join(ln for ln in lines if not (ln.startswith("- ") and _expired(ln, today)))
 
 
-def build_memory_tools(memory: Memory | None, language: str = "en") -> list[Tool]:
+def build_memory_tools(
+    memory: Memory | None, language: str = "en", timezone: str = "UTC"
+) -> list[Tool]:
     if memory is None:
         return []
     s = strings(language)
@@ -367,7 +370,8 @@ def build_memory_tools(memory: Memory | None, language: str = "en") -> list[Tool
         summary = s.remember_summary.format(fact=args.get("fact") or "")
         until = str(args.get("until") or "").strip()
         if _DATE.fullmatch(until):
-            return s.remember_until.format(summary=summary, until=until)
+            day = say_when(until, timezone, language, relative=False)
+            return s.remember_until.format(summary=summary, until=day)
         return summary
 
     async def describe_forget(args: dict[str, Any]) -> str:

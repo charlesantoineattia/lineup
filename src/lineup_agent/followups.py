@@ -38,6 +38,7 @@ from lineup_agent.i18n import strings
 from lineup_agent.tools.base import EVEN_IF_DONE, Tool, ToolContext, ToolError
 from lineup_agent.tools.likeness import alike, plain, subject_key
 from lineup_agent.tools.mail import MailSource, MailSummary, address_set
+from lineup_agent.when import say_when
 
 log = logging.getLogger(__name__)
 
@@ -160,6 +161,7 @@ class FollowUps:
         # The app's own choices, written only once it sent one.
         self._settings: dict[str, Any] = {}
         self._s = strings(language)
+        self._language = language
         self.entries: list[FollowUp] = []
         try:
             data = json.loads(file.read_text(encoding="utf-8"))
@@ -316,7 +318,8 @@ class FollowUps:
             entry.due = (due + timedelta(days=WAIT_DAYS)).isoformat()
             entry.status, entry.closed_at = WAITING_REPLY, ""
             self.save()
-            return Vote(s.followup_waiting.format(day=entry.due, who=who))
+            day = say_when(entry.due, self._tz, self._language, now=self._clock(), relative=False)
+            return Vote(s.followup_waiting.format(day=day, who=who))
         if s.followup_draft in selected:
             self._close(entry, DRAFTED)
             self.save()

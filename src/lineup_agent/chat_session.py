@@ -320,7 +320,9 @@ class ChatSession:
         choice_id = chosen[0].poll_id
         for poll_id in dict.fromkeys(p.poll_id for p in chosen if p.poll_id):
             await channel.mark(poll_id, FAILED)
-        await channel.send(s.poll_cancelled, reply_to=choice_id or None)
+        # The app's card declines the ticked ones; a poll's cancel drops the whole list.
+        said = s.card_declined if conv.taps_only else s.poll_cancelled
+        await channel.send(said, reply_to=choice_id or None)
         return chosen
 
     # --- asking the agent --------------------------------------------------------------

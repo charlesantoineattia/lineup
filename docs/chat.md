@@ -98,6 +98,12 @@ iPhone shows on the Mac. Its contract is [hub-api.md §20](hub-api.md#20-chat).
   or a dictation could say anything). When the request had read someone else's content,
   the card says so; when that content spoke to an assistant (hidden text on a page), it
   warns in red.
+- **Its words fit a card**: the line under the reply asks you to tick what you want done,
+  never to "pick below" or answer "yes", and the assistant never speaks of a poll there.
+  WhatsApp and Telegram keep their own words.
+- **Dates** read as people say them, in your language and time zone ("tomorrow at 9:00",
+  "samedi 28 nov. à 9 h"), in every chat: in replies, in what waits for your go and in
+  what the code writes; the API's JSON keeps ISO 8601.
 - **What waits in WhatsApp or Telegram** can be listed in the app and approved there too,
   only when you open that chat's list: the result goes to that chat, as if you had ticked
   its poll.

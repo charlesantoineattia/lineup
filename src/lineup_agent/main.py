@@ -671,7 +671,7 @@ def build_registry(
         )
     if calendars:
         merged = calendars[0] if len(calendars) == 1 else MergedCalendar(calendars)
-        registry.extend(build_calendar_tools(merged, settings.timezone))
+        registry.extend(build_calendar_tools(merged, settings.timezone, settings.language))
         registry.calendar = merged
     mailboxes = [ImapMailbox(account) for account in settings.mail_accounts]
     registry.extend(build_email_tools(mailboxes, settings.timezone))
@@ -783,7 +783,7 @@ def build_registry(
     # What the agent keeps: facts about the user, how-tos, alerts turned down, the journal.
     kept = kept or build_kept(settings, http)
     registry.kept = kept
-    registry.extend(build_memory_tools(kept.memory, settings.language))
+    registry.extend(build_memory_tools(kept.memory, settings.language, settings.timezone))
     registry.extend(
         build_procedure_tools(
             kept.procedures, settings.timezone, settings.assistant_name, settings.language
@@ -2660,7 +2660,8 @@ def with_waiting(
     for the user's go in the turn, so none goes unnoticed; only actions listed here can
     run on their yes. ``option_chars``: the reply goes to a chat that shows them as a
     choice to tick right below (chat_session.py), each option that long at most: only
-    those too long for an option are written out here."""
+    those too long for an option are written out here. In the Lineup app's thread
+    (``taps_only``) that choice is a card with checkboxes and buttons, not a poll."""
     s = strings(language)
     lines = [
         s.written_line.format(summary=a["summary"]) for a in actions if a.get("type") == "written"
@@ -2675,7 +2676,10 @@ def with_waiting(
             lines.append(s.draft_check.format(files=", ".join(draft["check"])))
     proposals = [a for a in actions if a.get("type") == "proposal"]
     if proposals:
-        header = s.waiting_header if option_chars is None else s.waiting_in_poll
+        if option_chars is None:
+            header = s.waiting_header
+        else:
+            header = s.waiting_in_card if conv.taps_only else s.waiting_in_poll
         lines += ["", header] if lines else [header]
         lines += [
             f"{p['number']}. {p['summary']}"
