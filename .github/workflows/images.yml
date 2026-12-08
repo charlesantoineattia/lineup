@@ -64,8 +64,9 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          # With Claude Code inside (the subscription extra), so that a deploy that only
-          # runs this image (deploy/hostinger.yml) can answer on a Claude plan too.
+          # With the subscription extra (the Agent SDK, under 1 MB), so that a deploy that
+          # only runs this image (deploy/hostinger.yml) can answer on a Claude plan too:
+          # Claude Code itself is fetched at the first start, pinned (engine_cli.py).
           build-args: |
             EXTRAS=documents,subscription
           push: ${{ env.PUBLISH == 'true' }}

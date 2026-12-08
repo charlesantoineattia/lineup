@@ -230,6 +230,19 @@ async function pair(fresh = false) {
     ? t('pair_expires', { time: until.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) })
     : '';
   show('pair');
+  engineNote();
+}
+
+// The program the assistant answers with on a subscription (Claude Code) is fetched at
+// its first start: said here until it is ready.
+async function engineNote() {
+  let state;
+  try { state = (await call('progress')).data.engine; } catch { /* asked again below */ }
+  const note = $('pair-engine');
+  note.hidden = !state;
+  if (!state) return;
+  note.textContent = t(state === 'failed' ? 'engine_failed' : 'engine_installing');
+  if (state !== 'failed') setTimeout(engineNote, 5000);
 }
 
 function wire() {

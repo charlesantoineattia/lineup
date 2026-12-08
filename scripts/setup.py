@@ -433,7 +433,9 @@ def ask_subscription(p: Prompter, env: dict[str, str]) -> None:
     p.say("  browser, install Claude Code, run `claude setup-token` and paste the token it")
     p.say("  prints (valid a year). Each reply starts a Claude Code process: a few seconds")
     p.say("  more than the API, fine in a chat, slow for a voice. The plan's usage limits")
-    p.say("  are shared with your own Claude Code sessions. See docs/subscription.md.")
+    p.say("  are shared with your own Claude Code sessions. The agent downloads Claude Code")
+    p.say("  at its first start (some 400 MB, checked against its pinned checksum). See")
+    p.say("  docs/subscription.md.")
     if token := p.secret("Token from `claude setup-token`"):
         env["CLAUDE_CODE_OAUTH_TOKEN"] = token
     p.say("  An Anthropic API key as well is optional. With one, the API answers what the")
@@ -446,7 +448,7 @@ def ask_subscription(p: Prompter, env: dict[str, str]) -> None:
         if displays != ["chat"]:
             env["SUBSCRIPTION_DISPLAYS"] = ",".join(displays)
     env["LLM_MODEL"] = p.ask("Model", "claude-sonnet-5-5")
-    # The image leaves Claude Code out unless asked (some 400 MB).
+    # The Agent SDK; Claude Code itself is fetched at the agent's first start (engine_cli.py).
     add_extra(env, "subscription")
 
 

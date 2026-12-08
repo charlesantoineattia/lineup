@@ -70,7 +70,7 @@ from lineup_agent.drive_content import (
     model_ocr,
 )
 from lineup_agent.engine import NoApi, SubscriptionFirst
-from lineup_agent.engines import check_subscription, subscription_engine
+from lineup_agent.engines import check_subscription, engine_program, subscription_engine
 from lineup_agent.followups import FollowUps, build_follow_up_tools, follow_up_request
 from lineup_agent.foresight import Foresight, ForesightBook, Profile
 from lineup_agent.guides import GuideStore
@@ -3118,6 +3118,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Where the user is, from Lineup (docs/location.md): before the agent, for its tools.
     location = open_location(app, settings, home_today_of(settings), place_namer(settings, http))
     app.state.agent = build_agent(settings, ha, http, home, app.state.hub, location)
+    # The engine's program (Claude Code), fetched at the first start, checked at each.
+    app.state.engine_program = engine_program(settings)
+    if app.state.engine_program is not None:
+        app.state.engine_program.start()
     app.state.store = ConversationStore(settings.conversation_ttl_seconds)
     registry = getattr(app.state.agent, "tools", None)
     # The Withings login from a link (withings_callback), when WITHINGS_LOGIN_LINK is on.
@@ -3274,6 +3278,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await watchdog.stop()
+        if app.state.engine_program is not None:
+            await app.state.engine_program.stop()
         # First, while the channels can still say an answer was cut short.
         for task in listening:
             task.cancel()
@@ -3403,8 +3409,13 @@ async def coder_permission(request: Request) -> dict:
 
 
 @app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok", "version": __version__}
+async def health(request: Request) -> dict[str, str]:
+    """Without the token: only that the agent answers, and how far its engine's program is
+    (waiting, installing, ready, failed; the setup page shows it), never why it failed."""
+    answer = {"status": "ok", "version": __version__}
+    if (program := getattr(request.app.state, "engine_program", None)) is not None:
+        answer["engine"] = program.state
+    return answer
 
 
 @app.get("/s/{token}/{name}", include_in_schema=False)

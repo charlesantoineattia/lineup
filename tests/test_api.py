@@ -87,6 +87,24 @@ AUTH = {"Authorization": "Bearer secret-token"}
 
 def test_health_is_public(client):
     assert client.get("/health").json()["status"] == "ok"
+    assert "engine" not in client.get("/health").json()
+
+
+def test_health_says_how_far_the_engine_s_program_is_never_why_it_failed(
+    make_client, monkeypatch, tmp_path
+):
+    from lineup_agent.engine_cli import CLAUDE_CODE, Program
+
+    program = Program(CLAUDE_CODE, tmp_path)
+    started: list[bool] = []
+    monkeypatch.setattr(program, "start", lambda: started.append(True))
+    monkeypatch.setattr(main, "engine_program", lambda settings: program)
+    client = make_client()
+    assert started == [True]
+    assert client.get("/health").json()["engine"] == "waiting"
+    program.state, program.error = "failed", "Claude Code 2.1.337: the download answered 503"
+    health = client.get("/health").json()
+    assert health["engine"] == "failed" and "503" not in str(health)
 
 
 def test_the_api_description_is_served_only_when_asked_for(make_client):

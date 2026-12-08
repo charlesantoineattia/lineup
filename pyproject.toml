@@ -90,9 +90,11 @@ investments = ["pytr==0.4.10"]
 # there: a newer release may speak a protocol that image lacks.
 browser = ["patchright>=1.55,<1.65"]
 # Claude on a Claude subscription instead of the API (ENGINE=subscription,
-# docs/subscription.md): Claude Code through the Agent SDK, whose wheel brings the Claude
-# Code binary (some 400 MB). Without it the feature is absent and the API answers.
-subscription = ["claude-agent-sdk>=0.2"]
+# docs/subscription.md): Claude Code through the Agent SDK. The agent runs the Claude Code
+# it installs at its first start (engine_cli.py, pinned to the version this SDK was
+# released with), never the one the SDK's wheels carry: the Dockerfile installs the SDK
+# from its source package, without it. Without the extra the API answers.
+subscription = ["claude-agent-sdk==0.2.190"]
 # Voice messages sent in a chat, transcribed on the server (WHISPER_MODEL, docs/chat.md).
 # Without it a voice message gets a line asking to write instead. PyAV 19 dropped an
 # argument faster-whisper 1.2.1 still passes to av.open.

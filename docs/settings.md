@@ -293,6 +293,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `guides/` | The guides (unless `GUIDES_DIR`): `guides.json`, `logs.json` (the sessions logged), `trash.json` (guides deleted in the last 30 days), `images/`. |
 | `meals/` | The food journal (unless `MEALS_DIR`): `meals.json`, `advice.json` (each day's advice), `photos/`. |
 | `icloud-web/`, `whisper/`, `claude/`, `drive-trash/` | The iCloud session, the speech model, Claude Code's transcripts, copies of files deleted from a drive. |
+| `engines/` | With a subscription engine: the program it runs (Claude Code), downloaded at the first start and checked against its pin ([subscription.md](subscription.md#claude-code-downloaded-at-the-first-start)). |
 
 ### Tasks and alerts
 

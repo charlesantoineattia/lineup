@@ -1,0 +1,335 @@
+"""The programs a subscription engine runs (Claude Code), fetched at the agent's first
+start into DATA_DIR/engines/<name>/<version>/ instead of being baked into the image.
+
+Each is pinned here: an exact version and, per platform, the SHA-256 of the download and
+of the program itself. A download comes over HTTPS from the vendor's own release host
+only (redirects included), is checked before it is put where it runs, and the program is
+checked again at each start; a mismatch is refused, never retried elsewhere. Nothing runs
+during the install: no package manager, no install script. A release of the agent that
+bumps a pin installs the new version at its next start and removes the old one; once a
+version is installed, nothing is downloaded again, so the agent starts offline.
+scripts/engine_pins.py prints a new pin from the vendor's published checksums.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import hashlib
+import logging
+import os
+import platform
+import shutil
+import tarfile
+import time
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
+
+import httpx
+
+log = logging.getLogger(__name__)
+
+CHUNK = 1 << 20
+MAX_REDIRECTS = 5
+TIMEOUT = httpx.Timeout(60.0, connect=30.0)
+
+
+class InstallError(Exception):
+    """The program could not be installed; the message says why, for the log and the user."""
+
+
+class Unreachable(InstallError):
+    """The download didn't go through (the network, the host): tried again later."""
+
+
+@dataclass(frozen=True)
+class Download:
+    url: str
+    # Of the file downloaded, and of the program once out of its archive (the same for a
+    # program downloaded bare).
+    sha256: str
+    size: int
+    program_sha256: str
+    # The program's name inside a .tar.gz; empty when the download is the program.
+    member: str = ""
+
+
+@dataclass(frozen=True)
+class Cli:
+    name: str
+    label: str
+    version: str
+    program: str
+    # Where a download, and each redirect it takes, may go.
+    hosts: frozenset[str]
+    downloads: Mapping[str, Download]
+
+
+def _claude_code(version: str, pins: dict[str, tuple[str, int]]) -> Cli:
+    base = "https://downloads.claude.ai/claude-code-releases"
+    return Cli(
+        name="claude-code",
+        label="Claude Code",
+        version=version,
+        program="claude",
+        hosts=frozenset({"downloads.claude.ai"}),
+        downloads={
+            key: Download(f"{base}/{version}/{key}/claude", sha, size, sha)
+            for key, (sha, size) in pins.items()
+        },
+    )
+
+
+# The SDK the "subscription" extra pins (pyproject.toml), and the Claude Code it was
+# released with (its _cli_version.py): the two are bumped together. The checksums are the
+# release's own manifest: https://downloads.claude.ai/claude-code-releases/<version>/manifest.json
+CLAUDE_AGENT_SDK = "0.2.190"
+CLAUDE_CODE = _claude_code(
+    "2.1.337",
+    {
+        "linux-x64": (
+            "e102f5752019657477a0f39f9c8eed2bab7bf99e6adbbe4be10f939a8990e282",
+            428306920,
+        ),
+        "linux-arm64": (
+            "1159d8c5981163c3c988f8f543f0314ae2decee19d9c97926bad203ce93fb5ca",
+            411100672,
+        ),
+        "linux-x64-musl": (
+            "cd423eaa2cbb6d52e20439213bb2c8828676bd4caad652f824b8b931f157470e",
+            412561368,
+        ),
+        "linux-arm64-musl": (
+            "7ba572ed08c0ff12023ac1e21a5f774b2a6b07b092594514b7e6ba03c53b017d",
+            398553000,
+        ),
+        "darwin-arm64": (
+            "75b51a9f6ec341865954479a8ea2096e4831222816712b51bb32ace1ee45657f",
+            412399232,
+        ),
+        "darwin-x64": (
+            "c42fbaf51be2563b983cc7ec7926688fa1dc994857c1c550220b0099fcdf4d8f",
+            426648368,
+        ),
+    },
+)
+
+
+def platform_key() -> str:
+    """This machine as the vendors name their builds: linux-x64, linux-arm64-musl,
+    darwin-arm64..."""
+    system = platform.system().lower()
+    machine = platform.machine().lower()
+    arch = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(machine)
+    if arch is None or system not in {"linux", "darwin"}:
+        return f"{system}-{machine}"
+    if system == "linux" and platform.libc_ver()[0] != "glibc":
+        return f"linux-{arch}-musl"
+    return f"{system}-{arch}"
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        while chunk := file.read(CHUNK):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _allowed(cli: Cli, url: str) -> bool:
+    parts = urlsplit(url)
+    return parts.scheme == "https" and (parts.hostname or "") in cli.hosts
+
+
+@contextlib.contextmanager
+def _locked(path: Path) -> Iterator[None]:
+    """One install at a time per program, across the agent's processes."""
+    try:
+        import fcntl
+    except ImportError:  # not POSIX: the agent's server runs on Linux or macOS
+        yield
+        return
+    with path.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _fetch(cli: Cli, download: Download, dest: Path, client: httpx.Client) -> None:
+    """The download into dest, its checksum checked; following redirects only within the
+    vendor's hosts, over HTTPS."""
+    url = download.url
+    for _ in range(MAX_REDIRECTS + 1):
+        if not _allowed(cli, url):
+            raise InstallError(f"{cli.label}: refused to download from {url}")
+        with client.stream("GET", url) as response:
+            if response.is_redirect:
+                url = str(response.url.join(response.headers.get("location", "")))
+                continue
+            if response.status_code != 200:
+                raise Unreachable(
+                    f"{cli.label} {cli.version}: the download answered "
+                    f"{response.status_code} ({download.url})"
+                )
+            digest, size = hashlib.sha256(), 0
+            with dest.open("wb") as file:
+                for chunk in response.iter_bytes(CHUNK):
+                    size += len(chunk)
+                    if size > download.size:
+                        raise InstallError(
+                            f"{cli.label} {cli.version}: the download is larger than pinned"
+                        )
+                    digest.update(chunk)
+                    file.write(chunk)
+            if size != download.size or digest.hexdigest() != download.sha256:
+                raise InstallError(
+                    f"{cli.label} {cli.version}: the download doesn't match its pinned "
+                    f"checksum (sha256 {digest.hexdigest()}, {size} bytes); refused"
+                )
+            return
+    raise InstallError(f"{cli.label}: too many redirects from {download.url}")
+
+
+def _unpack(cli: Cli, download: Download, archive: Path, dest: Path) -> None:
+    """The one pinned member of a .tar.gz, read as a regular file and written by us: no
+    path from the archive is ever used."""
+    with tarfile.open(archive, "r:gz") as tar:
+        try:
+            member = tar.getmember(download.member)
+        except KeyError:
+            raise InstallError(f"{cli.label}: {download.member} is not in the archive") from None
+        source = tar.extractfile(member) if member.isfile() else None
+        if source is None:
+            raise InstallError(f"{cli.label}: {download.member} is not a regular file")
+        with source, dest.open("wb") as file:
+            shutil.copyfileobj(source, file, CHUNK)
+
+
+def install(
+    cli: Cli,
+    root: Path,
+    *,
+    client: httpx.Client | None = None,
+    platform_name: str | None = None,
+) -> Path:
+    """The program's path, installed and checked; downloaded only when it isn't there or
+    no longer matches its pin. Blocking: run it in a thread."""
+    key = platform_name or platform_key()
+    download = cli.downloads.get(key)
+    if download is None:
+        raise InstallError(f"{cli.label} {cli.version} has no build for {key}")
+    home = root / cli.name
+    folder = home / cli.version
+    target = folder / cli.program
+    home.mkdir(parents=True, exist_ok=True)
+    with _locked(home / ".lock"):
+        if target.is_file():
+            if sha256_of(target) == download.program_sha256:
+                _drop_others(home, cli.version)
+                return target
+            log.warning("%s %s changed on disk: installed again", cli.label, cli.version)
+            target.unlink()
+        folder.mkdir(parents=True, exist_ok=True)
+        fetched = folder / f".{cli.program}.download"
+        part = folder / f".{cli.program}.part"
+        http = client or httpx.Client(timeout=TIMEOUT)
+        try:
+            try:
+                _fetch(cli, download, fetched, http)
+            finally:
+                if client is None:
+                    http.close()
+            if download.member:
+                _unpack(cli, download, fetched, part)
+            else:
+                fetched.replace(part)
+            if sha256_of(part) != download.program_sha256:
+                raise InstallError(
+                    f"{cli.label} {cli.version}: the program doesn't match its pinned checksum"
+                )
+            # Run by the agent's own user only, like the rest of DATA_DIR.
+            os.chmod(part, 0o700)
+            part.replace(target)
+        except httpx.HTTPError as exc:
+            raise Unreachable(
+                f"{cli.label} {cli.version}: download failed ({type(exc).__name__})"
+            ) from exc
+        finally:
+            fetched.unlink(missing_ok=True)
+            part.unlink(missing_ok=True)
+        _drop_others(home, cli.version)
+    log.info("%s %s installed in %s", cli.label, cli.version, folder)
+    return target
+
+
+def _drop_others(home: Path, keep: str) -> None:
+    """The versions an earlier pin installed: a bump replaces them."""
+    for entry in home.iterdir():
+        if entry.is_dir() and entry.name != keep:
+            shutil.rmtree(entry, ignore_errors=True)
+
+
+State = Literal["waiting", "installing", "ready", "failed"]
+
+
+class Program:
+    """One engine's program for the running agent: installed in the background at
+    startup, its state read by the engine (which waits for it) and by /health. A download
+    that didn't go through is tried again when the engine is next asked, at most every
+    RETRY_SECONDS; a checksum that doesn't match is not, until the agent restarts."""
+
+    RETRY_SECONDS = 600
+
+    def __init__(self, cli: Cli, root: Path, clock: Callable[[], float] = time.monotonic) -> None:
+        self.cli = cli
+        self.root = root
+        self.state: State = "waiting"
+        self.error = ""
+        self.path: Path | None = None
+        self._clock = clock
+        self._retry_at: float | None = None
+        self._lock = asyncio.Lock()
+        self._task: asyncio.Task[Path | None] | None = None
+
+    @property
+    def ready(self) -> bool:
+        return self.path is not None
+
+    def start(self) -> None:
+        """The install in the background, unless it runs, is done, or may not run again
+        yet."""
+        if self.path is not None or (self._task is not None and not self._task.done()):
+            return
+        if self.state == "failed" and (self._retry_at is None or self._clock() < self._retry_at):
+            return
+        self._task = asyncio.get_running_loop().create_task(self.ensure())
+
+    async def stop(self) -> None:
+        if self._task is not None and not self._task.done():
+            self._task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._task
+
+    async def ensure(self) -> Path | None:
+        async with self._lock:
+            if self.path is not None:
+                return self.path
+            self.state = "installing"
+            log.info(
+                "%s %s: checking its install in %s", self.cli.label, self.cli.version, self.root
+            )
+            try:
+                self.path = await asyncio.to_thread(install, self.cli, self.root)
+            except (InstallError, OSError, tarfile.TarError) as exc:
+                self.state, self.error = "failed", str(exc)
+                again = isinstance(exc, Unreachable)
+                self._retry_at = self._clock() + self.RETRY_SECONDS if again else None
+                log.error("%s could not be installed: %s", self.cli.label, exc)
+                return None
+            self.state, self.error = "ready", ""
+            return self.path

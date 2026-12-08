@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **What it does** | Claude answers on your own Claude plan (Pro, Max...) through Claude Code, instead of the API billed by use. |
-| **What you need** | `LLM_PROVIDER=anthropic`, a token from `claude setup-token`, the `subscription` extra (some 400 MB). An API key as well is optional. |
+| **What you need** | `LLM_PROVIDER=anthropic`, a token from `claude setup-token`, the `subscription` extra (the Agent SDK, under 1 MB; the agent downloads Claude Code itself at its first start, some 400 MB of disk). An API key as well is optional. |
 | **Settings** | `ENGINE=subscription`, `CLAUDE_CODE_OAUTH_TOKEN`, `SUBSCRIPTION_MODEL`, `SUBSCRIPTION_DISPLAYS`; the wizard's "claude-subscription" model choice. |
 | **Check it works** | The startup log says who answers what, e.g. `engine: Claude subscription (...) for chat, the API (...) for the rest`. |
-| **Verified** | Not run against the real service yet: the test suite only, where the SDK is replaced by a scripted stand-in. |
+| **Verified** | The first start's install was run for real: Claude Code downloaded from Anthropic, checked against its pin and run (`claude --version`) from the data volume, in the image on Linux arm64 and on macOS arm64, then started again without the network. Answering on a real plan: not run yet, the test suite only, where the SDK is replaced by a scripted stand-in. |
 
 Claude can answer in two ways. With an API key (`LLM_PROVIDER=anthropic` and
 `LLM_API_KEY`), every reply is a request to Anthropic's API, billed by use. With
@@ -54,17 +54,47 @@ for anything you share with other people.
    ```
 
 3. Install Claude Code's SDK with the agent. It is an optional part (the `subscription`
-   extra, some 400 MB, since it brings Claude Code itself):
+   extra), already in the prebuilt image:
 
    - With Docker: `EXTRAS=documents,subscription` in `.env` (add it to what `EXTRAS`
      already lists), then `scripts/dc up -d --build`.
-   - Without Docker: `pip install ".[subscription]"`.
+   - Without Docker: `pip install --no-binary=claude-agent-sdk ".[subscription]"` (the
+     SDK's wheels carry a Claude Code of their own, some 190 MB, which the agent doesn't
+     use).
 
    Without it the feature is simply absent: with an API key the agent starts, answers on
    the API and logs what to install; without a key it refuses to start and says the same.
 
 The startup log says who answers what, e.g.
 `engine: Claude subscription (claude-sonnet-5-5) for chat, the API (claude-sonnet-5-5) for the rest`.
+
+## Claude Code, downloaded at the first start
+
+Claude Code itself is not in the image: the agent fetches it the first time it starts with
+`ENGINE=subscription`, into `DATA_DIR/engines/claude-code/<version>/` on its data volume
+(some 400 MB of disk), and runs it from there. While it downloads, the subscription can't
+answer: with an API key the API answers, without one the agent says that Claude Code is
+still being installed. The setup page says so too, under the pairing code.
+
+- **Pinned.** One exact version of Claude Code, the one the agent's pinned Agent SDK was
+  released with, and the SHA-256 of each platform's build are written in the agent's code
+  (`src/lineup_agent/engine_cli.py`), copied from that release's own manifest.
+- **From Anthropic only.** The download is the release file on `downloads.claude.ai`, over
+  HTTPS; a redirect to any other host, or to plain HTTP, is refused. No package manager or
+  install script runs: the file downloaded is the program.
+- **Checked before it runs.** A download whose size or checksum doesn't match the pin is
+  deleted and refused, with `Claude Code could not be installed: ... doesn't match its
+  pinned checksum` in the log; the agent doesn't try another source. The installed program
+  is checked again at each start, and fetched again if it changed on disk.
+- **Offline afterwards.** Once installed, nothing is downloaded again: the agent starts
+  without the network. A download that failed (no network, the host down) is tried again
+  when the subscription is next asked, every ten minutes at most.
+- **Updated with the agent.** A release of the agent that bumps the pin installs the new
+  Claude Code at its next start and deletes the old one. Nothing else updates it: the agent
+  starts Claude Code with its auto-updater off.
+
+`/health` says how far it is (`"engine": "installing"`, `"ready"` or `"failed"`), never why
+it failed: the log says that.
 
 ## Settings
 
@@ -134,6 +164,12 @@ of `DATA_DIR`.
 ## When it doesn't answer
 
 - `ENGINE=subscription needs the Claude Agent SDK`: step 3 above.
+- `Claude Code is still being installed`: the first start's download is under way (see
+  [Claude Code, downloaded at the first start](#claude-code-downloaded-at-the-first-start)).
+- `Claude Code could not be installed: ...` in the log: the reason follows. A download that
+  failed is tried again by itself; a checksum that doesn't match is refused until the
+  agent restarts. Check the server reaches `https://downloads.claude.ai`, and that the
+  data volume has some 400 MB free.
 - `Engine unavailable, the API takes this turn: ...` in the log: the reason follows (a
   usage limit, a sign-in that expired: run `claude setup-token` again).
 - `Claude Code would bill an API key`: something in the agent's environment gives Claude
