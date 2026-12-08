@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: 5201306b3368511776040103548a24d39c386bfd15c7c4f06f852b512eb649bf
+source-sha256: 6de57220e1da8fbf4d02128d5e122ad52cc42318d4f6a294a19cb4eba1fed53a
 ---
 
 # Installer sur un serveur, en une commande
@@ -86,6 +86,61 @@ sur le serveur peut la relire, et l'hébergeur la garde. Elle peut contenir
 navigateur : inutile à qui la lit. Le navigateur qui l'a créé ouvre alors
 `https://<le serveur>/setup#<le secret>` et vous ne tapez rien ; ce qui suit `#` n'est
 jamais envoyé à un serveur, et la page le retire de la barre d'adresse.
+
+## En un clic chez Hostinger
+
+Le bouton **Déployer chez Hostinger** du site du projet crée un VPS dans votre propre compte
+Hostinger et lance [deploy/hostinger.yml](../../deploy/hostinger.yml) avec le Docker
+Manager de Hostinger. Le bouton est le lien de Hostinger lui-même
+([son format](https://www.hostinger.com/support/deploy-on-hostinger-button)) :
+`https://www.hostinger.com/docker-hosting?compose_url=<le fichier Compose>&REFERRALCODE=<code>` ;
+le site ne l'affiche qu'avec le code de parrainage du projet, et le dit juste dessous.
+
+Le Docker Manager lance ce seul fichier Compose et rien d'autre : pas de script
+d'installation, pas de systemd, pas de commande `lineup`. Chaque partie du parcours
+ci-dessus y est un conteneur, avec les mêmes règles :
+
+- **Le code d'installation** est dans le journal du conteneur `setup` (Docker Manager, le
+  projet, ses journaux), que seul votre compte Hostinger voit. Ce parcours n'a pas de
+  secret créé dans le navigateur : le lien ne porte pas de cloud config.
+- **Fermée ?** Après une heure sans usage, redémarrez le conteneur `setup` depuis le Docker
+  Manager : un nouveau code est dans son journal. Une fois vos réponses prises, un
+  redémarrage n'ouvre plus rien.
+- **La part de root** est le conteneur `warden` : root à l'intérieur, sans les capacités
+  dangereuses, sans aucun chemin de la machine ni socket Docker. Comme sur un serveur, il lit
+  ce que la page écrit comme hostile, prend vos réponses une fois, écrit les réglages de
+  l'agent avec un jeton d'API qu'il crée, crée les codes d'association (pendant 30 minutes,
+  dix au plus), puis ferme l'installation pour de bon. La page tourne sous un utilisateur à
+  elle et ne voit jamais les réglages de l'agent.
+- **HTTPS** par Caddy, pour l'adresse IP du serveur, comme ci-dessus.
+
+Ce qui change par rapport à un serveur installé par `install.sh` :
+
+- **Des modèles avec une clé d'API, ou tout serveur compatible OpenAI.** L'abonnement Claude
+  et Ollama sur le serveur demandent l'installation ci-dessus : l'image publiée ne contient
+  pas Claude Code, et rien d'autre ne tourne à côté d'elle.
+- **La page s'arrête d'elle-même.** À la fin de l'installation, le `warden` cesse de lire ce
+  que la page écrit et vide son dossier, mais il ne peut pas supprimer son conteneur (il
+  faudrait le socket Docker, que rien n'obtient ici). Une page prise en main pourrait
+  continuer de répondre à `/setup` ; elle ne détiendrait aucun secret et rien ne lirait ce
+  qu'elle écrit. Arrêtez le conteneur `setup` dans le Docker Manager pour en être sûr.
+- **Les mises à jour et les réglages** passent par le Docker Manager : une version d'image
+  plus récente dans le fichier Compose, les journaux des conteneurs pour voir ce qui se
+  passe. Les fonctions ajoutées plus tard demandent le fichier de réglages du volume
+  `agent_config`, modifié depuis le terminal dans le navigateur de Hostinger.
+- **Il faut l'image publiée** `ghcr.io/robinalexandre/lineup:1`, dès la première version
+  (1.0.0).
+
+**Testé le 2026-12-08** sans Hostinger : le même fichier lancé par `docker compose up` sur
+un Ubuntu 24.04 tout neuf avec Docker seulement, l'image construite sur place sous son nom
+publié, Pebble à la place de Let's Encrypt (une ligne ajoutée aux règles de Caddy pour lui
+faire confiance). Le code n'est apparu que dans le journal de `setup`, un certificat pour
+l'adresse IP est venu, un redémarrage a donné un nouveau code, Chromium a passé chaque
+étape (la page ne proposait ni l'abonnement ni Ollama), l'agent a démarré avec le jeton
+créé par le `warden` (`.env` en `root:10001` 640), et **J'ai fini** a laissé `/setup`
+répondre 404 avec le volume de la page vide ; après un redémarrage, l'agent a répondu et
+les conteneurs d'installation sont restés arrêtés. Pas fait : le Docker Manager de
+Hostinger lui-même.
 
 ## La page d'installation
 

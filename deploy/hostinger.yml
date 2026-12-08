@@ -1,0 +1,203 @@
+# Lineup from the "Deploy on Hostinger" link (docs/install.md, "In one click at Hostinger").
+# Hostinger's Docker Manager runs this file and nothing else: no install script, no systemd,
+# no root helper on the host, no settings asked. So each part of deploy/install.sh's path
+# is a container here, with the same rules (docs/design/one-click-deploy.md, "A Compose-only
+# deploy"):
+#
+# - address: the server's public IPv4 (the one it goes out with), for the certificate.
+# - caddy:   HTTPS for that address from the first start (deploy/Caddyfile, inline).
+# - setup:   the setup page, as uid 10003, writing only into its drop volume. It makes its
+#            setup code at its first start and prints it in its log, which only the
+#            server's owner sees (Docker Manager, "Logs"). Restarting it after an unused
+#            hour gives a new code.
+# - warden:  root's side (deploy/setup_drop.py warden): reads the drop volume as hostile,
+#            takes the answers once, writes the agent's settings with a token of its own,
+#            mints the pairing codes within 30 minutes and closes setup after. Root in its
+#            container, without the dangerous capabilities, with no host path and no
+#            Docker socket.
+# - agent:   waits for its settings, then starts; reads them read-only.
+#
+# Runs the published image (docs/setup.md, "A prebuilt image"); nothing is built here.
+name: lineup
+
+# The major version's tag (images.yml): fixes and features of 1.x come with a pull, a
+# change that needs new settings would come as 2.
+x-image: &image ghcr.io/robinalexandre/lineup:1
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  address:
+    image: alpine:3.20
+    network_mode: host
+    environment:
+      # A DNS name pointing to the server instead of its IP address, if you have one.
+      LINEUP_ADDRESS: ${LINEUP_ADDRESS:-}
+    command:
+      - sh
+      - -c
+      - >-
+        a="$$LINEUP_ADDRESS";
+        [ -n "$$a" ] || a=$$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p');
+        echo "$$a" | grep -Eq '^[0-9.]+$$|^[a-z0-9.-]+$$' && printf '%s\n' "$$a" >/run/lineup/address
+    volumes:
+      - lineup_run:/run/lineup
+    restart: "no"
+
+  caddy:
+    image: caddy:2
+    depends_on:
+      address:
+        condition: service_completed_successfully
+    environment:
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+      # deploy/Caddyfile, the same rules (tests/test_hostinger.py keeps them in step).
+      CADDYFILE: |
+        {
+        	default_sni {$$AGENT_DOMAIN}
+        }
+        {$$AGENT_DOMAIN} {
+        	tls {
+        		issuer acme {
+        			dir {$$ACME_CA}
+        			profile shortlived
+        		}
+        	}
+        	@setup path /setup /setup/*
+        	handle @setup {
+        		reverse_proxy setup:8090 {
+        			header_up X-Forwarded-For {remote_host}
+        		}
+        	}
+        	handle {
+        		reverse_proxy agent:8000 {
+        			header_up X-Forwarded-For {remote_host}
+        		}
+        	}
+        	handle_errors {
+        		@setup_gone path /setup /setup/*
+        		respond @setup_gone 404
+        	}
+        	log {
+        		output discard
+        	}
+        }
+    command:
+      - sh
+      - -c
+      - >-
+        AGENT_DOMAIN=$$(cat /run/lineup/address) && export AGENT_DOMAIN &&
+        printf '%s' "$$CADDYFILE" >/config/Caddyfile &&
+        exec caddy run --config /config/Caddyfile --adapter caddyfile
+    networks:
+      default:
+        # The one proxy the page and the agent take X-Forwarded-For from.
+        ipv4_address: 10.89.231.10
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - lineup_run:/run/lineup:ro
+    restart: unless-stopped
+
+  warden:
+    image: *image
+    user: "0:0"
+    depends_on:
+      address:
+        condition: service_completed_successfully
+    command:
+      - python
+      - -I
+      - /app/deploy/setup_drop.py
+      - warden
+      - --drop
+      - /drop
+      - --status
+      - /status
+      - --config
+      - /config
+      - --address-file
+      - /run/lineup/address
+    <<: *locked
+    # Only what giving each folder to its user and reading the page's files needs.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    volumes:
+      - setup_drop:/drop
+      - setup_status:/status
+      - agent_config:/config
+      - lineup_run:/run/lineup:ro
+    # Exits for good once setup is closed: not started again, even at the next boot.
+    restart: on-failure
+
+  setup:
+    image: *image
+    user: "10003:10003"
+    depends_on:
+      warden:
+        condition: service_started
+    command:
+      - python
+      - -I
+      - /app/scripts/setup_web.py
+      - --state
+      - /state
+      - --address-file
+      - /run/lineup/address
+      - --status
+      - /status
+      - --trust-proxy
+      - 10.89.231.10
+      - --compose-only
+    <<: *locked
+    volumes:
+      - setup_drop:/state
+      - setup_status:/status:ro
+      - lineup_run:/run/lineup:ro
+    restart: on-failure
+
+  agent:
+    image: *image
+    user: "10001:10001"
+    # The settings the warden writes: .env in this folder, read-only here.
+    working_dir: /app/config
+    environment:
+      DATA_DIR: /app/data
+      LINEUP_WEB_DIR: /app/web/lineup/dist
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        until [ -s /app/config/.env ]; do sleep 5; done;
+        exec uvicorn lineup_agent.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+        --forwarded-allow-ips 10.89.231.10 --loop asyncio
+    # No port on the host: Caddy is the only way in.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - agent_data:/app/data
+      - agent_config:/app/config:ro
+    restart: unless-stopped
+
+networks:
+  # A fixed subnet, so that Caddy's address (the only proxy trusted) is known in advance;
+  # every other container gets an address from the upper half only, so none can take it.
+  default:
+    ipam:
+      config:
+        - subnet: 10.89.231.0/24
+          ip_range: 10.89.231.128/25
+
+volumes:
+  agent_data:
+  agent_config:
+  caddy_data:
+  caddy_config:
+  setup_drop:
+  setup_status:
+  lineup_run:

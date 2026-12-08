@@ -42,11 +42,13 @@ DEFAULTS = {
     "LINEUP_SITE_REPO_URL": "https://github.com/robinalexandre/lineup",
     "LINEUP_SITE_GITHUB_SPONSORS": "robinalexandre",
     "LINEUP_SITE_BUY_ME_A_COFFEE": "robinalexandre",
-    # Hostinger's "Deploy on Hostinger" link: shown only with both the project's referral
-    # code and the address of the Compose file Hostinger runs, and said to be an affiliate
-    # link where it shows. Either empty: no button.
+    # Hostinger's "Deploy on Hostinger" link (hostinger.com/support/deploy-on-hostinger-button):
+    # shown only with the project's referral code, and said to be an affiliate link where it
+    # shows. No code: no button. It deploys deploy/hostinger.yml.
     "LINEUP_SITE_HOSTINGER_REFERRAL": "",
-    "LINEUP_SITE_HOSTINGER_COMPOSE_URL": "",
+    "LINEUP_SITE_HOSTINGER_COMPOSE_URL": (
+        "https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/hostinger.yml"
+    ),
 }
 HOSTINGER = "https://www.hostinger.com/docker-hosting"
 CLOUD_INIT = HERE.parent / "deploy" / "cloud-init.yaml"

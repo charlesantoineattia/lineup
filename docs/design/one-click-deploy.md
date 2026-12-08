@@ -80,8 +80,9 @@ optional containers (remote browser, knowledge base); ports 80 and 443 for HTTPS
   [OpenAPI](https://developers.hostinger.com/openapi/openapi.json)).
 - **Price**: KVM 1 (1 vCPU, 4 GB, 50 GB) $6.49/month when 24 months are paid upfront,
   $11.99 at renewal; KVM 2 (2 vCPU, 8 GB) $8.79, then $14.99; about ten data centres.
-- **Not confirmed**: that Docker Manager shows a container's log to the user (where the
-  setup code would be read), and how the panel's browser terminal behaves.
+- **Not confirmed**: how the panel's browser terminal behaves. Docker Manager shows a
+  project's logs ("monitor status, view logs, or update the configuration", the same page);
+  the setup code is read there ([A Compose-only deploy](#a-compose-only-deploy-hostinger)).
 
 ### DigitalOcean
 
@@ -293,6 +294,38 @@ compromised:
 
 What a compromised page can still do: write wrong answers within those forms (a wrong
 model key, a wrong town), which the owner sees and fixes; read the answers typed into it.
+
+### A Compose-only deploy (Hostinger)
+
+Hostinger's button runs one Compose file in Docker Manager: no install script, no systemd,
+no root on the host of ours. [deploy/hostinger.yml](../../deploy/hostinger.yml) keeps the
+rules above with containers alone, all from the published image (pinned to its major
+version, `:1`) plus Caddy and Alpine:
+
+| The server path | The Compose-only path |
+|---|---|
+| `install.sh` finds the address | `address`: one run with the host's network, writes it to a volume |
+| Caddy with an IP certificate | the same Caddy rules, inline (a test keeps them equal to `deploy/Caddyfile`) |
+| Caddy's fixed address, the only one whose `X-Forwarded-For` is taken | the same subnet, address and pool; the agent has no port on the host at all |
+| The page as uid 10001, writing `drop/` only | the page as uid 10003, writing its own volume only; the agent's settings volume is not mounted in it |
+| Root (`deploy/lineup`, `setup_drop.py`) reads `drop/` as hostile | `warden` (`setup_drop.py warden`): root in its container with only `CHOWN`, `DAC_OVERRIDE` and `FOWNER`, read-only, no host path, no Docker socket; the same checks, the same code |
+| Answers taken once, `.env` written by root with its own token | the same; the agent's settings in their own volume, `root:10001` 640, mounted read-only in the agent |
+| Pairing codes by root, 30 minutes, ten at most | the same |
+| The code on the console, `sudo lineup setup-code` | in the `setup` container's log, which only the Hostinger account sees (Docker Manager) |
+| `sudo lineup setup --new-code` | restarting the `setup` container after an unused hour; never once answers are in |
+| A timer stops the page's container at the window's end | the warden empties the page's volume and stops reading it; it cannot stop the container |
+
+What it cannot keep, said rather than weakened:
+
+- **The page's container is not removed by root.** That takes the Docker socket, and
+  handing it to any container would give that container the host. The page exits by
+  itself when setup ends; one taken over could keep serving `/setup`, with no secret left
+  in it and nothing reading what it writes. The docs tell the owner to stop it.
+- **No secret made in the browser.** The link carries only the Compose file's address,
+  with no way to pass a value, so the code is made on the server and read from its log.
+- **Only what the published image runs by itself**: models with an API key or an
+  OpenAI-compatible server. The page does not offer the Claude subscription (no Claude
+  Code in the image) nor Ollama (no container next to it), and the warden refuses them.
 
 ### What it asks
 

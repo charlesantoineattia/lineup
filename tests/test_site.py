@@ -122,12 +122,14 @@ def test_get_it_shows_the_generic_path_and_no_hostinger_without_its_settings(tmp
         assert "#cloud-config" in page and "# LINEUP_SETUP_HASH=" in page
         assert "deploy/install.sh | sudo sh" in page
         assert "hostinger.com" not in page and "REFERRALCODE" not in page
-    # A code with no Compose file to deploy (or the other way round) shows nothing either.
-    for env in (
-        {"LINEUP_SITE_HOSTINGER_REFERRAL": "JO123"},
-        {"LINEUP_SITE_HOSTINGER_COMPOSE_URL": HOSTINGER_COMPOSE},
-    ):
-        assert "hostinger.com" not in (built(tmp_path, **env) / "en" / "index.html").read_text()
+    # A Compose file but no referral code: nothing either.
+    page = built(tmp_path, LINEUP_SITE_HOSTINGER_COMPOSE_URL=HOSTINGER_COMPOSE) / "en"
+    assert "hostinger.com" not in (page / "index.html").read_text()
+    # The code alone deploys the project's own file.
+    page = (
+        built(tmp_path, LINEUP_SITE_HOSTINGER_REFERRAL="JO123") / "en" / "index.html"
+    ).read_text()
+    assert "robinalexandre%2Flineup%2Fmain%2Fdeploy%2Fhostinger.yml" in page
 
 
 def test_the_hostinger_button_carries_the_code_and_says_it_is_an_affiliate_link(tmp_path):
