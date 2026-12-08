@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **What it does** | A static site in `site/`: the landing page and the page of every feature in English and French (the browser's language at `/` and `/features/`, a switch to `/en/` and `/fr/`), the docs at `/docs/` (README.md, every `docs/*.md`, CONTRIBUTING.md and SECURITY.md, with a search), the page of a shared link (`/h/<hub host>/<kind>/<rest>`), and the `apple-app-site-association` that hands those links to the published app ([hub.md](hub.md#universal-links)). No cookie, no tracker, nothing loaded from elsewhere. |
+| **What it does** | A static site in `site/`: the landing page and the page of every feature in English and French (the browser's language at `/` and `/features/`, a switch to `/en/` and `/fr/`), the docs at `/docs/` (README.md, every `docs/*.md` and `docs/design/*.md`, CONTRIBUTING.md and SECURITY.md, with a search), the page of a shared link (`/h/<hub host>/<kind>/<rest>`), and the `apple-app-site-association` that hands those links to the published app ([hub.md](hub.md#universal-links)). No cookie, no tracker, nothing loaded from elsewhere. |
 | **What you need** | Only whoever publishes the app runs it: a domain whose `A` record points to a server, Docker Compose, and a Traefik already running there with the Docker provider and a certificate resolver. A hub does not run it. |
 | **Settings** | `site/site.env` (copied from `site/site.env.example`): `SITE_DOMAIN`, `LINEUP_SITE_APP_IDS`, `LINEUP_SITE_APP_STORE_ID`, `LINEUP_SITE_GITHUB_SPONSORS`, `LINEUP_SITE_BUY_ME_A_COFFEE`, optionally `LINEUP_SITE_REPO_URL` and the Traefik names. |
 | **Check it works** | `curl -sI https://lineup-agent.tech/.well-known/apple-app-site-association` answers `200` with `content-type: application/json` and no redirect; `https://lineup-agent.tech/h/hub.example.com/meals` shows "Open meals in the Lineup at hub.example.com?"; `https://lineup-agent.tech/docs/setup/` shows the setup guide and the search finds "Ollama"; `https://www.lineup-agent.tech/` redirects to the apex. |
@@ -15,7 +15,7 @@
 | `/` | The landing page in the browser's language (French when it comes first, else English), `Vary: Accept-Language`. |
 | `/en/`, `/fr/` | The landing page in one language; the language switch links there. |
 | `/features/`, `/en/features/`, `/fr/features/` | Every feature, by category, from [features.md](features.md) and [features.fr.md](features.fr.md); `/features/` in the browser's language. |
-| `/docs/`, `/docs/<page>/` | The docs: the README at `/docs/`, `docs/<page>.md` at `/docs/<page>/`, `/docs/contributing/` and `/docs/security/`; the docs' images under `/docs/images/`. English only. |
+| `/docs/`, `/docs/<page>/` | The docs: the README at `/docs/`, `docs/<page>.md` at `/docs/<page>/`, a design note `docs/design/<page>.md` at `/docs/design-<page>/`, `/docs/contributing/` and `/docs/security/`; the docs' images under `/docs/images/`. English only. |
 | `/h/<hub host>/<kind>/<rest>` | The page of a shared link, when the app is not installed. It shows the hub's host and the address it would open, `https://<hub host>/lineup/<kind>/<rest>`, behind a button, and never moves on by itself. Not logged: the hub's host is in the path. |
 | `/.well-known/apple-app-site-association`, `/apple-app-site-association` | `application/json`, no redirect: every `/h/*` path for the app ids of `LINEUP_SITE_APP_IDS`, except `/h/*/pair` (a pairing link never opens the app from a link). Not served without an app id. |
 

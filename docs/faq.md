@@ -72,7 +72,9 @@ sandbox (Anthropic's API), generated pictures (Google or OpenAI), spoken replies
 ## What leaves my server?
 
 Everything Lineup keeps (memory, journal, conversations, tasks, notes, the hub's data)
-stays on your server. What goes out, and only when the feature is on:
+stays on your server. The project holds none of it: it runs no server that sees your
+conversations, and the only thing it runs for you is the published app's push relay,
+which sees no text (below). What goes out, and only when the feature is on:
 
 - **The model provider** gets each conversation with what the tools returned in it (an
   email read, a page, a calendar event). With the subscription engine it goes to Anthropic
