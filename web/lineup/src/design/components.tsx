@@ -244,23 +244,26 @@ export interface ScopePickerProps {
   onChange: (scope: Scope) => void;
   /** The "À traiter" count hidden by the scope, per space: shows the cross-space dot. */
   hidden?: Partial<Record<Space, number>>;
+  /** The spaces the hub serves something of; a space left out has no choice. */
+  spaces?: readonly Space[];
 }
 
-const SCOPES: Scope[] = ['all', 'pro', 'perso'];
+const SPACES: Space[] = ['pro', 'perso'];
 
 /** "Tout | Pro | Perso", a segmented control (DESIGN §2.2). Arrow keys move the choice. */
-export function ScopePicker({ value, onChange, hidden = {} }: ScopePickerProps) {
+export function ScopePicker({ value, onChange, hidden = {}, spaces = SPACES }: ScopePickerProps) {
+  const scopes: Scope[] = ['all', ...SPACES.filter((space) => spaces.includes(space))];
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const index = SCOPES.indexOf(value);
-    const next = SCOPES[(index + (event.key === 'ArrowRight' ? 1 : SCOPES.length - 1)) % SCOPES.length]!;
+    const index = Math.max(scopes.indexOf(value), 0);
+    const next = scopes[(index + (event.key === 'ArrowRight' ? 1 : scopes.length - 1)) % scopes.length]!;
     onChange(next);
     event.currentTarget.querySelector<HTMLButtonElement>(`[data-scope="${next}"]`)?.focus();
   };
   return (
     <div className="segmented" role="radiogroup" aria-label={commonCopy.scope.label} onKeyDown={onKey}>
-      {SCOPES.map((scope) => {
+      {scopes.map((scope) => {
         const name = commonCopy.scope[scope];
         const count = scope === 'all' ? 0 : (hidden[scope] ?? 0);
         const checked = scope === value;

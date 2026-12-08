@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: c3ee5f7a4cfc043a83e0cc287e2a5f72a49717afa98d511cee06df940e2f0da8
+source-sha256: b7b0d5d6c212403049a27df7dae51f018509ba1dca9de3d282061072b26d6c0f
 ---
 
 # Installer sur un serveur, en une commande
@@ -331,20 +331,28 @@ sur sa console.
 ([scripts/diagnose.py](../../scripts/diagnose.py)) ; quand le démarrage échoue pendant
 l'installation, la page d'installation propose le même fichier en téléchargement. Il dit ce
 qui tourne (la machine, les versions, les conteneurs), le nom de chaque réglage avec une
-valeur seulement pour les choix (le fournisseur, le modèle, activé ou non), et les lignes
-du journal qui disent comment il tourne : erreurs, avertissements, ce qui est activé ou
-non. Aucun secret, par construction : aucune valeur de `.env` n'est montrée, les journaux
-ne gardent aucune ligne sur ce que l'assistant a lu ou ce qu'on lui a dit, et ce qui reste
-perd tout ce qui ressemble à une clé ou un jeton, les adresses e-mail, IP et matérielles
-(MAC), les paramètres des URL et tout ce qui est entre guillemets ; l'heure des lignes du
-journal reste. C'est du texte brut : lisez-le avant de
-l'envoyer.
+valeur seulement pour les choix (le fournisseur, le modèle, activé ou non), les fonctions
+(ce que l'agent sert maintenant, et pour chacune si c'est l'interrupteur de l'app dans
+`features.json` ou `.env` qui décide), et les lignes du journal qui disent comment il
+tourne : erreurs, avertissements, ce qui est activé ou non, et les lignes de Caddy sur son
+certificat (ce qui a échoué, auprès de quelle autorité, quand il réessaie). Aucun secret,
+par construction : aucune valeur de `.env` n'est montrée, les journaux ne gardent aucune
+ligne sur ce que l'assistant a lu ou ce qu'on lui a dit, et ce qui reste perd tout ce qui
+ressemble à une clé ou un jeton, les adresses e-mail, IP et matérielles (MAC), les
+paramètres des URL et tout ce qui est entre guillemets (sauf dans les erreurs de
+certificat de Caddy, qui ne contiennent les mots de personne) ; l'heure des lignes du
+journal reste. C'est du texte brut : lisez-le avant de l'envoyer.
 
 **Pour le retirer** : `sudo lineup stop`, `sudo systemctl disable lineup.service
 lineup-apply.path`, puis supprimez `/opt/lineup`, `/etc/lineup`, `/var/lib/lineup`,
 `/usr/local/bin/lineup`, `/etc/systemd/system/lineup*` et `/etc/update-motd.d/99-lineup`.
 Les données restent dans les volumes de Docker (`docker volume ls`) jusqu'à ce que vous
 les supprimiez.
+
+**`intelligent-home-agent` dans les listes de Docker** (conteneurs, volumes, image) : c'est
+le nom du projet Compose d'avant que le projet s'appelle Lineup
+([docker-compose.yml](../../docker-compose.yml)). Il reste, car le renommer laisserait les
+données de chaque serveur existant dans des volumes sous l'ancien nom.
 
 ## Testé
 

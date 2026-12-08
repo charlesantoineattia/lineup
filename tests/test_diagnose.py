@@ -171,6 +171,104 @@ def test_the_agents_log_keeps_its_times():
     assert "10:34:56,680 INFO lineup_agent.main tools" in make()
 
 
+CADDY_LOG = "\n".join(
+    "caddy-1  | " + json.dumps(entry)
+    for entry in (
+        {
+            "level": "error",
+            "ts": 1796751467.36,
+            "logger": "tls.obtain",
+            "msg": "will retry",
+            "error": "[192.168.5.15] Obtain: subject '192.168.5.15' does not qualify for a public"
+            " certificate",
+            "attempt": 1,
+            "retrying_in": 60,
+        },
+        {
+            "level": "error",
+            "ts": 1796751720.24,
+            "logger": "tls.obtain",
+            "msg": "could not get certificate from issuer",
+            "identifier": "203.0.113.5",
+            "issuer": "acme-v02.api.letsencrypt.org-directory",
+            "error": 'HTTP 400 urn:ietf:params:acme:error:rejectedIdentifier - Cannot issue for "'
+            f'203.0.113.5": forbidden by policy, account {AGENT_TOKEN}',
+        },
+        {
+            "level": "info",
+            "logger": "http.log.access",
+            "msg": "handled request",
+            "request": {"remote_ip": "198.51.100.23", "uri": f"/setup?code={SETUP_CODE}"},
+        },
+    )
+)
+
+
+def test_caddys_certificate_lines_stay_readable_without_an_address_or_secret():
+    lines = diagnose.clean_log(CADDY_LOG, diagnose.secret_values(ENV))
+    assert len(lines) == 2  # the access line is no certificate line, and says nothing useful
+    first, second = lines
+    assert first.startswith("caddy-1  | 2026-12-08 17:37:47 level=error logger=tls.obtain")
+    assert "does not qualify for a public certificate attempt=1 retrying_in=60" in first
+    assert "msg=could not get certificate from issuer" in second
+    assert "issuer=acme-v02.api.letsencrypt.org-directory" in second
+    assert "rejectedIdentifier" in second and "forbidden by policy" in second
+    text = "\n".join(lines)
+    for gone in ("192.168.5.15", "203.0.113.5", AGENT_TOKEN, SETUP_CODE, "198.51.100.23"):
+        assert gone not in text, gone
+
+
+def test_the_feature_list_is_read_from_the_hubs_own_table():
+    from lineup_agent.hub_features import FEATURES
+
+    assert diagnose.feature_settings() == {f.name: f.setting for f in FEATURES}
+
+
+def test_the_features_say_which_source_won():
+    settings = {
+        "meals": "MEALS_ENABLED",
+        "location": "LOCATION_ENABLED",
+        "guides": "GUIDES_ENABLED",
+        "requests": "HUB_CHAT, WAHA_URL or TELEGRAM_BOT_TOKEN",
+        "kb": "KB_URL",
+    }
+    env = {"MEALS_ENABLED": "true", "GUIDES_ENABLED": "true", "TELEGRAM_BOT_TOKEN": BOT}
+    lines = diagnose.features_lines(
+        env, {"meals": False, "location": True}, ["chat", "guides", "location"], settings
+    )
+    assert lines == [
+        "served now (GET /hub/v1/about): chat, guides, location",
+        "app switches (features.json): 2, they win over .env",
+        "meals: off, from features.json; .env: MEALS_ENABLED = true",
+        "location: on, from features.json; .env: not set",
+        "guides: from .env (GUIDES_ENABLED = true)",
+        "requests: from .env (TELEGRAM_BOT_TOKEN = (set))",
+        "left to the defaults: kb",
+    ]
+    assert "did not answer" in diagnose.features_lines(env, None, None, settings)[0]
+    assert "not read" in diagnose.features_lines(env, None, None, settings)[1]
+    assert "none made" in diagnose.features_lines(env, {}, [], settings)[1]
+
+
+def test_a_server_report_shows_the_features_from_the_agents_container(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text("".join(f"{k}={v}\n" for k, v in {**ENV, "MEALS_ENABLED": "true"}.items()))
+    about = {"assistant_name": "Nova", "features": ["chat", "guides"]}
+    switches = {"meals": False, "updated_at": "2026-12-08T17:47:40Z", "updated_by": "d_1"}
+
+    def run(*command, timeout=20):
+        if command[:4] == ("docker", "compose", "exec", "-T"):
+            return json.dumps(switches if "sh" in command else about)
+        return ""
+
+    monkeypatch.setattr(diagnose, "_run", run)
+    monkeypatch.setattr(diagnose.os, "chdir", lambda path: None)
+    text = diagnose.from_server(tmp_path, env, None)
+    assert "served now (GET /hub/v1/about): chat, guides" in text
+    assert "meals: off, from features.json; .env: MEALS_ENABLED = true" in text
+    assert "Nova" not in text and "d_1" not in text
+
+
 def test_what_it_read_or_was_told_is_left_out_entirely():
     text = make()
     assert "lineup_agent.mail_watch" not in text  # an INFO line about a message: dropped

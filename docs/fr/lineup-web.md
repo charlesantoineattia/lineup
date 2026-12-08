@@ -1,6 +1,6 @@
 ---
 source: docs/lineup-web.md
-source-sha256: 747534e41eba13127a7c1a69cbaa5e5cfb5117b4289d618612f33ac56ded4c80
+source-sha256: d6cd94e1edaf76fde368121985b2a3f636703e71c8ce6b6d9134301547440d3c
 ---
 
 # Lineup sur le web
@@ -67,7 +67,9 @@ L'API du hub est décrite dans `docs/hub-api.md`. En plus, l'app lit une petite 
   ([hub-api.md](../hub-api.md#25-optional-features)) : ses entrées dans la barre latérale,
   ses lignes dans Aujourd’hui, ses verbes dans la palette et ses résultats de recherche
   disparaissent, et un lien vers un de ses écrans dit qu'elle est éteinte, avec un bouton
-  pour la rallumer quand le hub le permet.
+  pour la rallumer quand le hub le permet. Un espace qui n'a plus aucune entrée (Pro sans
+  `dev`, `reminders`, `handoffs` ni `sessions`, par exemple) quitte la barre latérale et le
+  sélecteur Tout | Pro | Perso, et un espace mémorisé qui disparaît revient à Tout.
 - Un serveur sans cette route répond `404` : l'app garde « Assistant » et affiche toutes
   les parties.
 

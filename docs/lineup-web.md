@@ -57,7 +57,10 @@ The hub API is described in `docs/hub-api.md`. Beyond it, the app reads one smal
   turned off in Réglages › Fonctionnalités is not listed either
   ([hub-api.md](hub-api.md#25-optional-features)): its sidebar places, Aujourd’hui rows,
   palette verbs and search results go, and a link to one of its screens says it is off,
-  with a button to turn it on again when the hub allows it.
+  with a button to turn it on again when the hub allows it. A space with no place left
+  (Pro without `dev`, `reminders`, `handoffs` and `sessions`, say) leaves
+  the sidebar and the Tout | Pro | Perso picker, and a scope remembered on it falls back
+  on Tout.
 - A server without the route answers `404`: the app keeps "Assistant" and shows every
   part.
 

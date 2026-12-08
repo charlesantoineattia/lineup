@@ -96,6 +96,14 @@ export function Shell() {
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const proPlaces = PRO_PLACES.filter(offered);
   const persoPlaces = PERSO_PLACES.filter(offered);
+  // The same rule as the sidebar's groups: a space the hub serves nothing of has no choice.
+  const spaces = useMemo(
+    () => [...(proPlaces.length > 0 ? ['pro' as const] : []), ...(persoPlaces.length > 0 ? ['perso' as const] : [])],
+    [proPlaces.length, persoPlaces.length],
+  );
+  useEffect(() => {
+    if (scope !== 'all' && !spaces.includes(scope)) setScope('all');
+  }, [scope, spaces, setScope]);
 
   return (
     <div className={`shell${narrow ? ' shell--narrow' : ''}${drawerOpen ? ' shell--drawer-open' : ''}`}>
@@ -152,7 +160,7 @@ export function Shell() {
           ) : null}
           <span className="toolbar__title t-headline">{title ?? shellCopy.appName}</span>
           <div className="toolbar__center">
-            <ScopePicker value={scope} onChange={setScope} hidden={hidden} />
+            <ScopePicker value={scope} onChange={setScope} hidden={hidden} spaces={spaces} />
           </div>
           <div className="toolbar__actions">
             <button

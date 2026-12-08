@@ -169,7 +169,8 @@ Device = {
   is an optional feature (§2.5), listed while the server runs it and the user did not
   turn it off. Today: `push` with `HUB_PUSH` on,
   `reminders`, `handoffs` and `tasks` (§6) with a notes repository, `requests` (§9.5)
-  with a chat, `jobs` (a handoff sent to a coding job, §6.2) with coding jobs on, `kb`
+  with a chat the assistant answers in (the app's own, `HUB_CHAT`, on by default;
+  Telegram or WhatsApp), `jobs` (a handoff sent to a coding job, §6.2) with coding jobs on, `kb`
   and `knowledge` (§14, the native and the web app's names for it) with `KB_URL` and
   `KB_TOKEN`, `guides` (§9.1) with `GUIDES_ENABLED`, `meals` (§9.2) with
   `MEALS_ENABLED`, `location` (§15) with `LOCATION_ENABLED`, `handoff_signing` (signed

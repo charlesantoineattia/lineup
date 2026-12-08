@@ -184,6 +184,15 @@ def test_the_app_switches_the_boolean_settings_and_hides_the_others():
     assert fields["reminders"] is None and fields["kb"] is None and fields["push"] is None
 
 
+def test_requests_name_every_chat_they_are_served_with():
+    """The app's chat alone serves them (hub_assistant.open_assistant): its setting says so,
+    and is no boolean, so the app's switch hides requests without turning the chat off."""
+    requests = BY_NAME["requests"]
+    assert requests.setting == "HUB_CHAT, WAHA_URL or TELEGRAM_BOT_TOKEN"
+    assert requests.field is None
+    assert "HUB_CHAT" in requests.needs["en"] and "HUB_CHAT" in requests.needs["fr"]
+
+
 @pytest.mark.parametrize(
     ("module", "owners"),
     [

@@ -21,6 +21,7 @@ page's container.
 from __future__ import annotations
 
 import argparse
+import ast
 import ipaddress
 import json
 import os
@@ -83,6 +84,17 @@ _QUERY = re.compile(r"(https?://[^\s?#]+)[?#]\S*")
 _LONG = re.compile(r"\b[A-Za-z0-9_\-+/=.]{24,}\b")
 _PAIRING = re.compile(r"\b[2-9A-Z]{5}-?[2-9A-Z]{5}(?:-[2-9A-Z]{5})?\b")
 MAX_LINES = 200
+# What a Caddy certificate line keeps (caddy_line): what failed, for what, and when again.
+_CADDY_FIELDS = (
+    "level",
+    "logger",
+    "msg",
+    "identifier",
+    "issuer",
+    "error",
+    "attempt",
+    "retrying_in",
+)
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -98,19 +110,70 @@ def read_env(path: Path) -> dict[str, str]:
     return env
 
 
+def _shown(key: str, value: str) -> str:
+    if not value:
+        return "(empty)"
+    if (key in SHOWN and len(value) < 200) or _BOOL.fullmatch(value):
+        return value
+    return "(set)"
+
+
 def settings_lines(env: dict[str, str]) -> list[str]:
-    lines = []
-    for key in sorted(env):
-        value = env[key]
-        if not value:
-            shown = "(empty)"
-        elif key in SHOWN and len(value) < 200:
-            shown = value
-        elif _BOOL.fullmatch(value):
-            shown = value
+    return [f"{key} = {_shown(key, env[key])}" for key in sorted(env)]
+
+
+def feature_settings(source: Path | None = None) -> dict[str, str]:
+    """Each hub feature and the setting that turns it on, in the app's order, read from
+    src/lineup_agent/hub_features.py without importing it (that needs the agent's packages)."""
+    try:
+        tree = ast.parse((source or ROOT / "src" / "lineup_agent" / "hub_features.py").read_text())
+    except (OSError, SyntaxError, ValueError):
+        return {}
+    found: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "Feature"):
+            continue
+        values = [arg.value for arg in node.args[:2] if isinstance(arg, ast.Constant)]
+        if len(values) == 2 and all(isinstance(value, str) for value in values):
+            found[values[0]] = values[1]
+    return found
+
+
+def features_lines(
+    env: dict[str, str],
+    switches: dict[str, bool] | None,
+    served: list[str] | None,
+    settings: dict[str, str],
+) -> list[str]:
+    """What the app's switches (HUB_DIR/features.json) change over .env, feature by feature,
+    and what the agent serves now. A switch wins over .env at every start."""
+    lines = [
+        "served now (GET /hub/v1/about): "
+        + (", ".join(served) if served is not None else "(the agent did not answer)"),
+        "app switches (features.json): "
+        + (
+            "(not read: the agent did not answer)"
+            if switches is None
+            else f"{len(switches)}, they win over .env"
+            if switches
+            else "none made"
+        ),
+    ]
+    by_default = []
+    for name, setting in settings.items():
+        keys = [key for key in re.split(r",\s*|\s+or\s+", setting) if key]
+        in_env = ", ".join(f"{key} = {_shown(key, env[key])}" for key in keys if key in env)
+        if switches and name in switches:
+            state = "on" if switches[name] else "off"
+            lines.append(f"{name}: {state}, from features.json; .env: {in_env or 'not set'}")
+        elif in_env:
+            lines.append(f"{name}: from .env ({in_env})")
         else:
-            shown = "(set)"
-        lines.append(f"{key} = {shown}")
+            by_default.append(name)
+    for name in sorted(set(switches or {}) - set(settings)):
+        lines.append(f"{name}: {'on' if switches[name] else 'off'}, from features.json (unknown)")
+    if by_default:
+        lines.append("left to the defaults: " + ", ".join(by_default))
     return lines
 
 
@@ -159,7 +222,7 @@ def _ipv6(found: re.Match[str]) -> str:
     return "[address]"
 
 
-def clean_line(line: str, hidden: Iterable[str]) -> str:
+def clean_line(line: str, hidden: Iterable[str], *, quotes: bool = True) -> str:
     for value in hidden:
         if value in line:
             line = line.replace(value, "[hidden]")
@@ -167,7 +230,8 @@ def clean_line(line: str, hidden: Iterable[str]) -> str:
         line = _redact(line)
     line = _QUERY.sub(r"\1?[…]", line)
     line = _EMAIL.sub("[email]", line)
-    line = _QUOTED.sub('"[…]"', line)
+    if quotes:
+        line = _QUOTED.sub('"[…]"', line)
     line = _IPV4.sub("[address]", line)
     line = _MAC.sub("[address]", line)
     line = _IPV6.sub(_ipv6, line)
@@ -176,9 +240,47 @@ def clean_line(line: str, hidden: Iterable[str]) -> str:
     return line[:400]
 
 
+def caddy_line(line: str, hidden: Iterable[str]) -> str | None:
+    """A line of Caddy's JSON log about its certificate (its "tls" and ACME loggers), made
+    readable: the fields that say what failed and when it tries again, each scrubbed like
+    any line but for quotes, as these say what failed and hold no user's words. None for
+    any other line."""
+    prefix, brace, rest = line.partition("{")
+    if not brace:
+        return None
+    try:
+        entry = json.loads(brace + rest)
+    except ValueError:
+        return None
+    if not isinstance(entry, dict):
+        return None
+    logger = str(entry.get("logger", ""))
+    if not (logger == "tls" or logger.startswith(("tls.", "http.acme"))):
+        return None
+    fields = []
+    if isinstance(entry.get("ts"), (int, float)):
+        fields.append(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(entry["ts"])))
+    for key in _CADDY_FIELDS:
+        value = entry.get(key)
+        if not isinstance(value, (str, int, float)) or isinstance(value, bool):
+            continue
+        text = str(value)
+        # The certificate authority's own name (Let's Encrypt's, or "local") is no secret.
+        ca_name = key == "issuer" and re.fullmatch(r"[a-z0-9.-]{1,80}", text)
+        if not ca_name or any(secret in text for secret in hidden):
+            text = clean_line(text, hidden, quotes=False)
+        fields.append(f"{key}={text}")
+    return clean_line(prefix, hidden) + " ".join(fields)[:400]
+
+
 def clean_log(text: str, hidden: list[str], limit: int = MAX_LINES) -> list[str]:
-    kept = [line for line in text.splitlines() if _KEPT.search(line)]
-    return [clean_line(line, hidden) for line in kept[-limit:]]
+    kept = []
+    for line in text.splitlines():
+        if (readable := caddy_line(line, hidden)) is not None:
+            kept.append(readable)
+        elif _KEPT.search(line):
+            kept.append(clean_line(line, hidden))
+    return kept[-limit:]
 
 
 def _run(*command: str, timeout: int = 20) -> str:
@@ -218,11 +320,15 @@ def bundle(
     sections: dict[str, str],
     logs: dict[str, str],
     host: list[str] | None = None,
+    switches: dict[str, bool] | None = None,
+    served: list[str] | None = None,
 ) -> str:
-    """The diagnostic as text: the facts, the settings, then each section and each log,
-    cleaned. ``sections`` are short outputs (containers, versions), cleaned line by line;
-    ``logs`` keep only the lines that say how it runs."""
+    """The diagnostic as text: the facts, the settings, the features, then each section and
+    each log, cleaned. ``sections`` are short outputs (containers, versions), cleaned line
+    by line; ``logs`` keep only the lines that say how it runs. ``switches`` are the app's
+    (features.json), ``served`` what the agent serves now (None: it did not answer)."""
     hidden = secret_values(env)
+    features = features_lines(env, switches, served, feature_settings()) if env else []
     out = [
         "Lineup diagnostic",
         f"made: {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}",
@@ -235,6 +341,8 @@ def bundle(
         "## Settings (.env)",
         *(settings_lines(env) or ["(no .env: not set up yet)"]),
     ]
+    if features:
+        out += ["", "## Features", *[clean_line(line, hidden) for line in features]]
     for title, text in sections.items():
         out += ["", f"## {title}", *[clean_line(line, hidden) for line in text.splitlines()]]
     for title, text in logs.items():
@@ -258,6 +366,7 @@ def from_server(root: Path, env_path: Path, status: Path | None) -> str:
         ),
         "Containers": _run(*compose, "ps", "-a", "--format", "{{.Service}} {{.State}} {{.Status}}"),
     }
+    switches, served = _agent_features(compose)
     logs = {}
     for service in ("agent", "caddy", "setup"):
         logs[service] = _run(*compose, "logs", "--no-color", "--tail", "2000", service, timeout=60)
@@ -267,7 +376,33 @@ def from_server(root: Path, env_path: Path, status: Path | None) -> str:
                 logs[f"setup page, {name}"] = (status / name).read_text()
             except OSError:
                 pass
-    return bundle(env=env, sections=sections, logs=logs)
+    return bundle(env=env, sections=sections, logs=logs, switches=switches, served=served)
+
+
+# Read inside the agent's container, where its data volume is: the app's switches, and
+# what GET /hub/v1/about lists now (a route that needs no token).
+_SWITCHES = 'cat "${HUB_DIR:-${DATA_DIR:-data}/hub}/features.json" 2>/dev/null || echo "{}"'
+_ABOUT = (
+    "import urllib.request, sys; sys.stdout.write(urllib.request.urlopen("
+    "'http://127.0.0.1:8000/hub/v1/about', timeout=5).read().decode())"
+)
+
+
+def _agent_features(compose: list[str]) -> tuple[dict[str, bool] | None, list[str] | None]:
+    def as_json(text: str) -> object:
+        try:
+            return json.loads(text)
+        except ValueError:
+            return None
+
+    found = as_json(_run(*compose, "exec", "-T", "agent", "sh", "-c", _SWITCHES))
+    switches = (
+        {k: v for k, v in found.items() if isinstance(v, bool)} if isinstance(found, dict) else None
+    )
+    about = as_json(_run(*compose, "exec", "-T", "agent", "python", "-c", _ABOUT))
+    listed = about.get("features") if isinstance(about, dict) else None
+    served = [str(name) for name in listed] if isinstance(listed, list) else None
+    return switches, served
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -167,10 +167,14 @@ FEATURES: tuple[Feature, ...] = (
     ),
     Feature(
         "requests",
-        "WAHA_URL or TELEGRAM_BOT_TOKEN",
+        # Served with any chat the assistant answers in (hub_assistant.open_assistant): the
+        # app's own (HUB_CHAT, on by default), Telegram or WhatsApp. Not one boolean, so the
+        # app's switch hides it and never turns HUB_CHAT off.
+        "HUB_CHAT, WAHA_URL or TELEGRAM_BOT_TOKEN",
         {"en": "Requests to the assistant", "fr": "Demandes à l'assistant"},
         _wizard(
-            "Needs a chat (WhatsApp or Telegram)", "Il faut une discussion (WhatsApp ou Telegram)"
+            "Needs a chat: the app's (HUB_CHAT), Telegram or WhatsApp",
+            "Il faut une discussion : celle de l'app (HUB_CHAT), Telegram ou WhatsApp",
         ),
         paths=("/assistant/requests",),
     ),
