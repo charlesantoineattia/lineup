@@ -5,11 +5,10 @@ What to answer in App Store Connect > App Privacy for Lineup, and why. Apple ask
 read it for longer than it takes to serve the request. The privacy manifests
 (`App/Shared/Resources/PrivacyInfo.xcprivacy`, and one per extension) say the same thing.
 
-**Today no push relay runs for the published app, so the answer is "Data Not Collected"**
-(docs/app-store.md, "App Privacy"; `PrivacyInfo.xcprivacy` declares no collected type). The
-relay rows below are what changes the day a publisher runs one for hubs without their own
-APNs key (`HUB_PUSH=relay`, docs/hub.md "Push notifications"): then the answer becomes
-"Recommended answers with a relay", and docs/privacy.md and the manifests change with it.
+**The publisher's push relay runs** (`https://lineup-agent.tech/relay/v1`, the default of
+every hub without its own APNs key: `HUB_PUSH` unset, docs/hub.md "Push notifications"),
+so the answer is "Recommended answers with a relay" below: Identifiers › Device ID, as
+docs/app-store.md ("App Privacy"), docs/privacy.md and `PrivacyInfo.xcprivacy` say.
 
 ## Where the data goes
 
@@ -18,7 +17,7 @@ APNs key (`HUB_PUSH=relay`, docs/hub.md "Push notifications"): then the answer b
 | Everything the app shows and writes (PRs, reminders, notes, workouts, meals and their photos, places, positions, sessions) | The user's own hub, the server they host and pair with | The user. The publisher has no access to any hub |
 | The pairing token | The device's Keychain and the user's hub | The user |
 | The APNs device token, the notification categories and the device's name | The user's hub (`PUT /devices/me/push`) | The user |
-| A notification: a generic alert, a badge, a category and an opaque `ref` | Only when the user's hub has no Apple push key of its own: the hub sends it to the publisher's push relay (`hub_relay.py`), which forwards it to Apple. The app fetches the real text from the hub (`GET /notifications/{n}`) | Nobody: the relay keeps nothing about a push |
+| A notification: the device token and its environment, a generic alert, a badge, a category (the kind of event) and an opaque `ref` | Only when the user's hub has no Apple push key of its own: the hub sends it to the publisher's push relay (`hub_relay.py`), which forwards it to Apple. The app's Notification Service Extension fetches the real text from the hub (`GET /notifications/{n}`) | Nobody: the relay keeps nothing about a push |
 | The SHA-256 of the APNs device token | The push relay's database, with the id of the hub that registered it and the date | The publisher, as an opaque hash |
 | Demo mode | Nowhere: sample data bundled in the app | Nobody |
 
@@ -28,16 +27,21 @@ come from Apple's own opt-in sharing, which the developer does not declare.
 
 ### What the push relay keeps
 
-Fill this from the relay you run, and keep docs/privacy.md in step:
+The publisher's relay, as it runs today (keep docs/privacy.md in step when it changes):
 
-- **Per hub**: an id, the name the hub chose, a hash of its secret, when it registered, the
-  day of its last push; when an idle hub is deleted.
-- **Per device**: the SHA-256 of the APNs device token, the hub that registered it, when;
-  when the binding lapses. The token itself should travel in request bodies only (never in a
-  URL an access log would keep) and not be stored.
+- **Per hub**: a random id, the name the hub sent (`Home hub` from every public hub), the
+  SHA-256 of its secret, when it registered, the day of its last push. A hub that has not
+  pushed 7 days after registering is deleted with its devices.
+- **Per device**: the SHA-256 of the APNs device token, the hub that registered it, when.
+  Released when the device unregisters from the hub's pushes or Apple answers that the
+  token is gone; another hub may take it once its hub has not pushed for 30 days. The token
+  travels in request bodies only, never in a URL, and is not stored.
 - **Per push**: nothing beyond the request.
-- **Logs**: what they hold. The address a relay sees is the hub's server, never the user's
-  iPhone or Mac: the app never talks to the relay.
+- **Logs** (rotated by size, 3 × 10 MB, erased on each redeploy): a hub's id and address at
+  registration; for a push Apple refused, the hub's id, the first 12 hex of the token's
+  hash and Apple's answer. Per-address registration counts stay in memory for 24 hours.
+  The address a relay sees is the hub's server, never the user's iPhone or Mac: the app
+  never talks to the relay.
 
 ## Recommended answers with a relay
 
@@ -53,11 +57,15 @@ collected: they go to the user's own server only, which the publisher cannot rea
 
 Why declare the device ID at all: the relay keeps a hash of the token longer than serving
 one request. A hash of a push token is pseudonymous, not anonymous, so it is declared. It is
-not linked to an identity: there is no account, and the hub's name is free text chosen by
-whoever hosts it.
+not linked to an identity: there is no account, and the hub's name is the same `Home hub`
+for every public hub.
 
-**Without a relay**, or with one that keeps no hash beyond a request: "Data Not Collected",
-the answer today. Change the App Store answer and `NSPrivacyCollectedDataTypes` in
+What passes through the relay with each push (the generic alert, the category, the badge,
+`ref`) is not declared: it is not kept beyond handing it to Apple, which is what Apple
+calls serving the request in real time.
+
+**Without a relay**, or with one that keeps no hash beyond a request: "Data Not Collected".
+Change the App Store answer, docs/privacy.md and `NSPrivacyCollectedDataTypes` in
 `App/Shared/Resources/PrivacyInfo.xcprivacy` together.
 
 ## Required-reason APIs (privacy manifests)

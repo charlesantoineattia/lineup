@@ -47,15 +47,16 @@ Things only the publisher can do, outside the repository:
 - [ ] **The EU trader status** (Digital Services Act), in App Store Connect › Business:
   without it the app is not distributed in the European Union. A trader's address and
   contact are shown on the store page.
-- [ ] **Push notifications, the one open decision**: every text here assumes no push relay
-  runs for the published app, so the store build receives no push from a hub and nothing is
-  collected. Turning a relay on changes these four, together and nothing else: the
-  "Notifications" section of [privacy.md](privacy.md#notifications) and of its French twin;
-  the App Privacy answer below, which becomes Identifiers › Device ID, not linked to the
-  user, not used for tracking, for App Functionality; and `NSPrivacyCollectedDataTypes` in
-  `apple/App/Shared/Resources/PrivacyInfo.xcprivacy`
-  ([privacy-labels.md](../apple/AppStore/privacy-labels.md) has the details). The support
-  page, the store texts and the review notes only point to the privacy policy.
+- [ ] **The push relay answers at its public address**: the publisher's relay runs (free
+  for now), and every hub without its own APNs key uses
+  `https://lineup-agent.tech/relay/v1` by default ([hub.md](hub.md#push-notifications)).
+  `curl -s -o /dev/null -w '%{http_code}' -X POST https://lineup-agent.tech/relay/v1/push`
+  answers `401`, not `404`. The texts here say so together: the "Notifications" section of
+  [privacy.md](privacy.md#notifications) and its French twin, the App Privacy answer below
+  (Identifiers › Device ID), `NSPrivacyCollectedDataTypes` in
+  `apple/App/Shared/Resources/PrivacyInfo.xcprivacy`, and the review notes
+  ([privacy-labels.md](../apple/AppStore/privacy-labels.md) has the details). Stopping the
+  relay, or keeping no token hash, changes all of them back to "Data Not Collected".
 
 ## Review audit
 
@@ -312,7 +313,7 @@ Contact: a person who answers within a day.
 
 <!-- metadata: review_information/notes.txt -->
 ```text
-Lineup is the app of a personal assistant the user hosts on their own server, called their "hub" (open-source software: github.com/robinalexandre/lineup). There is no account and no backend of ours: the app talks only to the hub the user pairs it with. A reviewer has no hub, so the app has a built-in demo on fictional sample data that shows every screen and feature. In the demo nothing is sent over the network.
+Lineup is the app of a personal assistant the user hosts on their own server, called their "hub" (open-source software: github.com/robinalexandre/lineup). There is no account, and no backend of ours apart from a push relay for notifications (below): the app talks only to the hub the user pairs it with. A reviewer has no hub, so the app has a built-in demo on fictional sample data that shows every screen and feature. In the demo nothing is sent over the network.
 
 HOW TO REVIEW (iPhone)
 1. Launch the app. The first screen is "Welcome" ("Bienvenue" in French).
@@ -345,6 +346,9 @@ BACKGROUND MODES
 - audio: the spoken cues of a guided workout keep playing while the screen is locked (Personal > a workout programme > start the guided session, then lock the phone).
 - fetch and remote-notification: refresh the lists and widgets when the hub reports a change.
 Notifications are optional: the app works fully without them.
+
+PUSH NOTIFICATIONS
+A user's hub cannot sign pushes for this app, so, unless it has an Apple push key of its own, it hands them to our push relay (lineup-agent.tech), which signs them and passes them to APNs. The relay gets only a generic text ("Something new for you"), the kind of event, a badge and an opaque reference; the app's Notification Service Extension fetches the real text from the user's own hub. The relay keeps a SHA-256 hash of the push token, declared in App Privacy as Device ID, not linked to the user, not used for tracking.
 
 ENCRYPTION
 Only Apple's HTTPS stack, Keychain and a SHA-256 hash (exempt). ITSAppUsesNonExemptEncryption is NO.
@@ -386,15 +390,24 @@ health and wellness content.
 App Store Connect › App Privacy. Privacy policy URL:
 `https://lineup-agent.tech/docs/privacy/`.
 
-- **Do you or your third-party partners collect data from this app?** **No** ("Data Not
-  Collected").
+- **Do you or your third-party partners collect data from this app?** **Yes**, one type:
+
+  | Data type | Linked to the user | Used for tracking | Purposes |
+  |---|---|---|---|
+  | Identifiers › Device ID | No | No | App Functionality |
+
 - Why: Apple counts as collected what leaves the device so that the publisher or its
-  partners can read it beyond serving the request. Everything Lineup sends goes to the
-  user's own server, which the publisher cannot reach; the app has no analytics, no
-  advertising, no crash SDK and no third-party SDK (its one package, Apple's
-  swift-markdown, runs on the device); no push relay runs
-  ([before you submit](#before-you-submit)). Crash reports come from Apple's own opt-in
-  sharing, which is not declared.
+  partners can read it beyond serving the request. The app's push token goes to the user's
+  hub, which, without an APNs key of its own, registers it with the publisher's push relay;
+  the relay keeps its SHA-256 with the hub's random id for as long as the hub pushes to
+  it. A hash of a device-level identifier is pseudonymous, not anonymous, so it is
+  declared. It is not linked: there is no account, and the hub's name at the relay is the
+  same "Home hub" for everyone. Nothing else is collected: what passes through the relay
+  with each push (a generic text, the kind of event, a badge, an opaque reference) is not
+  kept beyond handing it to Apple, and everything else Lineup sends goes to the user's own
+  server, which the publisher cannot reach. The app has no analytics, no advertising, no
+  crash SDK and no third-party SDK (its one package, Apple's swift-markdown, runs on the
+  device). Crash reports come from Apple's own opt-in sharing, which is not declared.
 - **Tracking**: no. `NSPrivacyTracking` is false and there is no tracking domain.
 
 ## Screenshots
@@ -425,7 +438,8 @@ English pictures come from the same script once the app speaks English
 3. **App Information**: name and subtitle per localization (add English with the "+" next
    to the language), category, content rights, age rating (above).
 4. **Pricing and Availability**: free; every country, or France and the EU first.
-5. **App Privacy**: privacy policy URL, then "Data Not Collected" (above).
+5. **App Privacy**: privacy policy URL, then "Yes, we collect data": Identifiers › Device
+   ID, not linked, not tracking, App Functionality (above).
 6. **The version (1.0)**: for French and English, the promotional text, description,
    keywords, support URL, what's new; the screenshots of the 6.9" iPhone; then **Build** ›
    pick the Xcode Cloud build; App Review Information: no sign-in, contact, the notes.

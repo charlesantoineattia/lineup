@@ -2,7 +2,7 @@
 
 *This policy covers the Lineup app for iPhone and Mac as published on the App Store, and
 this site. Its publisher is the seller named on the app's App Store page. Last change:
-December 2026.*
+9 December 2026 (the push relay).*
 
 ## In short
 
@@ -12,6 +12,9 @@ December 2026.*
   with. We, the publisher, have no access to your hub or to anything on it.
 - Your hub may pass what you ask it on to the services you set up there, such as the AI
   model provider you chose. That happens on your server, under your accounts.
+- To deliver notifications, your hub goes through our push relay unless it has an Apple
+  push key of its own. The relay never gets the text of a notification, and keeps only a
+  fingerprint of your device's push token ([Notifications](#notifications)).
 - The demo ("Try the demo" on the first screen) runs on sample data built into the app and
   sends nothing anywhere.
 
@@ -51,14 +54,48 @@ The project's documentation says what each feature sends where
 ## Notifications
 
 Apple only delivers notifications to the App Store app when they are signed with the
-publisher's Apple push key, which your hub does not have. Today no push relay is run for
-the published app, so it receives no push notifications from your hub: it refreshes when
+publisher's Apple push key, which your hub does not have. So your hub hands each
+notification to the publisher's push relay (`lineup-agent.tech/relay/v1`), free for now,
+which signs it and passes it to Apple. The app itself never talks to the relay: your hub
+does. Your hub's operator can turn this off (`HUB_PUSH=off`); the app then refreshes when
 you open it, and in the background when the system allows it.
 
-If a push relay is offered later, this section will say exactly what it receives and
-keeps before it is turned on. As designed, it would get only a generic alert, a badge
-count and an opaque reference, never a title or a text, and keep only a fingerprint (hash)
-of your device's push token ([hub.md](hub.md#push-notifications)).
+**What passes through the relay, for each notification**, and is not kept once it is
+handed to Apple:
+
+- your device's push token (the address Apple gives the app for notifications) and
+  whether it is a development or a store build;
+- a generic text, the same for every notification ("Lineup" / "Something new for you");
+- the kind of event, such as "a reminder is due" or "a pull request needs you", so that
+  the right buttons show; the badge number; whether to play a sound;
+- an opaque reference, which the app sends back to your hub to fetch the real title and
+  text, and shows them in place of the generic text. If that fails, the generic text
+  stays.
+
+Never a title, a text, a name or anything else of your data. Your hub's secret for the
+relay travels with each request, and the relay sees your hub's internet address (your
+server's, not your phone's).
+
+**What the relay keeps:**
+
+- for your hub: a random identifier, the name "Home hub" (the same for every hub), a
+  fingerprint (hash) of its secret, when it registered and the day of its last
+  notification. A hub that has sent no notification 7 days after registering is deleted;
+- for each device your hub registers: a fingerprint (SHA-256) of its push token, never
+  the token itself, with your hub's identifier and the date. It is deleted when the device
+  stops notifications from your hub, when Apple reports the token is no longer valid (it
+  changes when the app is reinstalled), or with your hub's record; after 30 days without
+  any notification from your hub, another hub may take it over;
+- in its log: your hub's identifier and internet address when it registers, and, for a
+  notification Apple refuses, your hub's identifier, the first characters of the token's
+  fingerprint and Apple's answer. The log is rotated by size (30 MB at most) and erased
+  each time the relay is redeployed. Per-address registration counts stay in memory for
+  24 hours.
+
+Nothing links these to you: there is no account, and the relay never learns who uses the
+hub. To have your hub's record deleted at once, write to us (below) with its identifier
+(`push-relay.json` in your hub's data folder). The technical details are in
+[hub.md](hub.md#push-notifications).
 
 ## Permissions the app may ask for
 
@@ -85,7 +122,8 @@ erases it.
 
 This site sets no cookie and loads nothing from anywhere else. Its web server keeps an
 ordinary access log (address, time, page asked for, answer) to keep the site running; the
-pages that carry a hub's address in their path are not logged.
+pages that carry a hub's address in their path are not logged. Addresses under
+`/relay/v1` are the push relay ([Notifications](#notifications)), not this site.
 
 ## Children
 
@@ -93,8 +131,10 @@ Lineup is not directed at children under 13.
 
 ## Your rights and contact
 
-We hold no data about you as a user of the app. Your data is on your devices and on your
-hub, where you can read, export and delete it.
+We hold no data about you as a user of the app, apart from what the push relay keeps
+([Notifications](#notifications)): a fingerprint of your device's push token and your
+hub's record, which we cannot tie to you. Your data is on your devices and on your hub,
+where you can read, export and delete it.
 
 For any question about this policy, open an issue on the project's repository:
 [github.com/robinalexandre/lineup/issues](https://github.com/robinalexandre/lineup/issues).

@@ -81,7 +81,9 @@ FORMS: dict[str, re.Pattern[str] | set[str]] = {
     "TELEGRAM_BOT_TOKEN": re.compile(r"\d{1,20}:[A-Za-z0-9_-]{1,100}"),
     "TELEGRAM_CHAT_IDS": re.compile(r"-?\d{1,20}"),
     "HUB_ENABLED": {"true"},
-    "HUB_PUSH": {"off"},
+    # The published app's relay at its default address, or no pushes: the page never sets
+    # the relay's address.
+    "HUB_PUSH": {"off", "relay"},
     # The groups (lineup_agent.feature_groups): what needs no secret, as it is turned on
     # (or off, for what is on by default); what needs one is only named in WANTED_FEATURES.
     "MEMORY_STORE": {"off"},

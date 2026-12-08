@@ -913,17 +913,25 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
         p.say("  set: add PUBLIC_URL to .env before pairing.")
     env["HUB_ENABLED"] = "true"
     modes = {
-        "off": "no push notifications; the app refreshes when it opens",
-        "relay": "the published app: pushes go through its publisher's relay, without text",
+        "relay": "the published app: through its publisher's free relay, which gets only a "
+        "generic text",
         "direct": "a Lineup you build yourself: your own Apple push key",
+        "off": "no push notifications; the app refreshes when it opens",
     }
-    mode = p.pick("Push notifications", modes, env.get("HUB_PUSH", "off"))
+    p.say("  By default they go through the published app's free relay (lineup-agent.tech),")
+    p.say("  which gets only a generic text; off turns them off.")
+    mode = p.pick("Push notifications", modes, env.get("HUB_PUSH", "relay"))
     env["HUB_PUSH"] = mode
     if mode == "relay":
-        p.say("  The relay's address is given with the app (its settings screen).")
-        while not (url := p.ask("The relay's address (https://...)")).startswith("https://"):
+        default = feature_groups.DEFAULT_PUSH_RELAY_URL
+        url = env.get("HUB_PUSH_RELAY_URL") or default
+        while not (url := p.ask("The relay's address", url)).startswith("https://"):
             p.say("  An https:// address.")
-        env["HUB_PUSH_RELAY_URL"] = url
+            url = default
+        if url == default:
+            env.pop("HUB_PUSH_RELAY_URL", None)
+        else:
+            env["HUB_PUSH_RELAY_URL"] = url
     elif mode == "direct":
         p.say("  In your Apple developer account: Keys, +, Apple Push Notifications service.")
         p.say("  The .p8 key as one line: base64 -i AuthKey_XXXX.p8 | tr -d '\\n'")

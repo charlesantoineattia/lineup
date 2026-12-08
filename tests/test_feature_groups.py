@@ -77,10 +77,17 @@ def test_connected_reads_text_and_settings_alike():
     mail = ITEMS["mail"]
     assert not feature_groups.connected(mail, {"MAIL_ACCOUNTS": ""}.get)
     assert feature_groups.connected(mail, {"MAIL_ACCOUNTS": "[{}]"}.get)
-    push = ITEMS["push"]
-    assert not feature_groups.connected(push, {"HUB_PUSH": "off"}.get)
-    assert feature_groups.connected(push, {"HUB_PUSH": "relay"}.get)
+    calendar = ITEMS["calendar"]
+    assert not feature_groups.connected(calendar, {"CALDAV_URL": "off"}.get)
+    assert feature_groups.connected(calendar, {"CALDAV_URL": "https://dav.example.com"}.get)
     assert not feature_groups.connected(mail, lambda _name: [])
+
+
+def test_the_app_s_notifications_are_on_by_default_with_nothing_to_connect():
+    push = ITEMS["push"]
+    assert push.default and not push.connect
+    # Turned off on the setup page, pushes stay off even without a key of their own.
+    assert push.off == {"HUB_PUSH": "off"}
 
 
 # --- GET /hub/v1/to-connect ----------------------------------------------------------------

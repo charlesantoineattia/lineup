@@ -21,6 +21,7 @@ from lineup_agent.hub_relay import (
     REGISTRATION_FILE,
     RelayClient,
     build_relay,
+    relay_base,
     relay_payload,
 )
 from lineup_agent.hub_store import HubStore
@@ -189,6 +190,46 @@ async def test_another_relays_secret_is_not_used(tmp_path):
 @pytest.mark.parametrize("url", [None, "", "http://relay.example.com"])
 def test_a_relay_without_an_https_address_is_off(tmp_path, url):
     assert build_relay(url, tmp_path, None, None) is None
+
+
+@pytest.mark.parametrize("url", [RELAY, f"{RELAY}/", f"{RELAY}/relay/v1", f"{RELAY}/relay/v1/"])
+async def test_the_relay_s_address_may_name_its_api_root(tmp_path, url):
+    assert relay_base(url) == RELAY
+    relay = FakeRelay()
+    http = httpx.AsyncClient(transport=httpx.MockTransport(relay.handle))
+    client = RelayClient(url, tmp_path, http, retry_delay=0)
+    assert (await client.send(push())).ok
+    # The paths stay /relay/v1/…, and a hub registered under the other spelling keeps its
+    # registration.
+    assert relay.registrations == [{"name": "Home hub"}]
+    assert json.loads((tmp_path / REGISTRATION_FILE).read_text())["url"] == RELAY
+
+
+async def test_the_hub_registers_with_the_relay_at_its_first_start_only(tmp_path):
+    store = HubStore(tmp_path / "hub.sqlite")
+    relay = FakeRelay()
+    try:
+        center = PushCenter(store, client_for(relay, tmp_path), "UTC", relayed=True)
+        center.start()
+        await asyncio.sleep(0.05)
+        await center.aclose()
+        assert relay.registrations == [{"name": "Home hub"}]
+        # A restart reads the registration kept in HUB_DIR.
+        again = PushCenter(store, client_for(relay, tmp_path), "UTC", relayed=True)
+        again.start()
+        await asyncio.sleep(0.05)
+        await again.aclose()
+        assert len(relay.registrations) == 1 and again.transport.hub_id == "h_1"
+        # A relay that does not answer leaves the hub as it was, to register at the next push.
+        relay.down = True
+        (tmp_path / REGISTRATION_FILE).unlink()
+        down = PushCenter(store, client_for(relay, tmp_path), "UTC", relayed=True)
+        down.start()
+        await asyncio.sleep(0.05)
+        await down.aclose()
+        assert down.transport.hub_id is None
+    finally:
+        store.close()
 
 
 # --- The app learns its hub's relay id ----------------------------------------------------

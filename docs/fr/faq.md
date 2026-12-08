@@ -1,6 +1,6 @@
 ---
 source: docs/faq.md
-source-sha256: 35be4fbeb3394e554fe913a74ef61c367616f5c5178c2a5f28cf30214b9a192a
+source-sha256: 554388892a2f7999bfb3da0a999aa405b48bebda334c403257bc6c617920400b
 ---
 
 # Questions fréquentes
@@ -100,9 +100,10 @@ et seulement quand la fonction est allumée :
   faites tourner). Dans vos lieux, rien n'est envoyé ; éteint, rien n'est envoyé du tout
   ([location.md](location.md#noms-de-lieux)). Les temps de trajet envoient la destination
   au Nominatim et à l'OSRM d'OpenStreetMap.
-- **Les push vers l'app Lineup.** Par le relais de l'éditeur (`HUB_PUSH=relay`, pour l'app
-  publiée), le relais ne reçoit qu'un jeton d'appareil, un texte générique (« Something
-  new for you »), un nombre pour la pastille et une référence opaque ; l'app va chercher
+- **Les push vers l'app Lineup.** Par le relais de l'éditeur (`HUB_PUSH=relay`, le choix
+  par défaut sans votre propre clé APNs ; `HUB_PUSH=off` coupe les push), le relais ne
+  reçoit qu'un jeton d'appareil, un texte générique (« Something new for you »), le genre
+  d'événement, un nombre pour la pastille et une référence opaque ; l'app va chercher
   le vrai texte sur votre hub, si bien que le relais ne voit jamais un titre, un contenu ni
   un élément. Avec votre propre clé APNs (`HUB_PUSH=direct`), les push partent chez Apple
   avec leur texte, sauf là où un appareil masque les titres

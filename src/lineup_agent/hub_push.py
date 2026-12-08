@@ -1509,6 +1509,17 @@ class PushCenter:
         self._tasks = [asyncio.create_task(self._sender()) for _ in range(SEND_WORKERS)]
         self._tasks.append(asyncio.create_task(self._silent()))
         self._tasks.append(asyncio.create_task(self._minutes()))
+        if isinstance(self.transport, RelayClient):
+            # At the first start, so the hub's relay id is ready before a device pairs;
+            # later starts read it from HUB_DIR and ask nothing.
+            self._tasks.append(asyncio.create_task(self._register_with_relay(self.transport)))
+
+    @staticmethod
+    async def _register_with_relay(relay: RelayClient) -> None:
+        try:
+            await relay.register()
+        except Exception:
+            log.exception("the hub's registration with the push relay failed")
 
     async def aclose(self) -> None:
         """Sends what is still queued, for a few seconds at most, then stops."""

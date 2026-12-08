@@ -1,6 +1,6 @@
 ---
 source: docs/hub.md
-source-sha256: 34da14864ec8ec4efa8c6ccd3934092407c0cfa36bc07ef6a00f6f3e4da26008
+source-sha256: 80b87e949e3a10179d95b8ca1fdb50c86c7aa8175ba2287d2ea4a75cdbe2f041
 ---
 
 # Le hub : l'API de l'app Lineup
@@ -8,10 +8,10 @@ source-sha256: 34da14864ec8ec4efa8c6ccd3934092407c0cfa36bc07ef6a00f6f3e4da26008
 | | |
 |---|---|
 | **Ce que ça fait** | Sert l'app Lineup (iPhone, Mac) sous `PUBLIC_URL/hub/v1` : des appareils appairés depuis un lien que l'agent envoie, vos règles Pro/Perso, les rappels et les passations de votre dépôt de notes, les notifications push. |
-| **Ce qu'il vous faut** | `PUBLIC_URL` (l'agent joignable en HTTPS, [setup.md](setup.md#4-joindre-lagent)) ; un dépôt de notes pour les notes ([tasks.md](tasks.md#le-dépôt-de-notes)) ; pour les push, l'adresse d'un relais ou votre propre clé APNs. |
+| **Ce qu'il vous faut** | `PUBLIC_URL` (l'agent joignable en HTTPS, [setup.md](setup.md#4-joindre-lagent)) ; un dépôt de notes pour les notes ([tasks.md](tasks.md#le-dépôt-de-notes)) ; rien de plus pour les push (le relais de l'app publiée par défaut), ou votre propre clé APNs. |
 | **Réglages** | `HUB_ENABLED=true`, `HUB_PUSH`, et le reste du bloc : [settings.md](../settings.md#the-hub-for-the-lineup-app). |
 | **Vérifier que ça marche** | Demandez à l'assistant « envoie-moi un lien pour appairer l'app Lineup » ; ouvrez-le sur l'iPhone. `curl <PUBLIC_URL>/hub/v1/devices/me` répond `401` (allumé, en attente d'un jeton) plutôt que `404` (éteint). |
-| **Vérifié** | Par la suite de tests seulement, face à un GitHub simulé, un service de push d'Apple simulé et un relais simulé. Repris d'une installation privée où l'appairage, les notes et les push directs servent chaque jour ; le client du relais n'a jamais tourné face à un vrai relais. |
+| **Vérifié** | Par la suite de tests seulement, face à un GitHub simulé, un service de push d'Apple simulé et un relais simulé. Repris d'une installation privée où l'appairage, les notes et les push directs servent chaque jour. Le client du relais n'a pas encore tourné face au relais de l'éditeur (lineup-agent.tech) depuis un hub auto-hébergé. |
 
 Le hub fait partie de l'agent, ce n'est pas un autre conteneur : le même processus, la même
 adresse, sous `/hub/v1`. Son contrat avec l'app est [hub-api.md](../hub-api.md). Avec
@@ -284,17 +284,22 @@ repas ou les guides) : l'app le dit ([hub-api.md](../hub-api.md#25-optional-feat
 
 ## Notifications push
 
-`HUB_PUSH` choisit par où partent les push :
+`HUB_PUSH` choisit par où partent les push. Non renseigné (par défaut), le hub prend votre
+propre clé APNs si `HUB_APNS_KEY` est là, sinon le relais de l'app publiée :
 
 - **`relay`**, pour l'app Lineup publiée. Sa clé APNs appartient à son éditeur : les push
-  passent donc par le relais de l'éditeur, à `HUB_PUSH_RELAY_URL`. L'adresse est donnée avec
-  l'app (son écran de réglages et sa page sur l'App Store disent où) ; aucune n'est définie
-  par défaut et ce projet ne fait tourner aucun relais. Le hub s'enregistre une fois et garde
-  le secret du relais dans `HUB_DIR/push-relay.json`. Le relais ne reçoit jamais qu'un jeton
-  d'appareil, un texte générique (« Du nouveau pour toi »), un nombre pour la pastille et une
-  référence opaque ; l'app va chercher le vrai texte sur votre hub
-  (`GET /hub/v1/notifications/{n}`), si bien que le relais ne voit jamais ni titre, ni corps,
-  ni élément.
+  passent donc par le relais de l'éditeur, gratuit pour l'instant, à `HUB_PUSH_RELAY_URL`
+  (par défaut `https://lineup-agent.tech/relay/v1`). Le hub s'enregistre à son premier
+  démarrage (`Hub push relay: registered as h_…` dans le journal) et garde le secret du
+  relais dans `HUB_DIR/push-relay.json`. Le relais ne reçoit jamais qu'un jeton d'appareil,
+  un texte générique (« Du nouveau pour toi »), le genre d'événement (`reminder.due`,
+  `pr.attention`…), un nombre pour la pastille et une référence opaque ; l'app va chercher
+  le vrai texte sur votre hub (`GET /hub/v1/notifications/{n}`), si bien que le relais ne
+  voit jamais ni titre, ni corps, ni élément. Il ne garde aucun push : seulement
+  l'identifiant de votre hub, une empreinte de son secret, le jour de son dernier push, et
+  une empreinte de chaque jeton d'appareil que votre hub a enregistré. C'est l'adresse de
+  votre serveur qui lui parvient, jamais celle de votre téléphone : l'app ne parle jamais
+  au relais.
 - **`direct`**, quand vous compilez et signez Lineup vous-même : votre propre clé APNs. Dans
   le compte développeur Apple, Keys › + › Apple Push Notifications service ; téléchargez le
   `.p8`, une seule fois. Renseignez `HUB_APNS_KEY` (`base64 -i AuthKey_XXXX.p8 | tr -d '\n'`),
@@ -303,7 +308,10 @@ repas ou les guides) : l'app le dit ([hub-api.md](../hub-api.md#25-optional-feat
   alors leur texte, sauf celui d'un élément Pro, dont l'app va chercher le texte sur le hub
   (à moins que l'appareil ne masque les titres de travail), et sauf si un appareil a choisi
   de masquer les titres.
-- **`off`** (par défaut) : pas de push ; l'app se rafraîchit quand elle s'ouvre.
+- **`off`** : pas de push ; l'app se rafraîchit quand elle s'ouvre.
+  `HUB_PUSH_RELAY_URL=off` fait de même pour un hub sans clé à lui. Un `.env` écrit avant
+  que le relais ne soit le choix par défaut dit `HUB_PUSH=off` : supprimez cette ligne (ou
+  mettez `relay`) pour recevoir les push.
 
 Ce qui déclenche un push : une nouvelle passation venue d'un autre ordinateur, une note
 d'exécution qui vous attend, en échec ou terminée, un rappel à son heure et, avec `HUB_DEV`,

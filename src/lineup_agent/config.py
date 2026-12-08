@@ -14,6 +14,7 @@ from pydantic import AliasChoices, BaseModel, Field, SecretStr, field_validator,
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from lineup_agent.activities import resolve
+from lineup_agent.feature_groups import DEFAULT_PUSH_RELAY_URL
 from lineup_agent.llm import (
     ANTHROPIC,
     CUSTOM,
@@ -682,8 +683,9 @@ class Settings(BaseSettings):
     hub_kb_pro_topics: CsvList = []
     hub_kb_perso_topics: CsvList = []
     # Push notifications: off; direct (your own APNs key, for a Lineup you build and sign
-    # yourself); relay (the published app, through its publisher's relay).
-    hub_push: Literal["off", "direct", "relay"] = "off"
+    # yourself); relay (the published app, through its publisher's relay). Unset: direct
+    # when HUB_APNS_KEY is set, else relay (``push_mode``).
+    hub_push: Literal["off", "direct", "relay"] | None = None
     # The app's bundle id, the APNs topic: needed for direct, optional for relay. With
     # HUB_APNS_TEAM_ID it also names the app in apple-app-site-association (lineup_links.py).
     hub_apns_bundle_id: str | None = None
@@ -692,8 +694,9 @@ class Settings(BaseSettings):
     hub_apns_key: SecretStr | None = None
     hub_apns_key_id: str | None = None
     hub_apns_team_id: str | None = None
-    # relay: the relay's https address (docs/hub.md says where to get one).
-    hub_push_relay_url: str | None = None
+    # relay: the relay's https address; by default the published app's free relay. "off":
+    # no relay, so no pushes without a key of your own.
+    hub_push_relay_url: str | None = DEFAULT_PUSH_RELAY_URL
     # The host whose universal links open Lineup (docs/hub.md#universal-links). Unset: this
     # server's own PUBLIC_URL/lineup/… links, for a Lineup you build yourself. A shared link
     # host (lineup-agent.tech for the published app): https://<host>/h/<this host>/….
@@ -1369,9 +1372,26 @@ class Settings(BaseSettings):
             raise ValueError("TASKS_STORE=github needs GITHUB_TOKEN and NOTES_REPO")
         return self
 
+    @property
+    def push_relay_url(self) -> str | None:
+        """HUB_PUSH_RELAY_URL, or None when it is turned off."""
+        url = (self.hub_push_relay_url or "").strip()
+        return None if url.lower() in {"", "off", "none", "false"} else url
+
+    @property
+    def push_mode(self) -> Literal["off", "direct", "relay"]:
+        """How pushes leave: HUB_PUSH when set; unset, your own APNs key when HUB_APNS_KEY
+        is there, else the relay unless HUB_PUSH_RELAY_URL is off."""
+        if self.hub_push is not None:
+            return self.hub_push
+        if self.hub_apns_key is not None:
+            return "direct"
+        return "relay" if self.push_relay_url else "off"
+
     @model_validator(mode="after")
     def _hub_push_is_usable(self) -> "Settings":
-        if self.hub_push == "direct":
+        mode = self.push_mode
+        if mode == "direct":
             missing = [
                 name.upper()
                 for name in ("hub_apns_key", "hub_apns_key_id", "hub_apns_team_id")
@@ -1380,7 +1400,7 @@ class Settings(BaseSettings):
             ]
             if missing:
                 raise ValueError(f"HUB_PUSH=direct needs {', '.join(missing)}")
-        if self.hub_push == "relay" and not (self.hub_push_relay_url or "").startswith("https://"):
+        if mode == "relay" and not (self.push_relay_url or "").startswith("https://"):
             raise ValueError("HUB_PUSH=relay needs HUB_PUSH_RELAY_URL, an https address")
         return self
 

@@ -334,10 +334,10 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `HUB_PRO_KINDS` | empty | Kinds of items always Pro (`reminder`, `handoff`, `task`, `note`, `session`...). |
 | `HUB_PRO_GROUPS` | `work` | Reminder groups that are Pro. |
 | `HUB_KB_PRO_TOPICS`, `HUB_KB_PERSO_TOPICS` | empty | Topics that make a knowledge base note Pro or Perso. The four lists are the rule set until the app changes it; by default only the reminders of the group `work` are Pro. |
-| `HUB_PUSH` | `off` | Push notifications: `off`, `direct` (your own APNs key) or `relay` (the published app's relay). |
+| `HUB_PUSH` | unset | Push notifications: `off`, `direct` (your own APNs key) or `relay` (the published app's relay). Unset: `direct` when `HUB_APNS_KEY` is set, else `relay` ([hub.md](hub.md#push-notifications)). |
 | `HUB_APNS_BUNDLE_ID` | unset | The app's bundle id, the APNs topic: needed for `direct`, optional for `relay`. With `HUB_APNS_TEAM_ID`, it also names your build in `/.well-known/apple-app-site-association` ([hub.md](hub.md#universal-links)). |
 | `HUB_APNS_KEY`, `HUB_APNS_KEY_ID`, `HUB_APNS_TEAM_ID` | unset | `direct`: your `.p8` key (PEM, or its base64 on one line), its key id and your Apple team id. |
-| `HUB_PUSH_RELAY_URL` | unset | `relay`: the relay's `https://` address. |
+| `HUB_PUSH_RELAY_URL` | `https://lineup-agent.tech/relay/v1` | `relay`: the relay's `https://` address, by default the published app's free relay; `off` for none, so no pushes without your own key. |
 | `LINEUP_LINK_HOST` | unset | Where the links the assistant sends to a Lineup screen point. Unset: `PUBLIC_URL/lineup/…`, which a Lineup you build yourself opens. `lineup-agent.tech`: `https://lineup-agent.tech/h/<your host>/…`, which the published app opens ([hub.md](hub.md#universal-links)). |
 | `HUB_SIGNING` | `false` | Handoff notes that run by themselves on one of your computers: the hub signs them with its own key (`HUB_DIR/handoff-key`), which each computer trusts once ([hub.md](hub.md#handoffs-that-run-by-themselves)). Off: no note the hub writes runs by itself. |
 | `HUB_CHAT` | `true` | A chat with the assistant inside the app (iPhone, Mac, web), with the same rules as WhatsApp and Telegram, which it makes optional ([hub-api.md](hub-api.md#20-chat)). It comes after them for what the assistant says by itself. Off: no chat in the app. |

@@ -68,6 +68,8 @@ def data_dir(monkeypatch, tmp_path):
     """What the agent keeps on disk (memory, conversations, files) never leaves the test."""
     path = tmp_path / "agent-data"
     monkeypatch.setenv("DATA_DIR", str(path))
+    # Pushes would go through the published relay by default: no test reaches it.
+    monkeypatch.setenv("HUB_PUSH", "off")
     return path
 
 

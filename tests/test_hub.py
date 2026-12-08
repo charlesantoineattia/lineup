@@ -3,11 +3,13 @@ import gzip
 import json
 import logging
 import sqlite3
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
 import pytest
+import respx
 import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.testclient import TestClient
@@ -1120,11 +1122,22 @@ def test_about_answers_without_a_token_and_with_one(client):
 
 def test_about_names_the_server_language_first_and_push_when_it_is_on(env, monkeypatch):
     monkeypatch.setenv("LANGUAGE", "fr")
-    monkeypatch.setenv("HUB_PUSH", "relay")
-    monkeypatch.setenv("HUB_PUSH_RELAY_URL", "https://relay.example.com")
+    # Nothing set about pushes: through the published relay, registered at the first start.
+    monkeypatch.delenv("HUB_PUSH")
     get_settings.cache_clear()
-    with TestClient(main.app) as client:
-        about = client.get(f"{BASE}/about").json()
+    hub = {"id": "h_1", "name": "Home hub", "created_at": "2026-12-08T10:00:00Z"}
+    with respx.mock(assert_all_called=False) as relay:
+        registered = relay.post("https://lineup-agent.tech/relay/v1/hubs").respond(
+            201, json={"hub": hub, "secret": "relay_1"}
+        )
+        with TestClient(main.app) as client:
+            about = client.get(f"{BASE}/about").json()
+            for _ in range(100):
+                if registered.called:
+                    break
+                time.sleep(0.01)
+    assert registered.call_count == 1
+    assert json.loads(registered.calls[0].request.content) == {"name": "Home hub"}
     assert about["languages"] == ["fr", "en"]
     assert about["features"] == [
         "chat",
@@ -1150,7 +1163,9 @@ HUB_SECRETS = ("HUB_APNS_KEY", "HUB_APNS_KEY_ID", "HUB_APNS_TEAM_ID", "HUB_APNS_
 
 
 def hub_settings(monkeypatch, **values: str) -> Settings:
-    for name in (*HUB_SECRETS, "HUB_DIR", "HUB_PRO_GROUPS", "HUB_ENABLED", "HUB_PUSH"):
+    for name in (*HUB_SECRETS, "HUB_DIR", "HUB_PRO_GROUPS", "HUB_ENABLED", "HUB_PUSH") + (
+        "HUB_PUSH_RELAY_URL",
+    ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("AGENT_API_TOKEN", AGENT_TOKEN)
     monkeypatch.setenv("LLM_API_KEY", "sk-test")
@@ -1165,9 +1180,48 @@ def test_the_hub_settings_default_to_off(monkeypatch):
     assert settings.hub_path == str(Path("data") / "hub")
     assert settings.hub_pro_groups == ["work"]
     assert settings.hub_pro_kinds == [] and settings.hub_kb_pro_topics == []
-    assert settings.hub_push == "off"
     assert settings.hub_apns_key is None
     assert settings.hub_apns_bundle_id is None
+    # Without a key of its own, the hub pushes through the published app's relay.
+    assert settings.hub_push is None and settings.push_mode == "relay"
+    assert settings.push_relay_url == "https://lineup-agent.tech/relay/v1"
+
+
+@pytest.mark.parametrize(
+    ("values", "mode"),
+    [
+        ({}, "relay"),
+        ({"HUB_PUSH_RELAY_URL": "https://relay.example.com"}, "relay"),
+        ({"HUB_PUSH_RELAY_URL": "off"}, "off"),
+        ({"HUB_PUSH": "off"}, "off"),
+        # Settings written before the relay was the default keep their choice.
+        ({"HUB_PUSH": "off", "HUB_PUSH_RELAY_URL": "https://relay.example.com"}, "off"),
+        ({"HUB_PUSH": "relay"}, "relay"),
+        # A key of its own wins, unless HUB_PUSH says otherwise.
+        (
+            {
+                "HUB_APNS_KEY": "k",
+                "HUB_APNS_KEY_ID": "ABC123",
+                "HUB_APNS_TEAM_ID": "TEAM123",
+                "HUB_APNS_BUNDLE_ID": "com.example.lineup",
+            },
+            "direct",
+        ),
+        (
+            {
+                "HUB_PUSH": "relay",
+                "HUB_APNS_KEY": "k",
+                "HUB_APNS_KEY_ID": "ABC123",
+                "HUB_APNS_TEAM_ID": "TEAM123",
+            },
+            "relay",
+        ),
+        # Universal links of your own build need no push key.
+        ({"HUB_APNS_TEAM_ID": "TEAM123", "HUB_APNS_BUNDLE_ID": "com.example"}, "relay"),
+    ],
+)
+def test_the_push_mode_follows_what_is_set(monkeypatch, values, mode):
+    assert hub_settings(monkeypatch, **values).push_mode == mode
 
 
 def test_a_blank_hub_secret_is_unset(monkeypatch):
@@ -1196,8 +1250,11 @@ def test_hub_settings_are_read(monkeypatch):
     ("values", "missing"),
     [
         ({"HUB_PUSH": "direct", "HUB_APNS_KEY": "k"}, "HUB_APNS_KEY_ID"),
-        ({"HUB_PUSH": "relay"}, "HUB_PUSH_RELAY_URL"),
+        # A key of its own, half set: not silently the relay.
+        ({"HUB_APNS_KEY": "k"}, "HUB_APNS_KEY_ID"),
+        ({"HUB_PUSH": "relay", "HUB_PUSH_RELAY_URL": "off"}, "HUB_PUSH_RELAY_URL"),
         ({"HUB_PUSH": "relay", "HUB_PUSH_RELAY_URL": "http://relay.example.com"}, "https"),
+        ({"HUB_PUSH_RELAY_URL": "http://relay.example.com"}, "https"),
     ],
 )
 def test_a_push_mode_without_what_it_needs_is_refused(monkeypatch, values, missing):
