@@ -28,7 +28,8 @@ export function dataStrings(...bodies: unknown[]): string[] {
   const out = new Set<string>();
   const walk = (value: unknown) => {
     if (typeof value === 'string') {
-      if (value.trim().length > 1) out.add(value);
+      // A two-letter value ("pr") cut out of "April" would leave French-looking "il".
+      if (value.trim().length > 2) out.add(value);
     } else if (Array.isArray(value)) {
       value.forEach(walk);
     } else if (value && typeof value === 'object') {

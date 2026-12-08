@@ -9,6 +9,7 @@ import type { SessionSummary } from '../../api/overview';
 import type { SessionsFreshness } from '../../api/types';
 import type { ContextPart } from '../../design/components';
 import { agoAge, clock, parseInstant, shortDate } from '../../shared/format';
+import { locale } from '../../shared/i18n';
 import { sessionsCopy } from './copy';
 
 // --- A session -----------------------------------------------------------------------------
@@ -125,7 +126,7 @@ export function dayTitle(day: string, now: Date): string {
   if (day === today) return sessionsCopy.day.today;
   if (day === addDays(today, -1)) return sessionsCopy.day.yesterday;
   const date = dayDate(day);
-  const text = new Intl.DateTimeFormat('fr-FR', {
+  const text = new Intl.DateTimeFormat(locale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -156,7 +157,7 @@ export function groupByDay(sessions: readonly SessionSummary[]): DayGroup[] {
 export function indexedSince(day: string, now: Date): string {
   const date = dayDate(day);
   const text = shortDate(date, now);
-  return sessionsCopy.footer.indexedSince(date.getDate() === 1 ? text.replace(/^1 /, '1er ') : text);
+  return sessionsCopy.footer.indexedSince(date.getDate() === 1 ? sessionsCopy.footer.firstOfMonth(text) : text);
 }
 
 /** "mac · il y a 5 min · windows · il y a 3 j". */
@@ -385,7 +386,8 @@ export function tokenSuggestions(facets: SessionFacets | undefined, sessions: re
   const machine = facets?.machines[0] ?? 'mac';
   const branch = sessions.map((s) => s.branch).find((b): b is string => !!b && b !== 'main') ?? 'feat/x';
   const firstOfMonth = localDay(new Date(now.getFullYear(), now.getMonth(), 1));
-  return [`repo:${repo}`, `branche:${branch}`, `sur:${machine}`, `avant:${firstOfMonth}`];
+  const names = sessionsCopy.search.tokenNames;
+  return [`repo:${repo}`, `${names.branch}:${branch}`, `${names.on}:${machine}`, `${names.before}:${firstOfMonth}`];
 }
 
 // --- The list's filter ---------------------------------------------------------------------

@@ -139,7 +139,11 @@ export function Snippet({ text }: { text: string }) {
     last = index + match[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
-  return <span className="ksnippet">{parts}</span>;
+  return (
+    <span className="ksnippet" data-hub-content>
+      {parts}
+    </span>
+  );
 }
 
 export interface SegmentedOption<T extends string> {

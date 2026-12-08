@@ -201,7 +201,7 @@ function SessionResultRow({ result, showsSpace, now }: { result: SessionSearchRe
             ))}
         </span>
         {hit ? (
-          <span className="search-snippet">
+          <span className="search-snippet" data-hub-content>
             <Snippet text={hit.snippet} />
           </span>
         ) : null}

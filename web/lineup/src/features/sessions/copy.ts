@@ -1,10 +1,11 @@
-/** The words of Sessions (the native `Sessions.xcstrings`, DESIGN §6.7). */
+/** The words of Sessions (the native `Sessions.xcstrings`, DESIGN §6.7), one table per language. */
 
-const plural = (n: number, one: string, other: string) => (Math.abs(n) < 2 ? one : other);
+import { localized, pluralEn, pluralFr } from '../../shared/i18n';
+
 const NB = ' ';
 const NNB = ' ';
 
-export const sessionsCopy = {
+const fr = {
   title: 'Sessions',
   untitled: 'Session sans titre',
   list: 'Liste des sessions',
@@ -31,8 +32,10 @@ export const sessionsCopy = {
   },
 
   footer: {
-    count: (n: number) => `${n} ${plural(n, 'session', 'sessions')}`,
+    count: (n: number) => `${n} ${pluralFr(n,'session', 'sessions')}`,
     indexedSince: (day: string) => `Indexé depuis le ${day}`,
+    /** "1er oct." for the first of the month. */
+    firstOfMonth: (day: string) => day.replace(/^1 /, '1er '),
     never: 'jamais',
     uploads: (text: string) => `Derniers envois${NNB}: ${text}`,
   },
@@ -48,9 +51,9 @@ export const sessionsCopy = {
     scopeAll: 'Tout',
     scopeTitles: 'Titres',
     scopeMessages: 'Messages',
-    results: (n: number) => `${n} ${plural(n, 'résultat', 'résultats')}`,
-    inSessions: (n: number) => `dans ${n} ${plural(n, 'session', 'sessions')}`,
-    titleMatches: (n: number) => `${n} ${plural(n, 'session dont le titre correspond', 'sessions dont le titre correspond')}`,
+    results: (n: number) => `${n} ${pluralFr(n,'résultat', 'résultats')}`,
+    inSessions: (n: number) => `dans ${n} ${pluralFr(n,'session', 'sessions')}`,
+    titleMatches: (n: number) => `${n} ${pluralFr(n,'session dont le titre correspond', 'sessions dont le titre correspond')}`,
     matching: 'Sessions correspondant aux filtres',
     noResult: (q: string) => `Aucun message ne contient «${NB}${q}${NB}».`,
     noResultTitles: (q: string) => `Aucun titre ne contient «${NB}${q}${NB}».`,
@@ -60,12 +63,15 @@ export const sessionsCopy = {
     recentClear: 'Effacer',
     tokens: 'Affiner',
     tokenAdd: (token: string) => `Ajouter ${token} à la recherche`,
+    /** The names of the field's tokens shown as examples; both languages' names are read. */
+    tokenNames: { branch: 'branche', on: 'sur', before: 'avant' },
     hitHint: 'Ouvre la session à ce message.',
   },
 
   action: {
     resume: 'Reprendre',
     copyResume: 'Copier la commande de reprise',
+    copyResumeTitle: (command: string) => `Copier la commande de reprise${NNB}: ${command}`,
     resumeCopied: 'Commande de reprise copiée',
     delegate: 'Confier à Claude',
     handoff: 'Créer un handoff depuis cette session',
@@ -90,8 +96,8 @@ export const sessionsCopy = {
     images: (n: number) => (n < 2 ? 'Image jointe (non conservée)' : `${n} images jointes (non conservées)`),
     compact: 'Contexte compacté',
     turn: (duration: string) => `Tour de ${duration}`,
-    tools: (n: number) => `${n} ${plural(n, 'outil', 'outils')}`,
-    failures: (n: number) => `${n} ${plural(n, 'erreur', 'erreurs')}`,
+    tools: (n: number) => `${n} ${pluralFr(n,'outil', 'outils')}`,
+    failures: (n: number) => `${n} ${pluralFr(n,'erreur', 'erreurs')}`,
     toolsNotKept: 'Les sorties d’outils ne sont pas conservées.',
     toolOk: 'réussi',
     toolError: 'erreur',
@@ -113,8 +119,8 @@ export const sessionsCopy = {
     name: 'Sous-agent',
     title: (name: string) => `Agent${NNB}: ${name}`,
     kicker: (type: string) => `Agent ${type}`,
-    count: (n: number) => `${n} ${plural(n, 'sous-agent', 'sous-agents')}`,
-    messages: (n: number) => `${n} ${plural(n, 'message', 'messages')}`,
+    count: (n: number) => `${n} ${pluralFr(n,'sous-agent', 'sous-agents')}`,
+    messages: (n: number) => `${n} ${pluralFr(n,'message', 'messages')}`,
     hint: 'Ouvre la transcription de l’agent.',
     back: 'Retour à la session',
     backTo: (title: string) => `Retour à ${title}`,
@@ -131,6 +137,8 @@ export const sessionsCopy = {
     none: 'Aucun',
     next: 'Résultat suivant',
     previous: 'Résultat précédent',
+    nextKeys: 'Entrée',
+    previousKeys: 'Maj Entrée',
     loading: 'Lecture de toute la session…',
     progress: (read: number, total: number) => `Lecture de toute la session… ${read}${NB}/${NB}${total}`,
     partial: `La suite n’a pas pu être lue${NNB}: seule la partie chargée est cherchée.`,
@@ -150,8 +158,8 @@ export const sessionsCopy = {
     kindAutomation: 'Automatisation',
     kindUnknown: 'Inconnu',
     counts: 'Contenu',
-    prompts: (n: number) => `${n} ${plural(n, 'demande', 'demandes')}`,
-    messages: (n: number) => `${n} ${plural(n, 'message', 'messages')}`,
+    prompts: (n: number) => `${n} ${pluralFr(n,'demande', 'demandes')}`,
+    messages: (n: number) => `${n} ${pluralFr(n,'message', 'messages')}`,
     agents: 'Sous-agents',
     id: 'Identifiant',
     cli: 'Terminal',
@@ -199,3 +207,206 @@ export const sessionsCopy = {
 
   offlineSearch: 'Recherche dans les sessions indisponible hors ligne.',
 };
+
+const en: typeof fr = {
+  title: 'Sessions',
+  untitled: 'Untitled session',
+  list: 'Sessions list',
+
+  empty: 'No session uploaded.',
+  emptyDetail: 'The upload hook hasn’t sent anything yet.',
+  emptyFiltered: 'No session for these filters.',
+  moreFailed: 'The rest couldn’t be loaded.',
+
+  filter: {
+    label: 'Filters',
+    interactive: 'Interactive',
+    automation: 'Automations',
+    repo: 'Repo',
+    repoAll: 'All repos',
+    repoItem: (repo: string, n: number) => `${repo} (${n})`,
+    machine: 'Computer',
+    machineAll: 'All computers',
+    period: 'Period',
+    periodWeek: '7 days',
+    periodMonth: '30 days',
+    periodAll: 'All',
+    clear: 'Clear filters',
+  },
+
+  footer: {
+    count: (n: number) => `${n} ${pluralEn(n, 'session', 'sessions')}`,
+    indexedSince: (day: string) => `Indexed since ${day}`,
+    firstOfMonth: (day: string) => day,
+    never: 'never',
+    uploads: (text: string) => `Last uploads: ${text}`,
+  },
+
+  row: {
+    openNow: 'open right now',
+    openPr: (label: string) => `Open PR ${label}`,
+  },
+
+  search: {
+    prompt: 'Titles and messages',
+    scope: 'Search in',
+    scopeAll: 'All',
+    scopeTitles: 'Titles',
+    scopeMessages: 'Messages',
+    results: (n: number) => `${n} ${pluralEn(n, 'result', 'results')}`,
+    inSessions: (n: number) => `in ${n} ${pluralEn(n, 'session', 'sessions')}`,
+    titleMatches: (n: number) => `${n} ${pluralEn(n, 'session whose title matches', 'sessions whose title matches')}`,
+    matching: 'Sessions matching the filters',
+    noResult: (q: string) => `No message contains “${q}”.`,
+    noResultTitles: (q: string) => `No title contains “${q}”.`,
+    includeAutomations: 'Search the automations too',
+    latest: 'Latest sessions',
+    recent: 'Recent',
+    recentClear: 'Clear',
+    tokens: 'Refine',
+    tokenAdd: (token: string) => `Add ${token} to the search`,
+    tokenNames: { branch: 'branch', on: 'on', before: 'before' },
+    hitHint: 'Opens the session at this message.',
+  },
+
+  action: {
+    resume: 'Resume',
+    copyResume: 'Copy the resume command',
+    copyResumeTitle: (command: string) => `Copy the resume command: ${command}`,
+    resumeCopied: 'Resume command copied',
+    delegate: 'Hand off to Claude',
+    handoff: 'Create a handoff from this session',
+    openPr: (label: string) => `Open PR ${label}`,
+    copyMessage: 'Copy the message',
+    messageCopied: 'Message copied',
+    copyCode: 'Copy the code',
+    codeCopied: 'Copied',
+    copyFailed: 'The clipboard isn’t available.',
+    more: 'More',
+  },
+
+  transcript: {
+    loading: 'Loading the session',
+    messages: 'Session messages',
+    you: 'You',
+    claude: 'Claude',
+    system: 'System',
+    brief: 'Brief',
+    originSdk: 'Script',
+    originSystem: 'System',
+    images: (n: number) => (n < 2 ? 'Attached image (not kept)' : `${n} attached images (not kept)`),
+    compact: 'Context compacted',
+    turn: (duration: string) => `Turn took ${duration}`,
+    tools: (n: number) => `${n} ${pluralEn(n, 'tool', 'tools')}`,
+    failures: (n: number) => `${n} ${pluralEn(n, 'error', 'errors')}`,
+    toolsNotKept: 'Tool outputs aren’t kept.',
+    toolOk: 'succeeded',
+    toolError: 'error',
+    toolNoResult: 'no result',
+    question: 'Question',
+    plan: 'Plan',
+    answer: 'Answer',
+    secret: 'hidden secret',
+    showMore: 'Show the rest',
+    showLess: 'Fold',
+    earlier: 'Earlier messages',
+    later: 'Later messages',
+    nextPrompt: 'Next prompt',
+    previousPrompt: 'Previous prompt',
+    openOn: (machine: string) => `Open on ${machine}`,
+  },
+
+  agent: {
+    name: 'Sub-agent',
+    title: (name: string) => `Agent: ${name}`,
+    kicker: (type: string) => `Agent ${type}`,
+    count: (n: number) => `${n} ${pluralEn(n, 'sub-agent', 'sub-agents')}`,
+    messages: (n: number) => `${n} ${pluralEn(n, 'message', 'messages')}`,
+    hint: 'Opens the agent’s transcript.',
+    back: 'Back to the session',
+    backTo: (title: string) => `Back to ${title}`,
+    list: 'Sub-agents',
+    empty: 'No sub-agent in this session.',
+    filter: 'Filter the sub-agents',
+    none: (q: string) => `No sub-agent for “${q}”.`,
+  },
+
+  find: {
+    open: 'Find',
+    prompt: 'Find in the session',
+    count: (position: number, total: number) => `${position} of ${total}`,
+    none: 'None',
+    next: 'Next result',
+    previous: 'Previous result',
+    nextKeys: 'Enter',
+    previousKeys: 'Shift Enter',
+    loading: 'Reading the whole session…',
+    progress: (read: number, total: number) => `Reading the whole session… ${read}/${total}`,
+    partial: 'The rest couldn’t be read: only the loaded part is searched.',
+  },
+
+  outline: {
+    title: 'Outline',
+    empty: 'No prompt in this session.',
+  },
+
+  info: {
+    title: 'Session info',
+    version: 'Version',
+    entrypoint: 'Started from',
+    kind: 'Type',
+    kindInteractive: 'Interactive',
+    kindAutomation: 'Automation',
+    kindUnknown: 'Unknown',
+    counts: 'Content',
+    prompts: (n: number) => `${n} ${pluralEn(n, 'prompt', 'prompts')}`,
+    messages: (n: number) => `${n} ${pluralEn(n, 'message', 'messages')}`,
+    agents: 'Sub-agents',
+    id: 'ID',
+    cli: 'Terminal',
+    desktop: 'Desktop app',
+    sdk: 'SDK',
+  },
+
+  delegate: {
+    title: 'Hand off to Claude',
+    mode: 'Mode',
+    modeContinue: 'Continue',
+    computer: 'Computer',
+    mac: 'Mac',
+    pc: 'PC',
+    scope: 'Scope',
+    scopeRead: 'Read',
+    scopeEdit: 'Edit',
+    scopePush: 'Push',
+    preparing: 'Preparing the text…',
+    failed: 'The text couldn’t be prepared.',
+    fieldTitle: 'Title',
+    fieldGoal: 'Goal',
+    fieldWhere: 'Where it stands',
+    fieldNext: 'Next steps',
+    create: 'Create the handoff',
+    creating: 'Creating…',
+    copyPrompt: 'Copy the prompt',
+    promptCopied: 'Prompt copied',
+    footnote: 'Written from the app, unsigned: it never runs by itself. You pick it up on the computer.',
+    created: 'Handoff created · you pick it up on the computer',
+  },
+
+  duration: {
+    seconds: (s: number) => `${s}${NB}s`,
+    minutes: (m: number) => `${m}${NB}min`,
+    minutesSeconds: (m: number, s: string) => `${m}${NB}min ${s}`,
+    hours: (h: number) => `${h}${NB}h`,
+    hoursMinutes: (h: number, m: string) => `${h}${NB}h ${m}`,
+  },
+
+  day: {
+    today: 'Today',
+    yesterday: 'Yesterday',
+  },
+
+  offlineSearch: 'Search in sessions is unavailable offline.',
+};
+
+export const sessionsCopy = localized({ fr, en });

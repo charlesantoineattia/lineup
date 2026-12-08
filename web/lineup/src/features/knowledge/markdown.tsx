@@ -139,7 +139,7 @@ export function renderInline(text: string, options: MarkdownOptions, prefix = 'i
 export function Markdown({ source, options }: { source: string; options: MarkdownOptions }) {
   const blocks = parseBlocks(source);
   return (
-    <div className="kmd">
+    <div className="kmd" data-hub-content>
       {blocks.map((block, i) => {
         const key = `b${i}`;
         switch (block.kind) {

@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useLanguage } from '../../shared/i18n';
 import { COLOR_MODES, FALLBACK_THEME, legend, readTheme, type ColorMode, type MapTheme } from './colors';
 import { knowledgeCopy } from './copy';
 import { useSavoir } from './context';
@@ -57,9 +58,11 @@ export function MapPane(props: MapPaneProps) {
   const theme = useMapTheme(rootRef);
   const reducedMotion = useReducedMotion();
   const copy = knowledgeCopy.map;
+  const language = useLanguage();
+  // The legend holds words of the copy: a new language draws it again.
   const entries = useMemo(
     () => legend(graph, display.colorMode, theme, props.visibleIndices),
-    [graph, display.colorMode, theme, props.visibleIndices],
+    [graph, display.colorMode, theme, props.visibleIndices, language],
   );
 
   const selectedNode = props.selected >= 0 ? graph.nodes[props.selected] : undefined;

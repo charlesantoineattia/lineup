@@ -13,6 +13,7 @@ import type { ItemStatus } from '../../design/components';
 import type { IconName } from '../../design/Icon';
 import { offers } from '../../shared/assistant';
 import { parseInstant, parseMoment, timeOfDay } from '../../shared/format';
+import { locale } from '../../shared/i18n';
 import { ALL_PLACES, offered, type PlaceId } from '../../shell/places';
 import { itemLink, itemStatus } from '../today/todayModel';
 import { addDays, displayTitle, localDay, placeOf, prLabel, resumeCommand } from '../sessions/model';
@@ -217,7 +218,7 @@ export function when(moment: string, now: Date): string {
         ? searchCopy.day.tomorrow
         : day === addDays(today, -1)
           ? searchCopy.day.yesterday
-          : new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).format(parsed.date);
+          : new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(parsed.date);
   return parsed.hasTime ? `${name} ${timeOfDay(parsed.hour, parsed.minute)}` : name;
 }
 
@@ -549,18 +550,19 @@ export function itemEntry(item: SearchItem, score = 0): Entry {
   };
 }
 
+/** Other words a place is found by, in French and English whatever the app's language. */
 const PLACE_ALIASES: Partial<Record<PlaceId, string[]>> = {
-  today: ['inbox', 'accueil'],
+  today: ['inbox', 'accueil', 'home'],
   pullRequests: ['pr'],
-  reviews: ['revue'],
+  reviews: ['revue', 'review'],
   pipelines: ['ci', 'build'],
-  knowledge: ['fiches', 'carte', 'kb'],
-  sport: ['programme', 'séance'],
-  meals: ['repas'],
-  recipes: ['cuisine'],
-  tasks: ['assistant', 'tâches'],
-  places: ['zones', 'positions', 'maison', 'spots'],
-  settings: ['préférences', 'paramètres'],
+  knowledge: ['fiches', 'carte', 'kb', 'notes', 'map'],
+  sport: ['programme', 'séance', 'workout', 'training'],
+  meals: ['repas', 'food'],
+  recipes: ['cuisine', 'cooking'],
+  tasks: ['assistant', 'tâches', 'tasks'],
+  places: ['zones', 'positions', 'maison', 'spots', 'house'],
+  settings: ['préférences', 'paramètres', 'preferences', 'options'],
 };
 
 interface Verb {
@@ -579,24 +581,24 @@ function verbs(scope: Scope): Verb[] {
             id: 'sessions.search',
             title: searchCopy.verb.sessionsSearch,
             icon: 'sessions' as const,
-            aliases: ['sessions', 'chercher', 'transcript'],
+            aliases: ['sessions', 'chercher', 'transcript', 'search'],
             command: { kind: 'open' as const, to: paths.sessions() },
           },
         ]
       : []),
-    { id: 'refresh', title: searchCopy.verb.refresh, icon: 'refresh', aliases: ['rafraîchir', 'synchroniser', 'recharger'], command: { kind: 'refresh' } },
+    { id: 'refresh', title: searchCopy.verb.refresh, icon: 'refresh', aliases: ['rafraîchir', 'synchroniser', 'recharger', 'reload', 'sync'], command: { kind: 'refresh' } },
   ];
   for (const target of ['all', 'pro', 'perso'] as Scope[]) {
     if (target === scope) continue;
     const title = target === 'all' ? searchCopy.verb.scopeAll : target === 'pro' ? searchCopy.verb.scopePro : searchCopy.verb.scopePerso;
-    list.push({ id: `scope.${target}`, title, icon: 'command', aliases: ['espace', 'passer'], command: { kind: 'scope', scope: target } });
+    list.push({ id: `scope.${target}`, title, icon: 'command', aliases: ['espace', 'passer', 'space', 'switch'], command: { kind: 'scope', scope: target } });
   }
   for (const place of ALL_PLACES.filter(offered)) {
     list.push({
       id: `go.${place.id}`,
       title: searchCopy.verb.go(place.title),
       icon: place.icon,
-      aliases: [place.title, 'aller', ...(PLACE_ALIASES[place.id] ?? [])],
+      aliases: [place.title, 'aller', 'go', ...(PLACE_ALIASES[place.id] ?? [])],
       command: { kind: 'open', to: place.to },
     });
   }
