@@ -26,6 +26,8 @@ NEEDS = {
     ],
     "compose/vpn.yml": ["compose/browser.yml"],
     "compose/browser-home.yml": ["compose/browser.yml"],
+    "compose/deploy-http.yml": ["compose/deploy.yml"],
+    "compose/deploy-tailscale.yml": ["compose/deploy.yml"],
 }
 # Everything the wizard can put together at once, per way of reaching the agent.
 TOGETHER = [
@@ -63,11 +65,28 @@ VARIABLE = re.compile(r"\$\{[A-Z0-9_]+(?::?[-?+][^}]*)?\}")
 RESET = object()
 
 
+class Override:
+    """`!override`: the value replaces what the earlier files gave instead of merging."""
+
+    def __init__(self, value: object) -> None:
+        self.value = value
+
+
 class ComposeLoader(yaml.SafeLoader):
-    """Compose's YAML: `!reset` takes a key out of what the earlier files gave."""
+    """Compose's YAML: `!reset` takes a key out of what the earlier files gave, `!override`
+    replaces it."""
+
+
+def _override(loader: ComposeLoader, node: yaml.Node) -> Override:
+    if isinstance(node, yaml.SequenceNode):
+        return Override(loader.construct_sequence(node, deep=True))
+    if isinstance(node, yaml.MappingNode):
+        return Override(loader.construct_mapping(node, deep=True))
+    return Override(loader.construct_scalar(node))
 
 
 ComposeLoader.add_constructor("!reset", lambda _loader, _node: RESET)
+ComposeLoader.add_constructor("!override", _override)
 
 
 def load(name: str) -> dict:
@@ -92,6 +111,8 @@ def merged(files: list[str]) -> dict:
         for key, value in new.items():
             if value is RESET:
                 out.pop(key, None)
+            elif isinstance(value, Override):
+                out[key] = value.value
             elif key not in out:
                 out[key] = value
             elif isinstance(out[key], dict) and isinstance(value, dict):
@@ -168,7 +189,8 @@ def test_fixed_subnets_are_used_once_and_ports_stay_on_this_machine():
             for config in ((network or {}).get("ipam") or {}).get("config") or []:
                 subnets.append(config["subnet"])
         for service_name, service in (doc.get("services") or {}).items():
-            for port in service.get("ports") or []:
+            ports = service.get("ports") or []
+            for port in ports.value if isinstance(ports, Override) else ports:
                 # Only Caddy, which is there to be reached from outside, opens ports to
                 # every interface; the agent's own follows AGENT_BIND, 127.0.0.1 unless set.
                 local = port.startswith(("127.0.0.1:", "${AGENT_BIND:-127.0.0.1}:"))

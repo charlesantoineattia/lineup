@@ -1,6 +1,6 @@
 ---
 source: docs/setup.md
-source-sha256: 23dd1b928873fbb5c782ce265649a850480e58bef83b0d47271089de29cd4cbf
+source-sha256: d28801a1a5e0b600543fb8b2b81a9f4b7ad7c6798d033e56f2d031888aa297a2
 ---
 
 # L'installation, pas à pas
@@ -292,6 +292,14 @@ Comment choisir :
   maison, **Caddy** sur un VPS ou là où vous le pouvez.
 - Vous faites déjà tourner un reverse proxy (nginx, celui intégré à un NAS) : gardez le
   réglage par défaut et faites pointer le proxy vers `127.0.0.1:8000`.
+
+Sur un serveur installé par [install.md](install.md), son propre Caddy le joint ; sur une
+adresse privée, l'installation demande à la place entre Tailscale (recommandé, un vrai
+certificat sur un nom `.ts.net`) et pas de HTTPS sur le réseau local, un choix explicite
+avec son risque ([un serveur à la maison](install.md#un-serveur-à-la-maison)). L'app
+Lineup n'accepte le HTTP simple que pour une adresse de réseau local (`192.168.x.x`,
+`10.x.x.x`, `172.16.x.x` à `172.31.x.x`) et affiche **Non chiffré** dans les Réglages tant
+qu'elle est appairée ainsi.
 
 Avec une adresse publique, le jeton d'accès est la seule chose entre internet et votre
 maison : gardez celui qui a été généré (43 caractères aléatoires), et ne partagez pas les

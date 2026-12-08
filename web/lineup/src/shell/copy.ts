@@ -3,6 +3,9 @@
 import { assistantPossessive, ofAssistant } from '../shared/assistant';
 import { localized } from '../shared/i18n';
 
+/** The narrow no-break space before a French colon. */
+const NNBSP = ' ';
+
 const fr = {
   appName: 'Lineup',
   groups: {
@@ -47,6 +50,10 @@ const fr = {
     failed: (time: string) => `Synchro en échec · ${time}`,
     unpaired: 'Non appairé',
     loading: 'Préparation…',
+  },
+  plainHttp: {
+    badge: 'Non chiffré',
+    detail: `Connexion sans HTTPS sur le réseau local${NNBSP}: quelqu’un sur le même Wi-Fi pourrait voir tes échanges. À éviter sur un Wi-Fi partagé.`,
   },
   palette: {
     title: 'Palette de commandes',
@@ -109,6 +116,11 @@ const en: typeof fr = {
     failed: (time: string) => `Sync failed · ${time}`,
     unpaired: 'Not paired',
     loading: 'Preparing…',
+  },
+  plainHttp: {
+    badge: 'Not encrypted',
+    detail:
+      'Connected without HTTPS on the home network: someone on the same Wi-Fi could see what you exchange. Avoid a shared Wi-Fi.',
   },
   palette: {
     title: 'Command palette',

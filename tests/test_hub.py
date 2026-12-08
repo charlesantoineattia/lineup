@@ -281,6 +281,17 @@ def test_the_pair_link_uses_the_request_host_without_a_public_url(client):
     assert body["pair_url"].startswith("hub://pair?host=testserver&code=")
 
 
+def test_a_home_server_in_plain_http_says_so_in_its_pair_link(client):
+    """The app takes "scheme=http" for an address of a home network only (docs/install.md)."""
+    client.app.state.settings.public_url = "http://192.168.1.20"
+    try:
+        body = mint(client)
+    finally:
+        client.app.state.settings.public_url = "https://agent.example.com"
+    assert body["pair_url"] == f"hub://pair?host=192.168.1.20&code={body['code']}&scheme=http"
+    assert "scheme" not in mint(client)["pair_url"]
+
+
 # --- Pairing -------------------------------------------------------------------------------
 
 

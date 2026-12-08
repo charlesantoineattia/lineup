@@ -321,11 +321,24 @@ struct SettingsIdentityHeader: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if unencrypted {
+                    Chip(
+                        SettingsCopy.string("settings.home.unencrypted"), symbol: "lock.open.fill",
+                        tone: .status(.attention), size: .small
+                    )
+                    .accessibilityHint(SettingsCopy.string("settings.home.unencrypted.detail"))
+                }
             }
             Spacer(minLength: 0)
         }
         .padding(.vertical, Spacing.xs)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Paired with a home server reached in plain HTTP (docs/install.md): said where the server is.
+    private var unencrypted: Bool {
+        guard case .paired(let host) = model.pairing, !model.mode.isMock else { return false }
+        return HubClient.Configuration(host: host)?.isEncrypted == false
     }
 
     private var status: (text: String, color: Color) {

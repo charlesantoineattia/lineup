@@ -438,6 +438,10 @@ was **not run against the real service** yet, collected from the feature pages:
   is published; the image built for amd64 and arm64 on a laptop, and `compose/prebuilt.yml`
   pulled and started an image from a local registry on the clean Ubuntu 24.04 of
   [clean-install.md](docs/clean-install.md), not from GHCR.
+- **A server at home**: no HTTPS on the home network ran in a virtual machine with Chrome
+  and Lineup on the web; Tailscale's way stopped at its login link (no tailnet signed in),
+  and the Lineup app over plain HTTP ran by its tests and builds only, not on a phone
+  ([install.md](docs/install.md#a-server-at-home)).
 - **Not recorded**: runs against real services of the model providers other than
   Anthropic, of the search engines (DuckDuckGo, SearXNG, Brave, Tavily), of an
   OpenAI-compatible image server, of the Home Assistant, Google Home and Alexa recipes,

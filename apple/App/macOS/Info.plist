@@ -28,5 +28,33 @@
 	<string>Lineup utilise la caméra pour photographier tes repas.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Lineup utilise le micro pour enregistrer les messages vocaux que tu envoies à l’assistant. L’enregistrement ne va qu’à ton hub.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Lineup se connecte à ton serveur quand il est chez toi, sur ton réseau local.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>10.0.0.0/8</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>172.16.0.0/12</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>192.168.0.0/16</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>169.254.0.0/16</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 </dict>
 </plist>

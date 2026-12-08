@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: 60dfe9829777376296e8ac518a8e25d8152019df868a593ab623e90a34ab7e1a
+source-sha256: 8014742e196b58fde2e39b063e60df14e4b60c00e512ff852c3274896051199e
 ---
 
 # Lineup
@@ -65,7 +65,7 @@ tout. La liste complète : [ce qui sort de mon serveur](faq.md#quest-ce-qui-sort
 
 Pas besoin de terminal sur un nouveau serveur : collez un bloc dans le formulaire de
 l'hébergeur en le créant, puis répondez à quelques questions sur sa propre page
-d'installation, dans votre navigateur ([docs/install.md](../install.md)). À venir : un
+d'installation, dans votre navigateur ([docs/install.md](install.md)). À venir : un
 bouton qui crée le serveur dans votre propre compte DigitalOcean, puis une installation en
 un clic sur les serveurs de la maison (Umbrel, CasaOS, Synology, Home Assistant) ; le plan
 est dans [docs/design/one-click-deploy.md](../design/one-click-deploy.md).
@@ -94,7 +94,7 @@ remplacer cette construction.
 
 Sur un nouveau serveur Debian ou Ubuntu, une seule commande fait tout cela, Docker compris,
 et démarre Lineup à chaque démarrage ; ou collez un seul bloc dans le formulaire de
-l'hébergeur quand vous créez le serveur : [docs/install.md](../install.md).
+l'hébergeur quand vous créez le serveur : [docs/install.md](install.md).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh | sudo sh
@@ -484,6 +484,10 @@ encore été essayé avec le vrai service**, repris des pages des fonctions :
   sur un portable, et `compose/prebuilt.yml` a téléchargé et démarré une image depuis un
   registre local sur l'Ubuntu 24.04 tout neuf de [clean-install.md](clean-install.md),
   pas depuis GHCR.
+- **Un serveur à la maison** : pas de HTTPS sur le réseau local a tourné dans une machine
+  virtuelle avec Chrome et Lineup sur le web ; la voie Tailscale s'est arrêtée à son lien de
+  connexion (aucun tailnet connecté), et l'app Lineup en HTTP simple n'a tourné que par ses
+  tests et ses builds, pas sur un téléphone ([install.md](install.md#un-serveur-à-la-maison)).
 - **Aucun essai consigné** : avec les vrais services des fournisseurs de modèles autres
   qu'Anthropic, des moteurs de recherche (DuckDuckGo, SearXNG, Brave, Tavily), d'un serveur
   d'images compatible OpenAI, des recettes Home Assistant, Google Home et Alexa, et un

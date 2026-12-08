@@ -339,7 +339,7 @@ def test_the_page_closes_an_hour_after_it_opened(page, clock):
     clock.now += web.WINDOW + 1
     assert page.unlock(page.code) == (410, {"error": "closed", "reason": "expired"})
     status, data, _ = page.request("GET", "/setup/api/info")
-    assert data == {"open": False, "reason": "expired", "code_on_server": True}
+    assert data == {"open": False, "reason": "expired", "code_on_server": True, "plain_http": False}
 
 
 def test_the_secret_opens_one_session_once(page):
@@ -705,6 +705,41 @@ def test_the_last_step_shows_the_code_root_minted(page, agent):
     status, svg, headers = page.request("GET", "/setup/api/pair.svg")
     assert status == 200 and headers["Content-Type"] == "image/svg+xml"
     assert svg.startswith(b"<svg")
+
+
+def test_a_home_server_in_plain_http_says_so_and_keeps_its_session(tmp_path, clock, agent):
+    """compose/deploy-http.yml: a browser drops a "Secure" cookie over HTTP, so the page sets
+    one without it, under a name without "__Host-", and warns before the code is typed."""
+    setup = make(tmp_path, clock, agent, plain_http=True)
+    code = setup.open()
+    p = Page(setup)
+    try:
+        assert p.request("GET", "/setup/api/info")[1]["plain_http"] is True
+        status, data, headers = p.request("POST", "/setup/api/unlock", {"secret": code})
+        assert status == 200
+        cookie = headers["Set-Cookie"]
+        assert cookie.startswith("lineup-setup=") and "Secure" not in cookie
+        assert "HttpOnly" in cookie and "SameSite=Strict" in cookie
+        p.cookie, p.csrf = cookie.split(";")[0], data["csrf"]
+        status, session, _ = p.request("GET", "/setup/api/session")
+        assert status == 200 and session["plain_http"] is True
+        # The secure cookie's name is not taken over HTTP, nor the other way round.
+        p.cookie = "__Host-" + p.cookie
+        assert p.request("GET", "/setup/api/session")[1] == {"session": False}
+        p.cookie = cookie.split(";")[0]
+        assert p.request("POST", "/setup/api/finish", {"answers": ANSWERS})[0] == 200
+        assert p.request("POST", "/setup/api/pair", {})[0] == 202
+        link = f"hub://pair?host={ADDRESS}&code={PAIR_CODE}&scheme=http"
+        root_minted(p, link)
+        status, data, _ = p.request("POST", "/setup/api/pair", {})
+        assert status == 200 and data["link"] == link
+        assert data["web_link"].startswith(f"http://{ADDRESS}/lineup/pair?")
+    finally:
+        p.close()
+
+
+def test_the_page_over_https_never_says_it_is_plain(page):
+    assert page.request("GET", "/setup/api/info")[1]["plain_http"] is False
 
 
 def test_a_new_code_is_asked_of_root_and_waited_for(page, agent, clock):

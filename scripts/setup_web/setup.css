@@ -185,6 +185,12 @@ pre {
 .telegram-title { font-weight: 600; margin: 0 0 4px; }
 .summary { margin: 14px 0 0; font-weight: 600; }
 
+.plain-http {
+  margin: 8px 0 12px; padding: 12px 14px; border-radius: 12px; font-size: 15px;
+  border: 1px solid var(--error); color: var(--label); background: var(--card);
+}
+.plain-http strong { color: var(--error); }
+
 .qr { margin: 8px 0; text-align: center; }
 .qr img {
   width: min(240px, 70vw); height: auto; aspect-ratio: 1; border-radius: 12px;

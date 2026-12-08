@@ -53,7 +53,7 @@ enum DeepLink: Hashable, Sendable {
 
         switch kind {
         case "pair":
-            guard let link = PairingLink(host: value("host"), code: value("code")) else { return nil }
+            guard let link = PairingLink(host: value("host"), code: value("code"), scheme: value("scheme")) else { return nil }
             self = .pair(link)
             return
         case "today" where segments.isEmpty:
@@ -163,11 +163,20 @@ struct PairingLink: Hashable, Sendable {
     var host: String
     var code: String
 
-    init?(host: String?, code: String?) {
+    /// `scheme=http`: a home server reached without HTTPS. The host keeps it (`http://192.168.1.20`),
+    /// and `HubClient.Configuration` refuses it unless the address is one of a home network.
+    init?(host: String?, code: String?, scheme: String? = nil) {
         guard let host = host?.trimmingCharacters(in: .whitespacesAndNewlines), !host.isEmpty, host.count <= 253,
             let code = code.map(PairingLink.normalized), PairingLink.isPlausible(code: code)
         else { return nil }
-        self.host = host
+        let scheme = scheme?.lowercased() ?? "https"
+        if scheme == "https" {
+            self.host = host
+        } else if scheme == "http", !host.contains("://") {
+            self.host = "http://\(host)"
+        } else {
+            return nil
+        }
         self.code = code
     }
 

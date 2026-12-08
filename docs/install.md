@@ -15,7 +15,8 @@ by hand from there.
   below. With less than 3.5 GB of memory and no swap, the install adds a 2 GB swap file,
   which the first build needs.
 - **Ports 80 and 443** open to the server (the provider's firewall, if you use one), for
-  its HTTPS certificate and the page; and 22 for SSH.
+  its HTTPS certificate and the page; and 22 for SSH. A server at home needs none of
+  them: [a server at home](#a-server-at-home).
 - An API key for the model you choose (step 2 of [setup.md](setup.md#2-the-model)), or
   your Claude subscription's token, or a local model.
 
@@ -218,7 +219,8 @@ still to connect is picked by default ([setup.md](setup.md#then-add-what-you-wan
 - **HTTPS from the first boot**, by Caddy ([compose/deploy.yml](../compose/deploy.yml),
   [deploy/Caddyfile](../deploy/Caddyfile)): with no domain name, Let's Encrypt gives the
   server's IP address a certificate of six days, renewed by Caddy. The first one takes a
-  minute or two: until then the browser can't connect.
+  minute or two: until then the browser can't connect. At home, Tailscale's certificate,
+  or none on the home network if you chose it ([a server at home](#a-server-at-home)).
 - **Its own rules**: it loads nothing from elsewhere, runs no inline script, can't be put
   in a frame, takes writes only from itself (a session cookie and a CSRF token on each),
   and logs no request. Nothing typed on it ever appears in a log; the only line that
@@ -232,13 +234,63 @@ restart the server from the provider's panel and read the new code on its consol
 `LINEUP_ADDRESS=<the name>` in the cloud config (or `/etc/lineup/lineup.conf`, then
 `sudo lineup setup`).
 
-**A server at home** (behind a router, or any private address: `192.168.x.x`, `10.x.x.x`,
-a Tailscale `100.x.x.x`): no public certificate can name it, so the setup page cannot be
-opened there, and the install says so instead of telling you to wait. Caddy keeps trying
-and the browser shows a TLS error, not a certificate warning. Either give it a public name
-whose ports 80 and 443 your router forwards to it, or answer the questions in a terminal,
-`sudo lineup setup --terminal`, and choose Tailscale or a tunnel for the way your phone
-reaches it ([setup.md](setup.md#4-reaching-the-agent)).
+**A server at home**: [below](#a-server-at-home).
+
+## A server at home
+
+A computer at home, behind your router, has a private address (`192.168.x.x`, `10.x.x.x`,
+`172.16.x.x` to `172.31.x.x`, or a carrier's shared `100.64.x.x`). No public certificate
+can name it, and browsers and the Lineup app refuse a connection without one. The install
+sees such an address, whether it found it or you gave it in `LINEUP_ADDRESS`, and asks
+which way you want:
+
+```
+lineup: this server's address, 192.168.1.20, is private (a home network): no public
+lineup: certificate can name it, and browsers and the Lineup app refuse a connection
+lineup: without one. Two ways:
+lineup:   1. Tailscale (recommended): ...
+lineup:   2. No HTTPS, on the home network only: ...
+lineup: your choice, 1 or 2 [1]:
+```
+
+**1. Tailscale (recommended).** [Tailscale](https://tailscale.com) is a private network
+between your own devices, free for personal use. The server joins yours and gets a name
+such as `lineup.<your tailnet>.ts.net`, with a real HTTPS certificate that browsers and
+the Lineup app accept; your phone and computers reach it wherever they are, with the
+Tailscale app signed in to the same account. Nothing is opened on your router.
+
+- Before: in the Tailscale admin console, **DNS**, turn on **MagicDNS** and **HTTPS
+  Certificates** (once per tailnet).
+- The install asks for an **auth key** (admin console, **Settings**, **Keys**; typed
+  hidden, kept in a file only root reads, deleted once the server is in), or, with none,
+  shows a **login link** on the console: open it on any device signed in to Tailscale.
+  The page and the key never cross the network unencrypted.
+- The setup page is then at `https://lineup.<your tailnet>.ts.net/setup`, the address the
+  app pairs with too. Tailscale takes Caddy's place in front of the page and the agent
+  ([compose/deploy-tailscale.yml](../compose/deploy-tailscale.yml)), on the server's
+  Tailscale name only, never on the internet (no Funnel).
+
+**2. No HTTPS, on the home network only.** Lineup answers in plain HTTP on the server's
+home address, and nowhere else. **The connection is not encrypted: someone on the same
+Wi-Fi could see what you exchange, the pairing code included. Avoid it on a shared Wi-Fi.**
+The install asks you to type `yes` to that. Then:
+
+- Caddy listens on port 80 of that address only, without a certificate
+  ([compose/deploy-http.yml](../compose/deploy-http.yml),
+  [deploy/Caddyfile.http](../deploy/Caddyfile.http)); the setup page is at
+  `http://192.168.1.20/setup` and says it is not encrypted.
+- The Lineup app accepts plain HTTP for a home network's address only, and shows **Non
+  chiffré** in Settings while it is paired that way; Lineup on the web shows it under the
+  sidebar.
+- Never for a public address: the install, root's check of the page's answers
+  ([deploy/setup_drop.py](../deploy/setup_drop.py)) and the app each refuse it.
+
+Without a terminal (a cloud config), the install takes Tailscale and shows its login link
+on the server's console; set `LINEUP_HTTPS=lan-http` and `LINEUP_ACCEPT_HTTP=yes` for the
+second way. Or give the server a public name whose ports 80 and 443 your router forwards
+to it, in `LINEUP_ADDRESS`. The choice is kept in `/etc/lineup/lineup.conf`
+(`LINEUP_HTTPS`); to change it, run the install again with the other one and
+`sudo lineup setup --reopen`.
 
 ## What it does
 
@@ -251,7 +303,8 @@ already there:
    `docker compose` is not there yet, from a temporary folder of its own.
 4. Adds a 2 GB swap file on a server with less than 3.5 GB of memory and no swap.
 5. Clones the code into `/opt/lineup` (`main`, or the release you name).
-6. Finds the server's address (the one it goes out with), unless you gave one.
+6. Finds the server's address (the one it goes out with), unless you gave one; for a
+   private address, asks how HTTPS comes ([a server at home](#a-server-at-home)).
 7. Installs the `lineup` command (`/usr/local/bin/lineup`), a message at login while setup
    is not done, `lineup.service`, which starts Lineup at every boot, and
    `lineup-apply.path`, which takes the setup page's answers.
@@ -274,6 +327,9 @@ Settings, in the environment or in `/etc/lineup/install.env`:
 | `LINEUP_ADDRESS` | its own IPv4 | The name or IP address the certificate and the page are for. |
 | `LINEUP_SETUP_HASH` | none | The SHA-256 of a setup secret made elsewhere; none: a code made on the server. |
 | `ACME_CA` | Let's Encrypt | Another ACME directory (a test CA). |
+| `LINEUP_HTTPS` | asked for a private address | `tailscale` or `lan-http` ([a server at home](#a-server-at-home)). |
+| `LINEUP_ACCEPT_HTTP` | none | `yes`: you accept no HTTPS on the home network (`lan-http` needs it). |
+| `LINEUP_TAILSCALE_AUTHKEY` | asked | A Tailscale auth key; in the environment only, never in `install.env`. |
 
 ## The lineup command
 
@@ -346,6 +402,22 @@ privileged container on a Mac standing in for a new server:
 - The page's rules (the code, the tries, the hour, CSRF, one-time use, nothing left open,
   nothing typed in a log) by `tests/test_setup_web.py`, and its QR codes against the
   `qrcode` library.
+
+**A server at home, on 2026-12-08**, in an Ubuntu 24.04 (arm64) virtual machine on a Mac,
+its address `192.168.5.15` (a stub model server on the machine):
+
+- Without a terminal, the install took Tailscale, started its container and showed the
+  login link on the console. Not signed in to a tailnet: the `.ts.net` certificate and the
+  page and app over it are not verified yet.
+- In a terminal, it asked; a wrong answer and a "no" asked again, "2" and "yes" chose no
+  HTTPS. Plain HTTP was refused without `LINEUP_ACCEPT_HTTP=yes`, for a public address and
+  for a `100.x.x.x` one.
+- Chrome, through the machine, opened `http://192.168.5.15/setup`: the warning above the
+  code, every step, the agent built and started, the pairing QR code; Lineup on the web
+  paired over HTTP and showed **Non chiffré**; **I'm done** closed `/setup` (404). Caddy
+  listened on `192.168.5.15:80` only (nothing on `127.0.0.1:80` nor on 443), `.env` had
+  `PUBLIC_URL=http://192.168.5.15`, mode 600, and the agent's pairing links carried
+  `scheme=http`. The Lineup app over HTTP: by its tests and builds, not on a phone yet.
 
 Not run: a provider's real cloud-init, Let's Encrypt itself (Pebble stands in; the trust
 of Pebble's own HTTPS was the one line added to the Caddyfile for the test), Debian, a

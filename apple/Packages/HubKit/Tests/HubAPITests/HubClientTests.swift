@@ -28,6 +28,25 @@ struct HubClientTests {
         #expect(HubClient.Configuration(host: "http://x.test") != nil || !HubClient.Configuration.allowsPlainHTTP)
     }
 
+    @Test("Plain HTTP for a home server: an address of a home network only, never a public one")
+    func homeNetwork() throws {
+        for host in ["192.168.1.20", "10.0.0.7", "172.16.0.1", "172.31.255.254", "169.254.3.4"] {
+            #expect(HubClient.Configuration.isHomeNetwork(host), "\(host)")
+            let home = try #require(HubClient.Configuration(host: "http://\(host)"))
+            #expect(home.baseURL.absoluteString == "http://\(host)/hub/v1")
+            #expect(!home.isEncrypted)
+        }
+        for host in ["8.8.8.8", "172.32.0.1", "172.15.0.1", "100.64.0.1", "192.169.0.1", "lineup.local", "x.test",
+                     "[fd00::1]", "192.168.1"] {
+            #expect(!HubClient.Configuration.isHomeNetwork(host), "\(host)")
+        }
+        if !HubClient.Configuration.allowsPlainHTTP {
+            #expect(HubClient.Configuration(host: "http://8.8.8.8") == nil)
+            #expect(HubClient.Configuration(host: "http://x.test") == nil)
+        }
+        #expect(HubClient.Configuration(host: "192.168.1.20")?.isEncrypted == true)
+    }
+
     @Test("The host is a DNS name or an IP address, and a bare loopback host is a development server")
     func configurationHostShape() {
         for host in ["x.test;a", "x.test:", "x.test:/", "-x.test", "x..test", "x_y.test", "x.test:0", "x.test:99999",

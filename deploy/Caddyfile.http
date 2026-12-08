@@ -1,0 +1,29 @@
+# Caddy for a server of deploy/install.sh on a private address, plain HTTP on the home
+# network only (compose/deploy-http.yml, LINEUP_HTTPS=lan-http): no certificate, no
+# redirect to HTTPS. The same routes as deploy/Caddyfile.
+{
+	auto_https off
+}
+
+# Any name the home network gives the server (its IP, a .local name): the port is bound to
+# its private address alone.
+:80 {
+	@setup path /setup /setup/*
+	handle @setup {
+		reverse_proxy setup:8090 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	handle {
+		reverse_proxy agent:8000 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	handle_errors {
+		@setup_gone path /setup /setup/*
+		respond @setup_gone 404
+	}
+	log {
+		output discard
+	}
+}

@@ -281,6 +281,103 @@ def test_roots_acme_directory_is_kept_and_the_pages_is_not(folder, tmp_path):
     assert run(folder, tmp_path)[0] == 1
 
 
+HOME = "192.168.1.20"
+
+
+def home_run(folder, tmp_path, https, address=HOME):
+    (folder / "apply.env").write_text(
+        GOOD.replace(f"AGENT_DOMAIN={ADDRESS}", f"AGENT_DOMAIN={address}").replace(
+            f"PUBLIC_URL=https://{ADDRESS}", f"PUBLIC_URL=https://{address}"
+        )
+    )
+    out, marker = tmp_path / ".env", tmp_path / "applied"
+    args = ["apply", "--drop", str(folder), "--address", address, "--out", str(out)]
+    code = drop.main([*args, "--marker", str(marker), "--uid", str(UID), "--https", https])
+    return code, out
+
+
+def test_a_home_server_without_https_is_served_in_plain_http_by_caddy(folder, tmp_path):
+    code, out = home_run(folder, tmp_path, "lan-http")
+    assert code == 0
+    text = out.read_text()
+    assert f"PUBLIC_URL=http://{HOME}\n" in text and f"AGENT_DOMAIN={HOME}\n" in text
+    assert "COMPOSE_FILE=docker-compose.yml:compose/deploy.yml:compose/deploy-http.yml\n" in text
+
+
+def test_a_home_server_through_tailscale_keeps_https_on_its_tailnet_name(folder, tmp_path):
+    name = "lineup.example-tailnet.ts.net"
+    code, out = home_run(folder, tmp_path, "tailscale", address=name)
+    assert code == 0
+    text = out.read_text()
+    assert f"PUBLIC_URL=https://{name}\n" in text
+    files = "docker-compose.yml:compose/deploy.yml:compose/deploy-tailscale.yml"
+    assert f"COMPOSE_FILE={files}\n" in text
+
+
+@pytest.mark.parametrize("address", [ADDRESS, "100.80.1.2", "lineup.example.com", "8.8.8.8"])
+def test_plain_http_is_never_for_a_public_address(folder, tmp_path, address):
+    code, out = home_run(folder, tmp_path, "lan-http", address=address)
+    assert code == 1 and not out.exists()
+    with pytest.raises(drop.Refused):
+        drop.render({}, address, https="lan-http")
+
+
+def test_an_unknown_way_to_https_is_refused(folder, tmp_path):
+    code, out = home_run(folder, tmp_path, "plain")
+    assert code == 1 and not out.exists()
+
+
+@pytest.mark.parametrize(
+    ("address", "home"),
+    [
+        ("192.168.0.1", True),
+        ("10.1.2.3", True),
+        ("172.16.0.1", True),
+        ("172.31.9.9", True),
+        ("169.254.1.1", True),
+        ("172.32.0.1", False),
+        ("100.64.0.1", False),
+        ("127.0.0.1", False),
+        ("203.0.113.5", False),
+        ("lineup.local", False),
+    ],
+)
+def test_plain_http_is_for_a_home_networks_address_only(address, home):
+    """The same list as deploy/install.sh's home_network (tests/test_deploy.py)."""
+    assert drop.on_home_network(address) is home
+
+
+def test_tailscales_status_is_read_for_the_command():
+    status = {
+        "BackendState": "Running",
+        "Self": {"DNSName": "lineup.example-tailnet.ts.net."},
+        "CertDomains": ["lineup.example-tailnet.ts.net"],
+    }
+    assert drop.tailscale_status(json.dumps(status)) == "Running lineup.example-tailnet.ts.net yes"
+    no_certs = {**status, "CertDomains": None}
+    assert drop.tailscale_status(json.dumps(no_certs)).endswith(" no")
+    login = {"BackendState": "NeedsLogin", "Self": {"DNSName": ""}}
+    assert drop.tailscale_status(json.dumps(login)) == "NeedsLogin - no"
+    # A name that is not a tailnet's, or words that could reach the shell, never come out.
+    odd = {"BackendState": "Running", "Self": {"DNSName": "x;rm -rf /.ts.net."}}
+    assert drop.tailscale_status(json.dumps(odd)) == "Running - no"
+    for text in ("not json", json.dumps({"BackendState": "Run ning"})):
+        with pytest.raises(drop.Refused):
+            drop.tailscale_status(text)
+
+
+def test_a_pairing_link_for_plain_http_is_taken_and_nothing_else_after_it(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("AGENT_API_TOKEN=" + "t" * 43 + "\n")
+    status = tmp_path / "status"
+    status.mkdir()
+    link = f"hub://pair?host={HOME}&code=QDR2SZQ73E&scheme=http"
+    drop.pair(env, status, opener=FakeMinter({"pair_url": link}), group=os.getgid())
+    assert json.loads((status / "pair.json").read_text())["link"] == link
+    with pytest.raises(drop.Refused):
+        drop.pair(env, status, opener=FakeMinter({"pair_url": link + "&x=1"}), group=os.getgid())
+
+
 class FakeMinter:
     def __init__(self, answer):
         self.answer = answer

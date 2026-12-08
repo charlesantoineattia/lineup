@@ -1,0 +1,33 @@
+# A server of deploy/install.sh on a private address (a home server), reached through
+# Tailscale (LINEUP_HTTPS=tailscale, docs/install.md): no public certificate can name a
+# private address, so the server gets a name of your tailnet, <TS_HOSTNAME>.<tailnet>.ts.net,
+# with a real HTTPS certificate that browsers and the Lineup app accept, on your own devices
+# only. Tailscale takes Caddy's place (its fixed address, so the setup page and the agent
+# trust its X-Forwarded-For alone) and serves the setup page and the agent
+# (compose/tailscale-serve-deploy.json). Needs MagicDNS and HTTPS certificates on in the
+# tailnet (admin console > DNS). Signed in with TS_AUTHKEY when it is set, otherwise from
+# the link it writes in its log, which deploy/lineup shows; its login stays in its volume.
+services:
+  caddy:
+    # Not started: Tailscale serves HTTPS here.
+    profiles: [public-address]
+
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: ${TS_HOSTNAME:-lineup}
+    networks:
+      default:
+        ipv4_address: 10.89.231.10
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: ${TS_HOSTNAME:-lineup}
+      TS_USERSPACE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale_state:/var/lib/tailscale
+      - ./compose/tailscale-serve-deploy.json:/config/serve.json:ro
+    restart: unless-stopped
+
+volumes:
+  tailscale_state:

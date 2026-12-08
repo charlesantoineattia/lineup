@@ -464,6 +464,7 @@ async function start() {
   if (resumed.status === 200 && resumed.data.csrf) {
     csrf = resumed.data.csrf;
     config = resumed.data;
+    $('plain-http').hidden = !config.plain_http;
     drawProviders();
     drawGroups();
     const { data: progress } = await call('progress');
@@ -474,6 +475,8 @@ async function start() {
     return show('you');
   }
   const { data } = await call('info');
+  // Served without HTTPS on the home network: said before the code is typed.
+  $('plain-http').hidden = !data.plain_http;
   if (!data.open) return closed(data.reason || 'expired');
   if (secret) return unlock(secret, true);
   show('unlock');

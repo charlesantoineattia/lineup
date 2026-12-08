@@ -91,6 +91,8 @@
     "settings.home.notifications %lld %lld" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld sur %2$lld" } } } },
     "settings.home.off" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Désactivé" } } } },
     "settings.home.paired %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Appairé à %@" } } } },
+    "settings.home.unencrypted" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Non chiffré" } } } },
+    "settings.home.unencrypted.detail" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Connexion sans HTTPS sur le réseau local : quelqu’un sur le même Wi-Fi pourrait voir tes échanges. À éviter sur un Wi-Fi partagé." } } } },
     "settings.home.unpaired" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pas encore appairé" } } } },
     "settings.lock.cancel" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annuler" } } } },
     "settings.lock.detail" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les PR, les sessions et les handoffs restent cachés jusqu’au déverrouillage." } } } },
