@@ -213,19 +213,18 @@ def test_a_local_model_reached_over_tailscale(tmp_path):
 
 
 def test_the_lineup_app_with_pushes_through_the_relay(tmp_path):
-    answers = essentials(access=("caddy", "agent.example.com"), features="hub")
+    answers = essentials(
+        access=("caddy", "agent.example.com"),
+        # The app, then what it shows: the guides and the food journal (health), location
+        # (places), the handoffs that run by themselves, the sessions, the dev activity.
+        features="hub, guides, meals, location, signing, sessions, dev",
+    )
     # Pushes through the relay: an address that is not https is asked again.
     answers += ["relay", "http://relay.example.com", "https://relay.example.com"]
-    # The guides, on by default; the food journal, off by default, turned on.
-    answers += ["", "y"]
     # Location sharing, with place names and the User-Agent the map server sees.
-    answers += ["y", "y", "my-home/1.0 (sam@example.com)"]
+    answers += ["y", "my-home/1.0 (sam@example.com)"]
     # Leaving the home zone starts the departure check.
     answers += ["y"]
-    # The hub signs the handoffs that run by themselves.
-    answers += ["y"]
-    # The coding sessions and the dev activity, off by default, turned on.
-    answers += ["y", "y"]
     env, output = run_with(tmp_path, answers, ["sk-secret"])
     assert env["HUB_ENABLED"] == "true" and env["HUB_PUSH"] == "relay"
     assert env["HUB_PUSH_RELAY_URL"] == "https://relay.example.com"
@@ -240,8 +239,7 @@ def test_the_lineup_app_with_pushes_through_the_relay(tmp_path):
 
 def test_the_lineup_app_with_your_own_push_key(tmp_path):
     answers = essentials(features="hub")
-    answers += ["direct", "KEY1234567", "TEAM123456", "com.example.lineup", "n"]
-    answers += ["", "", "", "", ""]
+    answers += ["direct", "KEY1234567", "TEAM123456", "com.example.lineup"]
     env, output = run_with(tmp_path, answers, ["sk-secret", "cGVt"])
     assert env["HUB_PUSH"] == "direct" and env["HUB_APNS_KEY"] == "cGVt"
     assert env["HUB_APNS_BUNDLE_ID"] == "com.example.lineup"
@@ -250,7 +248,7 @@ def test_the_lineup_app_with_your_own_push_key(tmp_path):
     assert "LOCATION_ENABLED" not in env and "HUB_SIGNING" not in env
     assert "HUB_SESSIONS" not in env and "HUB_DEV" not in env
     # Without the key, pushes stay off and nothing half done is written.
-    answers = essentials(features="hub") + ["direct", "", "", "", "", "", "", "", "", ""]
+    answers = essentials(features="hub") + ["direct", "", "", ""]
     env, _ = run_with(tmp_path / "again", answers, ["sk-secret", ""])
     assert env["HUB_PUSH"] == "off" and "HUB_APNS_KEY_ID" not in env
 
@@ -561,22 +559,36 @@ def test_the_remote_browser_gets_a_login_page_on_a_domain_and_the_tailnet_alone_
 
 def test_the_menu_offers_what_can_be_set_up_here_and_says_why_not_the_rest():
     offer = setup.features_on_offer
-    options, missing = offer({}, docker=True, access="local")
-    assert list(options) == [f for f in setup.FEATURES if f not in {"browser", "jobs", "night"}]
+    first = {"_FIRST_RUN": "yes"}
+    options, missing = offer(first, docker=True, access="local")
+    # Asked already in a first run: the chats, the voice, how it is reached.
+    asked = {"whatsapp", "telegram", "push", "voice", "access"}
+    assert list(options) == [
+        f for f in setup.FEATURES if f not in {"browser", "jobs", "night", *asked}
+    ]
     assert set(missing) == {"browser", "jobs", "night"}
     # A way in for the browser's page, a chat for the jobs' reports: everything is on offer.
     for access in setup.BROWSER_ACCESS:
-        options, missing = offer({"TELEGRAM_CHAT_IDS": "1"}, docker=True, access=access)
-        assert list(options) == list(setup.FEATURES) and missing == {}
-    options, missing = offer({"NTFY_URL": "x"}, docker=False, access="local")
+        env = {**first, "TELEGRAM_CHAT_IDS": "1"}
+        options, missing = offer(env, docker=True, access=access)
+        assert set(options) == set(setup.FEATURES) - asked and missing == {}
+    options, missing = offer({**first, "NTFY_URL": "x"}, docker=False, access="local")
     assert set(missing) == {"drives", "knowledge", "browser", "jobs"}
     assert {"mail", "calendar", "devices", "outdoor", "apple"} <= set(options)
+    # A later run offers the chats, the voice and the access too, and a chat may come from
+    # the same menu, before the night and the jobs.
+    options, missing = offer({}, docker=True, access="caddy")
+    assert list(options) == list(setup.FEATURES) and missing == {}
+    # A server of deploy/install.sh is reached through its own Caddy.
+    env = {"_COMPOSE": "compose/deploy.yml"}
+    assert "access" in offer(env, docker=True, access="local")[1]
 
-    # Nothing is picked by default, and a pick leads to that feature's questions only.
+    # Nothing is picked by default without a chat, and a pick leads to that feature's
+    # questions only.
     printed = []
     read, queue = scripted([""])
-    assert setup.ask_features(setup.Prompter(read, None, printed.append), {}, docker=True,
-                              access="local") == []  # fmt: skip
+    assert setup.ask_features(setup.Prompter(read, None, printed.append), dict(first),
+                              docker=True, access="local") == []  # fmt: skip
     assert queue == []
     read, queue = scripted(["memory", "off"])
     env = {}
@@ -587,9 +599,42 @@ def test_the_menu_offers_what_can_be_set_up_here_and_says_why_not_the_rest():
     pages = {"devices": "home-devices", "home-assistant": "home-devices",
              "calendar": "mail-calendar", "mail": "mail-calendar",
              "github": "tasks", "briefing": "tasks", "apple": "apple",
-             "night": "dreams"}  # fmt: skip
+             "night": "dreams", "autonomy": "standing-approvals",
+             "memory-notes": "memory-notes", "whatsapp": "chat", "telegram": "chat",
+             "push": "integrations", "voice": "chat", "sentinel": "home-devices",
+             "dev": "dev-activity", "signing": "hub", "access": "deployment"}  # fmt: skip
     for feature in setup.FEATURES:
         assert f"({pages.get(feature, feature)}.md" in guide, feature
+
+
+def test_the_menu_is_in_the_setup_pages_groups_and_a_groups_name_picks_all_of_it():
+    groups = {group.key for group in setup.feature_groups.GROUPS}
+    assert [name for name, _ in setup.MENU] == [*groups_in_order(), "server"]
+    in_menu = [entry for _, entries in setup.MENU for entry in entries]
+    assert sorted(in_menu) == sorted(setup.FEATURES) and len(in_menu) == len(set(in_menu))
+    assert sorted(setup.ASK_ORDER) == sorted(setup.FEATURES)
+    assert not groups & set(setup.FEATURES)  # a group's name never hides an entry's
+    # Every item of the groups is set up by an entry of the menu (but the check before you
+    # leave, on by default and set by hand).
+    for item in setup.feature_groups.ITEMS.values():
+        assert item.wizard in setup.FEATURES or item.key == "departure", item.key
+    # A group's name picks all of it; none picks nothing.
+    read, _ = scripted(["mail_calendar, sentinel"])
+    picked = setup.Prompter(read, None, lambda _: None).choose(
+        "Pick", setup.FEATURES, [], setup.sections()
+    )
+    assert picked == ["mail", "calendar", "apple", "sentinel"]
+    read, _ = scripted(["none"])
+    assert (
+        setup.Prompter(read, None, lambda _: None).choose(
+            "Pick", setup.FEATURES, ["mail"], setup.sections()
+        )
+        == []
+    )
+
+
+def groups_in_order():
+    return [group.key for group in setup.feature_groups.GROUPS]
 
 
 def test_the_prebuilt_image_is_said_to_lack_the_parts_picked_beyond_the_default():
@@ -787,6 +832,49 @@ def test_features_are_added_to_an_existing_env_without_touching_the_rest(tmp_pat
     assert settings.ha_entity_denylist == ["light.bedroom"]
 
 
+def test_a_later_run_picks_what_is_still_to_connect_and_reaches_the_first_run_questions(
+    tmp_path,
+):
+    path = tmp_path / ".env"
+    # A server set up from the setup page: the app, and three things to connect.
+    path.write_text(
+        "AGENT_API_TOKEN=t\nLLM_API_KEY=k\nHUB_ENABLED=true\nHUB_PUSH=off\n"
+        "WANTED_FEATURES=telegram,calendar,investments\n"
+    )
+    # Add; Docker; Enter keeps what is still to connect; then Telegram (Enter once sent, it
+    # is the right chat), the calendar (iCloud, a user, no events, no birthdays), the
+    # investments skipped.
+    answers = ["", "", ""]
+    answers += ["", "y"]
+    answers += ["icloud", "sam@example.com", "n", "n"]
+    answers += [""]
+    read, queue = scripted(answers)
+    read_secret, secret_queue = scripted(["123:bot", "dav-pass"])
+    printed = []
+    prompter = setup.Prompter(read, read_secret, printed.append)
+    assert setup.run(prompter, path, find_chat=lambda _t: (42, "Sam"))
+    assert queue == [] and secret_queue == []
+    env = read_env(path)
+    assert env["TELEGRAM_BOT_TOKEN"] == "123:bot" and env["TELEGRAM_CHAT_IDS"] == "42"
+    assert env["CALDAV_URL"] == "https://caldav.icloud.com"
+    # Only what is not connected yet stays to connect.
+    assert env["WANTED_FEATURES"] == "investments"
+    output = "\n".join(printed)
+    assert "still to connect" in output and "Telegram, Calendar and birthdays" in output
+
+    # The voice and how it is reached are there on a later run too.
+    path.write_text("AGENT_API_TOKEN=t\nLLM_API_KEY=k\nHUB_ENABLED=true\nAGENT_BIND=0.0.0.0\n")
+    answers = ["", "", "voice, access", "tailscale", "home", "y"]
+    read, queue = scripted(answers)
+    read_secret, secret_queue = scripted(["tskey-x", ""])
+    assert setup.run(setup.Prompter(read, read_secret, lambda _: None), path)
+    assert queue == [] and secret_queue == []
+    env = read_env(path)
+    assert env["WHISPER_MODEL"] == "small" and env["TS_AUTHKEY"] == "tskey-x"
+    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/tailscale.yml"
+    assert env["AGENT_BIND"] == "" and env["TS_HOSTNAME"] == "home"
+
+
 def test_an_existing_env_says_how_the_agent_is_reached():
     files = "docker-compose.yml:compose/tailscale.yml:compose/kb.yml"
     assert setup.access_of({"COMPOSE_FILE": files}) == "tailscale"
@@ -973,8 +1061,9 @@ def test_the_night_dreams_are_asked_only_with_a_way_to_reach_the_user():
     setup.ask_night(setup.Prompter(*scripted([])[:1], None, printed.append), env)
     assert env == {} and "set one up first" in printed[0]
 
+    # Picked in the menu: on, then when, what it leaves out, and foresight (on unless no).
     env = {"NTFY_URL": "https://ntfy.example.com/t"}
-    read, queue = scripted(["y", "5", "05:15", "health news, sailing ,", "y"])
+    read, queue = scripted(["5", "05:15", "health news, sailing ,", ""])
     setup.ask_night(setup.Prompter(read, None, printed.append), env)
     assert queue == [] and "  As HH:MM, such as 04:45." in printed
     assert env["DREAMS_ENABLED"] == "true" and env["DREAMS_AT"] == "05:15"
@@ -982,8 +1071,8 @@ def test_the_night_dreams_are_asked_only_with_a_way_to_reach_the_user():
     assert env["FORESIGHT_ENABLED"] == "true"
 
     env = {"NTFY_URL": "x"}
-    setup.ask_night(setup.Prompter(*scripted(["", ""])[:1], None, lambda _l: None), env)
-    assert "DREAMS_ENABLED" not in env
+    setup.ask_night(setup.Prompter(*scripted(["", "", "n"])[:1], None, lambda _l: None), env)
+    assert env == {"NTFY_URL": "x", "DREAMS_ENABLED": "true"}
 
 
 def test_measured_wind_is_asked_with_a_spot_and_meteo_france_wants_its_id():
@@ -1011,7 +1100,8 @@ def chat_run(tmp_path, channel_answers, secrets_typed, *, docker=True, find_chat
         docker=docker,
         model=("lmstudio", "m"),
         channels=channel_answers,
-        features="briefing" if more else "",
+        # With a chat, the night and the standing approvals are picked by default: none.
+        features="briefing" if more else "none",
     )
     typed = ["", *secrets_typed]  # no key for the local model
     return run_with(
@@ -1042,11 +1132,10 @@ def test_whatsapp_in_ones_own_chat_brings_the_gateway_and_voice(tmp_path):
 
 
 def test_the_app_s_chat_alone_is_a_chat_without_any_messaging_app(tmp_path):
-    # The Lineup app's chat; no pushes, the hub's other questions left to their defaults;
-    # voice messages without a voice. Then the briefing.
+    # The Lineup app's chat; no pushes; voice messages without a voice. Then the briefing.
     env, output = chat_run(
         tmp_path,
-        ["lineup", "off", "", "", "", "", "", "", "y"],
+        ["lineup", "off", "y"],
         [""],
         more=["weather", "short", "", ""],
     )

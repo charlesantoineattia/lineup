@@ -5,9 +5,11 @@
     python scripts/setup.py --env path/to/.env
 
 A short essential path first (a name, a model, where you live, how it controls the home,
-how the agent is reached, how you talk to it), then one menu of optional features, none picked by
-default. Run on an existing .env, it offers to add features to it: only what you pick is
-asked, and every other line of the file is kept as it is.
+how the agent is reached, how you talk to it), then one menu of optional features in the
+setup page's ten groups (lineup_agent.feature_groups); a group's name picks all of it. Run
+on an existing .env, it offers to add features to it: the menu again, what was chosen at
+setup and is still to connect picked by default, the chats, the voice and the access
+included; only what you pick is asked, and every other line of the file is kept as it is.
 
 Standard library only, so it runs before anything is installed. Secrets (API keys,
 passwords, tokens) are typed without echo and never printed back. The only network calls
@@ -34,6 +36,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from lineup_agent import feature_groups  # noqa: E402
 from lineup_agent.activities import (  # noqa: E402
     CATALOG,
     FORECASTS,
@@ -281,16 +284,39 @@ class Prompter:
                 return key
             self.say(f"  Unknown: {raw}")
 
-    def choose(self, question: str, options: dict[str, str], default: list[str]) -> list[str]:
-        keys = list(options)
-        for i, key in enumerate(keys, 1):
-            self.say(f"  {i}. {key}: {options[key]}")
+    def choose(
+        self,
+        question: str,
+        options: dict[str, str],
+        default: list[str],
+        sections: list[tuple[str, str, list[str]]] | None = None,
+    ) -> list[str]:
+        """Several options, by number or name. ``sections`` (name, title, keys) show them
+        under headings; a section's name picks all of it, and "none" picks nothing."""
+        groups: dict[str, list[str]] = {}
+        keys: list[str] = []
+        for name, title, members in sections or [("", "", list(options))]:
+            members = [k for k in members if k in options and k not in keys]
+            if not members:
+                continue
+            if title:
+                self.say(f"  {title} ({name}):")
+                groups[name] = members
+            for key in members:
+                keys.append(key)
+                self.say(f"  {len(keys)}. {key}: {options[key]}")
+        keys += [k for k in options if k not in keys]
         while True:
             raw = self.ask(f"{question} (numbers or names, comma-separated)", ",".join(default))
+            if groups and raw.strip().casefold() == "none":
+                return []
             picked, bad = [], []
             for item in filter(None, (p.strip() for p in raw.split(","))):
                 key = keys[int(item) - 1] if item.isdigit() and 0 < int(item) <= len(keys) else item
-                (picked if key in options else bad).append(key)
+                if key in groups:
+                    picked.extend(groups[key])
+                else:
+                    (picked if key in options else bad).append(key)
             if not bad:
                 return list(dict.fromkeys(picked))
             self.say(f"  Unknown: {', '.join(bad)}")
@@ -829,7 +855,7 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
         "relay": "the published app: pushes go through its publisher's relay, without text",
         "direct": "a Lineup you build yourself: your own Apple push key",
     }
-    mode = p.pick("Push notifications", modes, "off")
+    mode = p.pick("Push notifications", modes, env.get("HUB_PUSH", "off"))
     env["HUB_PUSH"] = mode
     if mode == "relay":
         p.say("  The relay's address is given with the app (its settings screen).")
@@ -853,42 +879,114 @@ def ask_hub(p: Prompter, env: dict[str, str]) -> None:
                 "HUB_APNS_BUNDLE_ID",
             ):
                 env.pop(key)
+
+
+def turn_on(env: dict[str, str], item: str) -> None:
+    """The settings of an item of the setup's groups that needs no secret."""
+    env.update(feature_groups.ITEMS[item].on)
+
+
+def with_hub(p: Prompter, env: dict[str, str]) -> None:
+    """A screen of the Lineup app: the hub is turned on first when it is not."""
+    if env.get("HUB_ENABLED") != "true":
+        p.say("  This is in the Lineup app: its hub comes first.")
+        ask_hub(p, env)
+
+
+def ask_guides(p: Prompter, env: dict[str, str]) -> None:
+    with_hub(p, env)
     p.say("  Guides: workout programmes, recipes and step-by-step guides the assistant")
     p.say("  writes, followed in the app with timers (docs/guides.md).")
-    if p.yes("Turn the guides on?", True):
-        env["GUIDES_ENABLED"] = "true"
+    turn_on(env, "guides")
+
+
+def ask_meals(p: Prompter, env: dict[str, str]) -> None:
+    with_hub(p, env)
     p.say("  Food journal: meals noted in the app with a photo or a few words, estimated by")
     p.say("  the model, with the day's totals and a word on its balance (docs/meals.md).")
-    if p.yes("Turn the food journal on?", False):
-        env["MEALS_ENABLED"] = "true"
+    turn_on(env, "meals")
+
+
+def ask_location(p: Prompter, env: dict[str, str]) -> None:
+    with_hub(p, env)
     p.say("  Where you are: the app on your phone sends its position and its arrivals and")
     p.say("  departures at your places, for 'where am I?' and tasks on arrival (docs/location.md).")
-    if p.yes("Turn location sharing on?", False):
-        env["LOCATION_ENABLED"] = "true"
-        p.say("  Outside your places, a street and a town instead of a distance from home: each")
-        p.say("  lookup sends that position to OpenStreetMap's server (NOMINATIM_URL).")
-        if p.yes("Name those places?", False):
-            env["LOCATION_PLACE_NAMES"] = "true"
-            agent = p.ask("A User-Agent that identifies you to it, e.g. my-home/1.0 (you@...)")
-            if agent:
-                env["NOMINATIM_USER_AGENT"] = agent
-        p.say("  Leaving the home zone can start the departure check: what is still unlocked")
-        p.say("  or on, said in your chat, each fix waiting for your yes (docs/home-devices.md).")
-        if p.yes("Check the home when the phone leaves the home zone?", False):
-            env["DEPARTURE_ON_LEAVING_HOME"] = "true"
+    turn_on(env, "location")
+    p.say("  Outside your places, a street and a town instead of a distance from home: each")
+    p.say("  lookup sends that position to OpenStreetMap's server (NOMINATIM_URL).")
+    if p.yes("Name those places?", False):
+        turn_on(env, "place_names")
+        agent = p.ask("A User-Agent that identifies you to it, e.g. my-home/1.0 (you@...)")
+        if agent:
+            env["NOMINATIM_USER_AGENT"] = agent
+    p.say("  Leaving the home zone can start the departure check: what is still unlocked")
+    p.say("  or on, said in your chat, each fix waiting for your yes (docs/home-devices.md).")
+    if p.yes("Check the home when the phone leaves the home zone?", False):
+        turn_on(env, "leaving_home")
+
+
+def ask_signing(p: Prompter, env: dict[str, str]) -> None:
+    with_hub(p, env)
     p.say("  Handoffs that run by themselves: a note written in the app runs on one of your")
     p.say("  computers with no one there, through claude-code-kit's handoff runner, once that")
     p.say("  computer trusts the hub's key (docs/hub.md#handoffs-that-run-by-themselves).")
-    if p.yes("Let the hub sign such notes?", False):
-        env["HUB_SIGNING"] = "true"
+    turn_on(env, "signing")
+    if "NOTES_REPO" not in env:
+        p.say("  It signs the notes of the notes repository: add it with 'github'.")
+
+
+def ask_sessions(p: Prompter, env: dict[str, str]) -> None:
+    with_hub(p, env)
     p.say("  Coding sessions: your Claude Code sessions from each computer, read and searched")
     p.say("  in the app; each computer pairs a small uploader (docs/sessions.md).")
-    if p.yes("Turn the coding sessions on?", False):
-        env["HUB_SESSIONS"] = "true"
+    turn_on(env, "sessions")
+
+
+def ask_dev(p: Prompter, env: dict[str, str]) -> None:
+    with_hub(p, env)
     p.say("  Dev activity: your pull requests, review requests, runs and issues in the app,")
     p.say("  from the pr-watch skill's files in the notes repository (docs/dev-activity.md).")
-    if p.yes("Turn the dev activity on?", False):
-        env["HUB_DEV"] = "true"
+    turn_on(env, "dev")
+    if "NOTES_REPO" not in env or "GITHUB_TOKEN" not in env:
+        p.say("  It reads GitHub and the notes repository: add them with 'github'.")
+
+
+def ask_autonomy(p: Prompter, env: dict[str, str]) -> None:
+    p.say("  Standing approvals: a reversible write you approved a few times (filing an email,")
+    p.say("  ticking a reminder) is offered, once, to run without asking from then on; you can")
+    p.say("  take it back any time (docs/standing-approvals.md).")
+    turn_on(env, "autonomy")
+
+
+def ask_memory_notes(p: Prompter, env: dict[str, str]) -> None:
+    p.say("  Its memory filed by subject: what it remembers, copied as notes of the notes")
+    p.say("  repository, on the knowledge map (docs/memory-notes.md).")
+    turn_on(env, "memory_notes")
+    if "NOTES_REPO" not in env or "GITHUB_TOKEN" not in env:
+        p.say("  It writes to the notes repository: add it with 'github'.")
+
+
+def ask_sentinel(p: Prompter, env: dict[str, str]) -> None:
+    p.say("  The home sentinel: motion while you are away, a low battery, a new device on the")
+    p.say("  network; it alerts and never acts (docs/home-devices.md).")
+    turn_on(env, "sentinel")
+    watched = {"NUKI_API_TOKEN", "NETATMO_REFRESH_TOKEN", "ROUTER_PROVIDER"} & set(env)
+    if not watched:
+        p.say("  It watches a Nuki lock, Netatmo or the router: add one with 'devices'.")
+
+
+def ask_voice(p: Prompter, env: dict[str, str]) -> None:
+    if p.yes(
+        "Understand voice messages, with a speech model on this machine (about 500 MB, and "
+        "a few seconds of CPU per message)?",
+        False,
+    ):
+        env["WHISPER_MODEL"] = "small"
+        add_extra(env, "voice")
+        p.say("  A voice message can be answered by a voice note, spoken by ElevenLabs (its")
+        p.say("  free plan works: elevenlabs.io > Developers > API Keys). Empty: in writing.")
+        if key := p.secret("ElevenLabs API key"):
+            env["ELEVENLABS_API_KEY"] = key
 
 
 def ask_night(p: Prompter, env: dict[str, str]) -> None:
@@ -898,9 +996,7 @@ def ask_night(p: Prompter, env: dict[str, str]) -> None:
     p.say("  Night dreams: each night the assistant goes back over the day before (two calls")
     p.say("  to the model, on its journal and its memory) and may tell you a thought, or a")
     p.say("  fact worth remembering, in the morning briefing (docs/dreams.md).")
-    if not p.yes("Turn the night dreams on?", False):
-        return
-    env["DREAMS_ENABLED"] = "true"
+    turn_on(env, "dreams")
     while True:
         at = p.ask("After what time each night (HH:MM, local time)", "04:45")
         if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at):
@@ -912,8 +1008,8 @@ def ask_night(p: Prompter, env: dict[str, str]) -> None:
         env["DREAMS_LEAVE_OUT"] = ",".join(t.strip() for t in leave_out.split(",") if t.strip())
     p.say("  Foresight: after the dream, it guesses your next day and checks it, proposes an")
     p.say("  idea some mornings, and writes a portrait of you you may adopt (docs/foresight.md).")
-    if p.yes("Turn foresight on too?", False):
-        env["FORESIGHT_ENABLED"] = "true"
+    if p.yes("Turn foresight on too?", True):
+        turn_on(env, "foresight")
 
 
 # Devices driven without Home Assistant: what the wizard can take, and for the others
@@ -1022,6 +1118,9 @@ def ask_devices(p: Prompter, env: dict[str, str]) -> list[str]:
             p.say("  departure check, when nothing else told the agent you left.")
             if p.yes("Check the home when that phone leaves the Wi-Fi?", False):
                 env["DEPARTURE_WIFI_MINUTES"] = "20"
+    if "car" in picked:
+        # The one maker it speaks to; the login script adds the car's id and token.
+        env["CAR_PROVIDER"] = "audi"
     # The three unofficial libraries are optional parts of the image.
     for name in ("petkit", "android-tv", "apple"):
         if name in picked:
@@ -1242,23 +1341,23 @@ def ask_channels(
         ask_whatsapp(p, env, docker=docker)
     if "telegram" in channels:
         ask_telegram(p, env, find_chat)
-    if {"lineup", "whatsapp", "telegram"} & set(channels) and p.yes(
-        "Understand voice messages, with a speech model on this machine (about 500 MB, and "
-        "a few seconds of CPU per message)?",
-        False,
-    ):
-        env["WHISPER_MODEL"] = "small"
-        add_extra(env, "voice")
-        p.say("  A voice message can be answered by a voice note, spoken by ElevenLabs (its")
-        p.say("  free plan works: elevenlabs.io > Developers > API Keys). Empty: in writing.")
-        if key := p.secret("ElevenLabs API key"):
-            env["ELEVENLABS_API_KEY"] = key
+    if {"lineup", "whatsapp", "telegram"} & set(channels):
+        ask_voice(p, env)
     if "push" in channels:
-        suggested = f"https://ntfy.sh/{secrets.token_urlsafe(18)}"
-        env["NTFY_URL"] = p.ask("ntfy topic URL (keep it long and random)", suggested)
-        if token := p.secret("ntfy access token, for a protected server"):
-            env["NTFY_TOKEN"] = token
+        ask_ntfy(p, env)
     return channels
+
+
+def ask_ntfy(p: Prompter, env: dict[str, str]) -> None:
+    suggested = f"https://ntfy.sh/{secrets.token_urlsafe(18)}"
+    env["NTFY_URL"] = p.ask("ntfy topic URL (keep it long and random)", suggested)
+    if token := p.secret("ntfy access token, for a protected server"):
+        env["NTFY_TOKEN"] = token
+
+
+def has_chat(env: dict[str, str]) -> bool:
+    """A chat to send a voice message in: the app's, WhatsApp or Telegram."""
+    return bool(CHATS & set(env) or "TELEGRAM_BOT_TOKEN" in env or env.get("HUB_ENABLED"))
 
 
 def ask_time(p: Prompter, question: str) -> str:
@@ -1432,6 +1531,8 @@ GROUPS = [
             "ROUTER_PRESENCE_DEVICES",
             "DEPARTURE_WIFI_MINUTES",
             "CAMERAS_RTSP",
+            "CAR_PROVIDER",
+            "SENTINEL",
         ],
     ),
     ("Health (docs/health.md)", ["WITHINGS_LOGIN_LINK"]),
@@ -1475,7 +1576,7 @@ GROUPS = [
     ),
     (
         "Memory and knowledge (docs/memory.md, docs/knowledge.md)",
-        ["MEMORY_STORE", "MEMORY_REPO", "KB_REPO", "KB_GITHUB_TOKEN", "KB_TOKEN"],
+        ["MEMORY_STORE", "MEMORY_REPO", "MEMORY_NOTES", "KB_REPO", "KB_GITHUB_TOKEN", "KB_TOKEN"],
     ),
     (
         "Tasks and alerts (docs/tasks.md)",
@@ -1489,6 +1590,7 @@ GROUPS = [
             "NOTES_WRITE",
         ],
     ),
+    ("Standing approvals (docs/standing-approvals.md)", ["STANDING_APPROVALS"]),
     (
         "The hub for the Lineup app (docs/hub.md)",
         [
@@ -1500,6 +1602,7 @@ GROUPS = [
             "HUB_APNS_TEAM_ID",
             "HUB_APNS_BUNDLE_ID",
             "HUB_SIGNING",
+            "WANTED_FEATURES",
         ],
     ),
     (
@@ -1514,6 +1617,7 @@ GROUPS = [
             "LOCATION_ENABLED",
             "LOCATION_PLACE_NAMES",
             "NOMINATIM_USER_AGENT",
+            "DEPARTURE_CHECK",
             "DEPARTURE_ON_LEAVING_HOME",
         ],
     ),
@@ -1649,58 +1753,183 @@ def access_of(env: dict[str, str]) -> str:
     return "lan" if "AGENT_BIND" in env else "local"
 
 
-# The optional features, in the order of docs/setup.md ("Then add what you want"). The
-# order is also the one they are asked in: GitHub before the briefing, which may keep its
-# tasks in the notes repository.
+# The optional features: one menu, in the setup's groups (lineup_agent.feature_groups,
+# the setup page's too), plus the server's own way to be reached.
 FEATURES = {
-    "devices": "home devices the agent drives directly: Hue, a lock, cameras, a TV, a car...",
-    "home-assistant": "Home Assistant: the devices it knows, beside the direct ones or instead",
-    "health": "weigh-ins, activity, sleep and workouts from Withings",
-    "mail": "your mailboxes (IMAP): read; drafts and filing if you allow it",
-    "calendar": "your calendar (CalDAV) and contacts' birthdays",
-    "drives": "file drives: Google Drive, iCloud Drive, OneDrive, Dropbox, a NAS...",
-    "documents": "PDFs it writes: the paper size; generated pictures; a code sandbox",
-    "web": "web search engine, web pages, investigations (search and pages are on anyway)",
     "memory": "where its memory is kept (default: files on this machine) or none",
     "knowledge": "a knowledge base: your Markdown notes in a GitHub repository",
-    "github": "GitHub: pull requests waiting for you, notes for your coding sessions",
-    "briefing": "the briefing and the recap: what they cover, sending them every day",
     "night": "night dreams and foresight: at night it goes back over your day, guesses the next",
-    "hub": "the Lineup app on the iPhone and the Mac: pairing, your notes, pushes, guides, meals",
+    "autonomy": "standing approvals: it asks you less and less for what you always approve",
+    "memory-notes": "its memory filed by subject, as notes of your notes repository",
+    "hub": "the Lineup app on the iPhone, the Mac and the web: pairing, push notifications",
+    "whatsapp": "a chat in WhatsApp, through a WAHA gateway (an unofficial WhatsApp client)",
+    "telegram": "a chat in Telegram, through a bot you create with @BotFather",
+    "push": "push notifications on phone and desktop (ntfy)",
+    "voice": "voice messages understood, and spoken replies (ElevenLabs)",
+    "briefing": "the briefing and the recap: what they cover, sending them every day",
+    "mail": "your mailboxes (IMAP): read; drafts and filing if you allow it",
+    "calendar": "your calendar (CalDAV) and contacts' birthdays",
+    "apple": "Apple Reminders, Notes and Find My, through your iCloud account",
+    "drives": "file drives: Google Drive, iCloud Drive, OneDrive, Dropbox, a NAS...",
+    "documents": "PDFs it writes: the paper size; generated pictures; a code sandbox",
+    "devices": "home devices the agent drives directly: Hue, a lock, cameras, a TV, a car...",
+    "home-assistant": "Home Assistant: the devices it knows, beside the direct ones or instead",
+    "sentinel": "the home sentinel: motion while away, batteries, a new device; alerts only",
+    "guides": "workout programmes, recipes and step-by-step guides, in the Lineup app",
+    "meals": "the food journal, in the Lineup app",
+    "health": "weigh-ins, activity, sleep and workouts from Withings",
+    "outdoor": "outdoor activities: wind, surf, weather windows, alerts",
+    "location": "where you are, from the Lineup app on your phone; the home checked as you leave",
+    "github": "GitHub: pull requests waiting for you, notes for your coding sessions",
+    "dev": "dev activity in the Lineup app: pull requests, reviews, runs, issues",
+    "sessions": "your coding sessions in the Lineup app",
+    "signing": "handoff notes from the Lineup app that run by themselves on your computers",
+    "jobs": "coding jobs on your GitHub repositories, and the nightly review",
     "hosting": "your servers at a hosting provider (Hostinger, Hetzner Cloud)",
     "investments": "your investments at Trade Republic, read-only (an unofficial API)",
-    "apple": "Apple Reminders, Notes and Find My, through your iCloud account",
+    "web": "web search engine, web pages, investigations (search and pages are on anyway)",
     "browser": "a remote browser, for sites behind your login",
-    "jobs": "coding jobs on your GitHub repositories, and the nightly review",
-    "outdoor": "outdoor activities: wind, surf, weather windows, alerts",
+    "access": "how the agent is reached: this machine, the home network, Tailscale, a domain...",
 }
+# The menu's groups, by feature_groups.GROUPS' keys; "server" is the wizard's own.
+MENU = [
+    ("learns", ["memory", "knowledge", "night", "autonomy", "memory-notes"]),
+    ("talk", ["hub", "whatsapp", "telegram", "push", "voice", "briefing"]),
+    ("mail_calendar", ["mail", "calendar", "apple"]),
+    ("files", ["drives", "documents"]),
+    ("home_car", ["devices", "home-assistant", "sentinel"]),
+    ("health_outdoors", ["guides", "meals", "health", "outdoor"]),
+    ("places", ["location"]),
+    ("work_code", ["github", "dev", "sessions", "signing", "jobs", "hosting"]),
+    ("money", ["investments"]),
+    ("web_browser", ["web", "browser"]),
+    ("server", ["access"]),
+]
+# The order they are asked in: how it is reached and the chats first (the night, the
+# jobs and the voice need one), GitHub before what reads the notes repository, the
+# devices before the sentinel that watches them.
+ASK_ORDER = [
+    "access",
+    "hub",
+    "whatsapp",
+    "telegram",
+    "push",
+    "voice",
+    "devices",
+    "home-assistant",
+    "sentinel",
+    "health",
+    "mail",
+    "calendar",
+    "drives",
+    "documents",
+    "web",
+    "memory",
+    "knowledge",
+    "github",
+    "memory-notes",
+    "briefing",
+    "night",
+    "autonomy",
+    "guides",
+    "meals",
+    "location",
+    "dev",
+    "sessions",
+    "signing",
+    "hosting",
+    "investments",
+    "apple",
+    "browser",
+    "jobs",
+    "outdoor",
+]
+# On by default in a first run, as on the setup page, when what they need is there.
+FIRST_RUN = ["night", "autonomy", "guides"]
 # Why a feature is not on offer, by what it lacks.
 NEEDS = {
     "docker": "needs Docker Compose",
     "access": "needs the agent reached through Caddy, Traefik or Tailscale",
     "reach": "needs a chat or a push, so that reports can reach you",
+    "deploy": "the server's own Caddy (deploy/install.sh) reaches it",
 }
+CHANNEL_ENTRIES = {"hub", "whatsapp", "telegram", "push"}
+
+
+def sections() -> list[tuple[str, str, list[str]]]:
+    titles = {group.key: group.label["en"] for group in feature_groups.GROUPS}
+    titles["server"] = "The server"
+    return [(name, titles[name], entries) for name, entries in MENU]
 
 
 def features_on_offer(
     env: dict[str, str], *, docker: bool, access: str
 ) -> tuple[dict[str, str], dict[str, str]]:
     """The features that can be set up here, and for the others what is missing."""
+    first_run = bool(env.get("_FIRST_RUN"))
+    # A chat or a push can still come from this menu on a later run.
+    reach = bool(reached(env)) or not first_run
     missing: dict[str, str] = {}
     if not docker:
         missing = dict.fromkeys(("drives", "knowledge", "browser", "jobs"), NEEDS["docker"])
+        if not first_run:
+            missing["access"] = NEEDS["docker"]
     else:
         if access not in BROWSER_ACCESS:
             missing["browser"] = NEEDS["access"]
-        if not reached(env):
+        if not reach:
             missing["jobs"] = NEEDS["reach"]
-    if not reached(env):
+        if "compose/deploy.yml" in env.get("_COMPOSE", "") and not first_run:
+            missing["access"] = NEEDS["deploy"]
+    if not reach:
         missing["night"] = NEEDS["reach"]
-    # Already asked at the home step of this run.
+    # Already asked earlier in this run.
     done = {"devices"} if env.get("_DEVICES_ASKED") else set()
     if env.get("HA_URL"):
         done.add("home-assistant")
+    if first_run:
+        done |= {"whatsapp", "telegram", "push", "voice", "access"}
+        if env.get("HUB_ENABLED") == "true":
+            done.add("hub")
     return {k: v for k, v in FEATURES.items() if k not in missing and k not in done}, missing
+
+
+def menu_default(env: dict[str, str], options: dict[str, str]) -> list[str]:
+    """A first run: what the setup page turns on by default, where it can work. A later
+    one: what was chosen at setup and is still to connect."""
+    if env.get("_FIRST_RUN"):
+        usable = {
+            "night": bool(reached(env)),
+            "autonomy": bool(reached(env)),
+            "guides": env.get("HUB_ENABLED") == "true",
+        }
+        return [name for name in FIRST_RUN if usable[name] and name in options]
+    waiting = feature_groups.still_to_connect(env.get("WANTED_FEATURES", ""), env.get)
+    return list(dict.fromkeys(i.wizard for i in waiting if i.wizard in options))
+
+
+def change_access(p: Prompter, env: dict[str, str]) -> str:
+    """Another way to reach the agent, on a later run: the last one's Compose file and
+    settings go first."""
+    gone = {f"compose/{name}.yml" for name in COMPOSE_FILES.values()}
+    files = [f for f in env.get("_COMPOSE", "").split(":") if f and f not in gone]
+    env["_COMPOSE"] = ":".join(files)
+    old = ("AGENT_BIND", "AGENT_DOMAIN", "TS_SERVE", "TRAEFIK_NETWORK", "TRAEFIK_CERTRESOLVER")
+    for key in old:
+        if key in env:
+            env[key] = ""
+    address = ask_access(p, env)
+    access = env.pop("_ACCESS", "local")
+    if address:
+        p.say(f"  The agent will answer at {address}.")
+    return access
+
+
+def prune_wanted(env: dict[str, str]) -> None:
+    """WANTED_FEATURES without what is connected now."""
+    if "WANTED_FEATURES" in env:
+        left = feature_groups.still_to_connect(env["WANTED_FEATURES"], env.get)
+        env["WANTED_FEATURES"] = ",".join(item.key for item in left)
 
 
 def ask_features(
@@ -1709,15 +1938,19 @@ def ask_features(
     *,
     docker: bool,
     access: str,
+    find_chat: Callable[[str], tuple[int, str] | None] = telegram_chat,
 ) -> list[str]:
-    """One menu for everything optional; each pick leads to its own questions."""
+    """One menu for everything optional, in groups; each pick leads to its own questions."""
     options, missing = features_on_offer(env, docker=docker, access=access)
     p.say("\n# What else do you want to set up now?")
     p.say("  All optional. Whatever you leave out can be added later: run this wizard")
     p.say("  again and choose to add, or see docs/setup.md, 'Then add what you want'.")
-    picked = p.choose("Set up now (empty: nothing more)", options, [])
+    p.say("  A group's name, in brackets, picks all of it; none picks nothing.")
+    default = menu_default(env, options)
+    picked = p.choose("Set up now", options, default, sections())
     for name, why in missing.items():
         p.say(f"  Not offered here: {name} ({why}).")
+    reach = {"access": access}
 
     def briefing() -> None:
         ask_brief(p, env)
@@ -1727,33 +1960,82 @@ def ask_features(
         ask_activities(p, env)
         ask_activity_alerts(p, env)
 
+    def voice() -> None:
+        if has_chat(env):
+            ask_voice(p, env)
+        else:
+            p.say("  Voice messages come in a chat: the app's, WhatsApp or Telegram. Add one.")
+
+    def access_step() -> None:
+        reach["access"] = change_access(p, env)
+
+    def browser() -> None:
+        if reach["access"] in BROWSER_ACCESS:
+            ask_browser(p, env, reach["access"])
+        else:
+            p.say(f"  Not set up: browser ({NEEDS['access']}).")
+
     steps: dict[str, Callable[[], None]] = {
-        "devices": lambda: ask_devices(p, env),
-        "home-assistant": lambda: ask_home_assistant(p, env),
-        "health": lambda: ask_health(p, env),
-        "mail": lambda: ask_mail(p, env),
-        "calendar": lambda: ask_calendar(p, env),
-        "drives": lambda: ask_drives(p, env),
-        "documents": lambda: ask_documents(p, env),
-        "web": lambda: ask_web(p, env, docker=docker),
+        "access": access_step,
+        "hub": lambda: ask_hub(p, env),
+        "whatsapp": lambda: ask_whatsapp(p, env, docker=docker),
+        "telegram": lambda: ask_telegram(p, env, find_chat),
+        "push": lambda: ask_ntfy(p, env),
+        "voice": voice,
         "memory": lambda: ask_memory(p, env),
         "knowledge": lambda: ask_knowledge(p, env),
         "github": lambda: ask_github(p, env),
-        "briefing": briefing,
+        "memory-notes": lambda: ask_memory_notes(p, env),
         "night": lambda: ask_night(p, env),
-        # Asked already when the app's chat was picked as a way to talk to it.
-        "hub": lambda: None if env.get("HUB_ENABLED") == "true" else ask_hub(p, env),
+        "autonomy": lambda: ask_autonomy(p, env),
+        "briefing": briefing,
+        "mail": lambda: ask_mail(p, env),
+        "calendar": lambda: ask_calendar(p, env),
+        "apple": lambda: ask_apple(p, env),
+        "drives": lambda: ask_drives(p, env),
+        "documents": lambda: ask_documents(p, env),
+        "devices": lambda: ask_devices(p, env),
+        "home-assistant": lambda: ask_home_assistant(p, env),
+        "sentinel": lambda: ask_sentinel(p, env),
+        "guides": lambda: ask_guides(p, env),
+        "meals": lambda: ask_meals(p, env),
+        "health": lambda: ask_health(p, env),
+        "outdoor": outdoor,
+        "location": lambda: ask_location(p, env),
+        "dev": lambda: ask_dev(p, env),
+        "sessions": lambda: ask_sessions(p, env),
+        "signing": lambda: ask_signing(p, env),
+        "jobs": lambda: ask_jobs(p, env),
         "hosting": lambda: ask_hosting(p, env),
         "investments": lambda: ask_investments(p, env),
-        "apple": lambda: ask_apple(p, env),
-        "browser": lambda: ask_browser(p, env, access),
-        "jobs": lambda: ask_jobs(p, env),
-        "outdoor": outdoor,
+        "web": lambda: ask_web(p, env, docker=docker),
+        "browser": browser,
     }
-    for name in options:
-        if name in picked:
+    for name in ASK_ORDER:
+        if name in picked and name in options:
             steps[name]()
+    prune_wanted(env)
     return picked
+
+
+def apply_items(env: dict[str, str], chosen: list[str]) -> list[str]:
+    """The setup page's groups (lineup_agent.feature_groups): what needs no secret is
+    written at once; what needs an account, a key or a login goes into WANTED_FEATURES
+    unless it is connected already. Returns the items still to connect."""
+    picked = set(feature_groups.with_requirements(chosen))
+    waiting = []
+    for key, item in feature_groups.ITEMS.items():
+        if key in picked:
+            env.update(item.on)
+            if item.extra:
+                add_extra(env, item.extra)
+            if item.connect and not feature_groups.connected(item, env.get):
+                waiting.append(key)
+        elif item.off and set(item.requires) <= picked:
+            env.update(item.off)
+    if waiting:
+        env["WANTED_FEATURES"] = ",".join(waiting)
+    return waiting
 
 
 def finish(env: dict[str, str], *, docker: bool) -> str:
@@ -1762,6 +2044,7 @@ def finish(env: dict[str, str], *, docker: bool) -> str:
     env.pop("_ACCESS", None)
     env.pop("_DEVICES_ASKED", None)
     env.pop("_HOME_NETWORK", None)
+    env.pop("_FIRST_RUN", None)
     if docker:
         finish_compose(env)
         return ""
@@ -1862,13 +2145,23 @@ def write_private(path: Path, text: str) -> None:
     os.chmod(path, 0o600)
 
 
-def add_features(p: Prompter, path: Path, existing: dict[str, str], *, docker: bool) -> bool:
+def add_features(
+    p: Prompter,
+    path: Path,
+    existing: dict[str, str],
+    *,
+    docker: bool,
+    find_chat: Callable[[str], tuple[int, str] | None] = telegram_chat,
+) -> bool:
     """The menu alone, on a .env that is already there: only what changes is written."""
     env = dict(existing)
     for file in existing.get("COMPOSE_FILE", "").split(":"):
         if file and file != "docker-compose.yml":
             add_file(env, file)
-    ask_features(p, env, docker=docker, access=access_of(existing))
+    if waiting := feature_groups.still_to_connect(existing.get("WANTED_FEATURES", ""), env.get):
+        p.say("\nChosen at setup, still to connect (picked below by default):")
+        p.say("  " + ", ".join(item.label["en"] for item in waiting))
+    ask_features(p, env, docker=docker, access=access_of(existing), find_chat=find_chat)
     extras = finish(env, docker=docker)
     changed = {k: v for k, v in env.items() if existing.get(k) != v}
     if not changed:
@@ -1900,16 +2193,16 @@ def run(
     p.say("\n# 1. Where it runs")
     docker = p.yes("Will the agent run with Docker Compose (no: straight with Python)?", True)
     if existing is not None:
-        return add_features(p, path, existing, docker=docker)
+        return add_features(p, path, existing, docker=docker, find_chat=find_chat)
 
-    env: dict[str, str] = {"AGENT_API_TOKEN": secrets.token_urlsafe(32)}
+    env: dict[str, str] = {"AGENT_API_TOKEN": secrets.token_urlsafe(32), "_FIRST_RUN": "yes"}
     ask_identity(p, env)
     ask_model(p, env, docker=docker)
     ask_home(p, env, lookup)
     ask_home_control(p, env)
     address = ask_access(p, env) if docker else None
     channels = ask_channels(p, env, docker=docker, find_chat=find_chat)
-    ask_features(p, env, docker=docker, access=env.get("_ACCESS", "local"))
+    ask_features(p, env, docker=docker, access=env.get("_ACCESS", "local"), find_chat=find_chat)
     extras = finish(env, docker=docker)
 
     write_private(path, render(env))

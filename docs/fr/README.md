@@ -139,9 +139,9 @@ qui est allumé.
 - **Alimentation et santé** (14) : Un journal alimentaire à partir d'une photo, des programmes d'entraînement et leur lecteur, des recettes avec minuteurs, le poids, le sommeil, le cœur et le sport de Withings, le tout gardé sur votre serveur.<br><img src="../images/features/health.webp" width="420" alt="Alimentation et santé">
 - **Rappels et tâches** (7) : Des tâches programmées qui se taisent quand il n'y a rien de neuf, des rappels sur votre téléphone, dans un dépôt ou dans Rappels d'Apple.<br><img src="../images/features/tasks.webp" width="420" alt="Rappels et tâches">
 - **Web et navigateur** (14) : La recherche avec n'importe quel modèle, des pages lues de site en site, les pages hostiles repérées, des enquêtes, et un vrai Chrome pour les sites derrière votre connexion.<br><img src="../images/features/web.webp" width="420" alt="Web et navigateur">
-- **Travail et code** (16) : Pour qui code : pull requests et dépôts, des tâches de code qui finissent en pull request, une veille de sécurité, vos sessions Claude Code, des passations qui se lancent seules.<br><img src="../images/features/code.webp" width="420" alt="Travail et code">
+- **Travail et code** (17) : Pour qui code : pull requests et dépôts, des tâches de code qui finissent en pull request, une veille de sécurité, vos sessions Claude Code, des passations qui se lancent seules, vos serveurs.<br><img src="../images/features/code.webp" width="420" alt="Travail et code">
 - **Argent** (3) : Vos placements, en lecture seule, et toute banque ou outil de comptabilité doté d'un serveur MCP.
-- **Apps et services** (4) : Notes d'Apple et la connexion iCloud, tout service doté d'un serveur MCP, vos serveurs chez Hostinger ou Hetzner Cloud.
+- **Apps et services** (3) : Notes d'Apple et la connexion iCloud, tout service doté d'un serveur MCP.
 - **Sécurité** (10) : Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire agir, chaque écriture est montrée d'abord, mot pour mot, et serrures, suppressions et monde extérieur attendent votre oui.<br><img src="../images/features/security.webp" width="420" alt="Sécurité">
 - **Auto-hébergement** (17) : Un assistant d'installation, n'importe quel modèle ou votre abonnement Claude, Docker partout, Tailscale ou votre propre domaine, les secrets dans Doppler, mises à jour et sauvegardes en une commande.
 

@@ -39,7 +39,19 @@ ANSWERS = {
     "user_name": "Sam",
     "model": {"provider": "anthropic", "api_key": API_KEY},
     "home": {"city": "Paris", "latitude": 48.857, "longitude": 2.352, "country_code": "FR"},
-    "app": {"guides": True, "meals": True, "location": False},
+    # The groups' defaults, the food journal, and the calendar to connect later.
+    "features": [
+        "lineup",
+        "memory",
+        "dreams",
+        "foresight",
+        "autonomy",
+        "guides",
+        "meals",
+        "departure",
+        "web_pages",
+        "calendar",
+    ],
     "telegram": {"token": BOT, "chat_id": "4242"},
 }
 
@@ -482,10 +494,84 @@ def test_the_answers_write_the_env_the_terminal_wizard_writes(page):
         "TELEGRAM_CHAT_IDS": "4242",
         "HUB_ENABLED": "true",
         "HUB_PUSH": "off",
+        "DREAMS_ENABLED": "true",
+        "FORESIGHT_ENABLED": "true",
+        "STANDING_APPROVALS": "true",
         "GUIDES_ENABLED": "true",
         "MEALS_ENABLED": "true",
+        # Telegram is connected by its token; the calendar waits for its login.
+        "WANTED_FEATURES": "calendar",
     }
     assert path.read_text().startswith("# Written by scripts/setup.py")
+
+
+def test_next_everywhere_turns_on_the_groups_defaults():
+    env = web.build_env({"model": {"provider": "anthropic", "api_key": API_KEY}}, address=ADDRESS)
+    on = {k: v for k, v in env.items() if v in {"true", "false", "off", "small"}}
+    assert on == {
+        "HUB_ENABLED": "true",
+        "HUB_PUSH": "off",
+        "DREAMS_ENABLED": "true",
+        "FORESIGHT_ENABLED": "true",
+        "STANDING_APPROVALS": "true",
+        "GUIDES_ENABLED": "true",
+    }
+    assert "WANTED_FEATURES" not in env  # nothing to connect
+
+
+def test_a_group_turned_on_writes_what_needs_no_secret_and_keeps_the_rest_to_connect():
+    everything = [key for key in web.feature_groups.ITEMS]
+    env = web.build_env(
+        {"model": {"provider": "anthropic", "api_key": API_KEY}, "features": everything},
+        address=ADDRESS,
+    )
+    for item in web.feature_groups.ITEMS.values():
+        for key, value in item.on.items():
+            assert env[key] == value, key
+    assert env["WHISPER_MODEL"] == "small" and env["EXTRAS"] == "documents,voice"
+    waiting = env["WANTED_FEATURES"].split(",")
+    assert waiting == [k for k, i in web.feature_groups.ITEMS.items() if i.connect]
+    # No secret, no account was asked: none is written.
+    assert not set(env) & {"MAIL_ACCOUNTS", "CALDAV_URL", "DRIVES", "NOTES_REPO", "HA_TOKEN"}
+
+    # Default-on items left unchecked are turned off; an item brings what it needs.
+    env = web.build_env(
+        {"model": {"provider": "anthropic", "api_key": API_KEY}, "features": ["dev", "foresight"]},
+        address=ADDRESS,
+    )
+    assert env["MEMORY_STORE"] == "off" and env["DEPARTURE_CHECK"] == "false"
+    assert env["WEB_PAGES_ENABLED"] == "false" and "GUIDES_ENABLED" not in env
+    assert env["HUB_DEV"] == "true" and env["WANTED_FEATURES"] == "github"
+    assert env["DREAMS_ENABLED"] == env["FORESIGHT_ENABLED"] == "true"
+    # The app's chat stays: the page pairs the app.
+    assert env["HUB_ENABLED"] == "true"
+
+
+@pytest.mark.parametrize("features", ["mail", ["nope"], [1], ["mail"] * 100, [{"key": "mail"}]])
+def test_features_the_page_does_not_offer_are_sent_back(features):
+    with pytest.raises(web.BadAnswer) as error:
+        web.build_env({**ANSWERS, "features": features}, address=ADDRESS)
+    assert error.value.field == "features"
+
+
+def test_a_compose_only_deploy_offers_no_voice():
+    unavailable = web.COMPOSE_ONLY_UNAVAILABLE
+    offered = {i["key"] for g in web.groups_offered(unavailable) for i in g["items"]}
+    assert offered == set(web.feature_groups.ITEMS) - {"voice", "voice_replies"}
+    with pytest.raises(web.BadAnswer):
+        web.build_env(
+            {**ANSWERS, "features": ["voice_replies"]}, address=ADDRESS, unavailable=unavailable
+        )
+
+
+def test_the_page_gets_the_groups_once_unlocked(page):
+    status, data = page.unlock(page.code)
+    assert status == 200
+    groups = data["groups"]
+    assert [g["key"] for g in groups] == [g.key for g in web.feature_groups.GROUPS]
+    items = {i["key"]: i for g in groups for i in g["items"]}
+    assert items["lineup"]["fixed"] and items["mail"]["connect"] and not items["meals"]["connect"]
+    assert items["dev"]["requires"] == ["github"]
 
 
 def test_the_subscription_is_signed_in_with_its_token_as_the_terminal_does():
@@ -855,4 +941,9 @@ def test_both_languages_have_every_word_the_page_uses():
         f"error_answer_{field}"
         for field in ("api_key", "model_name", "base_url", "subscription_token", "city")
     }
+    # Every group and every item: its name and a line on it.
+    for group in web.feature_groups.GROUPS:
+        used.add(f"group_{group.key}")
+        for item in group.items:
+            used |= {f"item_{item.key}", f"item_{item.key}_hint"}
     assert used <= set(words["en"]), used - set(words["en"])

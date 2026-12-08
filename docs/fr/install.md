@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: b7b0d5d6c212403049a27df7dae51f018509ba1dca9de3d282061072b26d6c0f
+source-sha256: fec6f478e7fb65b6e9ff3a4d324f209e6378676d1e8537f6dd85247cfeabf11e
 ---
 
 # Installer sur un serveur, en une commande
@@ -196,18 +196,27 @@ ordinateur :
    tout serveur compatible OpenAI.
 3. **La maison** : votre ville, cherchée avec Open-Meteo pour la météo et les temps de
    trajet.
-4. **L'app** : l'app Lineup est la façon de lui parler ; les guides, le journal
-   alimentaire et la position s'activent ici ; Telegram aussi, si vous le voulez.
+4. **Ce qu'il fait** : tout ce que fait Lineup, en dix groupes (ce qu'il apprend de vous,
+   où lui parler, mails et agenda, fichiers, maison et voiture, santé et dehors, lieux,
+   travail et code, argent, web), chacun avec un interrupteur **Tout activer** et son
+   détail replié dessous. Ce qui n'a besoin de rien d'autre s'allume tout de suite ; ce
+   qui demande un compte, une clé ou une connexion (une boîte mail, un agenda, un espace
+   de stockage, la voiture...) est marqué **à connecter ensuite** et ne bloque jamais
+   l'installation. **Suivant** garde les valeurs par défaut, un assistant qui marche : ce
+   qu'il apprend de vous (sa mémoire, les rêves de la nuit et vos habitudes, les accords
+   permanents), l'app Lineup, les guides, le point avant de partir et les pages web. Le
+   jeton du bot Telegram peut se donner ici, ou plus tard.
 5. **Associer** : une fois l'agent construit et prêt à répondre, un QR code à scanner avec
    l'app Lineup (un code d'association valable dix minutes, une fois), et un bouton pour
    Lineup sur le web.
 
 Les réponses passent par les étapes de l'assistant d'installation du terminal
 (`scripts/setup.py`), donc `.env` est le même que si vous aviez répondu dans un terminal :
-écrit en mode 600, lisible par root seulement, jamais réaffiché. Les mails, l'agenda, les
-appareils de la maison, WhatsApp et toutes les autres fonctions s'ajoutent ensuite, comme
-dans [setup.md](setup.md#ensuite-ajoutez-ce-que-vous-voulez) (`sudo lineup setup
---terminal`, choisissez **add**).
+écrit en mode 600, lisible par root seulement, jamais réaffiché. Ce qui est à connecter
+ensuite est gardé dans `WANTED_FEATURES` ; l'app le liste tant qu'il n'est pas connecté
+([hub-api.md](../hub-api.md#26-still-to-connect)). Pour en connecter un : `sudo lineup setup
+--terminal`, choisissez **add** : le menu a les mêmes groupes, et ce qui reste à connecter
+y est choisi d'avance ([setup.md](setup.md#ensuite-ajoutez-ce-que-vous-voulez)).
 
 **Comment elle reste à vous** ([la conception](../design/one-click-deploy.md#the-setup-page)) :
 

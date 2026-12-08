@@ -78,9 +78,27 @@ FORMS: dict[str, re.Pattern[str] | set[str]] = {
     "TELEGRAM_CHAT_IDS": re.compile(r"-?\d{1,20}"),
     "HUB_ENABLED": {"true"},
     "HUB_PUSH": {"off"},
+    # The groups (lineup_agent.feature_groups): what needs no secret, as it is turned on
+    # (or off, for what is on by default); what needs one is only named in WANTED_FEATURES.
+    "MEMORY_STORE": {"off"},
+    "DREAMS_ENABLED": {"true"},
+    "FORESIGHT_ENABLED": {"true"},
+    "STANDING_APPROVALS": {"true"},
+    "MEMORY_NOTES": {"true"},
+    "WHISPER_MODEL": {"small"},
+    "SENTINEL": {"true"},
+    "DEPARTURE_ON_LEAVING_HOME": {"true"},
     "GUIDES_ENABLED": {"true"},
     "MEALS_ENABLED": {"true"},
     "LOCATION_ENABLED": {"true"},
+    "LOCATION_PLACE_NAMES": {"true"},
+    "DEPARTURE_CHECK": {"false"},
+    "HUB_DEV": {"true"},
+    "HUB_SESSIONS": {"true"},
+    "HUB_SIGNING": {"true"},
+    "WEB_PAGES_ENABLED": {"false"},
+    "INVESTIGATIONS_ENABLED": {"true"},
+    "WANTED_FEATURES": re.compile(r"[a-z_]{1,30}(,[a-z_]{1,30}){0,59}"),
 }
 # Written by the page, checked, then set by root itself.
 ROOTS_OWN = {
@@ -89,7 +107,7 @@ ROOTS_OWN = {
         "docker-compose.yml:compose/deploy.yml",
         "docker-compose.yml:compose/deploy.yml:compose/ollama.yml",
     },
-    "EXTRAS": {"documents,subscription"},
+    "EXTRAS": {"documents,subscription", "documents,voice", "documents,subscription,voice"},
     "AGENT_DOMAIN": None,  # must be the address root gave
     "PUBLIC_URL": None,
 }
@@ -191,8 +209,14 @@ def render(env: dict[str, str], address: str, acme_ca: str | None = None) -> str
         "AGENT_DOMAIN": address,
         "PUBLIC_URL": f"https://{address}",
     }
+    # The image's optional parts, from the checked settings that need them.
+    extras = ["documents"]
     if env.get("ENGINE") == "subscription":
-        own["EXTRAS"] = "documents,subscription"
+        extras.append("subscription")
+    if env.get("WHISPER_MODEL"):
+        extras.append("voice")
+    if len(extras) > 1:
+        own["EXTRAS"] = ",".join(extras)
     if acme_ca:
         # Kept from /etc/lineup/lineup.conf, so that Caddy keeps the same CA after setup.
         own["ACME_CA"] = acme_ca
@@ -256,6 +280,8 @@ def apply(
         env = checked(read_dropped(drop / "apply.env", uid), address)
         if compose_only and env.get("LLM_PROVIDER") == "ollama" and "LLM_BASE_URL" not in env:
             raise Refused("this model needs a server installed by deploy/install.sh")
+        if compose_only and env.get("WHISPER_MODEL"):
+            raise Refused("voice messages need a server installed by deploy/install.sh")
         mode = 0o600 if out_group is None else 0o640
         write_root_file(out, render(env, address, acme_ca), mode, group=out_group)
         write_root_file(marker, time.strftime("%Y-%m-%dT%H:%M:%SZ\n", time.gmtime()), 0o644)

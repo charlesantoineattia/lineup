@@ -271,7 +271,7 @@ Search with any model, pages read from site to site, hostile pages caught, inves
 
 <!-- category: code -->
 
-For people who code: pull requests and repositories, coding jobs that end in a pull request, a security watch, your Claude Code sessions, handoffs that run by themselves.
+For people who code: pull requests and repositories, coding jobs that end in a pull request, a security watch, your Claude Code sessions, handoffs that run by themselves, your servers.
 
 - **Pull requests waiting for you**: on GitHub, in the briefing or when you ask. _Optional: a GitHub token._ [More](tasks.md#the-notes-repository) <!-- tools: github -->
 - **Your repositories read**: listed, browsed and searched. _Optional: a GitHub token and repository reading turned on._ [More](tasks.md#reading-your-repositories) <!-- tools: repos -->
@@ -289,6 +289,7 @@ For people who code: pull requests and repositories, coding jobs that end in a p
 - **Handoffs that run by themselves**: a note written in the app runs on one of your computers with no one there, signed by the hub's key, and reports back. _Optional: handoff signing and the handoff runner on your computers._ [More](hub.md#handoffs-that-run-by-themselves) <!-- hub: handoff_signing -->
 - **A run answered, re-scoped or copied**: a run that asks is answered, run again with another scope, repository or branch, or copied for another repository, from the app or the chat. _Optional: handoff signing._ [More](hub.md#handoffs-that-run-by-themselves) <!-- tools: handoff_runs -->
 - **Nightly review**: a pull request that fixes what made the agent fail the day before. _Optional: coding jobs and a private copy of this repository._ [More](review.md)
+- **Your servers**: state, metrics, backups, firewalls, a malware scan, Docker projects and their logs at Hostinger or Hetzner Cloud; a restart, a snapshot or a deployment on your yes. _Optional: a hosting API token._ [More](hosting.md) <!-- tools: hosting -->
 
 ## Money
 
@@ -304,12 +305,11 @@ Your investments, read-only, and any bank or accounting tool that has an MCP ser
 
 <!-- category: apps -->
 
-Apple Notes and the iCloud login, any service with an MCP server, your servers at Hostinger or Hetzner Cloud.
+Apple Notes and the iCloud login, any service with an MCP server.
 
 - **Apple Notes**: searched and read. _Optional: an iCloud login._ [More](apple.md) <!-- tools: apple_notes -->
 - **iCloud login from the chat**: when Apple ends the session, the login is redone from a one-time page, never in the chat. _Optional: an iCloud login._ [More](apple.md#when-the-login-expires)
 - **Connectors**: any service that offers a connector for AI assistants (a cloud provider, a rental tool…), logged in once: read freely, a change always shown first, or read-only. _Optional: the service's connector (an MCP server) and a login._ [More](connectors.md) <!-- tools: connectors, mcp_client -->
-- **Your servers**: state, metrics, backups, firewalls, a malware scan, Docker projects and their logs at Hostinger or Hetzner Cloud; a restart, a snapshot or a deployment on your yes. _Optional: a hosting API token._ [More](hosting.md) <!-- tools: hosting -->
 
 ## Security
 

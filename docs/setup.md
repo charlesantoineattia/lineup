@@ -23,9 +23,14 @@ Docker included, and starts Lineup at every boot; or as one block pasted into yo
 provider's form when the server is made.
 
 The wizard (`scripts/setup.py`) needs only Python 3. It asks a short series of questions
-(steps 2 to 5 below), then shows one menu, "what else do you want to set up now?", where
-you can pick nothing. Run it again later and choose **add**: it keeps your `.env` and asks
-only about what you pick. Everything it does can also be done by hand in `.env`:
+(steps 2 to 5 below), then shows one menu, "what else do you want to set up now?", in the
+ten groups of the setup page ([install.md](install.md#the-setup-page)): what it learns from
+you, where to talk to it, mail and calendar, files, home and car, health and outdoors,
+places, work and code, money, the web, then the server. A group's name picks all of it,
+`none` picks nothing. Run it again later and choose **add**: it keeps your `.env` and asks
+only about what you pick; the chats, the voice messages and how the agent is reached are
+in the menu then too, and what the setup page marked "to connect later" is picked by
+default. Everything it does can also be done by hand in `.env`:
 each step below gives the exact lines, [.env.example](../.env.example) lists every setting
 in the same order as this page, and [settings.md](settings.md) is the reference table.
 

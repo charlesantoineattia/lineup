@@ -27,7 +27,7 @@
     <li data-step="you" data-t="step_you"></li>
     <li data-step="model" data-t="step_model"></li>
     <li data-step="home" data-t="step_home"></li>
-    <li data-step="talk" data-t="step_talk"></li>
+    <li data-step="features" data-t="step_features"></li>
     <li data-step="pair" data-t="step_pair"></li>
   </ol>
 
@@ -126,23 +126,21 @@
     </div>
   </form>
 
-  <form class="card" id="talk" hidden novalidate>
-    <h1 data-t="talk_title"></h1>
-    <p data-t="talk_text"></p>
-    <label class="check"><input type="checkbox" id="guides" checked> <span data-t="talk_guides"></span></label>
-    <label class="check"><input type="checkbox" id="meals"> <span data-t="talk_meals"></span></label>
-    <label class="check"><input type="checkbox" id="location"> <span data-t="talk_location"></span></label>
-    <details id="telegram">
-      <summary data-t="tg_title"></summary>
-      <p data-t="tg_text"></p>
+  <form class="card" id="features" hidden novalidate>
+    <h1 data-t="features_title"></h1>
+    <p data-t="features_text"></p>
+    <div id="groups" class="groups"></div>
+    <div id="telegram" class="telegram" hidden>
+      <p class="telegram-title" data-t="tg_title"></p>
+      <p class="hint" data-t="tg_text"></p>
       <label for="tg_token" data-t="tg_token"></label>
       <input id="tg_token" type="password" autocomplete="off" spellcheck="false">
       <p class="hint" data-t="tg_hint"></p>
       <button type="button" id="tg-find" data-t="tg_find"></button>
       <p class="found" id="tg-found" hidden></p>
       <p class="error" id="tg-error" role="alert" hidden></p>
-    </details>
-    <p class="hint" data-t="talk_later"></p>
+    </div>
+    <p class="summary" id="features-summary" aria-live="polite"></p>
     <p class="error" id="finish-error" role="alert" hidden></p>
     <div class="nav">
       <button type="button" class="back" data-back="home" data-t="back"></button>

@@ -174,16 +174,24 @@ At `https://<the server's address>/setup`, in English or French, phone or comput
    a computer with a browser and paste the token, as in the terminal), a model on the
    server with Ollama (not on the Hostinger path), or any OpenAI-compatible server.
 3. **Home**: your town, looked up with Open-Meteo for the weather and travel times.
-4. **The app**: the Lineup app is the way to talk to it; guides, food journal and
-   location are switched on here; Telegram as well, if you want it.
+4. **What it does**: everything Lineup does, in ten groups (what it learns from you,
+   where to talk to it, mail and calendar, files, home and car, health and outdoors,
+   places, work and code, money, the web), each with a **Turn all on** switch and its
+   details folded under it. What needs nothing more turns on at once; what needs an
+   account, a key or a login (a mailbox, a calendar, a drive, the car...) is marked **to
+   connect later** and never holds the setup up. **Next** keeps the defaults, a working
+   assistant: what it learns from you (its memory, the night dreams and your habits,
+   standing approvals), the Lineup app, the guides, the check before you leave and the
+   web pages. Telegram's bot token can be given here, or later.
 5. **Pair**: once the agent is built and answers, a QR code to scan with the Lineup app
    (a pairing code valid ten minutes, once), and a button for Lineup on the web.
 
 The answers go through the terminal wizard's own steps (`scripts/setup.py`), so `.env` is
 the same as if you had answered in a terminal: written mode 600, readable by root only,
-never shown back. Mail, calendar, home devices, WhatsApp and every other feature are added
-afterwards, as in [setup.md](setup.md#then-add-what-you-want) (`sudo lineup setup
---terminal`, choose **add**).
+never shown back. What is to connect later is kept as `WANTED_FEATURES`; the app lists
+it until it is connected ([hub-api.md](hub-api.md#26-still-to-connect)). To connect one:
+`sudo lineup setup --terminal`, choose **add**: the menu has the same groups, and what is
+still to connect is picked by default ([setup.md](setup.md#then-add-what-you-want)).
 
 **How it is kept yours** ([the design](design/one-click-deploy.md#the-setup-page)):
 

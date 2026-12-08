@@ -26,7 +26,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, FastAPI, Request, Response
+from pydantic import SecretStr
 
+from lineup_agent import feature_groups
 from lineup_agent.config import Settings
 from lineup_agent.hub import (
     ROUTE,
@@ -678,6 +680,38 @@ async def list_features(request: Request, me: AppDevice) -> Response:
     language = _language(request)
     features = [_as_json(request.app, feature, language) for feature in FEATURES]
     return respond(request, {"features": features})
+
+
+def _setting(settings: Settings) -> Callable[[str], object]:
+    def value(name: str) -> object:
+        found = getattr(settings, name.lower(), None)
+        return found.get_secret_value() if isinstance(found, SecretStr) else found
+
+    return value
+
+
+@router.get("/to-connect")
+async def to_connect(request: Request, me: AppDevice) -> Response:
+    """What the user chose at setup that still needs an account, a key or a login
+    (``WANTED_FEATURES``, docs/hub-api.md §2.6), read against ``.env`` as the server
+    started: a feature the app turned off is not one to connect again."""
+    held = switches(request.app)
+    settings = held.env if held else request.app.state.settings
+    language = _language(request)
+    items = []
+    for item in feature_groups.still_to_connect(settings.wanted_features, _setting(settings)):
+        group = feature_groups.GROUP_OF[item.key]
+        items.append(
+            {
+                "key": item.key,
+                "label": item.label.get(language) or item.label["en"],
+                "group": group.key,
+                "group_label": group.label.get(language) or group.label["en"],
+                "wizard": item.wizard,
+                "doc": item.doc,
+            }
+        )
+    return respond(request, {"count": len(items), "items": items})
 
 
 @router.put("/features/{name}")
