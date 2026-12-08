@@ -403,6 +403,8 @@ def test_the_features_pages_are_built_in_both_languages(out):
     assert 'href="/docs/#security-model"' in (out / "en" / "index.html").read_text()
     french = (out / "fr" / "index.html").read_text()
     assert re.search(r'href="/fr/docs/#[^"]+"', french) and 'href="/docs/' not in french
+    assert 'href="/fr/docs/faq/#quest-ce-qui-sort-de-mon-serveur-"' in french
+    assert 'href="/docs/faq/#what-leaves-my-server"' in (out / "en" / "index.html").read_text()
 
 
 # --- The French docs ----------------------------------------------------------------------

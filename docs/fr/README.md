@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: 8add0bff66b4c214ea89b4d054177e650c7878729b5d047ba25479f23ad31024
+source-sha256: d767ff3f3d7aaeabaff9b8b54b0131307165080303ce0b32d9c568ebeb0d3caa
 ---
 
 # Lineup
@@ -55,6 +55,19 @@ assistant vocal avec vos appareils : instantanée et locale. Cet agent s'occupe 
 demande de réfléchir : les demandes en plusieurs étapes, les questions sur la maison et
 votre journée, un point du matin, des choses à chercher, lire, ranger ou préparer, et ce
 que vous aimeriez qu'on vous dise sans avoir à demander.
+
+**Nous ne détenons jamais vos données.** Lineup tourne sur votre serveur, avec vos comptes :
+le projet n'a aucune copie de quoi que ce soit, et aucun moyen d'y entrer. Vos mails et vos
+fichiers restent là où ils sont déjà (Google, iCloud, Microsoft…) et y sont lus. Le
+fournisseur de modèle que vous choisissez voit vos questions et ce que Lineup lit pour y
+répondre, comme avec n'importe quel assistant d'IA ; avec un modèle local, rien ne sort du
+tout. La liste complète : [ce qui sort de mon serveur](faq.md#quest-ce-qui-sort-de-mon-serveur-).
+
+À venir, pour que personne n'ait besoin d'un terminal : un bouton qui crée le serveur dans
+votre propre compte chez un hébergeur, avec une page de configuration dans le navigateur,
+puis une installation en un clic sur les serveurs de la maison (Umbrel, CasaOS, Synology,
+Home Assistant). Rien de cela n'existe encore ; le plan est dans
+[docs/design/one-click-deploy.md](../design/one-click-deploy.md).
 
 ## Démarrage rapide
 
@@ -477,7 +490,11 @@ documentation aussi : [CONTRIBUTING.md](../../CONTRIBUTING.md).
 - [ ] Les agendas et les boîtes mail qui demandent OAuth (Google Agenda, Microsoft 365, Outlook.com)
 - [ ] Des connecteurs pour les serveurs MCP qui tournent en commande locale
 - [ ] En option : le serveur MCP de Home Assistant à la place des outils REST
-- [ ] Un paquet en module complémentaire Home Assistant
+- [ ] Un bouton de déploiement qui crée le serveur dans le propre compte d'hébergement de
+  l'utilisateur, et une page de configuration dans le navigateur au lieu de l'assistant
+  d'installation dans le terminal ([conception](../design/one-click-deploy.md))
+- [ ] Des installations en un clic : Umbrel, CasaOS, Synology, un module complémentaire
+  Home Assistant
 - [ ] Une limite du nombre de demandes
 
 ## Mécènes

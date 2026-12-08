@@ -1,6 +1,6 @@
 ---
 source: docs/faq.md
-source-sha256: 4a46f4d76a5134475412feb1c9b5ce54d52ea215830f53b65d6cf0f736f04618
+source-sha256: f817fac6fdc6e21949101beb75c1f17183f542114a12bcc26edfd4dc1d0c63c8
 ---
 
 # Questions fréquentes
@@ -85,7 +85,10 @@ vous ne l'allumez pas, et sa page dit ce qu'elle appelle.
 ## Qu'est-ce qui sort de mon serveur ?
 
 Tout ce que Lineup garde (mémoire, journal, conversations, tâches, notes, les données du
-hub) reste sur votre serveur. Ce qui sort, et seulement quand la fonction est allumée :
+hub) reste sur votre serveur. Le projet n'en détient rien : il ne fait tourner aucun serveur
+qui voit vos conversations, et la seule chose qu'il fait tourner pour vous est le relais
+des notifications push de l'app publiée, qui ne voit aucun texte (plus bas). Ce qui sort,
+et seulement quand la fonction est allumée :
 
 - **Le fournisseur du modèle** reçoit chaque conversation avec ce que les outils y ont
   renvoyé (un mail lu, une page, un événement d'agenda). Avec le moteur par abonnement,

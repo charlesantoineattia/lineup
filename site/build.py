@@ -312,6 +312,7 @@ def build(
             "docs_url": links[lang].resolve("README.md", "README.md"),
             "setup_url": links[lang].resolve("docs/setup.md", "README.md"),
             "security_url": links[lang].resolve("README.md#security-model", "README.md"),
+            "leaves_url": links[lang].resolve("docs/faq.md#what-leaves-my-server", "README.md"),
             "shared_host": shared_host,
             "features_all": words[lang]["features_all"].format(count=len(page.features)),
         }
