@@ -64,6 +64,12 @@ them, `pip install -e ".[dev]"` does on a computer):
   `data:` address no link at all.
 - **Code is coloured on the server**, by Pygments' classes and the site's stylesheet: no
   script for it.
+- **Every code block has a Copy button** (`site/src/assets/copy.js`, also on the landing
+  page's cloud config and install command). It copies the block's text exactly, through
+  the Clipboard API or, where that is missing, a selected text area and `execCommand`; it
+  reads "Copied ✓" for two seconds and a live region says it. On the landing page, "Copy
+  the block" pressed before "Make my block" makes the block first, and the block cannot be
+  selected by hand until it holds the hash: no block without one reaches the clipboard.
 - **Search runs in the browser.** The build writes an index of every section, one per
   language (`/assets/docs-index.<en|fr>.<hash>.js`; the French one also holds the pages
   with no twin), which `site/src/assets/docs.js` loads the first time the

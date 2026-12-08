@@ -127,7 +127,11 @@
       "all_features": "Every feature, by category",
       "more": "More",
       "footer": "This site sets no cookies and loads nothing from anywhere else.",
-      "source_code": "Source code"
+      "source_code": "Source code",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copy_said": "Copied to the clipboard.",
+      "copy_failed": "Could not copy: the text is selected, copy it by hand."
     },
     "fr": {
       "lang_name": "Français",
@@ -150,7 +154,11 @@
       "all_features": "Toutes les fonctions, par catégorie",
       "more": "Autres pages",
       "footer": "Ce site ne pose aucun cookie et ne charge rien depuis ailleurs.",
-      "source_code": "Code source"
+      "source_code": "Code source",
+      "copy": "Copier",
+      "copied": "Copié",
+      "copy_said": "Copié dans le presse-papiers.",
+      "copy_failed": "Impossible de copier : le texte est sélectionné, copiez-le à la main."
     }
   }
 }

@@ -185,6 +185,12 @@
   align-items: start;
 }
 
+/* A long code line scrolls inside its block instead of widening the page on a phone */
+.docs-main {
+  width: 100%;
+  min-width: 0;
+}
+
 .docs-side,
 .docs-toc {
   position: sticky;
@@ -251,8 +257,7 @@
   padding-left: 22px;
 }
 
-.docs-search label,
-.visually-hidden {
+.docs-search label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -435,6 +440,14 @@
   overflow-x: auto;
   font-size: 14px;
   line-height: 1.5;
+}
+
+.prose pre:has(+ .copy-row) {
+  margin-bottom: 0;
+}
+
+.prose .copy-row {
+  margin: 8px 0 16px;
 }
 
 .prose pre code {

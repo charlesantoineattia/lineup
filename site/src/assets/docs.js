@@ -1,6 +1,9 @@
 // The docs' search and menu. The index is a module site/build.py writes from the docs
 // (data-index on the search field), loaded the first time the field is used. Results are
-// built with textContent only: the index holds the docs' words, never markup.
+// built with textContent only: the index holds the docs' words, never markup. Every code
+// block gets a Copy button (copy.js).
+
+import { addCopyButtons } from "./copy.js";
 
 const MAX_RESULTS = 12;
 const CONTEXT = 70;
@@ -95,6 +98,7 @@ function results(doc, list, status, index, query, words) {
 
 function start(doc) {
   doc.documentElement.classList.add("js");
+  addCopyButtons(doc, doc.querySelectorAll(".prose pre"), doc.getElementById("copy-status"));
   const menu = doc.getElementById("docs-menu");
   const nav = doc.getElementById("docs-nav");
   if (menu && nav) {
