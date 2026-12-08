@@ -39,7 +39,7 @@ services:
       BROWSER_HOME_PROXY: http://10.89.44.40:1055
 
   browser-home:
-    image: tailscale/tailscale:stable
+    image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
     hostname: ${BROWSER_HOME_TS_HOSTNAME:-agent-browser}
     entrypoint: ["/bin/sh", "/opt/agent/browser-home.sh"]
     cap_add: [NET_ADMIN]
@@ -67,6 +67,8 @@ services:
   # network, the rules that refuse the proxy any private address; the proxy itself runs as
   # its own user, without it.
   browser-home-proxy:
+    # Published with each release, pulled when missing; `up --build` builds it here.
+    image: ghcr.io/robinalexandre/lineup-home-proxy:${LINEUP_IMAGE_TAG:-latest}
     build: ./compose/browser/home-proxy
     cap_add: [NET_ADMIN]
     network_mode: service:browser-home

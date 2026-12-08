@@ -59,6 +59,63 @@ keeping the coder container of the [coding jobs](jobs.md#updating-without-ending
 running unless it changed). What to back up:
 [setup.md, step 6](setup.md#6-check-update-back-up).
 
+## The images
+
+Nothing has to be built on the server: every image Lineup makes is published with each
+release, and every other one is pinned by digest.
+
+**Ours** are built by [.github/workflows/images.yml](../.github/workflows/images.yml) for
+each version tag (`v1.2.3`), for `linux/amd64` and `linux/arm64`, with their build
+provenance and software bill of materials, at `ghcr.io/robinalexandre/lineup*`. Each gets
+the release's tags: `1.2.3`, `1.2`, `1` and `latest`. The Compose files name them next
+to their `build:`, so `up` pulls one that is not on the machine yet (`LINEUP_IMAGE_TAG`
+picks the release, `latest` by default) and `up --build` builds it from the checkout
+instead, for a change of your own or a coder with your repositories' tools. When an image
+cannot be pulled, Compose builds it.
+
+**Theirs** are written `name:tag@sha256:<digest>`: the tag says what it follows (`caddy:2`,
+a version), the digest what runs, the same on every server until the pin moves. The digest
+is the multi-platform index's: each machine pulls the build for its own processor.
+`python3 scripts/pin_images.py` moves every pin to its tag's newest build (a security fix of
+`caddy:2`), `python3 scripts/pin_images.py caddy` only those whose name holds `caddy`; to
+take another version, change the tag and run it. `--check` fails on an image left unpinned
+(the tests run it), `--sizes` gives each one's download per platform. It asks the
+registries directly, no Docker needed. Review the diff and run the stack before you merge
+a bump.
+
+| Image | Made by | Download, amd64 / arm64 | Pulled |
+|---|---|---|---|
+| `ghcr.io/robinalexandre/lineup` (the agent, the hub, Lineup on the web, the setup page) | us | 186 / 185 MB | always (with `compose/prebuilt.yml`, the install and Hostinger) |
+| `ghcr.io/robinalexandre/lineup:<tag>-full` (every optional part, `adb`) | us | 360 / 326 MB | instead of the one above, when `AGENT_VARIANT=full` (voice messages on the install) |
+| `ghcr.io/robinalexandre/lineup-coder` | us | 533 / 534 MB | coding jobs (`compose/coder.yml`) |
+| `ghcr.io/robinalexandre/lineup-home-proxy` | us | 5 / 6 MB | the remote browser's home exit (`compose/browser-home.yml`) |
+| the knowledge base (`compose/kb.yml`) | us, from [claude-code-kit](https://github.com/robinalexandre/claude-code-kit) at a fixed commit | built here | knowledge base |
+| `caddy:2` | Caddy | 25 / 24 MB | always on a server (`compose/deploy.yml`, `compose/caddy.yml`, Hostinger); the remote browser's gate |
+| `python:3.13-slim` | Python | 43 / 43 MB | the install's setup page, until setup is done |
+| `alpine:3.20` | Alpine | 4 / 4 MB | Hostinger: finds the server's address at each start |
+| `tailscale/tailscale:stable` | Tailscale | 64 / 59 MB | a server at home on Tailscale; `compose/tailscale.yml`; the browser's home exit |
+| `cloudflare/cloudflared:latest` | Cloudflare | 30 / 29 MB | a Cloudflare tunnel |
+| `devlikeapro/waha:latest` | WAHA | 1066 MB / none | WhatsApp, also on Hostinger once switched on in the app (arm64: WAHA's own `arm` tag, `WAHA_IMAGE`) |
+| `searxng/searxng:latest` | SearXNG | 104 / 101 MB | web search on your own SearXNG |
+| `ollama/ollama:latest` | Ollama | 3473 / 2570 MB | a local model |
+| `rclone/rclone:1.75.1` | rclone | 34 / 32 MB | file drives |
+| `lscr.io/linuxserver/chrome` | LinuxServer.io | 1133 / 1088 MB | the remote browser, also on Hostinger once switched on in the app (with Squid, socat and Caddy below) |
+| `ubuntu/squid:6.6-24.04_edge` | Canonical | 79 / 75 MB | the remote browser (its filtering proxy) |
+| `busybox:1.37` | BusyBox | 2 / 2 MB | the remote browser (writes the proxy's lists, then exits) |
+| `alpine/socat:1.8.0.3` | Alpine | 4 / 5 MB | the remote browser (its control port's relay) |
+| `authelia/authelia:4.39.28` | Authelia | 28 / 26 MB | the remote browser's login page |
+| `qmcgaw/gluetun:v3.41.3` | Gluetun | 15 / 15 MB | the remote browser through a VPN |
+
+Downloads are the compressed layers, measured on 2026-12-08 (ours: built from this
+page's commit, before the first release that publishes them); unpacked, an image takes two to three times that on disk.
+Pulled "always" means
+by every install; the rest only when the feature is on, i.e. its file is in `COMPOSE_FILE`.
+
+On a server installed with [deploy/install.sh](install.md), `lineup` pulls the images of
+the release checked out (`latest` on `main`), and `lineup update` fetches the newest ones;
+`lineup start --build`, `lineup update --build` or `LINEUP_BUILD=yes` in
+`/etc/lineup/lineup.conf` build them from the code instead.
+
 ## Without Docker
 
 On Debian and Ubuntu, first `sudo apt install python3-venv libpango-1.0-0 libpangoft2-1.0-0`

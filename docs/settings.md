@@ -39,7 +39,10 @@ Two kinds of settings share `.env`:
 | `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` *(Compose)* | `docker-compose.yml` | The files of `compose/` in use, joined with `:` ([setup.md](setup.md#4-reaching-the-agent)). |
 | `EXTRAS` *(Compose)* | `documents` | Optional parts built into the image, comma-separated: `documents`, `video`, `subscription`, `voice`, `icloud`, `browser`, `devices` (or `petkit`, `android-tv`, `apple`), `curation`, `investments`. Rebuild after changing it. |
 | `SYSTEM_PACKAGES` *(Compose)* | empty | Debian packages added to the image, e.g. `adb` for the TV navigator. |
-| `AGENT_IMAGE` *(Compose)* | `ghcr.io/robinalexandre/lineup:latest` | With `compose/prebuilt.yml`: the published image to run instead of building one, best the release checked out (`:1.2.3`). It has the default `EXTRAS` and no `SYSTEM_PACKAGES` ([setup.md](setup.md#a-prebuilt-image)). |
+| `LINEUP_IMAGE_TAG` *(Compose)* | `latest` | The release of the images Lineup publishes and Compose pulls instead of building them (the agent with `compose/prebuilt.yml`, the coder, the home proxy), best the one checked out (`1.2.3`); `lineup` sets it on a release's tag ([deployment.md](deployment.md#the-images)). |
+| `AGENT_VARIANT` *(Compose)* | empty | With `compose/prebuilt.yml`: empty for the default published agent (`documents`, `subscription`), `full` for the one with every part of `EXTRAS` and `adb`. The setup page and the wizard set it. |
+| `AGENT_IMAGE` *(Compose)* | `ghcr.io/robinalexandre/lineup:latest` | With `compose/prebuilt.yml`: another image to run altogether; its `EXTRAS` and `SYSTEM_PACKAGES` are its own ([setup.md](setup.md#a-prebuilt-image)). |
+| `CODER_IMAGE` *(Compose)* | `ghcr.io/robinalexandre/lineup-coder:latest` | The coder's image ([jobs.md](jobs.md)), e.g. one of your own built `FROM` it with your repositories' tools. |
 | `DATA_DIR` | `data` | Where the agent keeps what must survive a restart; the `agent_data` volume in Docker (leave it as it is there). See [below](#what-the-agent-keeps-on-disk). |
 
 ### The model

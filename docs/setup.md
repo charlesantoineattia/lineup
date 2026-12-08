@@ -108,21 +108,22 @@ and name the release you checked out:
 ```bash
 COMPOSE_PATH_SEPARATOR=:
 COMPOSE_FILE=docker-compose.yml:compose/prebuilt.yml
-AGENT_IMAGE=ghcr.io/robinalexandre/lineup:1.2.3
+LINEUP_IMAGE_TAG=1.2.3
 ```
 
-The command stays `scripts/dc up -d --build`: the agent is pulled instead of built, the
-other containers as before. Mind:
+The command becomes `scripts/dc up -d`: the agent is pulled instead of built. Mind:
 
 - The image has documents, Claude on your subscription and the remote browser's driver
   (`EXTRAS=documents,subscription,browser`, no `SYSTEM_PACKAGES`). For voice messages, home
-  devices' libraries, iCloud or the investments, build it here; the wizard says so when it
-  sees both.
-- Keep the checkout and the image on the same release (`git checkout v1.2.3` and
-  `:1.2.3`): the Compose files and scripts come from the checkout. `:latest` follows the
-  newest release, at each `up`.
-- The coding jobs' coder container (`compose/coder.yml`) is still built here.
-- No image exists before the first release.
+  devices' libraries, iCloud, the investments or `adb`, the `full` variant has every part:
+  `AGENT_VARIANT=full` (the wizard sets it). With parts of your own, build it here; the
+  wizard says so when it sees both.
+- Keep the checkout and the images on the same release (`git checkout v1.2.3` and
+  `LINEUP_IMAGE_TAG=1.2.3`): the Compose files and scripts come from the checkout.
+  `latest` follows the newest release, at each `up`.
+- The other images Lineup makes (the coding jobs' coder, the remote browser's home proxy)
+  are pulled too, with or without this file; `--build` builds them here
+  ([deployment.md](deployment.md#the-images)).
 
 ## 2. The model
 

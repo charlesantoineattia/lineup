@@ -110,7 +110,9 @@ Little, for the agent itself: one Python process, with the model running at the 
 - **A local model** needs hardware for the model itself, usually a separate, stronger
   machine running Ollama or LM Studio that the agent reaches over the network
   ([setup.md](setup.md#2-the-model)).
-- The Docker image is built on your machine: no prebuilt image is published yet.
+- Lineup's Docker images are published ready-made for amd64 and arm64 with each release:
+  nothing is built on your machine unless you ask
+  ([deployment.md](deployment.md#the-images)).
 
 ## Which platforms are supported?
 

@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: 927a9843098edf2f09612c33425932ba7611ac5603912df7aff37e7ce23bfb31
+source-sha256: ffac880f30fd221a0d967abb8945976af70c43e57b2aaecb591ecdde6d96ef9c
 ---
 
 # Installer sur un serveur, en une commande
@@ -18,8 +18,8 @@ fait peut se faire à la main à partir de là.
   Hostinger, OVHcloud, Scaleway, Linode, ou un ordinateur à la maison.
 - **La mémoire et le disque selon ce que vous voulez lui faire faire** :
   [quelle taille de serveur](#quelle-taille-de-serveur), ci-dessous. Avec moins de 3,5 Go
-  de mémoire et sans swap, l'installation ajoute un fichier de swap de 2 Go, dont la
-  première construction a besoin.
+  de mémoire et sans swap, l'installation ajoute un fichier de swap de 2 Go. Rien n'est
+  construit sur le serveur : les images de Lineup sont téléchargées, toutes prêtes.
 - **Les ports 80 et 443** ouverts vers le serveur (dans le pare-feu de l'hébergeur, si
   vous en utilisez un), pour son certificat HTTPS et la page ; et le 22 pour SSH. Un
   serveur à la maison n'en a besoin d'aucun : [un serveur à la maison](#un-serveur-à-la-maison).
@@ -271,7 +271,7 @@ ordinateur :
    qu'il apprend de vous (sa mémoire, les rêves de la nuit et vos habitudes, les accords
    permanents), l'app Lineup, les guides, le point avant de partir et les pages web. Le
    jeton du bot Telegram peut se donner ici, ou plus tard.
-5. **Associer** : une fois l'agent construit et prêt à répondre, un QR code à scanner avec
+5. **Associer** : une fois l'agent démarré et prêt à répondre, un QR code à scanner avec
    l'app Lineup (un code d'association valable dix minutes, une fois), et un bouton pour
    Lineup sur le web.
 
@@ -414,11 +414,14 @@ ce qui est déjà là :
    démarrage, et `lineup-apply.path`, qui prend les réponses de la page d'installation.
 8. Ouvre la page d'installation : Caddy et la page, dans un simple conteneur Python avec le
    code monté en lecture seule, pour qu'elle s'ouvre en quelques secondes pendant que
-   l'image de l'agent se construit plus tard.
+   l'image de l'agent est téléchargée plus tard.
 
-Quand la page a les réponses, `lineup apply` les met dans `/opt/lineup/.env`, construit
-l'agent et le démarre derrière le même Caddy ; quand l'installation est finie, il supprime
-la page.
+Quand la page a les réponses, `lineup apply` les met dans `/opt/lineup/.env`, télécharge
+l'image publiée de l'agent (la version récupérée, `latest` sur `main` ; avec les messages
+vocaux, la variante qui les a) et le démarre derrière le même Caddy ; quand l'installation
+est finie, il supprime la page. Toutes les images sont téléchargées, aucune construite
+([deployment.md](../deployment.md#the-images)) ; `LINEUP_BUILD=yes` les construit à partir
+du code à la place, pour les développeurs.
 
 Rien d'autre n'est changé : aucun utilisateur ajouté, aucune règle de pare-feu, aucun
 réglage SSH.
@@ -437,6 +440,7 @@ Les réglages, dans l'environnement ou dans `/etc/lineup/install.env` :
 | `LINEUP_HTTPS` | demandé pour une adresse privée | `tailscale` ou `lan-http` ([un serveur à la maison](#un-serveur-à-la-maison)). |
 | `LINEUP_ACCEPT_HTTP` | aucun | `yes` : vous acceptez de ne pas avoir HTTPS sur le réseau local (`lan-http` en a besoin). |
 | `LINEUP_TAILSCALE_AUTHKEY` | demandé | Une clé d'authentification Tailscale ; dans l'environnement seulement, jamais dans `install.env`. |
+| `LINEUP_BUILD` | aucun | `yes` : les images sont construites sur le serveur à partir du code, jamais téléchargées (gardé dans `/etc/lineup/lineup.conf`). Une construction prend des minutes et de la mémoire. |
 
 ## La commande lineup
 
@@ -449,12 +453,13 @@ En root (`sudo lineup ...`) :
 | `lineup setup-code` | Le code créé sur ce serveur, tant que la page est ouverte. |
 | `lineup setup-close` | Ferme la page d'installation tout de suite ; fait tout seul 30 minutes après l'envoi de vos réponses. |
 | `lineup setup --reopen` | Sur un serveur déjà installé : la page à nouveau, depuis le début, avec un nouveau code ; le `.env` actuel est mis de côté sous `.env.before-reopen-<date>`. La seule façon de faire prendre les réponses de la page une seconde fois. |
-| `lineup setup --terminal` | Les questions de [setup.md](setup.md) ici à la place (`scripts/setup.py`), puis construit et démarre l'agent. Relancé : ajouter des fonctions, ou tout recommencer. |
+| `lineup setup --terminal` | Les questions de [setup.md](setup.md) ici à la place (`scripts/setup.py`), puis télécharge les images et démarre l'agent. Relancé : ajouter des fonctions, ou tout recommencer. |
 | `lineup status` | Ce qui tourne, et si l'agent répond. |
 | `lineup logs` | Le journal de l'agent, au fil de l'eau (Ctrl-C pour arrêter). |
 | `lineup diagnose` | Un fichier à transmettre en cas de blocage (ci-dessous), dans `/root`, lisible par root seulement. |
 | `lineup start`, `lineup stop` | Le démarrer ou l'arrêter. |
-| `lineup update` | Récupère le code le plus récent de la branche, reconstruit, redémarre. Sur une version, `git -C /opt/lineup checkout v1.2.3` d'abord. |
+| `lineup update` | Récupère le code le plus récent de la branche et les images les plus récentes, redémarre. Sur une version, `git -C /opt/lineup checkout v1.2.3` d'abord : les images la suivent. |
+| `--build` | Après `start`, `update` ou `setup --terminal` : construit les images ici à partir du code au lieu de les télécharger, cette fois-ci (`LINEUP_BUILD=yes` : toujours). |
 
 Tout le reste marche comme dans [setup.md](setup.md) : `cd /opt/lineup` puis
 `scripts/dc`, `python3 scripts/setup.py`, les commandes de la documentation.

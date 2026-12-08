@@ -61,7 +61,7 @@ def test_it_runs_the_published_image_pinned_to_its_major_version():
     assert not any("build" in s for s in SERVICES.values())  # nothing is built there
     # A version tag v1.2.3 publishes :1 too, so the file's tag exists from the first release.
     workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "images.yml").read_text())
-    meta = next(s for s in workflow["jobs"]["agent"]["steps"] if s.get("id") == "meta")
+    meta = next(s for s in workflow["jobs"]["image"]["steps"] if s.get("id") == "meta")
     assert "type=semver,pattern={{major}}" in meta["with"]["tags"]
 
 
@@ -663,10 +663,9 @@ def test_the_page_offers_only_what_the_published_image_runs():
 
 def test_the_published_image_has_claude_code_in_it():
     workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "images.yml").read_text())
-    build = next(
-        s for s in workflow["jobs"]["agent"]["steps"] if "build-push-action" in s.get("uses", "")
-    )
-    args = dict(line.split("=", 1) for line in build["with"]["build-args"].split())
+    agent = next(e for e in workflow["jobs"]["image"]["strategy"]["matrix"]["include"])
+    assert (agent["name"], agent["image"], agent["suffix"]) == ("agent", "lineup", "")
+    args = dict(line.split("=", 1) for line in agent["build-args"].split())
     assert set(args["EXTRAS"].split(",")) == web.wizard.PUBLISHED_EXTRAS
     assert "subscription" in web.wizard.PUBLISHED_EXTRAS
     pyproject = (ROOT / "pyproject.toml").read_text()
@@ -728,7 +727,8 @@ def test_the_subscription_goes_from_the_page_to_the_agent_through_the_warden(war
     )
     assert env["ENGINE"] == "subscription" and env["CLAUDE_CODE_OAUTH_TOKEN"] == TOKEN
     assert env["LLM_PROVIDER"] == "anthropic" and "LLM_API_KEY" not in env
-    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/deploy.yml"  # no other container
+    # No other container.
+    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/prebuilt.yml:compose/deploy.yml"
     info = (warden.config / ".env").stat()
     assert stat.S_IMODE(info.st_mode) == 0o640 and info.st_gid == GID  # root's, the agent reads
     assert (warden.status / "apply-status").read_text() == "ready\n"

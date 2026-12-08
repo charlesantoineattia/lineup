@@ -64,6 +64,7 @@ def test_the_install_reads_only_its_own_settings_from_the_cloud_config():
         "SETUP_HASH",
         "HTTPS",
         "ACCEPT_HTTP",
+        "BUILD",
     }
     # A Tailscale key never comes from user data, which stays readable on the server.
     assert "TAILSCALE_AUTHKEY" not in read.group(0)
@@ -162,7 +163,7 @@ def test_the_page_is_closed_once_nothing_would_close_it(tmp_path, timers, pendin
     start = script[script.index("  start)") : script.index("  stop)")]
     assert '[ -d "$DROP" ] && [ -e "$STATUS/applied" ] && { [ "${2:-}" = --boot ]' in start
     assert "-mmin +30" in start and "! close_pending; }; then" in start
-    assert start.index("close_page") < start.index("\n    start\n")
+    assert start.index("close_page") < start.index('\n    start "${2:-}"\n')
     assert '[ -z "${LINEUP_ADDRESS:-}" ] || setup_compose rm -sf setup' in script
     function = re.search(r"^close_pending\(\) \{\n.*?^\}\n", script, re.S | re.M)
     assert function

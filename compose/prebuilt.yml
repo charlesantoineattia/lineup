@@ -1,11 +1,13 @@
 # The agent from its published image instead of a build on this machine: no build tools,
 # minutes saved, the same image on every server (docs/setup.md, "A prebuilt image").
-# It holds documents, the subscription and the remote browser's driver
-# (EXTRAS=documents,subscription,browser, no SYSTEM_PACKAGES): with other parts, leave this
-# file out and build. AGENT_IMAGE picks the release, e.g.
-# ghcr.io/robinalexandre/lineup:1.2.3; each `up` checks the registry for that tag.
+# Two variants per release (.github/workflows/images.yml): the default one holds documents,
+# the subscription and the remote browser's driver (EXTRAS=documents,subscription,browser);
+# AGENT_VARIANT=full holds every optional part and adb (SYSTEM_PACKAGES=adb). With parts of
+# your own, leave this file out and build. LINEUP_IMAGE_TAG picks the release (1.2.3, best
+# the one checked out; latest by default) for every published image; AGENT_IMAGE names
+# another image altogether. Each `up` checks the registry for that tag.
 services:
   agent:
-    image: ${AGENT_IMAGE:-ghcr.io/robinalexandre/lineup:latest}
+    image: ${AGENT_IMAGE:-ghcr.io/robinalexandre/lineup:${LINEUP_IMAGE_TAG:-latest}${AGENT_VARIANT:+-}${AGENT_VARIANT:-}}
     build: !reset null
     pull_policy: always

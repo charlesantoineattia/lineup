@@ -10,8 +10,10 @@
 #   lineup status            what runs, and whether the agent answers
 #   lineup logs              the agent's log (follows it; Ctrl-C to stop)
 #   lineup diagnose          a file to share when stuck, with no secret in it
-#   lineup update            fetch the newest code of the branch, rebuild, restart
+#   lineup update            fetch the newest code of the branch and images, restart
 #   lineup configured        exit 0 once .env is written
+# The images are pulled, never built here; start, update and setup --terminal take --build
+# to build them from the code instead (LINEUP_BUILD=yes in lineup.conf: always).
 set -eu
 
 CONF=/etc/lineup/lineup.conf
@@ -26,7 +28,9 @@ if [ -r "$CONF" ]; then
   LINEUP_ADDRESS=$(sed -n 's/^LINEUP_ADDRESS=//p' "$CONF")
   LINEUP_HTTPS=$(sed -n 's/^LINEUP_HTTPS=//p' "$CONF")
   ACME_CA=$(sed -n 's/^ACME_CA=//p' "$CONF")
+  LINEUP_BUILD=$(sed -n 's/^LINEUP_BUILD=//p' "$CONF")
 fi
+LINEUP_BUILD=${LINEUP_BUILD:-}
 # How HTTPS comes (deploy/install.sh): Caddy's public certificate, a tailnet name through
 # Tailscale, or none on the home network (lan-http).
 LINEUP_HTTPS=${LINEUP_HTTPS:-public}
@@ -60,15 +64,43 @@ wait_healthy() {
   done
 }
 
+building() {
+  [ "${1:-}" = --build ] || [ "$LINEUP_BUILD" = yes ]
+}
+
+stack_env() {
+  # The Compose files of .env, with the agent's published image (compose/prebuilt.yml, the
+  # variant that has the parts .env picks) unless it is built here ($1: --build), or no
+  # published variant has them. Our other images (the coder...) are pulled when missing,
+  # built with --build. On a release's tag, the images of that release.
+  files=$(sed -n 's/^COMPOSE_FILE=//p' .env 2>/dev/null | tr ':' '\n' \
+    | grep -v -x -e 'compose/prebuilt.yml' -e 'docker-compose.yml' -e '' | tr '\n' ':')
+  files=${files%:}
+  if ! building "${1:-}" && variant=$(python3 scripts/setup.py --env .env --image-variant 2>/dev/null); then
+    files="compose/prebuilt.yml${files:+:$files}"
+    AGENT_VARIANT=$variant
+    export AGENT_VARIANT
+  fi
+  COMPOSE_FILE="docker-compose.yml${files:+:$files}"
+  COMPOSE_PATH_SEPARATOR=:
+  export COMPOSE_FILE COMPOSE_PATH_SEPARATOR
+  tag=$(git describe --tags --exact-match 2>/dev/null | sed -n 's/^v\([0-9][0-9.]*\)$/\1/p')
+  if [ -n "$tag" ]; then
+    LINEUP_IMAGE_TAG=$tag
+    export LINEUP_IMAGE_TAG
+  fi
+}
+
 start() {
   if ! configured; then
     say "not set up yet: run  sudo lineup setup"
     return 0
   fi
-  if [ "${1:-}" = --build ]; then
+  stack_env "${1:-}"
+  if building "${1:-}"; then
     scripts/dc up -d --build
   else
-    # At boot: the images are there; a missing one (a first start cut short) is built.
+    # Pulls an image not here yet; one that cannot be pulled is built.
     scripts/dc up -d || scripts/dc up -d --build
   fi
 }
@@ -234,8 +266,12 @@ case "$command" in
         python3 scripts/setup.py --env .env
         chmod 600 .env 2>/dev/null || true
         configured || fail "no .env written: nothing started. Run sudo lineup setup again."
-        say "building and starting (the first build takes a few minutes)"
-        start --build
+        if building "${3:-}"; then
+          say "building and starting (the first build takes a few minutes)"
+        else
+          say "fetching the images and starting (a few minutes the first time)"
+        fi
+        start "${3:-}"
         if wait_healthy 60; then say "the agent answers."; else fail "no answer yet: sudo lineup logs"; fi
         ;;
       --new-code | "")
@@ -287,7 +323,7 @@ case "$command" in
           --out "$LINEUP_DIR/.env" --marker "$STATUS/applied" \
           >"$STATUS/apply.log" 2>&1 \
           && close_later \
-          && scripts/dc up -d --build >>"$STATUS/apply.log" 2>&1; then
+          && start >>"$STATUS/apply.log" 2>&1; then
           echo starting >"$STATUS/apply-status"
           if wait_healthy 60 && python3 deploy/setup_drop.py pair --env .env --status "$STATUS" \
             --marker "$STATUS/applied" >>"$STATUS/apply.log" 2>&1; then
@@ -341,7 +377,7 @@ case "$command" in
       # any more: close_later's timer lives in memory, so a reboot always ends the window.
       close_page
     fi
-    start
+    start "${2:-}"
     ;;
   stop)
     need_root stop
@@ -369,10 +405,17 @@ case "$command" in
   update)
     need_root update
     git pull --ff-only
-    start --build
+    if building "${2:-}"; then
+      start --build
+    else
+      # The newest images of their tags; one that cannot be pulled is built by start.
+      stack_env
+      scripts/dc pull --quiet --ignore-pull-failures || true
+      start
+    fi
     ;;
   *)
-    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,13p;15,16p' "$0" | sed 's/^# \{0,1\}//'
     [ "$command" = help ] || exit 2
     ;;
 esac

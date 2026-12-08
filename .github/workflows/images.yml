@@ -1,9 +1,17 @@
 name: Images
 
-# The agent's image (the hub and Lineup on the web are inside it) for linux/amd64 and
-# linux/arm64, published to the GitHub Container Registry for compose/prebuilt.yml.
+# Every image Lineup builds itself, for linux/amd64 and linux/arm64, published to the GitHub
+# Container Registry so that no install builds anything (docs/deployment.md, "The images"):
+#   ghcr.io/robinalexandre/lineup              the agent (the hub and Lineup on the web are
+#                                              inside it): compose/prebuilt.yml,
+#                                              deploy/hostinger.yml
+#   ghcr.io/robinalexandre/lineup:<tag>-full   the agent with every optional part
+#                                              (AGENT_VARIANT=full)
+#   ghcr.io/robinalexandre/lineup-coder        the coding jobs' container (compose/coder.yml)
+#   ghcr.io/robinalexandre/lineup-home-proxy   the remote browser's way out through home
+#                                              (compose/browser-home.yml)
 # Pushed only for a version tag (v1.2.3) or a run started by hand from the Actions tab;
-# a pull request that changes what the image is made of only builds it, on both platforms.
+# a pull request that changes what an image is made of only builds them, on both platforms.
 on:
   push:
     tags: ["v*"]
@@ -15,6 +23,12 @@ on:
       - pyproject.toml
       - web/lineup/package.json
       - web/lineup/package-lock.json
+      - coder/**
+      - agents/**
+      # The coder downloads Codex with the agent's pins (engine_cli.py).
+      - src/lineup_agent/engine_cli.py
+      - clients/session_upload/session_upload.py
+      - compose/browser/home-proxy/**
       - .github/workflows/images.yml
 
 concurrency:
@@ -25,12 +39,58 @@ permissions:
   contents: read
 
 jobs:
-  agent:
+  image:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # With the subscription extra (the Agent SDK, under 1 MB), so that a deploy that
+          # only runs this image (deploy/hostinger.yml) can answer on a Claude plan too:
+          # Claude Code itself is fetched at the first start, pinned (engine_cli.py). And
+          # the remote browser's driver, for the browser that deploy turns on from the app.
+          - name: agent
+            image: lineup
+            context: .
+            file: Dockerfile
+            suffix: ""
+            build-args: |
+              EXTRAS=documents,subscription,browser
+            title: Lineup agent
+            license: AGPL-3.0-only
+          # Every optional part (scripts/setup.py's FULL_EXTRAS lists the same), so
+          # that whatever the setup page or the wizard picks still needs no build.
+          - name: agent-full
+            image: lineup
+            context: .
+            file: Dockerfile
+            suffix: -full
+            build-args: |
+              EXTRAS=documents,subscription,voice,video,icloud,browser,devices,curation,investments
+              SYSTEM_PACKAGES=adb
+            title: Lineup agent, every optional part
+            license: AGPL-3.0-only
+          - name: coder
+            image: lineup-coder
+            context: .
+            file: coder/Dockerfile
+            suffix: ""
+            build-args: ""
+            title: Lineup coder
+            license: AGPL-3.0-only
+          - name: home-proxy
+            image: lineup-home-proxy
+            context: compose/browser/home-proxy
+            file: compose/browser/home-proxy/Dockerfile
+            suffix: ""
+            build-args: ""
+            title: Lineup home proxy
+            license: AGPL-3.0-only
     env:
       PUBLISH: ${{ github.event_name != 'pull_request' }}
     steps:
@@ -41,9 +101,12 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
-          # v1.2.3 gives 1.2.3, 1.2, 1 (deploy/hostinger.yml runs :1) and latest; a run by
-          # hand gives the branch and the commit.
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          # v1.2.3 gives 1.2.3, 1.2, 1 (deploy/hostinger.yml runs :1) and latest, each with
+          # the variant's suffix; a run by hand gives the branch and the commit.
+          flavor: |
+            latest=false
+            suffix=${{ matrix.suffix }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -52,8 +115,8 @@ jobs:
             type=ref,event=branch
             type=sha
           labels: |
-            org.opencontainers.image.title=Lineup agent
-            org.opencontainers.image.licenses=AGPL-3.0-only
+            org.opencontainers.image.title=${{ matrix.title }}
+            org.opencontainers.image.licenses=${{ matrix.license }}
       - if: env.PUBLISH == 'true'
         uses: docker/login-action@v3
         with:
@@ -62,19 +125,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           platforms: linux/amd64,linux/arm64
-          # With the subscription extra (the Agent SDK, under 1 MB), so that a deploy that
-          # only runs this image (deploy/hostinger.yml) can answer on a Claude plan too:
-          # Claude Code itself is fetched at the first start, pinned (engine_cli.py). And
-          # the remote browser's driver, for the browser that deploy turns on from the app.
-          build-args: |
-            EXTRAS=documents,subscription,browser
+          build-args: ${{ matrix.build-args }}
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           # Where it was built from and what is inside, attached to the image.
           provenance: mode=max
           sbom: true
-          cache-from: type=gha,scope=agent
-          cache-to: type=gha,scope=agent,mode=max
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max

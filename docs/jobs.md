@@ -128,8 +128,11 @@ your own sessions.
   model for its follow-ups; `list_jobs` shows it.
 - **The coder's shell can read its own environment, so the GitHub token's scope is the
   boundary**: give it a fine-grained token limited to the repositories you allow.
-- The image has git, `gh`, Python and Node. Add what your repositories need to build and
-  test to [`coder/Dockerfile`](../coder/Dockerfile).
+- The image (published with each release as `ghcr.io/robinalexandre/lineup-coder`, pulled
+  by `up`) has git, `gh`, Python and Node. Add what your repositories need to build and
+  test to [`coder/Dockerfile`](../coder/Dockerfile), then `scripts/dc up -d --build coder`
+  builds it here; or set `CODER_IMAGE` to an image of your own made `FROM` it
+  ([deployment.md](deployment.md#the-images)).
 - Claude Code's transcripts live on the `coder_work` volume, so a session resumes after a
   restart; a turn cut by a restart is reported as such.
 - At most `CODER_MAX_TURNS` (6) turns run at once; the next ones wait their turn
