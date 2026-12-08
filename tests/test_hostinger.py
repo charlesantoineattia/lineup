@@ -727,8 +727,10 @@ def test_the_subscription_goes_from_the_page_to_the_agent_through_the_warden(war
     )
     assert env["ENGINE"] == "subscription" and env["CLAUDE_CODE_OAUTH_TOKEN"] == TOKEN
     assert env["LLM_PROVIDER"] == "anthropic" and "LLM_API_KEY" not in env
-    # No other container.
-    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/prebuilt.yml:compose/deploy.yml"
+    # No other container but the knowledge base, which this file runs anyway.
+    assert env["COMPOSE_FILE"] == (
+        "docker-compose.yml:compose/prebuilt.yml:compose/deploy.yml:compose/kb.yml"
+    )
     info = (warden.config / ".env").stat()
     assert stat.S_IMODE(info.st_mode) == 0o640 and info.st_gid == GID  # root's, the agent reads
     assert (warden.status / "apply-status").read_text() == "ready\n"

@@ -68,8 +68,8 @@ characters), the memory, and, for each source that is set up:
   due by then (the late ones too) and the flagged ones. Deep sleep never sees them: a
   title can be someone else's words (an invitation), and what deep sleep proposes may end
   in the memory;
-- the notes created in the last 7 days in `DREAMS_NOTES_PATH` of `DREAMS_NOTES_REPO` (the
-  repository your knowledge base indexes, for instance), read with `GITHUB_TOKEN`;
+- the notes created in the last 7 days in `DREAMS_NOTES_PATH` of the notes the knowledge
+  base keeps on the server, or of `DREAMS_NOTES_REPO` when set (read with `GITHUB_TOKEN`);
 - older notes that touch the day from afar: each subject is searched in the
   [knowledge base](knowledge.md), its three closest hits are left out as too obvious, and
   four of the others are drawn. Notes a third party wrote are never searched;
@@ -166,4 +166,4 @@ Heavy nightly work is best spread out: with the [nightly review](review.md) on t
 | `DREAMS_MODEL` | the agent's model | The model of the two calls. |
 | `DREAMS_FAR_EVERY` | `3` | One night in this many reads older days; `0`: never. |
 | `DREAMS_LEAVE_OUT` | unset | Topics never brought up, comma-separated. |
-| `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | unset, `knowledge` | The notes whose last days the dream reads. |
+| `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | unset (the notes on the server), `knowledge` | The notes whose last days the dream reads. |

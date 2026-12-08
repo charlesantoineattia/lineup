@@ -41,6 +41,8 @@ class Item:
     fixed: bool = False
     # An optional part of the image (EXTRAS) it needs.
     extra: str | None = None
+    # The file of compose/ that runs it, by its name (scripts/setup.py, add_file).
+    compose: str | None = None
     # The terminal wizard's menu entry that sets it up (scripts/setup.py, FEATURES).
     wizard: str | None = None
     # Its page in docs/.
@@ -104,11 +106,14 @@ GROUPS: tuple[Group, ...] = (
                 wizard="autonomy",
                 doc="standing-approvals.md",
             ),
+            # The notes on this server: nothing to connect. A notes repository to sync
+            # with is an option of its own (the wizard's question, the page's detail).
             Item(
                 "kb",
                 _l("Your notes (knowledge base)", "Vos notes (base de connaissances)"),
                 hub=("kb",),
-                connect=("KB_URL",),
+                compose="kb",
+                default=True,
                 wizard="knowledge",
                 doc="knowledge.md",
             ),
@@ -117,7 +122,8 @@ GROUPS: tuple[Group, ...] = (
                 _l("Its memory filed by subject", "Sa mémoire rangée par sujet"),
                 hub=("memory_notes",),
                 on={"MEMORY_NOTES": "true"},
-                requires=("github",),
+                requires=("kb",),
+                default=True,
                 wizard="memory-notes",
                 doc="memory-notes.md",
             ),

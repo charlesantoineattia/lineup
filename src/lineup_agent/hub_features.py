@@ -28,7 +28,7 @@ from typing import Any
 from fastapi import APIRouter, FastAPI, Request, Response
 from pydantic import SecretStr
 
-from lineup_agent import feature_groups
+from lineup_agent import feature_groups, kb_store
 from lineup_agent.config import Settings
 from lineup_agent.hub import (
     ROUTE,
@@ -156,7 +156,10 @@ def _sentinel_ready(settings: Settings) -> bool:
 
 
 def _memory_notes_ready(settings: Settings) -> bool:
-    return bool(settings.notes_repo and settings.github_token) and settings.memory_store != "off"
+    """The memory on, and somewhere to write its notes: this server's (kb_store.py) or a
+    notes repository."""
+    where = kb_store.on_server(settings) or bool(settings.notes_repo and settings.github_token)
+    return where and settings.memory_store != "off"
 
 
 FEATURES: tuple[Feature, ...] = (
@@ -264,7 +267,10 @@ FEATURES: tuple[Feature, ...] = (
         "kb",
         "KB_URL",
         {"en": "Knowledge base", "fr": "Base de connaissances"},
-        _wizard("Needs KB_URL and KB_TOKEN", "Il faut KB_URL et KB_TOKEN"),
+        _wizard(
+            "Needs the kb service (compose/kb.yml, KB_URL)",
+            "Il faut le service kb (compose/kb.yml, KB_URL)",
+        ),
         _about(
             "Your notes, searched and drawn as a map.",
             "Tes notes, cherchées et dessinées en carte.",
@@ -448,8 +454,8 @@ FEATURES: tuple[Feature, ...] = (
             "fr": "La mémoire de l'assistant sur la carte des connaissances",
         },
         _wizard(
-            "Needs a notes repository (NOTES_REPO), GITHUB_TOKEN and the memory on",
-            "Il faut un dépôt de notes (NOTES_REPO), GITHUB_TOKEN et la mémoire",
+            "Needs the knowledge base (compose/kb.yml) and the memory on",
+            "Il faut la base de connaissances (compose/kb.yml) et la mémoire",
         ),
         _about(
             "What it remembers, filed by subject among your notes.",

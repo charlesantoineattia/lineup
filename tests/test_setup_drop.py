@@ -158,6 +158,9 @@ def test_every_group_the_page_offers_is_taken_and_nothing_to_connect_brings_a_se
     # The speech model's part of the image, made by root from WHISPER_MODEL.
     assert "WHISPER_MODEL=small" in text and "EXTRAS=documents,voice" in text
     assert "WANTED_FEATURES=" in text and "STANDING_APPROVALS=true" in text
+    # The knowledge base runs: root names its Compose file after its own.
+    kb = "COMPOSE_FILE=docker-compose.yml:compose/prebuilt.yml:compose/deploy.yml:compose/kb.yml"
+    assert f"{kb}\n" in text
     # Everything off that is on by default too.
     reopen(tmp_path)
     env = web.build_env({**answers, "features": []}, address=ADDRESS)
@@ -165,6 +168,26 @@ def test_every_group_the_page_offers_is_taken_and_nothing_to_connect_brings_a_se
     (folder / "apply.env").write_text(web.wizard.render(env))
     assert run(folder, tmp_path)[0] == 0
     assert "MEMORY_STORE=off" in out.read_text()
+    assert "compose/kb.yml" not in out.read_text()
+
+
+def test_the_knowledge_base_synced_with_a_repository_is_taken(folder, tmp_path):
+    answers = {
+        "model": {"provider": "ollama", "model": "m"},
+        "kb_git": {"repo": "someone/notes", "token": "github_pat_reads"},
+    }
+    env = web.build_env(answers, address=ADDRESS)
+    del env["AGENT_API_TOKEN"]
+    (folder / "apply.env").write_text(web.wizard.render(env))
+    code, out = run(folder, tmp_path)
+    assert code == 0
+    text = out.read_text()
+    assert "KB_REPO=someone/notes\n" in text and "KB_GITHUB_TOKEN=github_pat_reads\n" in text
+    files = (
+        "docker-compose.yml:compose/prebuilt.yml:compose/deploy.yml:compose/ollama.yml"
+        ":compose/kb.yml"
+    )
+    assert f"COMPOSE_FILE={files}\n" in text
 
 
 def test_the_settings_the_groups_write_are_on_roots_list_with_their_values():

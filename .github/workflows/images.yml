@@ -10,6 +10,8 @@ name: Images
 #   ghcr.io/robinalexandre/lineup-coder        the coding jobs' container (compose/coder.yml)
 #   ghcr.io/robinalexandre/lineup-home-proxy   the remote browser's way out through home
 #                                              (compose/browser-home.yml)
+#   ghcr.io/robinalexandre/lineup-kb           the knowledge base (compose/kb.yml,
+#                                              deploy/hostinger.yml)
 # Pushed only for a version tag (v1.2.3) or a run started by hand from the Actions tab;
 # a pull request that changes what an image is made of only builds them, on both platforms.
 on:
@@ -29,6 +31,8 @@ on:
       - src/lineup_agent/engine_cli.py
       - clients/session_upload/session_upload.py
       - compose/browser/home-proxy/**
+      # The kb commit it pins.
+      - compose/kb.yml
       - .github/workflows/images.yml
 
 concurrency:
@@ -97,6 +101,16 @@ jobs:
             build-args: ""
             title: Lineup coder
             license: AGPL-3.0-only
+          # The knowledge base: claude-code-kit's kb at the commit compose/kb.yml pins
+          # (tests/test_images.py keeps the two in step); its Dockerfile is the context's.
+          - name: kb
+            image: lineup-kb
+            context: https://github.com/robinalexandre/claude-code-kit.git#eb7d16e9575600dd4e66f14221a4c08f81518b55:skills/kb/package
+            file: ""
+            suffix: ""
+            build-args: ""
+            title: Lineup knowledge base
+            license: MIT
           - name: home-proxy
             image: lineup-home-proxy
             context: compose/browser/home-proxy

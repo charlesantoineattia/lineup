@@ -2,9 +2,10 @@
 procedure (MEMORY_NOTES, docs/memory-notes.md).
 
 ``memory.md`` and ``procedures.md`` stay what the agent reads and the user edits. Their
-notes, in kb's format, sit in their own folder of the notes repository (MEMORY_NOTES_PATH,
-``<assistant>/facts`` by default, the procedures in its ``procedures`` folder), which the kb
-container indexes as one more root: kb names it ``facts``, the hub serves it as
+notes, in kb's format, sit in their own folder of the notes kept on this server
+(kb_store.py, ``assistant/facts``) or of the notes repository (``<assistant>/facts``);
+MEMORY_NOTES_PATH chooses another, and the procedures go in its ``procedures`` folder. The
+kb container indexes it as one more root: kb names it ``facts``, the hub serves it as
 ``assistant`` (hub_kb.py). They are rebuilt from the two files after each change this
 server makes to them and once at startup, so a hand edit shows up at the next change or
 restart. A note's file name ends with a hash of its fact (of its site and job for a
@@ -18,9 +19,9 @@ the fact's text to its topics), committed with the notes, so a fact keeps its to
 its text changes. The facts still without topics (new, or the last call failed) go to the
 model in one call per reconcile; when it fails, their notes have no topics until the next.
 
-The notes hold what memory.md holds, so they are written only where the repository
-encrypts (git-crypt), and a line that looks like it holds a key, a token or a password
-gets no note and never reaches the model.
+The notes hold what memory.md holds, so they are written only on this server or where the
+repository encrypts (git-crypt), and a line that looks like it holds a key, a token or a
+password gets no note and never reaches the model.
 """
 
 from __future__ import annotations
@@ -33,10 +34,10 @@ import re
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
+from typing import Any, Protocol
 
 from lineup_agent.llm import LLMClient
-from lineup_agent.tools.assistant_notes import NotesRepo, holds_secret, slugify
+from lineup_agent.tools.assistant_notes import holds_secret, slugify
 from lineup_agent.tools.memory import PASSWORD, Memory
 from lineup_agent.tools.procedures import sections
 
@@ -82,6 +83,23 @@ _WORKED_ON = re.compile(r"_Worked on ([0-9]{4}-[0-9]{2}-[0-9]{2})\._")
 # The topics of facts by key, for the facts given by key with their text.
 Tagger = Callable[[dict[str, str]], Awaitable[dict[str, list[str]]]]
 Vocabulary = Callable[[], Awaitable[list[str]]]
+
+
+class NotesWriter(Protocol):
+    """Where the notes are written: a GitHub repository (assistant_notes.NotesRepo) or the
+    store on this server (kb_store.NotesStore)."""
+
+    def encrypts(self, path: str) -> bool: ...
+
+    def blob_sha(self, path: str, text: str) -> str: ...
+
+    async def list_paths(
+        self, folder: str, suffix: str | tuple[str, ...] = "", recursive: bool = True
+    ) -> dict[str, str]: ...
+
+    async def text(self, path: str) -> str: ...
+
+    async def commit(self, changes: dict[str, str | None], why: str) -> str: ...
 
 
 def default_folder(assistant_folder: str) -> str:
@@ -382,7 +400,7 @@ class NotesMirror:
     def __init__(
         self,
         source: Memory,
-        writer: NotesRepo,
+        writer: NotesWriter,
         folder: str,
         render: Render,
         what: str,
@@ -492,7 +510,7 @@ class NotesMirror:
 
 
 def build_memory_mirrors(
-    writer: NotesRepo | None,
+    writer: NotesWriter | None,
     memory: Memory | None,
     procedures: Memory | None,
     folder: str,

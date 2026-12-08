@@ -2,23 +2,23 @@
 
 | | |
 |---|---|
-| **What it does** | Searches your own Markdown notes (by text, by meaning, by links) before the agent says it doesn't know. |
-| **What you need** | Docker, a GitHub repository with a `knowledge/` folder of notes, a token that reads it, `compose/kb.yml`. |
-| **Settings** | `KB_REPO`, `KB_GITHUB_TOKEN`, `KB_TOKEN` (`KB_URL` is set by the Compose file); the wizard's `knowledge` item. |
-| **Check it works** | `scripts/dc logs -f kb` shows `index ready` and `recall` is in the startup log's tools; ask what it knows about something you wrote down. |
-| **Verified** | Not run against the real service yet: the test suite only, against simulated services. `compose/kb.yml` was not started. |
+| **What it does** | Searches your own Markdown notes (by text, by meaning, by links) before the agent says it doesn't know. On by default. |
+| **What you need** | Docker and `compose/kb.yml`. The notes are kept on your server; a GitHub repository is optional. About 500 MB of disk for the search model, about 0.6 GB of memory at rest. |
+| **Settings** | None by default. `KB_REPO`, `KB_GITHUB_TOKEN` to sync with a notes repository; `KB_URL`, `KB_STORE_DIR` are set by the Compose file; the wizard's `knowledge` item. |
+| **Check it works** | `scripts/dc logs -f kb` shows `index ready` and `recall` is in the startup log's tools; ask what it knows about something it remembered. |
+| **Verified** | The notes on the server: started with `docker compose` on a Mac (agent and kb built there), a remembered fact found by kb's search, the backup and the export read back. A notes repository: switched to one and cloned. Not run on Hostinger, whose image comes with the next release. |
 
 <img src="images/knowledge-map-dark.webp" width="720" alt="The knowledge map in the Lineup web app: notes as dots grouped by topic, the groups listed beside it.">
 <img src="images/knowledge-search.webp" width="720" alt="The Lineup web app's search: a note and a coding session found by one word.">
 
 The agent can search your own notes before it says it doesn't know: what you decided, how
 your projects, servers and tools are set up, people and companies, lessons from your coding
-sessions.
+sessions, and what it remembers about you ([memory-notes.md](memory-notes.md)).
 
 ```
-your notes (Markdown in a GitHub repository) ──git pull every 5 min──► kb container
-you ─► agent ─ recall / related_notes / read_note ─────────────────────► its index
-                                                              (text, meaning, links)
+the notes (a git repository on your server) ──pulled every 5 min──► kb container
+you ─► agent ─ recall / related_notes / read_note ──────────────────► its index
+                                                            (text, meaning, links)
 ```
 
 The index is the `kb` tool of the public
@@ -27,9 +27,22 @@ built from that repository by `compose/kb.yml`. It indexes the notes three ways:
 with accents folded, multilingual embeddings computed locally (nothing is sent to a model
 provider), and the graph of `[[links]]` between notes.
 
-## Where the notes come from
+## Where the notes are
 
-Any GitHub repository with a `knowledge/` folder of Markdown notes works. Two ways to fill it:
+**On your server**, by default, with nothing to set up: a git repository in a volume of its
+own (`kb_store`), so every change keeps its history. The agent makes it at its first start
+and writes to it; the kb container reads it (read-only) and pulls it every few minutes, as
+it would a GitHub repository. Nothing leaves the server.
+
+```
+kb_store volume
+├── notes.git      the notes' repository: knowledge/ (your notes), assistant/facts/ (what it remembers)
+└── kb-token       the secret between the agent and kb, made at the first start
+```
+
+**In a notes repository**, if you want them on GitHub (or any git host): set `KB_REPO`
+(below). kb then clones that repository instead, as it always did; the store stays as it
+was. Any repository with a `knowledge/` folder of Markdown notes works:
 
 - **By hand**: one file per note, with a short front matter.
 
@@ -47,38 +60,70 @@ Any GitHub repository with a `knowledge/` folder of Markdown notes works. Two wa
 - **With claude-code-kit**, if you use Claude Code: its config sync keeps a private
   repository of your settings and notes across your computers, and its `kb` skill curates
   notes from your coding sessions every morning (`kb curate`). Point `KB_REPO` at that
-  repository and the agent knows what your coding assistant learned. Install it from the
-  kit's README; nothing else is needed on the agent's side.
+  repository and the agent knows what your coding assistant learned.
 
 ## Setup
 
-The wizard (`scripts/setup.py`) offers it as `knowledge` in its menu, with Docker. By hand,
-in `.env`:
+The setup page and the wizard (`scripts/setup.py`) turn it on by default, with Docker, in
+"What it learns from you". By hand, add the file to `.env`:
 
 ```bash
 COMPOSE_PATH_SEPARATOR=:
 COMPOSE_FILE=docker-compose.yml:compose/kb.yml      # after the files you already have
-KB_REPO=you/your-notes                               # owner/repo
-KB_GITHUB_TOKEN=github_pat_...                       # fine-grained, Contents: read on that repository
-KB_TOKEN=...                                         # python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Then `scripts/dc up -d --build`. The first start clones the notes and downloads the
-embedding model (about 500 MB, kept on the volume); `scripts/dc logs -f kb` shows
-`index ready`. Ask the agent what it knows about something you wrote down.
+Then `scripts/dc up -d --build`. The first start makes the notes' repository and downloads
+the embedding model (about 500 MB, kept on kb's volume); `scripts/dc logs -f kb` shows
+`index ready`.
 
-The index is a cache: removing the `kb_data` volume loses nothing but a few minutes of
-rebuild. Without Docker, run `kb serve` from the kit yourself and set `KB_URL` and
-`KB_TOKEN`.
+To sync with a notes repository instead, the setup page's "Sync with a Git repository"
+(under the item), the wizard's question, or by hand:
+
+```bash
+KB_REPO=you/your-notes                               # owner/repo, or a git URL
+KB_GITHUB_TOKEN=github_pat_...                       # fine-grained, Contents: read on that repository
+```
+
+then `scripts/dc up -d`. kb clones it again (its clone is a copy, nothing is lost). On a
+Hostinger deploy, set them in Docker Manager's environment of the project.
+
+## Moving the notes to a repository later
+
+The store's history goes to an **empty** repository in one command, run in the agent's
+container with a token that can write to it:
+
+```bash
+scripts/dc exec -e KB_PUSH_TOKEN=github_pat_... agent python -m lineup_agent.kb_store push you/your-notes
+```
+
+Then set `KB_REPO` and `KB_GITHUB_TOKEN` as above. Every commit is sent, without the
+assistant's memory notes (`assistant/facts/`): they hold what `memory.md` holds, so they go
+to a repository only in a folder it encrypts, through `NOTES_REPO`
+([memory-notes.md](memory-notes.md)). A repository that already has a history of its own
+refuses the push; nothing is overwritten.
+
+## Backups and export
+
+The hub's backup ([hub.md](hub.md#backing-it-up)) carries the notes' repository, history
+included, under `kb-store/`. To take the notes out as plain files:
+
+```bash
+scripts/dc exec -T agent python -m lineup_agent.kb_store export > notes.tar.gz
+```
+
+The archive holds each note under `notes/`, as it is now. kb's own volume (`kb_data`) is a
+cache: removing it loses nothing but a few minutes of rebuild and the model's download.
+Without Docker, run `kb serve` from the kit yourself and set `KB_URL` and `KB_TOKEN`.
 
 ## Trust
 
-- The agent's tools only read notes. They are written by you or by your tools, and reach
-  the container through the repository.
+- The agent's tools only read notes. They are written by you, by your tools, or by the
+  agent's memory mirror, and reach kb through the repository.
 - `recall` leaves `trust: third-party` notes out unless asked for them, and then the
   request counts as having read someone else's content, like after an email: home control
   and web search are off for the rest of it.
 - A note written by the kit's curator is shown to the agent as `written_by: curator`: a
   model's reading of a coding session, to be weighed, not your word.
-- The container has its own GitHub token, read-only on the notes, and none of the agent's
-  secrets. The agent reaches it with `KB_TOKEN` on an internal network with no way out.
+- kb has none of the agent's secrets: it reads the notes' volume read-only, and with a
+  notes repository it gets its own GitHub token, read-only. The agent reaches it with its
+  token on an internal network with no way out.

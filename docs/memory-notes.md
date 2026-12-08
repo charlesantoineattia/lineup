@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **What it does** | Copies each fact the agent remembers and each procedure it kept to its own note of the [knowledge base](knowledge.md), with 1 to 3 subject topics, so the map (Lineup's knowledge screen, `kb` on your computers) shows what it knows about you beside your own notes. Off by default. |
-| **What you need** | The [memory](memory.md) on (`MEMORY_STORE` `local` or `github`); a notes repository (`NOTES_REPO`, `GITHUB_TOKEN` allowed to write it) that encrypts the notes' folder with git-crypt (`NOTES_CRYPT_KEY`); the knowledge base indexing that repository (`KB_REPO`, `KB_CRYPT_KEY`) with the folder in `KB_NOTES`. |
+| **What it does** | Copies each fact the agent remembers and each procedure it kept to its own note of the [knowledge base](knowledge.md), with 1 to 3 subject topics, so the map (Lineup's knowledge screen, `kb` on your computers) shows what it knows about you beside your own notes. On by default with the knowledge base. |
+| **What you need** | The [memory](memory.md) on (`MEMORY_STORE` `local` or `github`) and the knowledge base: its notes on your server need nothing more. With a notes repository instead (`KB_REPO`): `NOTES_REPO` (the same one, `GITHUB_TOKEN` allowed to write it) encrypting the notes' folder with git-crypt (`NOTES_CRYPT_KEY`), and the folder in `KB_NOTES`. |
 | **Settings** | `MEMORY_NOTES`, `MEMORY_NOTES_PATH`, `MEMORY_NOTES_TOPICS_MODEL`; `KB_NOTES` for the `kb` container. The Lineup app can turn it on or off for the next start (`memory_notes`, [hub-api §2.5](hub-api.md#25-optional-features)). |
-| **Check it works** | The startup log says `memory as notes: on`, then `the assistant's memory: N file(s) of nova/facts changed`; the folder appears in the notes repository, and after kb's next pull the map shows an `assistant` folder. |
-| **Verified** | Ported from a private deployment where it runs against GitHub and the kb container. From this repository only against a simulated GitHub and model. |
+| **Check it works** | The startup log says `memory as notes: on`, then `the assistant's memory: N file(s) of assistant/facts changed`; after kb's next pull the map shows an `assistant` folder. |
+| **Verified** | On your server: with `docker compose` on a Mac, a fact written to `memory.md` came out of kb's search after the agent's restart. With a notes repository: ported from a private deployment where it runs against GitHub and the kb container; from this repository only against a simulated GitHub and model. |
 
 <img src="images/knowledge-remembered-fact.webp" width="720" alt="The Lineup web app's knowledge map with a remembered fact open as a note: written by you, filed under the assistant's folder, with its topics.">
 
@@ -18,10 +18,14 @@ wrote yourself on the same subjects.
 
 ## What it writes and where
 
-- **Where**: in the notes repository, in `MEMORY_NOTES_PATH` (empty: `<assistant>/facts`,
-  `nova/facts` for `ASSISTANT_NAME=Nova`), the procedures in its `procedures` folder.
-  Only where the repository encrypts with git-crypt: the notes hold what `memory.md`
-  holds, so a folder outside the encrypted perimeter gets nothing, and the log says so.
+- **Where**: in `MEMORY_NOTES_PATH`, the procedures in its `procedures` folder. Empty: in
+  the notes kept on your server, `assistant/facts`, which kb indexes with nothing to set;
+  with a notes repository, `<assistant>/facts` (`nova/facts` for `ASSISTANT_NAME=Nova`)
+  there, and only where that repository encrypts with git-crypt: the notes hold what
+  `memory.md` holds, so a folder outside the encrypted perimeter gets nothing, and the log
+  says so. Moving the notes of your server to a repository
+  ([knowledge.md](knowledge.md#moving-the-notes-to-a-repository-later)) leaves this folder
+  out; the agent writes it again there once `NOTES_REPO` is set.
 - **One fact, one file**: `assistant-<words of the fact>-<8 hex of its hash>.md`, so a fact
   keeps its note wherever it sits in `memory.md`. A fact gone from `memory.md` takes its
   note with it; a file of the folder not named `assistant-…` is never touched.
@@ -55,6 +59,14 @@ and asked about again next time. You may correct a fact's topics in `topics.json
 stay until the fact changes.
 
 ## Setup
+
+With the notes on your server, nothing: the setup page and the wizard turn it on with the
+knowledge base (`MEMORY_NOTES=true`), and the agent writes to `assistant/facts` from its
+next start. A `MEMORY_NOTES_PATH` of your own needs its folder in `KB_NOTES` too, as in
+step 2 below. Turning it off stops the copies; the notes already written stay in the
+store's history.
+
+With a notes repository (`KB_REPO`):
 
 1. The notes repository encrypts the folder: in its `.gitattributes`, a line such as
    `nova/** filter=git-crypt diff=git-crypt`, and `NOTES_CRYPT_KEY` set

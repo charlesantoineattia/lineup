@@ -47,8 +47,13 @@ def test_every_image_we_build_is_published_and_named_next_to_its_build():
         if not build or path.name == "docker-compose.yml":
             continue  # the agent: built from the checkout, compose/prebuilt.yml pulls it
         if isinstance(build, str) and build.startswith("https://"):
-            # Built from another repository at a fixed commit: pinned by that commit.
+            # Built from another repository at a fixed commit: pinned by that commit, and
+            # published from that same commit when the service names our image (kb).
             assert re.search(r"\.git#[0-9a-f]{40}(:|$)", build), (path.name, name)
+            if OWNER in service.get("image", ""):
+                image = re.sub(r"\$\{[A-Z_]+:-([^}$]+).*", r"\1", service["image"])
+                assert published[image.split(":")[0]] == (build, ""), name
+                assert "${LINEUP_IMAGE_TAG:-latest}" in service["image"], name
             continue
         image = re.sub(r"\$\{[A-Z_]+:-([^}$]+).*", r"\1", service["image"])
         image = image.split(":")[0]

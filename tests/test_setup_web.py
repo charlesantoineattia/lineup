@@ -514,9 +514,34 @@ def test_next_everywhere_turns_on_the_groups_defaults():
         "DREAMS_ENABLED": "true",
         "FORESIGHT_ENABLED": "true",
         "STANDING_APPROVALS": "true",
+        "MEMORY_NOTES": "true",
         "GUIDES_ENABLED": "true",
     }
     assert "WANTED_FEATURES" not in env  # nothing to connect
+    # The knowledge base, its notes on the server: its Compose file, no notes repository.
+    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/deploy.yml:compose/kb.yml"
+    assert not {"KB_REPO", "KB_GITHUB_TOKEN", "KB_TOKEN", "NOTES_REPO"} & set(env)
+
+
+def test_the_knowledge_base_syncs_with_a_repository_named_on_the_page():
+    answers = {
+        "model": {"provider": "anthropic", "api_key": API_KEY},
+        "kb_git": {"repo": "someone/notes", "token": "github_pat_reads"},
+    }
+    env = web.build_env(answers, address=ADDRESS)
+    assert env["KB_REPO"] == "someone/notes" and env["KB_GITHUB_TOKEN"] == "github_pat_reads"
+    assert env["COMPOSE_FILE"].endswith(":compose/kb.yml")
+    for wrong in ("someone", "a/b/c", "someone/notes;x"):
+        with pytest.raises(web.BadAnswer, match="kb_repo"):
+            web.build_env({**answers, "kb_git": {"repo": wrong}}, address=ADDRESS)
+    # Not with the knowledge base off, nor on a deploy whose kb never reads the agent's .env.
+    off = [key for key in web.feature_groups.defaults() if key not in {"kb", "memory_notes"}]
+    with pytest.raises(web.BadAnswer, match="kb_repo"):
+        web.build_env({**answers, "features": off}, address=ADDRESS)
+    with pytest.raises(web.BadAnswer, match="kb_repo"):
+        web.build_env(answers, address=ADDRESS, unavailable=web.COMPOSE_ONLY_UNAVAILABLE)
+    plain = web.build_env({**answers, "features": off, "kb_git": {}}, address=ADDRESS)
+    assert "compose/kb.yml" not in plain["COMPOSE_FILE"] and "KB_REPO" not in plain
 
 
 def test_a_group_turned_on_writes_what_needs_no_secret_and_keeps_the_rest_to_connect():

@@ -54,8 +54,11 @@ def test_ten_groups_of_items_with_their_words_and_real_settings():
         assert set(item.requires) <= set(ITEMS) and item.key not in item.requires
         for name in (*item.on, *item.off, *item.connect):
             assert name.lower() in fields, (item.key, name)
-        # One that needs nothing to connect turns something on, or is on by default.
-        assert item.connect or item.on or item.off or item.fixed or item.requires, item.key
+        # One that needs nothing to connect turns something on (a setting or a Compose
+        # file), or is on by default.
+        turns_on = item.on or item.off or item.compose
+        assert item.connect or turns_on or item.fixed or item.requires, item.key
+        assert item.compose is None or (ROOT / "compose" / f"{item.compose}.yml").is_file()
         assert (ROOT / "docs" / item.doc).is_file(), item.doc
     # The page's defaults need no secret: Next everywhere gives a working install.
     assert not [key for key in feature_groups.defaults() if ITEMS[key].connect]

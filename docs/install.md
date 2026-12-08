@@ -29,8 +29,8 @@ bridge 0.3 to 0.5 GB, the coding agent about 2.2 GB; some 6 GB used in all.
 
 | What you want | Memory | Processors | Disk | At Hostinger |
 |---|---|---|---|---|
-| **The essentials**: chat, mail, calendar, memory, dreams; the AI by API key or your Claude subscription | 4 GB | 1 to 2 vCPU | 20 GB | KVM 1 |
-| **Everything** (recommended): the essentials, plus WhatsApp, the knowledge base, the remote browser, several mailboxes | 8 GB | 2 vCPU | 40 GB | KVM 2 |
+| **The essentials**: chat, mail, calendar, memory, your notes (the knowledge base), dreams; the AI by API key or your Claude subscription | 4 GB | 1 to 2 vCPU | 20 GB | KVM 1 |
+| **Everything** (recommended): the essentials, plus WhatsApp, the remote browser, several mailboxes | 8 GB | 2 vCPU | 40 GB | KVM 2 |
 | **With the coding agent**: coding jobs on your repositories, on top of everything | 16 GB | 4 vCPU | 80 GB | KVM 4 |
 
 - **Disk**: the agent's image is about 0.8 GB on disk (0.3 GB to download), the Claude
@@ -128,6 +128,11 @@ rules:
   then closes setup for good. The page runs as a user of its own and never sees the
   agent's settings. The warden then stays, for the optional services (below).
 - **HTTPS** by Caddy, for the server's IP address, as above.
+- **The knowledge base** is the `kb` container, always on, from its published image
+  (`ghcr.io/robinalexandre/lineup-kb`): your notes kept on the server
+  ([knowledge.md](knowledge.md)), about 0.6 GB of memory at rest. The setup page's "Sync
+  with a Git repository" is not offered here: set `KB_REPO` and `KB_GITHUB_TOKEN` in Docker
+  Manager's environment of the project instead.
 
 ### WhatsApp and the remote browser
 

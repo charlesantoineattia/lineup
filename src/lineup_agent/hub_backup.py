@@ -1,11 +1,16 @@
 """A backup of the hub's own state (docs/hub.md, "Backing it up"): a gzipped tar of
-``HUB_DIR`` written to standard output, safe to take while the agent runs.
+``HUB_DIR`` written to standard output, safe to take while the agent runs, with the
+knowledge base's notes kept on this server (``KB_STORE_DIR``, kb_store.py).
 
 The SQLite databases run in WAL mode, so copying their files could catch a write half
 done: each one is copied through SQLite's backup API instead, into one consistent file in
 a temporary folder (``TMPDIR``, else ``/tmp``), one at a time. What the server rebuilds
 by itself is left out (decrypted copies of the notes repository, kb's map, what GitHub
 shows again), and so are the kept positions and the hub's signing key (see below).
+
+The notes are a git repository: its refs are copied before its objects, so whatever a
+write does meanwhile, each ref in the archive finds its objects there (git writes an
+object before a ref names it, and never changes one).
 
     docker compose exec -T agent python -m lineup_agent.hub_backup > hub.tar.gz
 """
@@ -43,6 +48,12 @@ REBUILT = ("cache.json", "pr-snapshot.json", "kb-graph.json", "github-sync.json"
 # is kept only FILES_KEEP_DAYS, as the chat apps keep theirs.
 LEFT_OUT = ("location-history.sqlite", "handoff-key", "chat-files")
 ARCHIVE_ROOT = "hub"
+# The notes kept on this server (kb_store.py), from KB_STORE_DIR: their repository only,
+# not kb's token, made again when missing.
+NOTES_ROOT = "kb-store"
+NOTES_REPO = "notes.git"
+# Read first: what names the commits.
+NOTES_REFS = ("HEAD", "packed-refs", "refs")
 # GNU headers write a size of 8 GiB or more in base-256 in the header itself, which
 # busybox tar reads; PAX puts it only in an extended record.
 FORMAT = tarfile.GNU_FORMAT
@@ -82,8 +93,46 @@ def _snapshot(database: Path, scratch: Path) -> Path:
     return copy
 
 
-def backup(hub_dir: Path, out: BinaryIO, *, sessions: bool = True) -> list[str]:
-    """Writes the archive to ``out`` and answers the names it holds."""
+def _notes_files(repo: Path) -> list[Path]:
+    """The repository's folders and files, its refs first; no lock left by a write."""
+    refs: list[Path] = []
+    for name in NOTES_REFS:
+        start = repo / name
+        if start.exists():
+            refs += [start, *sorted(start.rglob("*"))] if start.is_dir() else [start]
+    seen = set(refs)
+    rest = [path for path in sorted(repo.rglob("*")) if path not in seen]
+    return [path for path in refs + rest if not path.name.endswith(".lock")]
+
+
+def _add_notes(archive: tarfile.TarFile, store: Path, mtime: float) -> bool:
+    repo = store / NOTES_REPO
+    if not (repo / "HEAD").is_file():
+        return False
+    root = f"{NOTES_ROOT}/{NOTES_REPO}"
+    for name, mode in ((NOTES_ROOT, 0o700), (root, 0o700)):
+        folder = _entry(name, mode, mtime)
+        folder.type = tarfile.DIRTYPE
+        archive.addfile(folder)
+    for path in _notes_files(repo):
+        name = f"{root}/{path.relative_to(repo).as_posix()}"
+        if path.is_dir():
+            folder = _entry(name, 0o700, path.stat().st_mtime)
+            folder.type = tarfile.DIRTYPE
+            archive.addfile(folder)
+        elif path.is_file():
+            with path.open("rb") as data:
+                info = _entry(name, 0o600, path.stat().st_mtime)
+                info.size = os.fstat(data.fileno()).st_size
+                archive.addfile(info, data)
+    return True
+
+
+def backup(
+    hub_dir: Path, out: BinaryIO, *, sessions: bool = True, notes: Path | None = None
+) -> list[str]:
+    """Writes the archive to ``out`` and answers the names it holds; ``notes``: the folder
+    of the notes kept on this server (KB_STORE_DIR), when there is one."""
     if not hub_dir.is_dir():
         raise FileNotFoundError(f"No hub folder at {hub_dir}.")
     kept: list[str] = []
@@ -111,6 +160,8 @@ def backup(hub_dir: Path, out: BinaryIO, *, sessions: bool = True) -> list[str]:
             if path.is_file():
                 _add(archive, name, path, path.stat().st_mtime)
                 kept.append(name)
+        if notes is not None and _add_notes(archive, notes, now):
+            kept.append(f"{NOTES_ROOT}/{NOTES_REPO}")
     return kept
 
 
@@ -130,12 +181,20 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="leave out sessions.sqlite (the transcripts, the largest file)",
     )
+    parser.add_argument(
+        "--notes-dir",
+        default=os.environ.get("KB_STORE_DIR", ""),
+        help="the knowledge base's notes kept on this server (default: KB_STORE_DIR)",
+    )
     args = parser.parse_args(argv)
     if sys.stdout.isatty():
         print("Redirect the output to a file: ... > hub.tar.gz", file=sys.stderr)
         return 2
+    notes = Path(args.notes_dir) if args.notes_dir else None
     try:
-        kept = backup(Path(args.hub_dir), sys.stdout.buffer, sessions=not args.no_sessions)
+        kept = backup(
+            Path(args.hub_dir), sys.stdout.buffer, sessions=not args.no_sessions, notes=notes
+        )
     except (OSError, sqlite3.Error) as exc:
         print(f"Backup failed: {exc}", file=sys.stderr)
         return 1

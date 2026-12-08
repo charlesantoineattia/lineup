@@ -52,8 +52,9 @@ COPY deploy/setup_drop.py ./deploy/
 COPY compose/browser ./compose/browser
 # claude-agent-sdk from its source package, which has no Claude Code in it (the wheels
 # carry some 190 MB of it): the agent installs the pinned one itself (engine_cli.py).
+# /app/kb-store: the volume the agent shares with kb (compose/kb.yml), the agent's to write.
 RUN pip install --no-binary=claude-agent-sdk ".[crypt,hub${EXTRAS:+,$EXTRAS}]" && useradd --create-home --uid 10001 agent \
-    && mkdir /app/data && chown agent /app/data
+    && mkdir /app/data /app/kb-store && chown agent /app/data /app/kb-store
 
 USER agent
 EXPOSE 8000

@@ -19,6 +19,10 @@
 # - agent:   waits for its settings, then starts; reads them read-only, and starts again
 #            by itself when the warden changes them.
 # - files:   copies the image's files the optional services run with into a volume.
+# - kb:      the knowledge base (docs/knowledge.md), on like the agent, not gated: the
+#            notes kept on this server, in a volume the agent writes and kb reads
+#            (compose/kb.yml, the same start). KB_REPO and KB_GITHUB_TOKEN in Docker
+#            Manager's environment index a notes repository instead.
 #
 # The optional services (WhatsApp, the remote browser) are created with the rest, each held
 # at its gate: an entrypoint that idles (a shell and `sleep`, under 1 MB) until the warden
@@ -257,6 +261,9 @@ services:
       # Where it asks the warden for an optional service (one file per service).
       SERVICE_SWITCHES_DIR: /app/switches
       BROWSER_DOWNLOADS_DIR: /app/browser-downloads
+      KB_URL: http://kb:8800
+      KB_STORE_DIR: /app/kb-store
+      KB_REPO: ${KB_REPO:-}
     entrypoint:
       - sh
       - -c
@@ -272,11 +279,60 @@ services:
       # The remote browser's network, at the one address its proxy and control port allow.
       browser:
         ipv4_address: 10.89.42.20
+      kb:
     volumes:
       - agent_data:/app/data
       - agent_config:/app/config:ro
       - agent_switches:/app/switches
       - browser_downloads:/app/browser-downloads:ro
+      - kb_store:/app/kb-store
+    restart: unless-stopped
+
+  # The knowledge base, built from compose/kb.yml's source (images.yml). Its first start
+  # downloads an embedding model of about 500 MB onto kb_data. Always on: not at a gate.
+  kb:
+    image: ghcr.io/robinalexandre/lineup-kb:1
+    user: "10001:10001"
+    depends_on: [agent]
+    environment:
+      KB_REPO: ${KB_REPO:-}
+      KB_GITHUB_TOKEN: ${KB_GITHUB_TOKEN:-}
+      KB_CRYPT_KEY: ${KB_CRYPT_KEY:-}
+      KB_NOTES: ${KB_NOTES:-}
+      KB_PULL_SECONDS: ${KB_PULL_SECONDS:-300}
+    # compose/kb.yml's kb_start, the same (tests/test_kb_store.py).
+    command:
+      - sh
+      - -c
+      - |
+        store=/store/notes.git
+        clone=/data/.claude-sync
+        if [ -z "$$KB_REPO" ]; then
+          KB_REPO="file://$$store"
+          : "$${KB_NOTES:=$$clone/knowledge:$$clone/assistant/facts}"
+          until [ -f "$$store/HEAD" ]; do echo "kb: waiting for the agent to make the notes"; sleep 5; done
+        fi
+        case "$$KB_REPO" in
+          *://*|git@*) url="$$KB_REPO" ;;
+          *) url="https://github.com/$$KB_REPO.git" ;;
+        esac
+        if [ -d "$$clone/.git" ] && [ "$$(git -C "$$clone" config --get remote.origin.url)" != "$$url" ]; then
+          echo "kb: the notes come from elsewhere now: cloned again"
+          rm -rf "$$clone"
+        fi
+        until [ -n "$$KB_TOKEN" ]; do
+          if [ -s /store/kb-token ]; then KB_TOKEN="$$(cat /store/kb-token)"; else echo "kb: waiting for the agent's token"; sleep 5; fi
+        done
+        export KB_REPO KB_NOTES KB_TOKEN
+        exec kb serve --host 0.0.0.0 --port 8800 --repo-dir "$$clone"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - kb_data:/data
+      - kb_store:/store:ro
+    # The agent reaches it on a network with no way out; the model (and a notes
+    # repository) come through the other.
+    networks: [kb, kb_egress]
     restart: unless-stopped
 
   # --- Optional services, each at its gate (above) ----------------------------------------
@@ -412,6 +468,9 @@ networks:
   browser_page:
     internal: true
   browser_egress:
+  kb:
+    internal: true
+  kb_egress:
 
 volumes:
   agent_data:
@@ -428,3 +487,5 @@ volumes:
   waha_sessions:
   browser_profile:
   browser_downloads:
+  kb_data:
+  kb_store:

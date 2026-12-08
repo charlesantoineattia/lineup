@@ -25,6 +25,8 @@ let chat = null;
 let chosen = null;
 const opened = new Set();
 let telegramBox = null;
+// The knowledge base's optional "Sync with a Git repository", under its item.
+let kbGitBox = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -82,6 +84,7 @@ function drawGroups() {
   // Drawn again on each change: the switch in use keeps the focus.
   const focused = document.activeElement?.dataset?.focus;
   telegramBox.remove();
+  kbGitBox.remove();
   box.replaceChildren();
   for (const group of config.groups) {
     const section = document.createElement('section');
@@ -159,6 +162,10 @@ function drawGroups() {
       if (each.key === 'telegram') {
         telegramBox.hidden = !chosen.has('telegram');
         li.append(telegramBox);
+      }
+      if (each.key === 'kb' && config.kb_git) {
+        kbGitBox.hidden = !chosen.has('kb');
+        li.append(kbGitBox);
       }
       list.append(li);
     }
@@ -291,6 +298,9 @@ function answers() {
     telegram: chosen.has('telegram')
       ? { token: $('tg_token').value.trim(), chat_id: chat ? String(chat.id) : '' }
       : {},
+    kb_git: chosen.has('kb') && config.kb_git && $('kb_repo').value.trim()
+      ? { repo: $('kb_repo').value.trim(), token: $('kb_token').value.trim() }
+      : {},
   };
 }
 
@@ -298,7 +308,7 @@ const FIELD_STEP = {
   assistant_name: 'you', user_name: 'you', language: 'you', timezone: 'you', identity: 'you',
   provider: 'model', api_key: 'model', model_name: 'model', base_url: 'model',
   subscription_token: 'model', city: 'home', telegram_token: 'features',
-  telegram_chat: 'features', features: 'features',
+  telegram_chat: 'features', features: 'features', kb_repo: 'features', kb_token: 'features',
 };
 const FIELD_ERROR = {
   you: 'you-error', model: 'model-error', home: 'city-error', features: 'finish-error',
@@ -456,6 +466,7 @@ function wire() {
 
 async function start() {
   telegramBox = $('telegram');
+  kbGitBox = $('kb-git');
   words = await (await fetch('/setup/strings.json')).json();
   $('language').value = lang;
   $('timezone').value = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';

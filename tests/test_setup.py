@@ -28,7 +28,8 @@ def essentials(
     features="",  # the one menu of what is optional: nothing
 ):
     """The answers of the short essential path, in the order the wizard asks them, down
-    to the menu; a feature's own answers follow."""
+    to the menu; a feature's own answers follow. The menu's defaults (Enter) with Docker
+    bring the knowledge base, which asks whether to sync with a Git repository: no."""
     return [
         "" if docker else "n",
         *identity,
@@ -38,6 +39,7 @@ def essentials(
         *(access if docker else ()),
         *channels,
         features,
+        *([""] if docker and features == "" else []),
     ]
 
 
@@ -72,7 +74,7 @@ def run_with(tmp_path, answers, secrets_typed, **kwargs):
 def test_the_essential_path_alone_asks_little_and_writes_a_working_env(tmp_path, monkeypatch):
     # Docker, Claude, no home, no Home Assistant, this machine only, no channel, nothing more.
     answers = essentials(channels=("",))
-    assert len(answers) == 12  # a dozen questions, most answered with Enter
+    assert len(answers) == 13  # a dozen questions, most answered with Enter
     env, output = run_with(tmp_path, answers, ["sk-secret"])
     assert set(env) == {
         "AGENT_API_TOKEN",
@@ -82,7 +84,13 @@ def test_the_essential_path_alone_asks_little_and_writes_a_working_env(tmp_path,
         "ASSISTANT_NAME",
         "LANGUAGE",
         "TIMEZONE",
+        # The knowledge base and the memory on its map, on by default, nothing to connect.
+        "COMPOSE_PATH_SEPARATOR",
+        "COMPOSE_FILE",
+        "MEMORY_NOTES",
     }
+    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/kb.yml"
+    assert env["MEMORY_NOTES"] == "true"
     assert "Still empty" not in output and "scripts/dc up -d --build" in output
     assert "http://127.0.0.1:8000" in output
     assert "keep them in a secrets manager (docs/secrets.md)" in output
@@ -189,7 +197,7 @@ def test_a_local_model_reached_over_tailscale(tmp_path):
     )
     answers += ["hue", "http://192.168.1.50"]  # which devices, the bridge
     answers += ["searxng", "y", "", ""]  # in Docker; web pages, no investigations
-    answers += ["someone/notes"]
+    answers += ["y", "someone/notes"]  # the notes synced with a Git repository
     typed = ["", "tskey-secret", "hue-key", "kb-github-secret"]
     env, output = run_with(tmp_path, answers, typed)
     assert env["HUE_BRIDGE_URL"] == "http://192.168.1.50" and env["HUE_APP_KEY"] == "hue-key"
@@ -201,7 +209,8 @@ def test_a_local_model_reached_over_tailscale(tmp_path):
         ":compose/kb.yml"
     )
     assert env["KB_REPO"] == "someone/notes" and env["KB_GITHUB_TOKEN"] == "kb-github-secret"
-    assert env["KB_TOKEN"] not in output and "kb-github-secret" not in output
+    # kb's token is made in the volume it shares with the agent: none in .env.
+    assert "KB_TOKEN" not in env and "kb-github-secret" not in output
     assert env["WEB_SEARCH_BACKEND"] == "searxng" and len(env["SEARXNG_SECRET"]) == 64
     assert env["SEARXNG_SECRET"] not in output and "WEB_SEARCH_URL" not in env
     assert env["COMPOSE_PATH_SEPARATOR"] == ":"
@@ -286,7 +295,7 @@ def test_home_assistant_on_a_tailnet_brings_the_sidecar(tmp_path):
     answers = essentials(home_control=("home-assistant", ""), access=("", "y"))
     env, output = run_with(tmp_path, answers, ["sk-secret", "ha-secret", ""])
     assert env["HA_URL"] == "http://homeassistant.local:8123" and env["HA_TOKEN"] == "ha-secret"
-    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/tailscale.yml"
+    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/tailscale.yml:compose/kb.yml"
     assert "TS_EXTRA_ARGS" not in env  # Home Assistant has its own tailnet name
     assert "ha-secret" not in output and "add to .env before starting: TS_AUTHKEY." in output
 
@@ -301,7 +310,7 @@ def test_direct_devices_come_first_and_a_server_away_reaches_them_through_a_subn
     env, output = run_with(tmp_path, answers, ["sk-secret", "hue-key", ""])
     assert env["HUE_BRIDGE_URL"] == "http://192.168.1.50" and env["HUE_APP_KEY"] == "hue-key"
     assert "HA_URL" not in env
-    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/tailscale.yml"
+    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/tailscale.yml:compose/kb.yml"
     assert env["TS_EXTRA_ARGS"] == "--accept-routes"
     assert "subnet router" in output and not any(k.startswith("_") for k in env)
     # The devices were asked at the home step: the menu doesn't offer them again.
@@ -314,7 +323,8 @@ def test_both_ways_ask_the_devices_then_home_assistant(tmp_path):
     answers = essentials(home_control=("both", "nuki", ""), access=("", "n"))
     env, output = run_with(tmp_path, answers, ["sk-secret", "nuki-token", "ha-secret"])
     assert env["NUKI_API_TOKEN"] == "nuki-token" and env["HA_TOKEN"] == "ha-secret"
-    assert "COMPOSE_FILE" not in env and "TS_EXTRA_ARGS" not in env
+    assert env["COMPOSE_FILE"] == "docker-compose.yml:compose/kb.yml"  # the knowledge base
+    assert "TS_EXTRA_ARGS" not in env
     assert (
         "devices: home devices" not in output
         and "home-assistant:" not in output.split("# What else")[1]
@@ -583,12 +593,19 @@ def test_the_menu_offers_what_can_be_set_up_here_and_says_why_not_the_rest():
     env = {"_COMPOSE": "compose/deploy.yml"}
     assert "access" in offer(env, docker=True, access="local")[1]
 
-    # Nothing is picked by default without a chat, and a pick leads to that feature's
+    # Without a chat only the knowledge base and the memory on its map are picked by
+    # default (its one question: no Git repository), and a pick leads to that feature's
     # questions only.
     printed = []
+    read, queue = scripted(["", ""])
+    env = dict(first)
+    prompter = setup.Prompter(read, None, printed.append)
+    picked = setup.ask_features(prompter, env, docker=True, access="local")
+    assert picked == ["knowledge", "memory-notes"]
+    assert queue == [] and env["MEMORY_NOTES"] == "true" and "kb" in env["_COMPOSE"]
     read, queue = scripted([""])
     assert setup.ask_features(setup.Prompter(read, None, printed.append), dict(first),
-                              docker=True, access="local") == []  # fmt: skip
+                              docker=False, access="local") == []  # fmt: skip
     assert queue == []
     read, queue = scripted(["memory", "off"])
     env = {}

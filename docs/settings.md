@@ -42,6 +42,7 @@ Two kinds of settings share `.env`:
 | `LINEUP_IMAGE_TAG` *(Compose)* | `latest` | The release of the images Lineup publishes and Compose pulls instead of building them (the agent with `compose/prebuilt.yml`, the coder, the home proxy), best the one checked out (`1.2.3`); `lineup` sets it on a release's tag ([deployment.md](deployment.md#the-images)). |
 | `AGENT_VARIANT` *(Compose)* | empty | With `compose/prebuilt.yml`: empty for the default published agent (`documents`, `subscription`), `full` for the one with every part of `EXTRAS` and `adb`. The setup page and the wizard set it. |
 | `AGENT_IMAGE` *(Compose)* | `ghcr.io/robinalexandre/lineup:latest` | With `compose/prebuilt.yml`: another image to run altogether; its `EXTRAS` and `SYSTEM_PACKAGES` are its own ([setup.md](setup.md#a-prebuilt-image)). |
+| `KB_IMAGE` *(Compose)* | `ghcr.io/robinalexandre/lineup-kb:latest` | The knowledge base's image ([knowledge.md](knowledge.md)). |
 | `CODER_IMAGE` *(Compose)* | `ghcr.io/robinalexandre/lineup-coder:latest` | The coder's image ([jobs.md](jobs.md)), e.g. one of your own built `FROM` it with your repositories' tools. |
 | `DATA_DIR` | `data` | Where the agent keeps what must survive a restart; the `agent_data` volume in Docker (leave it as it is there). See [below](#what-the-agent-keeps-on-disk). |
 
@@ -257,18 +258,19 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `MEMORY_COPY_DIR` | `DATA_DIR/memory-copy` | With `MEMORY_STORE=github`: a copy of the two files, in step with each read and write, used while GitHub can't be reached. |
 | `JOURNAL_KEEP_DAYS` | `365` | Days the journal of requests is kept; `0` turns it off, and the search of past conversations with it. |
 | `FILES_KEEP_DAYS` | `30` | Days the files of a chat are kept on disk; `0`: memory only. |
-| `KB_URL`, `KB_TOKEN` | set by `compose/kb.yml`, unset | The knowledge base container and the secret both share. |
-| `KB_REPO`, `KB_GITHUB_TOKEN`, `KB_PULL_SECONDS`, `KB_CRYPT_KEY` *(Compose)* | required, unset, `300`, unset | The notes repository, a token that reads it, how often it is pulled, its git-crypt key if it has one. |
-| `KB_NOTES` *(Compose)* | kb's defaults | The folders of the clone kb indexes, separated by `:`; add the memory's notes there ([memory-notes.md](memory-notes.md)). |
-| `MEMORY_NOTES` | `false` | The memory and the procedures as notes of the knowledge base, one per fact or how-to, in an encrypted folder of `NOTES_REPO` ([memory-notes.md](memory-notes.md)). |
-| `MEMORY_NOTES_PATH` | `<assistant>/facts` | Their folder in the notes repository; keep its last folder `facts`. |
+| `KB_URL`, `KB_STORE_DIR` | set by `compose/kb.yml` | The knowledge base container, and the volume the agent shares with it: the notes kept on the server ([knowledge.md](knowledge.md#where-the-notes-are)) and kb's token. |
+| `KB_TOKEN` | made in `KB_STORE_DIR` | The secret the agent and kb share; set, it wins over the one made. |
+| `KB_REPO`, `KB_GITHUB_TOKEN`, `KB_PULL_SECONDS`, `KB_CRYPT_KEY` *(Compose)* | unset (the notes on the server), unset, `300`, unset | A notes repository kb indexes instead (owner/repo or a git URL), a token that reads it, how often it is pulled, its git-crypt key if it has one. |
+| `KB_NOTES` *(Compose)* | `knowledge` and `assistant/facts` of the store; kb's defaults with `KB_REPO` | The folders of the clone kb indexes, separated by `:`; add the memory's notes there with a repository ([memory-notes.md](memory-notes.md)). |
+| `MEMORY_NOTES` | `false`; `true` from the setup | The memory and the procedures as notes of the knowledge base, one per fact or how-to: in the notes on the server, else in an encrypted folder of `NOTES_REPO` ([memory-notes.md](memory-notes.md)). |
+| `MEMORY_NOTES_PATH` | `assistant/facts` on the server, `<assistant>/facts` in a repository | Their folder; keep its last folder `facts`. |
 | `MEMORY_NOTES_TOPICS_MODEL` | the agent's model | The small model that gives each note its subject topics, once per fact. |
 | `DREAMS_ENABLED` | `false` | The night dreams ([dreams.md](dreams.md)): two model calls a night on the day before. |
 | `DREAMS_AT`, `DREAMS_TELL_BY` | `04:45`, `10:00` | Local time after which the day before is dreamt; by when a dream no briefing told goes as a message of its own. |
 | `DREAMS_MODEL` | the agent's model | The model of the night's calls. |
 | `DREAMS_FAR_EVERY` | `3` | One night in this many also reads older days of the journal; `0`: never. |
 | `DREAMS_LEAVE_OUT` | unset | Topics the night never brings up, beside health and body measurements. |
-| `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | unset, `knowledge` | A notes repository and its folder, whose notes of the last 7 days the dream reads. |
+| `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | unset (the notes on the server), `knowledge` | A notes repository and its folder, whose notes of the last 7 days the dream reads. |
 | `FORESIGHT_ENABLED` | `false` | After the dream: guesses of your next day checked the night after, ideas, a weekly portrait you adopt ([foresight.md](foresight.md)). |
 
 #### What the agent keeps on disk
@@ -465,7 +467,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `JOBS_BUDGET_USD`, `JOBS_MAX_ITERATIONS`, `JOBS_WORKSPACE` | `10`, `5`, `default` | `managed`: the spend cap per job, the grader's rounds, the Anthropic workspace. |
 | `REVIEW_REPO` | unset | Your own private copy of this repository, `owner/repo`. Unset: no review. |
 | `REVIEW_AT`, `REVIEW_ALLOW_PUBLIC` | `05:30`, `false` | When the day before is reviewed; whether a repository that is not private may receive the journal. |
-| `REVIEW_LESSONS_REPO`, `REVIEW_LESSONS_PATH` | unset, `knowledge` | Where the review's lessons are curated into notes (`curation` extra). |
+| `REVIEW_LESSONS_REPO`, `REVIEW_LESSONS_PATH` | unset (the notes on the server), `knowledge` | Where the review's lessons are curated into notes (`curation` extra). |
 
 ### Outdoor
 
