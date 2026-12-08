@@ -42,6 +42,12 @@ const fr = {
 
   row: {
     openNow: 'ouverte en ce moment',
+    state: {
+      running: 'en cours',
+      waiting: 'attend ta réponse',
+      silent: 'silencieuse',
+      cut: 'coupée',
+    } as Record<string, string>,
     openPr: (label: string) => `Ouvrir la PR ${label}`,
   },
 
@@ -244,6 +250,12 @@ const en: typeof fr = {
 
   row: {
     openNow: 'open right now',
+    state: {
+      running: 'running',
+      waiting: 'waiting for your answer',
+      silent: 'silent',
+      cut: 'cut off',
+    } as Record<string, string>,
     openPr: (label: string) => `Open PR ${label}`,
   },
 

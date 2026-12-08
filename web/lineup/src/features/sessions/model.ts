@@ -40,6 +40,8 @@ export function sessionContext(session: SessionSummary): ContextPart[] {
   if (place) parts.push({ text: place, mono: true });
   if (session.branch) parts.push({ text: session.branch, mono: true });
   parts.push({ text: session.machine });
+  const state = session.state ? sessionsCopy.row.state[session.state] : undefined;
+  if (state) parts.push({ text: state });
   return parts;
 }
 

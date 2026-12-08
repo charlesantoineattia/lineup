@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dataStrings, frenchLeft, inEnglish } from '../../test/english';
 import { fixtures } from '../../test/fixtures';
 import { mockFetch, renderApp, signIn, type MockRoutes } from '../../test/renderApp';
+import { sessionContext } from './model';
 import { SESSION_ID, sessionFixtures } from './testFixtures';
 
 const NOW = new Date('2026-11-26T14:35:00Z');
@@ -49,6 +50,11 @@ describe('Sessions in English', () => {
     expect(await screen.findByText(/^Indexed since (22 Nov|Nov 22) · 8 sessions$/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Automations' })).toBeInTheDocument();
     expect(frenchLeft(main(), data)).toEqual([]);
+  });
+
+  it('says where a coder session stands', () => {
+    const job = { ...sessionFixtures.sessions.sessions[2]!, machine: 'coder', state: 'waiting' as const };
+    expect(sessionContext(job).at(-1)?.text).toBe('waiting for your answer');
   });
 
   it('says when nothing was uploaded', async () => {

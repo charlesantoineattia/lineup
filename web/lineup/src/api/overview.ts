@@ -125,8 +125,12 @@ export interface SessionSummary {
   prompts: number;
   prs: { repo: string; number: number; url: string }[];
   open: boolean;
+  /** Where the session stands, as its computer reports it (a coder); null otherwise. */
+  state?: SessionState | null;
   agents: number;
 }
+
+export type SessionState = 'running' | 'waiting' | 'silent' | 'cut';
 
 export interface Overview {
   space: Scope;

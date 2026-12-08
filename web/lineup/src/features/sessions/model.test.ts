@@ -43,6 +43,17 @@ describe('Sessions model', () => {
     expect(sessionContext(lineup).map((part) => part.text)).toEqual(['lineup@hub-app', 'feat/hub/native-app', 'mac']);
   });
 
+  it('ends the context with where a coder session stands', () => {
+    const job = { ...sessionFixtures.sessions.sessions[2]!, machine: 'coder', state: 'waiting' as const };
+    expect(sessionContext(job).map((part) => part.text)).toEqual([
+      'lineup@hub-app',
+      'feat/hub/native-app',
+      'coder',
+      'attend ta réponse',
+    ]);
+    expect(sessionContext({ ...job, state: null }).map((part) => part.text)).toHaveLength(3);
+  });
+
   it('groups sessions by day, newest first', () => {
     const groups = groupByDay(sessionFixtures.sessions.sessions);
     expect(groups.map((group) => dayTitle(group.day, NOW))).toEqual([
