@@ -3,8 +3,10 @@
  * correct or forget. A new portrait to read first when a night wrote one (kept, dropped or
  * reworded line by line, then adopted or refused), the portrait adopted, what is kept about the
  * user, and the habits guessed then checked. What a night learned and still waits for an answer
- * is answered on Rêves, one link away; the writes made without asking live on Autorisations.
- * Every change is a tap of the user's; the hub applies its own guards.
+ * is answered on Rêves, one link away, shown right under the portrait to read; the writes made
+ * without asking live on Autorisations. The lists that grow (what is kept, the guesses checked)
+ * show their five newest, then "Tout voir" opens the whole list on a screen of its own, with
+ * the same actions. Every change is a tap of the user's; the hub applies its own guards.
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -32,6 +34,7 @@ import { paths } from '../../app/links';
 import { ConfirmDialog } from '../../design/Dialog';
 import { Icon } from '../../design/Icon';
 import { offers } from '../../shared/assistant';
+import { commonCopy } from '../../shared/copy';
 import { dayTitle, longDay, onDay } from '../../shared/format';
 import { useToast } from '../../shared/toast';
 import { AssistantProblem, FormSection } from '../settings/AssistantParts';
@@ -40,6 +43,21 @@ import { NightPage, RewordDialog, nightErrorText } from './parts';
 
 const copy = nightCopy.portrait;
 const LINE_MAX = 300;
+/** How many rows of a list that grows Portrait shows before "Tout voir". */
+const PREVIEW = 5;
+/** A full list longer than this gets a search field. */
+const SEARCH_FROM = 20;
+
+/** The whole Portrait, or one of its long lists on a screen of its own. */
+export type PortraitScope = 'all' | 'facts' | 'guesses';
+
+/** The facts written most recently first: by day, then the later in the memory first. */
+export function recentFirst(facts: MemoryFact[]): MemoryFact[] {
+  return facts
+    .map((fact, index) => ({ fact, index }))
+    .sort((a, b) => (b.fact.since ?? '').localeCompare(a.fact.since ?? '') || b.index - a.index)
+    .map(({ fact }) => fact);
+}
 
 type Ask =
   | { kind: 'refuse' }
@@ -59,13 +77,14 @@ function written(night: string, today: Date): string {
   return copy.written(isLastNight ? copy.lastNight : onDay(key, today));
 }
 
-export function PortraitScreen() {
+export function PortraitScreen({ scope = 'all' }: { scope?: PortraitScope }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const query = useQuery(portraitQuery(hub));
   const [dropped, setDropped] = useState<Set<string>>(new Set());
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [search, setSearch] = useState('');
   const data = query.data;
   const waiting = data?.portrait?.waiting ?? null;
   const waitingRev = waiting?.rev;
@@ -123,11 +142,67 @@ export function PortraitScreen() {
     }
   };
 
+  const factRow = (fact: MemoryFact) => (
+    <LineRow key={fact.id} id={fact.id} text={fact.text} note={factNote(fact, today)}>
+      <button type="button" className="button button--plain" onClick={() => setAsk({ kind: 'rewordFact', fact })}>
+        {nightCopy.reword}
+      </button>
+      <button type="button" className="button button--plain assistant-row__destructive" onClick={() => setAsk({ kind: 'forgetFact', fact })}>
+        {nightCopy.forget}
+      </button>
+    </LineRow>
+  );
+
+  const memoryStatus = (memory: { facts: MemoryFact[]; unavailable: boolean }) => (
+    <>
+      {memory.unavailable ? <p className="assistant-row assistant-row__pending">{copy.memoryUnavailable}</p> : null}
+      {!memory.unavailable && memory.facts.length === 0 ? <p className="assistant-row t-secondary">{copy.memoryEmpty}</p> : null}
+    </>
+  );
+
+  const page =
+    scope === 'facts'
+      ? { title: copy.memory, intro: copy.memoryFooter }
+      : scope === 'guesses'
+        ? { title: copy.recent, intro: copy.habitsFooter }
+        : { title: copy.title, intro: copy.intro };
+
+  const facts = data?.memory ? recentFirst(data.memory.facts) : [];
+  const words = search.trim().toLocaleLowerCase('fr');
+  const found = words ? facts.filter((fact) => fact.text.toLocaleLowerCase('fr').includes(words)) : facts;
+
   return (
-    <NightPage title={copy.title} intro={copy.intro}>
+    <NightPage title={page.title} intro={page.intro} back={scope === 'all' ? undefined : { to: paths.portrait(), label: copy.title }}>
       {query.error ? <AssistantProblem text={nightErrorText(query.error, copy.off)} onRetry={() => void query.refetch()} /> : null}
       {!query.error && query.isPending ? <p className="t-secondary">{nightCopy.loading}</p> : null}
-      {data ? (
+      {data && scope === 'facts' && data.memory ? (
+        <>
+          {facts.length > SEARCH_FROM ? (
+            <input
+              type="search"
+              className="form-input"
+              value={search}
+              placeholder={copy.searchFacts}
+              aria-label={copy.searchFacts}
+              onChange={(event) => setSearch(event.target.value)}
+              autoComplete="off"
+            />
+          ) : null}
+          <FormSection>
+            {memoryStatus(data.memory)}
+            {found.map(factRow)}
+            {words && found.length === 0 ? <p className="assistant-row t-secondary">{copy.noMatch}</p> : null}
+          </FormSection>
+        </>
+      ) : null}
+      {data && scope === 'guesses' && data.guesses ? (
+        <FormSection>
+          {data.guesses.recent.map((guess, index) => (
+            <RecentGuessRow key={`recent-${index}`} guess={guess} index={index} today={today} />
+          ))}
+        </FormSection>
+      ) : null}
+      {data && scope === 'all' ? (
         <>
           {waiting ? (
             <WaitingSection
@@ -147,6 +222,14 @@ export function PortraitScreen() {
                 void write(() => adoptPortrait(hub, waiting.rev, [...dropped], edits), copy.adopted);
               }}
             />
+          ) : null}
+          {data.memory && data.to_keep.length > 0 && offers('dreams') ? (
+            <FormSection>
+              <Link className="assistant-row night__link" to={paths.dreams()}>
+                <Icon name="moon" size={15} />
+                <span>{copy.toKeepLink(data.to_keep.length)}</span>
+              </Link>
+            </FormSection>
           ) : null}
           {data.portrait ? (
             <FormSection title={copy.mine} footer={data.portrait.adopted ? copy.mineFooter : undefined}>
@@ -185,30 +268,9 @@ export function PortraitScreen() {
           ) : null}
           {data.memory ? (
             <FormSection title={copy.memory} footer={copy.memoryFooter}>
-              {data.memory.unavailable ? <p className="assistant-row assistant-row__pending">{copy.memoryUnavailable}</p> : null}
-              {!data.memory.unavailable && data.memory.facts.length === 0 ? (
-                <p className="assistant-row t-secondary">{copy.memoryEmpty}</p>
-              ) : null}
-              {data.memory.facts.map((fact) => (
-                <LineRow key={fact.id} id={fact.id} text={fact.text} note={factNote(fact, today)}>
-                  <button type="button" className="button button--plain" onClick={() => setAsk({ kind: 'rewordFact', fact })}>
-                    {nightCopy.reword}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--plain assistant-row__destructive"
-                    onClick={() => setAsk({ kind: 'forgetFact', fact })}
-                  >
-                    {nightCopy.forget}
-                  </button>
-                </LineRow>
-              ))}
-              {data.to_keep.length > 0 && offers('dreams') ? (
-                <Link className="assistant-row night__link" to={paths.dreams()}>
-                  <Icon name="moon" size={15} />
-                  <span>{copy.toKeepLink(data.to_keep.length)}</span>
-                </Link>
-              ) : null}
+              {memoryStatus(data.memory)}
+              {facts.slice(0, PREVIEW).map(factRow)}
+              {facts.length > PREVIEW ? <SeeAll to={paths.portraitFacts()} count={facts.length} /> : null}
             </FormSection>
           ) : null}
           {data.guesses ? <HabitsSection guesses={data.guesses} today={today} /> : null}
@@ -405,17 +467,33 @@ function HabitsSection({ guesses, today }: { guesses: Guesses; today: Date }) {
         </div>
       ))}
       {guesses.recent.length > 0 ? <p className="night__subhead">{copy.recent}</p> : null}
-      {guesses.recent.map((guess, index) => (
-        <div key={`recent-${index}`} className="assistant-row" data-testid={`guess-${guess.day}-${index}`}>
-          <div className="assistant-row__text">
-            <p className="t-body">{guess.what}</p>
-            <p className="t-footnote t-secondary">{dayTitle(guess.day, today)}</p>
-          </div>
-          <span className={`night__state ${guess.came_true === true ? 'night__good' : guess.came_true === false ? 'night__bad' : ''}`}>
-            {guess.came_true === true ? copy.cameTrue : guess.came_true === false ? copy.missed : copy.unchecked}
-          </span>
-        </div>
+      {guesses.recent.slice(0, PREVIEW).map((guess, index) => (
+        <RecentGuessRow key={`recent-${index}`} guess={guess} index={index} today={today} />
       ))}
+      {guesses.recent.length > PREVIEW ? <SeeAll to={paths.portraitGuesses()} count={guesses.recent.length} /> : null}
     </FormSection>
+  );
+}
+
+function RecentGuessRow({ guess, index, today }: { guess: Guesses['recent'][number]; index: number; today: Date }) {
+  return (
+    <div className="assistant-row" data-testid={`guess-${guess.day}-${index}`}>
+      <div className="assistant-row__text">
+        <p className="t-body">{guess.what}</p>
+        <p className="t-footnote t-secondary">{dayTitle(guess.day, today)}</p>
+      </div>
+      <span className={`night__state ${guess.came_true === true ? 'night__good' : guess.came_true === false ? 'night__bad' : ''}`}>
+        {guess.came_true === true ? copy.cameTrue : guess.came_true === false ? copy.missed : copy.unchecked}
+      </span>
+    </div>
+  );
+}
+
+/** "Tout voir (12)": the whole list on a screen of its own. */
+function SeeAll({ to, count }: { to: string; count: number }) {
+  return (
+    <Link className="assistant-row night__link" to={to}>
+      {commonCopy.seeAll(count)}
+    </Link>
   );
 }

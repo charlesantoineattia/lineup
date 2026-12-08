@@ -170,7 +170,7 @@ extension SettingsRoute {
         case .followUps: [.followups]
         case .sentinel: [.sentinel]
         case .approvals: [.autonomy]
-        case .portrait: [.portrait]
+        case .portrait, .portraitFacts, .portraitGuesses: [.portrait]
         case .dreams: [.dreams]
         case .places, .placesHome: [.location]
         case .section(let section): section.feature.map { [$0] } ?? []

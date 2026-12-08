@@ -256,7 +256,7 @@ struct MockHubClientTests {
         let page = try await mock.send(Routes.Portrait.page())
         let waiting = try #require(page.portrait?.waiting)
         #expect(page.portrait?.adopted?.sections.count == 5 && page.toKeep.count == 1)
-        #expect(page.memory?.facts.count == 4 && page.guesses?.cameTrue == 13)
+        #expect(page.memory?.facts.count == 8 && page.guesses?.cameTrue == 13)
 
         await #expect(throws: APIError.self) { try await mock.send(Routes.Portrait.adopt(PortraitAdoption(rev: "old"))) }
         let first = waiting.sections[0].items[0].id
@@ -279,7 +279,7 @@ struct MockHubClientTests {
             try await mock.send(Routes.Portrait.rewordFact(try #require(reworded.memory?.facts.first?.id), text: "Le mot de passe du Wi-Fi"))
         }
         let after = try await mock.send(Routes.Portrait.forgetFact(try #require(reworded.memory?.facts.first?.id)))
-        #expect(after.memory?.facts.count == 3)
+        #expect(after.memory?.facts.count == 7)
     }
 
     @Test("Dreams: last night and the nights before; a fact kept reaches the memory, an answer is kept")

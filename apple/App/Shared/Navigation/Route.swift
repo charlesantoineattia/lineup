@@ -302,6 +302,9 @@ enum SettingsRoute: Hashable, Sendable {
     /// `hub://portrait`: what the assistant learned about the user (the portrait, the memory,
     /// the guesses), every change a tap of theirs.
     case portrait
+    /// Portrait's long lists in full ("Tout voir"): what is remembered, the guesses checked.
+    case portraitFacts
+    case portraitGuesses
     /// `hub://dreams`: what the assistant thought about at night.
     case dreams
     /// The assistant's tab (iPhone) and sidebar item (Mac): Portrait, Rêves, Relances, Sentinelle

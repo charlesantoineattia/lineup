@@ -60,6 +60,28 @@ final class OneBackButtonTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Autre"].waitForExistence(timeout: 10), app.navigationBars.debugDescription)
     }
 
+    /// Portrait's long lists open from their "Tout voir" row, one Back leading to Portrait again.
+    func testPortraitsListsOpenWithOneBackButton() {
+        let app = launch(tab: "assistant")
+        open(app, row: "Portrait")
+        for (row, title) in [("Tout voir (8)", "Retenu sur toi"), ("Tout voir (7)", "Vérifié les jours d’avant")] {
+            let link = app.buttons[row].firstMatch
+            for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+            keep(app.screenshot(), named: "Portrait \(row)")
+            open(app, row: row, title: title)
+            keep(app.screenshot(), named: title)
+            back(app, from: title)
+            XCTAssertTrue(app.navigationBars["Portrait"].waitForExistence(timeout: 10), app.navigationBars.debugDescription)
+        }
+    }
+
+    private func keep(_ screenshot: XCUIScreenshot, named name: String) {
+        let shot = XCTAttachment(screenshot: screenshot)
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testAScreenPushedByALinkInPlacesShowsOneBackButton() {
         let app = launch(tab: "places")
         open(app, row: "Mes positions")

@@ -6,12 +6,25 @@ import SwiftUI
 /// Portrait (`hub://portrait`, docs/hub-api.md §21): what the assistant knows of the user today,
 /// stable things to correct or forget. A new portrait to read first when a night wrote one,
 /// then the portrait adopted, what is kept about the user, and the habits guessed then checked.
-/// What a night learned and still waits for an answer lives on Rêves, one row away; the
-/// writes the assistant makes without asking live on Autorisations. Every change is a tap of the
-/// user's: the assistant's words are shown as plain text and never change by themselves.
+/// What a night learned and still waits for an answer lives on Rêves, one row away, shown right
+/// under the portrait to read; the writes the assistant makes without asking live on
+/// Autorisations. The lists that grow (what is kept, the guesses checked) show their five newest,
+/// then "Tout voir" opens the whole list on a screen of its own (`scope`), with the same actions.
+/// Every change is a tap of the user's: the assistant's words are shown as plain text and never
+/// change by themselves.
 struct PortraitScreen: View {
+    /// The whole Portrait, or one of its long lists.
+    enum Scope { case all, facts, guesses }
+
+    /// How many rows of a list that grows Portrait shows before "Tout voir".
+    static let preview = 5
+    /// A full list longer than this gets a search field.
+    static let searchFrom = 20
+
+    let scope: Scope
     @Environment(AppModel.self) private var model
     @Environment(HubCapabilities.self) private var capabilities
+    @State private var search = ""
     @State private var page: PortraitPage?
     @State private var loaded = false
     @State private var error: APIError?
@@ -40,13 +53,46 @@ struct PortraitScreen: View {
         }
     }
 
+    init(scope: Scope = .all) {
+        self.scope = scope
+    }
+
     private var off: String { NightCopy.string("night.error.off.portrait") }
     private var name: String { capabilities.assistantName }
+
+    private var title: String {
+        switch scope {
+        case .all: NightCopy.portraitTitle
+        case .facts: NightCopy.string("night.memory.header")
+        case .guesses: NightCopy.string("night.guesses.recent")
+        }
+    }
+
+    private var intro: String {
+        switch scope {
+        case .all: NightCopy.string("night.portrait.intro \(French.before(.que, name))")
+        case .facts: NightCopy.string("night.memory.footer")
+        case .guesses: NightCopy.string("night.guesses.footer")
+        }
+    }
+
+    /// The facts written most recently first: by day, then the later in the memory first.
+    static func recentFirst(_ facts: [MemoryFact]) -> [MemoryFact] {
+        facts.enumerated().sorted { a, b in
+            switch (a.element.since, b.element.since) {
+            case let (x?, y?) where x != y: x > y
+            case (_?, nil): true
+            case (nil, _?): false
+            default: a.offset > b.offset
+            }
+        }
+        .map(\.element)
+    }
 
     var body: some View {
         Form {
             Section {
-                NightIntro(text: NightCopy.string("night.portrait.intro \(French.before(.que, name))"))
+                NightIntro(text: intro)
             }
             if let error {
                 Section {
@@ -63,16 +109,27 @@ struct PortraitScreen: View {
                 Section { ProgressView().frame(maxWidth: .infinity) }
             }
             if let page {
-                if let portrait = page.portrait {
-                    if let waiting = portrait.waiting { waitingSections(waiting) }
-                    adoptedSections(portrait.adopted)
+                switch scope {
+                case .all:
+                    if let waiting = page.portrait?.waiting { waitingSections(waiting) }
+                    if page.memory != nil { toKeepSection(page.toKeep.count) }
+                    if let portrait = page.portrait { adoptedSections(portrait.adopted) }
+                    if let memory = page.memory { memorySection(memory, limit: Self.preview) }
+                    if let guesses = page.guesses { guessesSections(guesses) }
+                case .facts:
+                    if let memory = page.memory { memorySection(memory, limit: nil) }
+                case .guesses:
+                    if let guesses = page.guesses {
+                        Section {
+                            ForEach(Array(guesses.recent.enumerated()), id: \.offset) { _, guess in recentGuessRow(guess) }
+                        }
+                    }
                 }
-                if let memory = page.memory { memorySection(memory, toKeep: page.toKeep.count) }
-                if let guesses = page.guesses { guessesSections(guesses) }
             }
         }
         .settingsForm()
-        .navigationTitle(NightCopy.portraitTitle)
+        .modifier(NightSearch(isOn: scope == .facts && (page?.memory?.facts.count ?? 0) > Self.searchFrom, text: $search))
+        .navigationTitle(title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -301,10 +358,34 @@ struct PortraitScreen: View {
 
     // MARK: What is kept
 
-    /// The facts every answer reads; what the nights learned and that waits for a yes is
-    /// answered on Rêves, where each one has its night.
-    private func memorySection(_ memory: MemoryFacts, toKeep: Int) -> some View {
-        Section {
+    /// What the nights learned and that may be remembered, answered on Rêves where each one has
+    /// its night: right under the portrait to read, since it waits for an answer too.
+    @ViewBuilder
+    private func toKeepSection(_ toKeep: Int) -> some View {
+        if toKeep > 0, capabilities.offers(.dreams) {
+            Section {
+                NavigationLink(value: Route.settings(.dreams)) {
+                    Label(NightCopy.string("night.keep.link \(toKeep)"), systemImage: "moon.stars")
+                        .foregroundStyle(Color.hub.assistantText)
+                }
+            }
+        }
+    }
+
+    /// The facts every answer reads, the newest first: `limit` of them then "Tout voir", or all
+    /// of them (filtered by the search) on their own screen.
+    private func memorySection(_ memory: MemoryFacts, limit: Int?) -> some View {
+        let facts = Self.recentFirst(memory.facts)
+        let words = search.trimmingCharacters(in: .whitespaces)
+        let shown: [MemoryFact]
+        if let limit {
+            shown = Array(facts.prefix(limit))
+        } else if words.isEmpty {
+            shown = facts
+        } else {
+            shown = facts.filter { $0.text.localizedStandardContains(words) }
+        }
+        return Section {
             if memory.unavailable {
                 SettingsNotice(
                     symbol: "exclamationmark.triangle.fill", tone: .hub.statusPending, text: NightCopy.string("night.memory.unavailable"))
@@ -313,42 +394,54 @@ struct PortraitScreen: View {
                     .font(.hub.rowContext)
                     .foregroundStyle(.secondary)
             }
-            ForEach(memory.facts) { fact in
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(fact.text)
-                            .font(.hub.rowTitle)
-                        if let dates = NightCopy.factDates(fact) {
-                            Text(dates)
-                                .font(.hub.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    lineMenu(fact.text) {
-                        editing = .fact(fact)
-                    } forget: {
-                        forgettingFact = fact
-                    }
-                }
-                .contextMenu {
-                    Button(NightCopy.string("night.line.reword"), systemImage: "pencil") { editing = .fact(fact) }
-                    Button(NightCopy.string("night.line.forget"), systemImage: "trash", role: .destructive) { forgettingFact = fact }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAction(named: NightCopy.string("night.line.reword")) { editing = .fact(fact) }
-                .accessibilityAction(named: NightCopy.string("night.line.forget")) { forgettingFact = fact }
+            ForEach(shown) { factRow($0) }
+            if let limit, facts.count > limit {
+                seeAll(.portraitFacts, count: facts.count)
             }
-            if toKeep > 0, capabilities.offers(.dreams) {
-                NavigationLink(value: Route.settings(.dreams)) {
-                    Label(NightCopy.string("night.keep.link \(toKeep)"), systemImage: "moon.stars")
-                        .foregroundStyle(Color.hub.assistantText)
-                }
+            if limit == nil, !words.isEmpty, shown.isEmpty {
+                Text(NightCopy.string("night.memory.no_match"))
+                    .font(.hub.rowContext)
+                    .foregroundStyle(.secondary)
             }
         } header: {
-            Text(NightCopy.string("night.memory.header"))
+            if limit != nil { Text(NightCopy.string("night.memory.header")) }
         } footer: {
-            SettingsFooter(NightCopy.string("night.memory.footer"))
+            if limit != nil { SettingsFooter(NightCopy.string("night.memory.footer")) }
+        }
+    }
+
+    private func factRow(_ fact: MemoryFact) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(fact.text)
+                    .font(.hub.rowTitle)
+                if let dates = NightCopy.factDates(fact) {
+                    Text(dates)
+                        .font(.hub.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            lineMenu(fact.text) {
+                editing = .fact(fact)
+            } forget: {
+                forgettingFact = fact
+            }
+        }
+        .contextMenu {
+            Button(NightCopy.string("night.line.reword"), systemImage: "pencil") { editing = .fact(fact) }
+            Button(NightCopy.string("night.line.forget"), systemImage: "trash", role: .destructive) { forgettingFact = fact }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: NightCopy.string("night.line.reword")) { editing = .fact(fact) }
+        .accessibilityAction(named: NightCopy.string("night.line.forget")) { forgettingFact = fact }
+    }
+
+    /// "Tout voir (12)": the whole list on a screen of its own.
+    private func seeAll(_ route: SettingsRoute, count: Int) -> some View {
+        NavigationLink(value: Route.settings(route)) {
+            Text(CommonCopy.seeAll(count))
+                .foregroundStyle(Color.hub.tint)
         }
     }
 
@@ -396,10 +489,10 @@ struct PortraitScreen: View {
             }
         }
         if !guesses.recent.isEmpty {
-            let today = NightCopy.today
             Section {
-                ForEach(Array(guesses.recent.enumerated()), id: \.offset) { _, guess in
-                    guessRow(guess, detail: guess.day.map { Formatters.dayTitle($0, today: today) }, status: guess.cameTrue)
+                ForEach(Array(guesses.recent.prefix(Self.preview).enumerated()), id: \.offset) { _, guess in recentGuessRow(guess) }
+                if guesses.recent.count > Self.preview {
+                    seeAll(.portraitGuesses, count: guesses.recent.count)
                 }
             } header: {
                 Text(NightCopy.string("night.guesses.recent"))
@@ -407,6 +500,11 @@ struct PortraitScreen: View {
                 SettingsFooter(NightCopy.string("night.guesses.footer"))
             }
         }
+    }
+
+    private func recentGuessRow(_ guess: Guess) -> some View {
+        let today = NightCopy.today
+        return guessRow(guess, detail: guess.day.map { Formatters.dayTitle($0, today: today) }, status: guess.cameTrue)
     }
 
     private func guessRow(_ guess: Guess, detail: String?, status: Bool??) -> some View {

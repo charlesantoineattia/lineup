@@ -40,20 +40,23 @@ struct NightNoticeRow: View {
     }
 }
 
-/// "Garder" / "Écarter" (or "Retenir" / "Écarter"), the one chosen drawn filled. Both stay
-/// tappable while the hub accepts another answer; `locked` once it does not.
+/// "Utile" / "Pas utile" on a dream or an idea (or "Retenir" / "Pas besoin" on a fact), the one
+/// chosen drawn filled. Both stay tappable while the hub accepts another answer; `locked` once
+/// it does not.
 struct NightAnswerButtons: View {
     let answer: NightAnswer?
-    var keepTitle = NightCopy.string("night.dreams.keep")
-    var dropTitle = NightCopy.string("night.dreams.drop")
+    var keepTitle = NightCopy.string("night.dreams.useful")
+    var keepSymbol = "hand.thumbsup"
+    var dropTitle = NightCopy.string("night.dreams.not_useful")
+    var dropSymbol = "hand.thumbsdown"
     var locked = false
     let busy: Bool
     let choose: (NightAnswer) -> Void
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            button(keepTitle, symbol: "checkmark", answer: .kept)
-            button(dropTitle, symbol: "xmark", answer: .dropped)
+            button(keepTitle, symbol: keepSymbol, answer: .kept)
+            button(dropTitle, symbol: dropSymbol, answer: .dropped)
         }
         .controlSize(.small)
         .disabled(busy || locked)
@@ -135,6 +138,20 @@ struct NightLineEditor: View {
                 }
                 .disabled(busy || trimmed.isEmpty)
             }
+        }
+    }
+}
+
+/// The search field of a long list, only once the list is long enough to need one.
+struct NightSearch: ViewModifier {
+    let isOn: Bool
+    @Binding var text: String
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.searchable(text: $text, prompt: NightCopy.string("night.memory.search"))
+        } else {
+            content
         }
     }
 }

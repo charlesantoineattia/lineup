@@ -66,6 +66,9 @@ export const PAGES = {
   sentinel: 'settings/sentinel',
   approvals: 'settings/approvals',
   features: 'settings/features',
+  /** Portrait's long lists in full: what is remembered, the guesses checked. */
+  portraitFacts: 'portrait/facts',
+  portraitGuesses: 'portrait/guesses',
 } as const;
 
 const enc = encodeURIComponent;
@@ -123,6 +126,8 @@ export const paths = {
   sentinel: () => '/settings/sentinel',
   approvals: () => '/settings/approvals',
   features: () => '/settings/features',
+  portraitFacts: () => '/portrait/facts',
+  portraitGuesses: () => '/portrait/guesses',
 } as const;
 
 /**

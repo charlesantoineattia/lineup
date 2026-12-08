@@ -68,7 +68,7 @@ describe('Portrait', () => {
     open('/portrait');
     await screen.findByText('Nouveau portrait à relire');
     expect(screen.queryByText('Fait les courses le samedi matin')).toBeNull();
-    const link = within(section('Retenu sur toi')).getByRole('link', { name: '1 chose apprise la nuit attend ta réponse' });
+    const link = screen.getByRole('link', { name: '1 chose apprise la nuit, à retenir si tu veux' });
     expect(link).toHaveAttribute('href', '/lineup/dreams');
     expect(screen.queryByRole('region', { name: /sans demander/ })).toBeNull();
   });
@@ -143,6 +143,57 @@ describe('Portrait', () => {
     );
   });
 
+  it('puts what waits for an answer first: the portrait to read, then what the nights learned', async () => {
+    open('/portrait');
+    await screen.findByText('Nouveau portrait à relire');
+    const order = [...document.querySelectorAll('.form-section')].map((node) => node.textContent ?? '');
+    expect(order[0]).toContain('Nouveau portrait à relire');
+    expect(order[1]).toContain('1 chose apprise la nuit, à retenir si tu veux');
+    expect(order.findIndex((text) => text.startsWith('Ton portrait'))).toBeGreaterThan(1);
+  });
+
+  it('shows the five newest facts, then Tout voir opens them all with the same actions', async () => {
+    const answer = clone(fixtures.portrait);
+    answer.memory!.facts = Array.from({ length: 23 }, (_, n) => ({
+      id: `f_${String(n).padStart(12, '0')}`,
+      text: n === 3 ? 'Joue du piano le mardi' : `Fait numéro ${n}`,
+      since: `2026-11-${String(n + 1).padStart(2, '0')}`,
+      until: null,
+    }));
+    answer.guesses!.recent = Array.from({ length: 8 }, (_, n) => ({ day: '2026-11-25', what: `Devine ${n}`, confidence: 0.5, came_true: true }));
+    const { calls } = open('/portrait', {
+      'GET /hub/v1/portrait': { body: answer },
+      'DELETE /hub/v1/portrait/facts/f_000000000003': { body: answer },
+    });
+    const kept = await screen.findByRole('region', { name: 'Retenu sur toi' });
+    const rows = kept.querySelectorAll('[data-testid^="line-f_"]');
+    expect([...rows].map((row) => row.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('Fait numéro 22'), expect.stringContaining('Fait numéro 18')]),
+    );
+    expect(rows).toHaveLength(5);
+    expect(within(section('Tes habitudes')).getAllByText(/^Devine /)).toHaveLength(5);
+    expect(within(section('Tes habitudes')).getByRole('link', { name: 'Tout voir (8)' })).toHaveAttribute('href', '/lineup/portrait/guesses');
+
+    await userEvent.click(within(kept).getByRole('link', { name: 'Tout voir (23)' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Retenu sur toi' })).toBeInTheDocument();
+    expect(document.querySelector('.settings__back')).toHaveAttribute('href', '/lineup/portrait');
+    await screen.findByText('Fait numéro 22');
+    expect(document.querySelectorAll('[data-testid^="line-f_"]')).toHaveLength(23);
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Chercher dans ce qui est retenu' }), 'piano');
+    expect(document.querySelectorAll('[data-testid^="line-f_"]')).toHaveLength(1);
+    await userEvent.click(within(row('line-f_000000000003')).getByRole('button', { name: 'Oublier' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Oublier' }));
+    await waitFor(() => expect(writes(calls)).toEqual([['DELETE', '/hub/v1/portrait/facts/f_000000000003', undefined]]));
+  });
+
+  it('shows every guess checked on a screen of its own', async () => {
+    const answer = clone(fixtures.portrait);
+    answer.guesses!.recent = Array.from({ length: 8 }, (_, n) => ({ day: '2026-11-25', what: `Devine ${n}`, confidence: 0.5, came_true: false }));
+    open('/portrait/guesses', { 'GET /hub/v1/portrait': { body: answer } });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Vérifié les jours d’avant' })).toBeInTheDocument();
+    expect(await screen.findAllByText(/^Devine /)).toHaveLength(8);
+  });
+
   it('says when what is kept cannot be read, and hides what the hub does not serve', async () => {
     const answer = clone(fixtures.portrait);
     answer.memory = { facts: [], unavailable: true };
@@ -166,12 +217,31 @@ describe('Rêves', () => {
     expect(last.textContent).toContain('recettes au potiron');
     expect(last.textContent).toContain('Raconté aujourd’hui à 08:02');
     expect(within(last).getByText('Te proposer une soupe de saison chaque dimanche ?')).toBeInTheDocument();
-    expect(within(row('fact-k_1a9c3e5b7d0f')).getByText('Retenu dans ton portrait')).toBeInTheDocument();
+    expect(within(row('fact-k_1a9c3e5b7d0f')).getByText('Retenu')).toBeInTheDocument();
     expect(last.textContent).toContain('Une idée pour toi');
     expect(within(section('Nuit de lundi à mardi')).getByRole('article', { name: 'Nuit de lundi à mardi' })).toBeInTheDocument();
     const ideaOnly = within(section('Nuit de samedi à dimanche')).getByRole('article', { name: 'Nuit de samedi à dimanche' });
     expect(ideaOnly.textContent).toContain('Tu ne l’as pas reprise dans la journée.');
-    expect(within(ideaOnly).getByRole('button', { name: 'Écarté' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(ideaOnly).getByRole('button', { name: 'Noté pas utile' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('says what each answer does, and that none is needed', async () => {
+    open('/dreams');
+    const last = await screen.findByRole('article', { name: 'Cette nuit' });
+    expect(screen.getAllByText('Tu peux ne rien répondre.', { exact: false })).toHaveLength(1);
+    expect(within(within(last).getByRole('group', { name: 'Le rêve' })).getByRole('button', { name: 'Utile' })).toBeInTheDocument();
+    expect(within(within(last).getByRole('group', { name: 'Le rêve' })).getByRole('button', { name: 'Pas utile' })).toBeInTheDocument();
+    expect(within(last).getAllByText('Sert seulement à orienter ses prochaines nuits.')).toHaveLength(2);
+    expect(within(row('fact-k_7d0a3c9b1e2f')).getByRole('button', { name: 'Pas besoin' })).toBeInTheDocument();
+    expect(within(last).getByText('Sam s’en souviendra à chaque demande.')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Garder|Écarter|Gardé|Écarté/);
+  });
+
+  it('names the assistant that will remember, elided where French says so', async () => {
+    aboutStore.set({ assistant_name: 'Alma', languages: ['fr'] });
+    open('/dreams');
+    const last = await screen.findByRole('article', { name: 'Cette nuit' });
+    expect(within(last).getByText('Alma s’en souviendra à chaque demande.')).toBeInTheDocument();
   });
 
   it('keeps a fact a night learned only on the user’s tap', async () => {
@@ -185,7 +255,7 @@ describe('Rêves', () => {
     );
   });
 
-  it('keeps a dream, drops a fact and keeps an idea', async () => {
+  it('marks a dream useful, leaves a fact out and marks an idea useful', async () => {
     const night = clone(fixtures.dreams.nights[0]!);
     const { calls } = open('/dreams', {
       'POST /hub/v1/dreams/2026-11-25/answer': { body: { night: { ...night, answer: 'kept' } } },
@@ -195,12 +265,12 @@ describe('Rêves', () => {
       'POST /hub/v1/dreams/2026-11-25/idea': { body: { night: { ...night, idea: { ...night.idea!, answer: 'kept' } } } },
     });
     const last = await screen.findByRole('article', { name: 'Cette nuit' });
-    await userEvent.click(within(within(last).getByRole('group', { name: 'Le rêve' })).getByRole('button', { name: 'Garder' }));
-    await waitFor(() => expect(toastText()).toContain('Rêve gardé'));
-    await userEvent.click(within(row('fact-k_7d0a3c9b1e2f')).getByRole('button', { name: 'Écarter' }));
-    await waitFor(() => expect(within(row('fact-k_7d0a3c9b1e2f')).getByText('Écarté')).toBeInTheDocument());
-    await userEvent.click(within(within(last).getByRole('group', { name: 'Une idée pour toi' })).getByRole('button', { name: 'Garder' }));
-    await waitFor(() => expect(toastText()).toContain('Idée gardée'));
+    await userEvent.click(within(within(last).getByRole('group', { name: 'Le rêve' })).getByRole('button', { name: 'Utile' }));
+    await waitFor(() => expect(toastText()).toContain('Rêve noté utile'));
+    await userEvent.click(within(row('fact-k_7d0a3c9b1e2f')).getByRole('button', { name: 'Pas besoin' }));
+    await waitFor(() => expect(within(row('fact-k_7d0a3c9b1e2f')).getByText('Pas retenu')).toBeInTheDocument());
+    await userEvent.click(within(within(last).getByRole('group', { name: 'Une idée pour toi' })).getByRole('button', { name: 'Utile' }));
+    await waitFor(() => expect(toastText()).toContain('Idée notée utile'));
     expect(writes(calls)).toEqual([
       ['POST', '/hub/v1/dreams/2026-11-25/answer', { answer: 'kept' }],
       ['POST', '/hub/v1/dreams/2026-11-25/facts/k_7d0a3c9b1e2f', { answer: 'dropped' }],

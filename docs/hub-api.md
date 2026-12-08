@@ -2419,10 +2419,13 @@ Night = {
 }
 ```
 
-- **What the app offers**: keep or drop a dream and an idea; turn a proposal or an idea
-  into a reminder with its own reminder form, prefilled with the words, which the user
-  saves (§6.1, when `reminders` is served). Nothing here starts a task: a dream reads
-  titles others wrote (an invitation), so its words never run by themselves.
+- **What the app offers**, every answer optional: a dream or an idea marked "Utile" /
+  "Pas utile" (`kept` / `dropped`: nothing is stored, the next nights only see whether it
+  helped); a fact "Retenir" / "Pas besoin" (`kept` writes it into the memory); a proposal
+  or an idea turned into a reminder with the app's own reminder form, prefilled with the
+  words, which the user saves (§6.1, when `reminders` is served). Nothing here starts a
+  task: a dream reads titles others wrote (an invitation), so its words never run by
+  themselves.
 - **Kept** in `DATA_DIR/dreams.json` (90 nights) and `DATA_DIR/foresight.json` (120 days).
 - **Limits**: 30 writes a minute per device (`429` with `Retry-After`). Each write sends
   the other devices a silent refresh naming `dreams` and `portrait`.

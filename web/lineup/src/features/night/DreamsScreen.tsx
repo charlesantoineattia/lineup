@@ -2,9 +2,9 @@
  * Rêves (docs/hub-api.md §22): what the assistant thought about at night, dated. Last night
  * first, then the nights before, each named in words and holding only what it left: the dream
  * (its proposal apart), what it learned about the user and the idea of the morning after, each
- * with what the user can do with it. The actions are the hub's (keep, drop, remember a fact)
- * and the app's own reminder form, prefilled, which the user saves. Nothing here runs a
- * proposal.
+ * with what the user can do with it, none of it required. The actions are the hub's (a dream
+ * or an idea useful or not, which only steers the next nights; a fact remembered or not) and
+ * the app's own reminder form, prefilled, which the user saves. Nothing here runs a proposal.
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -115,17 +115,22 @@ interface NightHandlers {
   onReminder: ((text: string) => void) | null;
 }
 
+/** « Utile » / « Pas utile » on a dream or an idea: the hub's kept / dropped, which only steers the next nights. */
 function AnswerButtons({ answer, label, onAnswer }: { answer: Answer | null; label: string; onAnswer: (answer: Answer) => void }) {
   return (
     <div className="night-card__actions" role="group" aria-label={label}>
       <button type="button" className="button button--plain" aria-pressed={answer === 'dropped'} onClick={() => onAnswer('dropped')}>
-        {answer === 'dropped' ? nightCopy.dropped : nightCopy.drop}
+        {answer === 'dropped' ? copy.notedNotUseful : copy.notUseful}
       </button>
       <button type="button" className="button button--plain" aria-pressed={answer === 'kept'} onClick={() => onAnswer('kept')}>
-        {answer === 'kept' ? nightCopy.kept : nightCopy.keep}
+        {answer === 'kept' ? copy.notedUseful : copy.useful}
       </button>
     </div>
   );
+}
+
+function UsefulNote() {
+  return <p className="t-footnote t-secondary">{copy.usefulNote}</p>;
 }
 
 /** « Raconté aujourd’hui à 08:02 » */
@@ -149,6 +154,7 @@ export function NightCard({ night, today, handlers }: { night: Night; today: Dat
           </div>
           {night.text ? <p className="night-card__dream">{night.text}</p> : null}
           <AnswerButtons answer={night.answer} label={copy.dream} onAnswer={(answer) => handlers.onDream(night, answer)} />
+          <UsefulNote />
         </div>
       ) : null}
       {night.proposal ? (
@@ -177,7 +183,7 @@ export function NightCard({ night, today, handlers }: { night: Night; today: Dat
               ) : (
                 <div className="night-card__actions" role="group" aria-label={fact.text}>
                   <button type="button" className="button button--plain" onClick={() => handlers.onFact(night, fact, 'dropped')}>
-                    {nightCopy.drop}
+                    {copy.noNeed}
                   </button>
                   <button type="button" className="button button--primary" onClick={() => handlers.onFact(night, fact, 'kept')}>
                     {copy.retain}
@@ -186,6 +192,7 @@ export function NightCard({ night, today, handlers }: { night: Night; today: Dat
               )}
             </div>
           ))}
+          {night.facts.some((fact) => !fact.answer) ? <p className="t-footnote t-secondary">{copy.retainNote}</p> : null}
         </div>
       ) : null}
       {night.idea ? (
@@ -206,6 +213,7 @@ export function NightCard({ night, today, handlers }: { night: Night; today: Dat
               </button>
             ) : null}
           </div>
+          <UsefulNote />
         </div>
       ) : null}
     </article>

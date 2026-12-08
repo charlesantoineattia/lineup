@@ -71,7 +71,11 @@
       {"id": "f_2b1c0e9d4a7f", "text": "A un chat qui s'appelle Miso", "since": "2026-10-02", "until": null},
       {"id": "f_3c2d1e0f9a8b", "text": "Jo vient dîner le jeudi", "since": "2026-11-03", "until": null},
       {"id": "f_4d3e2f1a0b9c", "text": "Garde les plantes de Sam pendant ses vacances", "since": "2026-11-20", "until": "2026-11-30"},
-      {"id": "f_5e4f3a2b1c0d", "text": "Préfère les recettes de moins de 30 minutes en semaine", "since": null, "until": null}
+      {"id": "f_5e4f3a2b1c0d", "text": "Préfère les recettes de moins de 30 minutes en semaine", "since": null, "until": null},
+      {"id": "f_6f5a4b3c2d1e", "text": "Court le mardi et le jeudi soir", "since": "2026-11-10", "until": null},
+      {"id": "f_7a6b5c4d3e2f", "text": "Ne mange pas de noix de cajou", "since": "2026-11-12", "until": null},
+      {"id": "f_8b7c6d5e4f3a", "text": "Prend le train plutôt que la voiture pour Lyon", "since": "2026-11-15", "until": null},
+      {"id": "f_9c8d7e6f5a4b", "text": "Fait ses comptes le premier du mois", "since": "2026-11-24", "until": null}
     ],
     "unavailable": false
   },
@@ -93,7 +97,11 @@
     "recent": [
       {"day": "2026-11-25", "what": "Demande une recette pour le dîner", "confidence": 0.7, "came_true": true},
       {"day": "2026-11-25", "what": "Demande où en est le colis", "confidence": 0.4, "came_true": false},
-      {"day": "2026-11-24", "what": "Demande la météo de l'après-midi", "confidence": 0.8, "came_true": true}
+      {"day": "2026-11-24", "what": "Demande la météo de l'après-midi", "confidence": 0.8, "came_true": true},
+      {"day": "2026-11-24", "what": "Ajoute des courses à la liste", "confidence": 0.55, "came_true": true},
+      {"day": "2026-11-23", "what": "Demande le programme du week-end", "confidence": 0.5, "came_true": true},
+      {"day": "2026-11-23", "what": "Demande la météo de l'après-midi", "confidence": 0.8, "came_true": true},
+      {"day": "2026-11-22", "what": "Demande une recette pour le dîner", "confidence": 0.6, "came_true": false}
     ]
   }
 }

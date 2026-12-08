@@ -1,6 +1,6 @@
 ---
 source: docs/foresight.md
-source-sha256: c7f2d5b9fb8fdac54342d553629356c0265748729c88deb157acb44c0b15e144
+source-sha256: 6140112163bf761e7b6fdaf622a8ee67cbc5445a7a243f5663f8b368ba525e12
 ---
 
 # Ce que l'assistant apprend de vous
@@ -109,7 +109,9 @@ de vous aujourd'hui : le portrait qui attend, ligne par ligne, celui que vous av
 les faits de la mémoire avec le jour où chacun a été écrit, et vos habitudes telles qu'elles
 ont été devinées puis vérifiées, en mots plutôt qu'en chiffres. Ce qu'une nuit a appris et
 qui attend encore votre oui se règle sur l'écran Rêves, nuit par nuit ; l'écran Portrait y
-mène. Là, vous adoptez le portrait qui attend après en avoir écarté ou
+mène, juste sous le portrait à relire, et la réponse reste facultative. Les faits et les
+pronostics vérifiés montrent les cinq plus récents, et « Tout voir » ouvre la liste entière,
+avec une recherche au-delà de 20 faits. Là, vous adoptez le portrait qui attend après en avoir écarté ou
 reformulé des lignes, vous le refusez, vous reformulez ou oubliez une ligne du portrait
 adopté ou un fait de la mémoire. Chaque changement est votre geste ; un portrait n'est
 adopté que tel que l'app l'a montré en entier, et une ligne que vous écrivez ne garde ni

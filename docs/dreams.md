@@ -119,10 +119,16 @@ than last night is never told.
 
 The app's Dreams screen ([hub-api.md](hub-api.md) §22) shows last night's dream, its
 proposal apart, the facts it would keep and, with [foresight](foresight.md), the idea of the
-morning, then the nights before, day by day. There you keep or drop a dream or an idea (the
-next nights see your answer), turn a proposal or an idea into a reminder with the app's own
-form, and keep a fact (the memory's `remember` writes it, with its guards) or drop it; the
-briefing then no longer asks about it. Nothing there starts a task.
+morning, then the nights before, day by day. Every answer there is optional:
+
+- **Useful / Not useful** on a dream or an idea stores nothing; it only tells the next
+  nights whether that line of thought helped (the API's `kept` / `dropped`).
+- **Remember / No need** on a fact: Remember writes it into the memory every request reads
+  (the memory's `remember`, with its guards); either way the briefing no longer asks about
+  it.
+- A proposal or an idea can become a reminder, in the app's own form, which you save.
+
+Nothing there starts a task.
 
 ## Rules
 

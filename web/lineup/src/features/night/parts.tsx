@@ -5,8 +5,10 @@
  */
 
 import { useId, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { isHubError } from '../../api/errors';
 import { Dialog } from '../../design/Dialog';
+import { Icon } from '../../design/Icon';
 import { errorMessage } from '../../shared/copy';
 import { commonCopy } from '../../shared/copy';
 import { nightCopy } from './copy';
@@ -14,10 +16,27 @@ import '../../design/dialog.css';
 import '../settings/settings.css';
 import './night.css';
 
-export function NightPage({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
+export function NightPage({
+  title,
+  intro,
+  back,
+  children,
+}: {
+  title: string;
+  intro: string;
+  /** A screen one step under another: the way back to it. */
+  back?: { to: string; label: string };
+  children: ReactNode;
+}) {
   const titleId = useId();
   return (
     <section className="settings assistant night" aria-labelledby={titleId}>
+      {back ? (
+        <Link className="button button--plain settings__back" to={back.to}>
+          <Icon name="back" size={14} />
+          {back.label}
+        </Link>
+      ) : null}
       <header className="night__head">
         <h1 className="t-large-title" id={titleId}>
           {title}
