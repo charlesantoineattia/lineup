@@ -81,11 +81,18 @@ private struct TabPanes<Root: View>: View {
         AdaptivePanes(path: router.stack(for: tab), isList: \.isList, companion: Self.companion) {
             root
                 .unpairedBanner()
+                .toolbar { MoreBackButton(link: more) }
+                .background { MoreBarProbe(link: more) }
         } destination: { route in
             PaneRouteView(route: route)
         }
         .proLock(space: tab.space == .pro ? .pro : nil)
+        // Again when the tab comes back with a screen still pushed.
+        .background { MoreBarProbe(link: more) }
     }
+
+    /// Under "Autre", one bar: the tab's own, its root leading back to the list.
+    @State private var more = MoreLink()
 
     /// Savoir in the list pane: the groups, or the fiche of the selected node, beside it
     /// (DESIGN §7.12.3), instead of an empty pane.

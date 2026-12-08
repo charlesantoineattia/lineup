@@ -183,6 +183,11 @@ plus Recherche is the most the bar holds: if the system ever folds the last ones
 own "Plus" tab, or a seventh entry is wanted, the assistant and Lieux are the ones to group under
 one "Plus" tab (the first four are used daily, these two to set things up).
 
+Where the system already folds them under its own "Autre" tab (the iPhone today), each still
+shows one bar: the list's bar steps aside while the tab is shown, the tab's root leads back
+to the list with the same Back in its own bar, and a screen the tab pushes has one Back
+(`MoreBarProbe`, checked by the UI tests of `UITests/iOS`).
+
 On iPhone Duo the same tree holds in both poses; what changes is where the bars sit and
 when a list and its detail show side by side (§19).
 
