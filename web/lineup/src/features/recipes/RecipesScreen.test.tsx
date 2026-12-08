@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GuideSummary } from '../../api/guides';
@@ -274,7 +274,6 @@ describe('Recipe actions', () => {
   });
 
   it('deletes after the undo window, and not when undone', async () => {
-    undoWindow.ms = 400;
     const { calls, router } = open(`/guide/${RECIPE}`, {
       [`DELETE /hub/v1/guides/${RECIPE}`]: { status: 204 },
     });
@@ -282,16 +281,21 @@ describe('Recipe actions', () => {
     await openMenuItem('Supprimer la recette');
     const confirm = await screen.findByRole('alertdialog', { name: `Supprimer cette recette${NNBSP}?` });
     expect(confirm).toHaveTextContent(fold(`Elle reste 30 jours dans la corbeille${NNBSP}: Sam peut la remettre si tu le lui demandes.`));
-    await userEvent.click(within(confirm).getByRole('button', { name: 'Supprimer' }));
+    // The undo window runs on the test's clock: on a slow runner a real one could lapse before
+    // "Annuler" is clicked and send the DELETE.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW });
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Supprimer' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
 
     // Back on the list, the row gone behind "Annuler".
-    await waitFor(() => expect(router.state.location.pathname).toBe('/lineup/recipes'));
+    expect(router.state.location.pathname).toBe('/lineup/recipes');
     expect(screen.queryByRole('link', { name: /Poulet, riz et brocoli/ })).toBeNull();
     expect(toastText()).toContain('Recette supprimée');
-    await userEvent.click(within(document.querySelector<HTMLElement>('.toast-region')!).getByRole('button', { name: 'Annuler' }));
-    expect(await screen.findByRole('link', { name: /Poulet, riz et brocoli/ })).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 450));
+    fireEvent.click(within(document.querySelector<HTMLElement>('.toast-region')!).getByRole('button', { name: 'Annuler' }));
+    expect(screen.getByRole('link', { name: /Poulet, riz et brocoli/ })).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(undoWindow.ms * 2));
     expect(writes(calls)).toHaveLength(0);
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
 
     // From the list, with the row's key, and this time left to go.
     screen.getByRole('link', { name: /Poulet, riz et brocoli/ }).focus();
@@ -312,16 +316,21 @@ describe('Recipe actions', () => {
       duration_minutes: 15,
       space: 'perso',
     };
+    // The request runs until the test lets it finish, so "Sam cherche…" shows on any runner.
+    let finish = false;
+    let done = false;
     let polled = 0;
     const { calls, router } = open('/recipes', {
       'POST /hub/v1/assistant/requests': { status: 202, body: fixtures.assistantRequest },
       'GET /hub/v1/assistant/requests/r_fabb875a635c': () => {
         polled += 1;
-        return polled < 2 ? { body: { request: { ...fixtures.assistantRequest.request, status: 'running' } } } : { body: fixtures.assistantRequestDone };
+        if (!finish || polled < 2) return { body: { request: { ...fixtures.assistantRequest.request, status: 'running' } } };
+        done = true;
+        return { body: fixtures.assistantRequestDone };
       },
       'GET /hub/v1/guides': () => {
         const list = clone(fixtures.guides);
-        if (polled >= 2) list.guides.unshift(found);
+        if (done) list.guides.unshift(found);
         return { body: list };
       },
     });
@@ -354,10 +363,11 @@ describe('Recipe actions', () => {
       text: `Propose-moi 2 recettes avec${NNBSP}: courgette et feta. 30 minutes maximum. Enregistre-les dans mes recettes.`,
     });
     expect(post!.headers.get('Idempotency-Key')).toBeTruthy();
-    expect(toastText()).toContain(`Demande envoyée${NNBSP}: Sam répond dans le chat.`);
+    await waitFor(() => expect(toastText()).toContain(`Demande envoyée${NNBSP}: Sam répond dans le chat.`));
     expect(await screen.findByText('Sam cherche des recettes…')).toBeInTheDocument();
 
-    expect(await screen.findByText('1 nouvelle recette de Sam', {}, { timeout: 3000 })).toBeInTheDocument();
+    finish = true;
+    expect(await screen.findByText('1 nouvelle recette de Sam')).toBeInTheDocument();
     expect(calls.filter((call) => call.path === '/hub/v1/assistant/requests/r_fabb875a635c').length).toBeGreaterThanOrEqual(2);
     expect(await screen.findByRole('link', { name: /Salade de courgettes/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Voir' }));
@@ -381,10 +391,27 @@ describe('Recipe actions', () => {
     const { calls } = open('/recipes', {
       'GET /hub/v1/assistant/requests/r_fabb875a635c': { status: 404, body: { detail: 'Not found.', code: 'not_found' } },
     });
+    // The server's answer waits for the test, so the request shows until then on any runner.
+    let forget!: () => void;
+    const forgotten = new Promise<void>((resolve) => {
+      forget = resolve;
+    });
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (String(input).includes('/hub/v1/assistant/requests/')) await forgotten;
+      return answer(input, init);
+    });
+    const asked = () => calls.filter((call) => call.path.startsWith('/hub/v1/assistant/requests/')).length;
+
     expect(await screen.findByText('Sam cherche des recettes…')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText('Sam cherche des recettes…')).toBeNull());
-    const asked = calls.filter((call) => call.path.startsWith('/hub/v1/assistant/requests/')).length;
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    expect(calls.filter((call) => call.path.startsWith('/hub/v1/assistant/requests/')).length).toBe(asked);
+    // The first ask has left and waits for its answer.
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes('/hub/v1/assistant/requests/'))).toBe(true));
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW });
+    forget();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.queryByText('Sam cherche des recettes…')).toBeNull();
+    expect(asked()).toBe(1);
+    await act(() => vi.advanceTimersByTimeAsync(assistantPoll.ms * 10));
+    expect(asked()).toBe(1);
   });
 });

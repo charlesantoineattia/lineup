@@ -93,7 +93,7 @@ describe('Sessions list', () => {
       }),
     );
     renderApp('/session');
-    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.')).toBeInTheDocument();
   });
 });
 
@@ -284,7 +284,7 @@ describe('A very long session', () => {
     await screen.findByText('Demande numéro 0');
     await user.click(screen.getByRole('button', { name: 'Chercher' }));
     await user.type(screen.getByRole('textbox', { name: 'Chercher dans la session' }), 'Demande numéro 1190');
-    expect(await screen.findByText('1 sur 1', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText('1 sur 1', {}, { timeout: 10_000 })).toBeInTheDocument();
     const whole = calls.filter((call) => call.path.includes('limit=500'));
     expect(whole.map((call) => new URL(call.path, 'http://x').searchParams.get('after'))).toEqual(['99', '599', '1099']);
   });

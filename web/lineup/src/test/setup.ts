@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 import { tokenStore } from '../auth/tokenStore';
 import { aboutStore } from '../shared/assistant';
+
+// A loaded runner can take more than the default second to render a screen from its mocked
+// answers: findBy and waitFor wait for the state they check, not for the machine's speed.
+configure({ asyncUtilTimeout: 5000 });
 
 // Tests name the assistant as a server would, so the copy that names it is checked too.
 beforeEach(() => {
