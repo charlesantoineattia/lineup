@@ -1,6 +1,6 @@
 ---
 source: docs/home-devices.md
-source-sha256: 81b2d2d2d5716b0801e28402d67177a7b1e46e7fce13ed61e467e068553e8ee9
+source-sha256: ded3adefca433d4c7d10c2c4feeca4c05f5e9de83891afbb13c6f2f7476dba8d
 ---
 
 # La maison : vos appareils en direct, ou par Home Assistant
