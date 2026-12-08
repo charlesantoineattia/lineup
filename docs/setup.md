@@ -18,6 +18,10 @@ The last line waits for the agent to start, then prints `{"status":"ok",...}`.
 [clean-install.md](clean-install.md) is this path run from scratch on a clean Ubuntu 24.04,
 with what it printed.
 
+On a new Debian or Ubuntu server, [install.md](install.md) does all of this in one command,
+Docker included, and starts Lineup at every boot; or as one block pasted into your
+provider's form when the server is made.
+
 The wizard (`scripts/setup.py`) needs only Python 3. It asks a short series of questions
 (steps 2 to 5 below), then shows one menu, "what else do you want to set up now?", where
 you can pick nothing. Run it again later and choose **add**: it keeps your `.env` and asks

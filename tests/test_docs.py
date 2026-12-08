@@ -18,6 +18,7 @@ GUIDES = {
     "hub-api",
     "faq",
     "clean-install",
+    "install",
     "features",
     "features.fr",
 }

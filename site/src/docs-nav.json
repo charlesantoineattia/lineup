@@ -6,6 +6,7 @@
       "pages": [
         ["README", "Overview", "Vue d'ensemble"],
         ["faq", "Questions and answers", "Questions et réponses"],
+        ["install", "Install on a server", "Installer sur un serveur"],
         ["setup", "Setup, step by step", "L'installation pas à pas"],
         ["clean-install", "Tested on a clean machine", "Testé sur une machine neuve"],
         ["settings", "Settings", "Réglages"],

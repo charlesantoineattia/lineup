@@ -1,0 +1,18 @@
+# Starts Lineup at every boot, once Docker runs (deploy/install.sh installs it). The
+# containers restart by themselves too; this also brings back one that was never started
+# and, until setup is done, says on the console what is left to do.
+[Unit]
+Description=Lineup, the personal assistant
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/lineup start --boot
+StandardOutput=journal+console
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=multi-user.target

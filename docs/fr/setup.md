@@ -1,6 +1,6 @@
 ---
 source: docs/setup.md
-source-sha256: 219c197f613f1b2388364c3e8e63676880874211a028e9983790cbbf960f06a0
+source-sha256: cccf3bfe22d0c14f0a088db89fd0b0f3b3fdf998bf1967029798b7cafd2cdf50
 ---
 
 # L'installation, pas à pas
@@ -23,6 +23,10 @@ curl -s --retry 10 --retry-all-errors --retry-delay 2 localhost:8000/health
 La dernière ligne attend que l'agent démarre, puis affiche `{"status":"ok",...}`.
 [clean-install.md](clean-install.md) montre ce parcours fait de zéro sur un Ubuntu 24.04
 tout neuf, avec ce qu'il a affiché.
+
+Sur un nouveau serveur Debian ou Ubuntu, [install.md](../install.md) fait tout cela en une
+commande, Docker compris, et démarre Lineup à chaque démarrage ; ou d'un seul bloc collé
+dans le formulaire de l'hébergeur à la création du serveur.
 
 L'assistant d'installation (`scripts/setup.py`) n'a besoin que de Python 3. Il pose une
 courte série de questions (les étapes 2 à 5 ci-dessous), puis affiche un seul menu,
