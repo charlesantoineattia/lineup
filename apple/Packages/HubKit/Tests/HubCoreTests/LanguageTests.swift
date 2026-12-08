@@ -58,6 +58,21 @@ struct LanguageTests {
         }
     }
 
+    @Test("Spanish and Chinese read their own words and formats", arguments: [
+        ("es", "Hoy", "Esta semana", "es"),
+        ("zh-Hans", "今天", "本周", "zh"),
+    ])
+    func spanishAndChinese(language: String, today: String, week: String, code: String) {
+        HubLanguage.$pinned.withValue(language) {
+            #expect(Formatters.dayTitle(self.today, today: self.today) == today)
+            #expect(Formatters.weekTitle(self.today.weekStart, today: self.today) == week)
+            #expect(HubLanguage.code == code)
+            #expect(AssistantName.of("Alma") == "Alma")
+            #expect(Formatters.time(LocalTime(hour: 18, minute: 30)).contains("30"))
+            #expect(!Formatters.time(LocalTime(hour: 18, minute: 30)).contains(" h "))
+        }
+    }
+
     @Test("Device language codes reduce to the catalogs' names")
     func base() {
         #expect(HubLanguage.base("en-GB") == "en")

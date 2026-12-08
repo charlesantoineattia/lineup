@@ -1,29 +1,32 @@
 /**
- * The app's language: French or English. The choice made in Réglages on this device wins;
+ * The app's language: French, English, Spanish or Simplified Chinese. The choice made in Réglages on this device wins;
  * without one, the hub's own language (the first of `GET /about`'s `languages`, the
  * `LANGUAGE` setting the setup writes); before the hub has answered, the browser's.
  *
- * Every copy module keeps one table per language and exports `localized({ fr, en })`: an
+ * Every copy module keeps one table per language and exports `localized({ fr, en, es, zh })`: an
  * object that reads the current language's table at each access, so screens keep writing
  * `nightCopy.portrait.title`. `AboutProvider` draws the app again when the language changes.
- * The English table is typed `typeof fr`, so a key missing in one language does not compile
+ * The other tables are typed `typeof fr`, so a key missing in one language does not compile
  * (and `copy.test.ts` checks it again at run time).
  */
 
 import { aboutStore } from './assistant';
 import { localValue } from './localValue';
 
-export type Language = 'fr' | 'en';
+export type Language = 'fr' | 'en' | 'es' | 'zh';
 
-export const LANGUAGES: readonly Language[] = ['fr', 'en'];
+export const LANGUAGES: readonly Language[] = ['fr', 'en', 'es', 'zh'];
 
 /** Each language in its own words, for the picker. */
-export const LANGUAGE_NAMES: Record<Language, string> = { fr: 'Français', en: 'English' };
+export const LANGUAGE_NAMES: Record<Language, string> = { fr: 'Français', en: 'English', es: 'Español', zh: '简体中文' };
 
-/** A BCP 47 tag ("fr-CA", "en") as a language the app speaks, or null. */
+/** The locale of a language when the browser names none of its own. */
+const USUAL_LOCALE: Record<Language, string> = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', zh: 'zh-CN' };
+
+/** A BCP 47 tag ("fr-CA", "en", "zh-Hans-CN") as a language the app speaks, or null. */
 export function supported(tag: string | null | undefined): Language | null {
   const base = tag?.trim().slice(0, 2).toLowerCase();
-  return base === 'fr' || base === 'en' ? base : null;
+  return (LANGUAGES as readonly string[]).includes(base ?? '') ? (base as Language) : null;
 }
 
 /** The language chosen in Réglages on this device; null follows the hub. */
@@ -60,7 +63,7 @@ export function language(): Language {
  */
 export function locale(): string {
   const current = language();
-  return browserTags().find((tag) => supported(tag) === current) ?? (current === 'fr' ? 'fr-FR' : 'en-GB');
+  return browserTags().find((tag) => supported(tag) === current) ?? USUAL_LOCALE[current];
 }
 
 /** The current language, re-rendering when the choice or the hub's language changes. */
@@ -111,6 +114,10 @@ export const pluralFr = (n: number, one: string, other: string): string =>
 /** English: one for 1 only ("0 days", "1 day", "2 days"). */
 export const pluralEn = (n: number, one: string, other: string): string =>
   pluralCategory('en', n) === 'one' ? one : other;
+
+/** Spanish: one for 1 only ("0 días", "1 día", "2 días"). */
+export const pluralEs = (n: number, one: string, other: string): string =>
+  pluralCategory('es', n) === 'one' ? one : other;
 
 /** Words in a list, "a, b et c" / "a, b and c" (`type: 'disjunction'` for "ou" / "or"). */
 export function listOf(items: readonly string[], type: 'conjunction' | 'disjunction' = 'conjunction'): string {

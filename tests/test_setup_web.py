@@ -1015,9 +1015,11 @@ def test_the_qr_svg_is_plain_and_too_long_a_text_is_refused():
 # --- the page's words -------------------------------------------------------------------
 
 
-def test_both_languages_have_every_word_the_page_uses():
+def test_every_language_has_every_word_the_page_uses():
     words = json.loads((SCRIPTS / "setup_web" / "strings.json").read_text())
-    assert set(words["en"]) == set(words["fr"])
+    assert list(words) == ["en", "fr", "es", "zh"]
+    for lang in ("fr", "es", "zh"):
+        assert set(words[lang]) == set(words["en"]), lang
     html = (SCRIPTS / "setup_web" / "index.html").read_text()
     js = (SCRIPTS / "setup_web" / "setup.js").read_text()
     used = set(re.findall(r'data-t="(\w+)"', html))

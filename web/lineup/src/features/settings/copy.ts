@@ -1,7 +1,7 @@
-/** The words of Réglages, in French and English (`shared/i18n.ts`). */
+/** The words of Réglages, in French, English, Spanish and Chinese (`shared/i18n.ts`). */
 
 import { assistantName, thatAssistant } from '../../shared/assistant';
-import { localized, pluralEn, pluralFr } from '../../shared/i18n';
+import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 const fr = {
   title: 'Réglages',
@@ -436,14 +436,450 @@ const en: typeof fr = {
   },
 };
 
-export const settingsCopy = localized({ fr, en });
+const es: typeof fr = {
+  title: 'Ajustes',
+  thisDevice: 'Este dispositivo',
+  machine: (machine: string) => `Ordenador: ${machine}`,
+  noMachine: 'Ordenador: ninguno',
+  version: (version: string) => `Versión web ${version}`,
+  signOut: 'Cerrar sesión',
+  signingOut: 'Cerrando sesión…',
+  signOutConfirm: '¿Cerrar sesión en este navegador? El servidor olvida este dispositivo: necesitarás un código nuevo para volver a vincularlo.',
+  signOutFooter: 'Borra la clave de este navegador y los datos que guarda. Tus otros dispositivos siguen vinculados.',
+  rest: 'Pronto llegarán más ajustes.',
+  language: 'Idioma',
+  languageHub: (name: string) => `El del hub (${name})`,
+  languageBrowser: (name: string) => `El del navegador (${name})`,
+  languageFooter: 'Se guarda solo en este dispositivo.',
+
+  assistant: {
+    get title() {
+      return assistantName();
+    },
+    back: 'Ajustes',
+    followUps: 'Seguimientos',
+    get followUpsFooter() {
+      return `Los correos que ${assistantName()} vigila tras un borrador: si no hay respuesta en unos días, te propone hacer un seguimiento.`;
+    },
+    sentinel: 'Centinela',
+    get sentinelFooter() {
+      return `Lo que ${assistantName()} vigila en casa: un dispositivo nuevo en el Wi-Fi, movimiento mientras no estás, las baterías.`;
+    },
+    approvals: 'Autorizaciones',
+    get approvalsFooter() {
+      return `Lo que ${assistantName()} hace sin preguntarte y lo que cuenta antes de proponértelo.`;
+    },
+    loading: 'Cargando…',
+    actions: (name: string) => `Acciones para «${name}»`,
+    error: {
+      closed: 'Este seguimiento ha terminado: ya no hay nada que esperar.',
+      tooMany: '50 autorizaciones como máximo: retira una primero.',
+      storage: 'El hub no pudo guardar el cambio. Vuelve a intentarlo.',
+      invalid: 'El hub rechazó este valor.',
+    },
+  },
+
+  followUps: {
+    off: 'Los seguimientos no están configurados en el hub.',
+    enabled: 'Hacer seguimiento de los correos sin respuesta',
+    defaultDays: 'Espera predeterminada',
+    days: (n: number) => `${n} ${pluralEs(n, 'día', 'días')}`,
+    get footer() {
+      return `${assistantName()} revisa tus correos enviados de 8:00 a 21:00 y te pregunta en el chat si hay que hacer seguimiento cuando nadie ha respondido.`;
+    },
+    get footerOff() {
+      return `Desactivado, ${assistantName()} no lee ningún buzón ni pregunta nada. Los seguimientos se guardan y se reanudan cuando lo reactivas.`;
+    },
+    empty: 'No hay seguimientos en curso.',
+    open: 'En curso',
+    closed: 'Terminados',
+    closedFooter: 'Un seguimiento terminado hace más de 60 días se olvida.',
+    move: 'Cambiar el día',
+    moveDay: 'Preguntarme el',
+    moveWait: 'Esperar (días)',
+    get moveFooter() {
+      return `${assistantName()} te pregunta ese día si hay que hacer seguimiento, si nadie ha respondido para entonces.`;
+    },
+    get moveFooterUnsent() {
+      return `El correo aún no ha salido: ${assistantName()} esperará esos días después de enviarlo.`;
+    },
+    save: 'Guardar',
+    drop: 'Descartar',
+    dropTitle: (who: string) => `¿Descartar el seguimiento de «${who}»?`,
+    get dropMessage() {
+      return `${assistantName()} ya no te preguntará nada sobre este correo.`;
+    },
+    moved: 'Día cambiado',
+    dropped: 'Seguimiento descartado',
+    status: {
+      waiting_send: (days: number) => `Esperando a que salga el correo y luego ${days} ${pluralEs(days, 'día', 'días')} sin respuesta`,
+      waiting_reply: (day: string) => `Esperando respuesta · ${assistantName()} te pregunta el ${day}`,
+      get asked() {
+        return `Sin respuesta: ${assistantName()} te preguntó si hay que hacer seguimiento`;
+      },
+      answered: 'Respondido',
+      get drafted() {
+        return `Seguimiento escrito por ${assistantName()}`;
+      },
+      dropped: 'Descartado',
+      unknown: 'Estado desconocido',
+    },
+  },
+
+  sentinel: {
+    off: 'El centinela está desactivado en el hub, o no tiene router, Netatmo ni Nuki.',
+    rules: 'Reglas',
+    ruleFailed: 'La última comprobación falló.',
+    checked: (ago: string) => `Comprobado ${ago}`,
+    missing: {
+      router: 'No disponible: no hay ningún router configurado en el hub. Activada, la regla se ejecuta en cuanto lo esté.',
+      netatmo: 'No disponible: las cámaras Netatmo no están configuradas en el hub. Activada, la regla se ejecuta en cuanto lo estén.',
+      presence: 'No disponible: hace falta el control de salida activado, con tu teléfono seguido en el Wi-Fi. Solo él ve cuándo vuelves a casa.',
+      nuki_or_netatmo: 'No disponible: ni cerradura Nuki ni Netatmo configurados en el hub.',
+      unknown: 'No disponible: falta un dispositivo en el hub.',
+    },
+    away: 'No estás en casa, según el control de salida.',
+    home: 'Estás en casa, según el control de salida.',
+    awayUnknown: 'El control de salida no sabe si estás en casa.',
+    alerts: 'Últimas alertas',
+    alertsEmpty: 'No hay alertas recientes.',
+    devices: 'Dispositivos en la red',
+    devicesEmpty: 'El router aún no ha mostrado ningún dispositivo.',
+    devicesFooter: '«Lo conozco» lo pasa a los conocidos, «Desconocido» lo mantiene vigilado. Para bloquearlo, usa la página de administración de tu router.',
+    status: { known: 'conocido', new: 'nuevo', flagged: 'desconocido' },
+    connection: { wifi: 'Wi-Fi', guest_wifi: 'Wi-Fi de invitados', ethernet: 'Ethernet' },
+    seen: (ago: string) => `visto ${ago}`,
+    markKnown: 'Lo conozco',
+    markFlagged: 'Desconocido',
+    rename: 'Renombrar',
+    renameField: 'Tu nombre para este dispositivo',
+    renameMessage: (name: string) => `El router lo llama «${name}». Déjalo vacío para recuperar ese nombre.`,
+    forget: 'Olvidar',
+    forgetTitle: (name: string) => `¿Olvidar «${name}»?`,
+    get forgetMessage() {
+      return `Si vuelve al Wi-Fi, ${assistantName()} te lo avisará como un dispositivo nuevo.`;
+    },
+    forgotten: 'Dispositivo olvidado',
+  },
+
+  features: {
+    title: 'Funciones',
+    linkFooter: 'Lo que muestra la app, en todos tus dispositivos: comidas, deporte, recordatorios…',
+    footer:
+      'Desactivada, una función desaparece de la app en todos tus dispositivos. Sus datos se quedan en el hub y vuelven cuando la reactivas.',
+    off: 'Este hub aún no permite elegir sus funciones.',
+    intro: 'Todo lo que Lineup sabe hacer, agrupado como en la instalación, y en qué punto está cada cosa.',
+    state: { on: 'Activado', off: 'Desactivado', connect: 'Por conectar', device: 'En cada teléfono' },
+    other: 'Otras',
+    toConnect: (n: number) => `${n} ${pluralEs(n, 'cosa', 'cosas')} por conectar`,
+    toConnectFooter: 'Se conectan en el servidor: vuelve a abrir el asistente de configuración, te las propone primero.',
+    guide: 'Guía',
+    guideFor: (label: string) => `Guía: ${label}`,
+    perDevice: 'Se ajusta en la app Lineup de cada teléfono, en Ajustes › Notificaciones.',
+    serverOnly: 'Se cambia en los ajustes del servidor.',
+    serverFallback: 'Se configura en el servidor, con el asistente de configuración.',
+    restartOn: 'Activada: aparecerá en el próximo arranque del servidor.',
+    get restartAssistant() {
+      return `Activada aquí; ${assistantName()} la usará en el próximo arranque del servidor.`;
+    },
+    get restartOff() {
+      return `Oculta; ${assistantName()} la usa hasta el próximo arranque del servidor.`;
+    },
+    turnedOn: (label: string) => `«${label}» activada`,
+    turnedOff: (label: string) => `«${label}» desactivada`,
+    notSetUp: 'Primero hay que configurarla en el servidor.',
+    whatsappScan: 'En tu teléfono: WhatsApp › Dispositivos vinculados › Vincular un dispositivo y luego escanea este código.',
+    whatsappQr: 'Código QR que vincula WhatsApp',
+    whatsappStarting: 'WhatsApp se está iniciando en el servidor…',
+    get whatsappLinked() {
+      return `WhatsApp está vinculado: ${assistantName()} te escribe en «Envíate un mensaje».`;
+    },
+    whatsappFailed: 'WhatsApp no responde en el servidor. Vuelve a intentarlo en un momento.',
+    browserOpen: 'Abrir el navegador',
+    browserFooter: 'Un enlace válido diez minutos, solo para este navegador.',
+    browserFailed: 'El navegador remoto aún no responde. Vuelve a intentarlo en un momento.',
+  },
+
+  mainChannels: {
+    title: 'Chat principal',
+    get footer() {
+      return `${assistantName()} te escribe y te hace sus preguntas aquí. Cuenta la primera respuesta.`;
+    },
+    lastOne: 'Se necesita al menos uno.',
+    notConfigured: 'No configurado',
+    off: 'Este hub aún no permite elegir el chat principal.',
+    refused: 'El hub rechazó esta elección: se necesita al menos un chat, entre los configurados.',
+  },
+
+  featureOff: {
+    title: (label: string) => `«${label}» está desactivada en tu hub`,
+    titleUnknown: 'Esta función está desactivada en tu hub',
+    switchable: 'Puedes volver a activarla: todo lo que guardaba vuelve.',
+    turnOn: 'Volver a activar',
+    turningOn: 'Activando…',
+    allFeatures: 'Ver las funciones',
+  },
+
+  approvals: {
+    off: 'El hub no guarda autorizaciones.',
+    enabled: 'Actuar sin preguntar',
+    threshold: 'Proponer después de',
+    thresholdValue: (n: number) => `${n} ${pluralEs(n, 'aprobación', 'aprobaciones')}`,
+    explainer:
+      'Solo acciones reversibles, en tus propias cuentas, y siempre sobre el objetivo que fija la regla: la misma carpeta, la misma lista, el mismo proveedor. Desactivado, no se aplica ninguna, pero se conservan.',
+    grants: 'Activas',
+    grantsEmpty: 'Aún no hay autorizaciones.',
+    usesNone: 'Aún no usada',
+    uses: (n: number, last: string) => `Usada ${n} ${pluralEs(n, 'vez', 'veces')}, la última ${last}`,
+    revoke: 'Retirar',
+    revokeTitle: '¿Retirar esta autorización?',
+    revokeMessage: (rule: string) => `«${rule}»: ${assistantName()} te preguntará cada vez y ya no te propondrá hacerlo sin preguntar.`,
+    revoked: 'Autorización retirada',
+    counting: 'En recuento',
+    count: (count: number, threshold: number) => `${count}/${threshold} aprobaciones`,
+    asked: 'Pregunta hecha en el chat',
+    get countingFooter() {
+      return `Al llegar al umbral, ${assistantName()} te pregunta en el chat si puede hacerlo sin preguntar. Un no pone el recuento a cero.`;
+    },
+    declined: 'Rechazadas',
+    get declinedFooter() {
+      return `Dijiste que no: ${assistantName()} no volverá a preguntar. Aun así, puedes autorizarlo desde aquí.`;
+    },
+    grant: 'Autorizar',
+    grantTitle: '¿Autorizar sin preguntar?',
+    grantMessage: (rule: string) => `${assistantName()} podrá ${rule} sin preguntarte, siempre sobre este mismo objetivo.`,
+    granted: 'Autorización dada',
+  },
+};
+
+const zh: typeof fr = {
+  title: '设置',
+  thisDevice: '此设备',
+  machine: (machine: string) => `电脑：${machine}`,
+  noMachine: '电脑：无',
+  version: (version: string) => `网页版 ${version}`,
+  signOut: '退出登录',
+  signingOut: '正在退出…',
+  signOutConfirm: '要在此浏览器上退出登录吗？服务器会忘记此设备：重新配对需要新的配对码。',
+  signOutFooter: '删除此浏览器的密钥及其保存的数据。你的其他设备仍保持配对。',
+  rest: '更多设置即将推出。',
+  language: '语言',
+  languageHub: (name: string) => `跟随 hub（${name}）`,
+  languageBrowser: (name: string) => `跟随浏览器（${name}）`,
+  languageFooter: '仅保存在此设备上。',
+
+  assistant: {
+    get title() {
+      return assistantName();
+    },
+    back: '设置',
+    followUps: '跟进',
+    get followUpsFooter() {
+      return `${assistantName()} 在起草后会关注的邮件：几天后仍无回复，它会提议你跟进。`;
+    },
+    sentinel: '哨兵',
+    get sentinelFooter() {
+      return `${assistantName()} 在家中关注的事：Wi-Fi 上的新设备、你不在时的动静、电池电量。`;
+    },
+    approvals: '授权',
+    get approvalsFooter() {
+      return `${assistantName()} 不问你就会做的事，以及它在向你提议前所计数的事。`;
+    },
+    loading: '加载中…',
+    actions: (name: string) => `“${name}”的操作`,
+    error: {
+      closed: '此跟进已结束：没有什么可等的了。',
+      tooMany: '最多 50 项授权：先移除一项。',
+      storage: 'hub 未能保存此更改。再试一次。',
+      invalid: 'hub 拒绝了这个值。',
+    },
+  },
+
+  followUps: {
+    off: 'hub 上尚未设置跟进。',
+    enabled: '跟进未回复的邮件',
+    defaultDays: '默认等待',
+    days: (n: number) => `${n} 天`,
+    get footer() {
+      return `${assistantName()} 会在 8:00 到 21:00 查看你发出的邮件，无人回复时会在聊天中问你是否要跟进。`;
+    },
+    get footerOff() {
+      return `关闭后，${assistantName()} 不会读取任何邮箱，也不会问你任何事。跟进会被保留，重新开启后继续。`;
+    },
+    empty: '暂无进行中的跟进。',
+    open: '进行中',
+    closed: '已结束',
+    closedFooter: '结束超过 60 天的跟进会被遗忘。',
+    move: '更改日期',
+    moveDay: '哪天问我',
+    moveWait: '等待（天）',
+    get moveFooter() {
+      return `如果届时仍无人回复，${assistantName()} 会在那天问你是否要跟进。`;
+    },
+    get moveFooterUnsent() {
+      return `邮件尚未发出：${assistantName()} 会在发出后等待这么多天。`;
+    },
+    save: '保存',
+    drop: '放弃',
+    dropTitle: (who: string) => `放弃对“${who}”的跟进？`,
+    get dropMessage() {
+      return `${assistantName()} 不会再就这封邮件问你任何事。`;
+    },
+    moved: '日期已更改',
+    dropped: '已放弃跟进',
+    status: {
+      waiting_send: (days: number) => `等待邮件发出，之后 ${days} 天无回复`,
+      waiting_reply: (day: string) => `等待回复 · ${assistantName()} 会在 ${day} 问你`,
+      get asked() {
+        return `无回复：${assistantName()} 已问你是否要跟进`;
+      },
+      answered: '已回复',
+      get drafted() {
+        return `${assistantName()} 已写好跟进邮件`;
+      },
+      dropped: '已放弃',
+      unknown: '状态未知',
+    },
+  },
+
+  sentinel: {
+    off: 'hub 上的哨兵已关闭，或者它没有路由器、Netatmo 和 Nuki。',
+    rules: '规则',
+    ruleFailed: '上次检查失败。',
+    checked: (ago: string) => `检查于 ${ago}`,
+    missing: {
+      router: '不可用：hub 上未配置路由器。开启后，一旦配置完成，规则就会运行。',
+      netatmo: '不可用：hub 上未配置 Netatmo 摄像头。开启后，一旦配置完成，规则就会运行。',
+      presence: '不可用：需要开启离家检测，并通过 Wi-Fi 追踪你的手机。只有它能看到你何时回家。',
+      nuki_or_netatmo: '不可用：hub 上既未配置 Nuki 门锁，也未配置 Netatmo。',
+      unknown: '不可用：hub 上缺少某个设备。',
+    },
+    away: '根据离家检测，你不在家。',
+    home: '根据离家检测，你在家。',
+    awayUnknown: '离家检测无法确定你是否在家。',
+    alerts: '最新警报',
+    alertsEmpty: '暂无最近的警报。',
+    devices: '网络上的设备',
+    devicesEmpty: '路由器尚未显示任何设备。',
+    devicesFooter: '“我认识”会把它归入已知设备，“未知”则会继续留意它。如需屏蔽，请在路由器的管理页面中操作。',
+    status: { known: '已知', new: '新', flagged: '未知' },
+    connection: { wifi: 'Wi-Fi', guest_wifi: '访客 Wi-Fi', ethernet: '以太网' },
+    seen: (ago: string) => `上次出现：${ago}`,
+    markKnown: '我认识',
+    markFlagged: '未知',
+    rename: '重命名',
+    renameField: '你给此设备起的名称',
+    renameMessage: (name: string) => `路由器称它为“${name}”。留空即可恢复此名称。`,
+    forget: '忘记',
+    forgetTitle: (name: string) => `忘记“${name}”？`,
+    get forgetMessage() {
+      return `如果它再次连上 Wi-Fi，${assistantName()} 会把它当作新设备通知你。`;
+    },
+    forgotten: '设备已忘记',
+  },
+
+  features: {
+    title: '功能',
+    linkFooter: '应用在你所有设备上显示的内容：餐食、运动、提醒…',
+    footer: '关闭后，功能会从你所有设备上的应用中消失。它的数据仍保留在 hub 上，重新开启后就会回来。',
+    off: '此 hub 尚不支持选择功能。',
+    intro: 'Lineup 能做的一切，按安装时的分组排列，并显示每一项的状态。',
+    state: { on: '已开启', off: '已关闭', connect: '待连接', device: '在每部手机上' },
+    other: '其他',
+    toConnect: (n: number) => `${n} 项待连接`,
+    toConnectFooter: '它们在服务器上连接：重新运行设置助手，它会优先列出这些项。',
+    guide: '指南',
+    guideFor: (label: string) => `指南：${label}`,
+    perDevice: '在每部手机的 Lineup App 中设置：设置 › 通知。',
+    serverOnly: '在服务器设置中更改。',
+    serverFallback: '需在服务器上通过设置助手进行设置。',
+    restartOn: '已开启：服务器下次启动时会出现。',
+    get restartAssistant() {
+      return `已在此开启；${assistantName()} 会在服务器下次启动时使用它。`;
+    },
+    get restartOff() {
+      return `已隐藏；在服务器下次启动前，${assistantName()} 仍会使用它。`;
+    },
+    turnedOn: (label: string) => `已开启“${label}”`,
+    turnedOff: (label: string) => `已关闭“${label}”`,
+    notSetUp: '需要先在服务器上设置。',
+    whatsappScan: '在你的手机上：WhatsApp › 已关联的设备 › 关联新设备，然后扫描此二维码。',
+    whatsappQr: '关联 WhatsApp 的二维码',
+    whatsappStarting: 'WhatsApp 正在服务器上启动…',
+    get whatsappLinked() {
+      return `WhatsApp 已关联：${assistantName()} 会在“给自己发消息”里给你发消息。`;
+    },
+    whatsappFailed: 'WhatsApp 在服务器上没有响应。稍后再试。',
+    browserOpen: '打开浏览器',
+    browserFooter: '链接十分钟内有效，仅限此浏览器。',
+    browserFailed: '远程浏览器暂未响应。稍后再试。',
+  },
+
+  mainChannels: {
+    title: '主聊天',
+    get footer() {
+      return `${assistantName()} 会在这里给你发消息、向你提问。以第一个回答为准。`;
+    },
+    lastOne: '至少需要一个。',
+    notConfigured: '未设置',
+    off: '此 hub 尚不支持选择主聊天。',
+    refused: 'hub 拒绝了此选择：至少需要一个已设置的聊天。',
+  },
+
+  featureOff: {
+    title: (label: string) => `“${label}”已在你的 hub 上关闭`,
+    titleUnknown: '此功能已在你的 hub 上关闭',
+    switchable: '你可以重新开启：它保存的一切都会回来。',
+    turnOn: '重新开启',
+    turningOn: '正在开启…',
+    allFeatures: '查看功能',
+  },
+
+  approvals: {
+    off: 'hub 不保存授权。',
+    enabled: '不经询问直接执行',
+    threshold: '提议前所需次数',
+    thresholdValue: (n: number) => `${n} 次批准`,
+    explainer:
+      '仅限可撤销的操作，仅在你自己的账户中，且始终针对规则设定的目标：同一个文件夹、同一个列表、同一个供应商。关闭后，所有授权都不生效，但会保留。',
+    grants: '生效中',
+    grantsEmpty: '暂无授权。',
+    usesNone: '尚未使用',
+    uses: (n: number, last: string) => `已使用 ${n} 次，最近一次：${last}`,
+    revoke: '移除',
+    revokeTitle: '移除此授权？',
+    revokeMessage: (rule: string) => `“${rule}”：${assistantName()} 每次都会问你，也不会再提议不经询问直接去做。`,
+    revoked: '授权已移除',
+    counting: '计数中',
+    count: (count: number, threshold: number) => `${count}/${threshold} 次批准`,
+    asked: '已在聊天中询问',
+    get countingFooter() {
+      return `达到阈值时，${assistantName()} 会在聊天中问你能否不经询问直接去做。拒绝一次，计数就会归零。`;
+    },
+    declined: '已拒绝',
+    get declinedFooter() {
+      return `你已拒绝：${assistantName()} 不会再问。你仍可以在这里允许。`;
+    },
+    grant: '允许',
+    grantTitle: '允许不经询问直接执行？',
+    grantMessage: (rule: string) => `${assistantName()} 将可以不问你就${rule}，始终针对同一个目标。`,
+    granted: '已授权',
+  },
+};
+
+export const settingsCopy = localized({ fr, en, es, zh });
 
 // One part each, for the screens that only read it: a module-level `settingsCopy.x` would keep
 // the language of the first read.
-export const assistantCopy = localized({ fr: fr.assistant, en: en.assistant });
-export const followUpsCopy = localized({ fr: fr.followUps, en: en.followUps });
-export const sentinelCopy = localized({ fr: fr.sentinel, en: en.sentinel });
-export const featuresCopy = localized({ fr: fr.features, en: en.features });
-export const featureOffCopy = localized({ fr: fr.featureOff, en: en.featureOff });
-export const approvalsCopy = localized({ fr: fr.approvals, en: en.approvals });
-export const mainChannelsCopy = localized({ fr: fr.mainChannels, en: en.mainChannels });
+export const assistantCopy = localized({ fr: fr.assistant, en: en.assistant, es: es.assistant, zh: zh.assistant });
+export const followUpsCopy = localized({ fr: fr.followUps, en: en.followUps, es: es.followUps, zh: zh.followUps });
+export const sentinelCopy = localized({ fr: fr.sentinel, en: en.sentinel, es: es.sentinel, zh: zh.sentinel });
+export const featuresCopy = localized({ fr: fr.features, en: en.features, es: es.features, zh: zh.features });
+export const featureOffCopy = localized({ fr: fr.featureOff, en: en.featureOff, es: es.featureOff, zh: zh.featureOff });
+export const approvalsCopy = localized({ fr: fr.approvals, en: en.approvals, es: es.approvals, zh: zh.approvals });
+export const mainChannelsCopy = localized({
+  fr: fr.mainChannels,
+  en: en.mainChannels,
+  es: es.mainChannels,
+  zh: zh.mainChannels,
+});

@@ -1,7 +1,7 @@
 /** The words of the assistant's tasks (the native `Tasks` table). */
 
 import { assistantName, assistantPossessive, ofAssistant } from '../../shared/assistant';
-import { localized, pluralEn, pluralFr } from '../../shared/i18n';
+import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 const fr = {
   get title() {
@@ -109,4 +109,110 @@ const en: typeof fr = {
   },
 };
 
-export const tasksCopy = localized({ fr, en });
+const es: typeof fr = {
+  get title() {
+    return `Tareas de ${assistantName()}`;
+  },
+  titleIn: (space: string) => `Tareas ${space} de ${assistantName()}`,
+  section: {
+    today: 'Hoy',
+    later: 'Próximas',
+    past: 'Hechas',
+  },
+  count: (n: number) => `${n} ${pluralEs(n, 'tarea', 'tareas')}`,
+  action: {
+    skip: 'Saltar hoy',
+    cancel: 'Cancelar tarea',
+    cancelShort: 'Cancelar',
+    movePro: 'Mover a Pro',
+    movePerso: 'Mover a Perso',
+  },
+  toast: {
+    skipped: 'Saltada por hoy',
+    canceled: 'Tarea cancelada',
+    moved: (space: string) => `Tarea movida a ${space}`,
+    undo: 'Deshacer',
+  },
+  empty: 'No hay tareas previstas.',
+  get emptyDetail() {
+    return `Pídele a ${assistantName()} que se encargue: la tarea se escribe aquí.`;
+  },
+  footer: {
+    get askAssistant() {
+      return `Las tareas se escriben pidiéndoselas a ${assistantName()}.`;
+    },
+    synced: (age: string) => `Sincronizado · ${age}`,
+  },
+  bannerStale: (age: string) => `Las tareas ya no se actualizan. Última sincronización: ${age}.`,
+  row: {
+    canceled: (when: string) => `cancelada ${when}`,
+    closed: (when: string) => `terminada ${when}`,
+    digest: (n: number) => `resumen de ${n}`,
+    folded: (digest: string) => `en «${digest}»`,
+    next: (when: string) => `próxima: ${when}`,
+    overdue: (when: string) => `prevista ${when}`,
+    skippedToday: 'saltada hoy',
+    until: (day: string) => `hasta el ${day}`,
+    pending: 'Pendiente de envío',
+  },
+  unfold: {
+    once: (when: string) => `Una sola vez, ${when}`,
+    since: (day: string) => `Desde el ${day}`,
+    show: 'Mostrar el detalle',
+  },
+};
+
+const zh: typeof fr = {
+  get title() {
+    return `${assistantName()}的任务`;
+  },
+  titleIn: (space: string) => `${assistantName()}的 ${space} 任务`,
+  section: {
+    today: '今天',
+    later: '即将到来',
+    past: '已完成',
+  },
+  count: (n: number) => `${n} 个任务`,
+  action: {
+    skip: '今天跳过',
+    cancel: '取消任务',
+    cancelShort: '取消',
+    movePro: '移到 Pro',
+    movePerso: '移到 Perso',
+  },
+  toast: {
+    skipped: '今天已跳过',
+    canceled: '任务已取消',
+    moved: (space: string) => `任务已移到 ${space}`,
+    undo: '撤销',
+  },
+  empty: '没有计划中的任务。',
+  get emptyDetail() {
+    return `让 ${assistantName()} 来处理：任务会写在这里。`;
+  },
+  footer: {
+    get askAssistant() {
+      return `向 ${assistantName()} 提出请求，任务就会写在这里。`;
+    },
+    synced: (age: string) => `已同步 · ${age}`,
+  },
+  bannerStale: (age: string) => `任务已不再刷新。上次同步：${age}。`,
+  row: {
+    canceled: (when: string) => `${when}已取消`,
+    closed: (when: string) => `${when}已完成`,
+    digest: (n: number) => `${n} 项汇总`,
+    folded: (digest: string) => `在“${digest}”中`,
+    next: (when: string) => `下次：${when}`,
+    overdue: (when: string) => `原定${when}`,
+    skippedToday: '今天已跳过',
+    until: (day: string) => `截至${day}`,
+    pending: '等待发送',
+  },
+  unfold: {
+    once: (when: string) => `仅一次，${when}`,
+    since: (day: string) => `自${day}起`,
+    show: '显示详情',
+  },
+};
+
+export const tasksCopy = localized({ fr, en, es, zh });

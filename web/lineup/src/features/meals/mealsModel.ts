@@ -278,5 +278,5 @@ export function parseFigure(text: string): number | null {
 export function figureText(value: number | null | undefined): string {
   if (value === null || value === undefined) return '';
   const text = String(Math.round(value * 10) / 10);
-  return language() === 'fr' ? text.replace('.', ',') : text;
+  return language() === 'fr' || language() === 'es' ? text.replace('.', ',') : text;
 }

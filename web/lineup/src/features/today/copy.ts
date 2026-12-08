@@ -2,7 +2,7 @@
 
 import type { AttentionReason } from '../../api/overview';
 import { assistantName } from '../../shared/assistant';
-import { localized, pluralEn, pluralFr } from '../../shared/i18n';
+import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 export type TodaySectionId = 'running' | 'attention' | 'news' | 'sinceYesterday' | 'today' | 'resume' | 'ready';
 
@@ -290,4 +290,284 @@ const en: typeof fr = {
   },
 };
 
-export const todayCopy = localized({ fr, en });
+const es: typeof fr = {
+  title: 'Hoy',
+
+  sentence: {
+    none: 'Nada te espera.',
+    count: (n: number) => (n === 1 ? 'Una cosa te espera.' : `${n} cosas te esperan.`),
+    checked: (time: string) => `Última comprobación a las ${time}.`,
+    nextReminder: (when: string) => `Próximo recordatorio: ${when}.`,
+    whenDay: (day: string, time: string) => `${day} a las ${time}`,
+    whenDate: (date: string, time: string) => `el ${date} a las ${time}`,
+  },
+
+  section: {
+    running: 'En curso',
+    attention: 'Por atender',
+    news: 'Novedades',
+    sinceYesterday: 'Desde ayer',
+    today: 'Hoy',
+    resume: 'Retomar',
+    ready: 'Listo',
+  },
+
+  reason: {
+    conflict_fix: 'Conflicto por resolver',
+    ci_requeue: 'CI por relanzar',
+    ci_fix: 'CI por arreglar',
+    changes_from_us: 'Cambios solicitados',
+    unread_comment: 'Nuevo comentario',
+    run_failed: 'Fallido',
+    review_requested: 'Revisión solicitada',
+    due: 'Pendiente',
+    needs_you: 'Espera tu respuesta',
+    failed: 'Con errores',
+    open_elsewhere: 'Abierto en otro ordenador',
+    running: 'En curso',
+    voted: 'Nuevo voto',
+    ci_green: 'CI en verde',
+    commented: 'Nuevo comentario',
+    run_done: 'Terminado',
+    merged: 'Fusionada',
+    closed: 'Cerrada',
+    updated: 'Actualizada',
+    get estimated() {
+      return `${assistantName()} estimó tus comidas`;
+    },
+    merge: 'Lista para fusionar',
+  },
+
+  failure: {
+    github: 'Pull requests no disponibles',
+    ado: 'PR de Azure DevOps no disponibles',
+    notes: 'Recordatorios y handoffs no disponibles',
+  },
+
+  meals: {
+    none: 'Nada anotado hoy',
+    summary: (meals: number, protein: number) => `Comidas: ${meals} · ${protein} g prot.`,
+    protein: 'Proteínas',
+    energy: 'Energía',
+    photo: 'Foto de la comida',
+    gauge: (label: string, value: string, unit: string, low: string, high: string, band: string) =>
+      `${label}, ${value} ${unit}, ${band} de ${low} a ${high}.`,
+    under: 'por debajo del objetivo',
+    within: 'dentro del objetivo',
+    over: 'por encima del objetivo',
+  },
+
+  workout: {
+    last: (day: string, session: string) => `Última sesión: ${day} · ${session}`,
+    lastUndated: (session: string) => `Última sesión: ${session}`,
+  },
+
+  ready: {
+    prs: (n: number) => `${n} ${pluralEs(n, 'PR lista para fusionar', 'PR listas para fusionar')}`,
+    issues: (n: number) => `${n} ${pluralEs(n, 'issue actualizada', 'issues actualizadas')}`,
+    other: (n: number) => `${n} ${pluralEs(n, 'elemento más listo', 'elementos más listos')}`,
+    show: 'Mostrar',
+    hide: 'Ocultar',
+  },
+
+  task: {
+    by: (agent: string) => `Por ${agent}`,
+    now: 'ahora',
+  },
+
+  session: {
+    when: (age: string, machine: string) => `${age} · ${machine}`,
+  },
+
+  running: {
+    since: (elapsed: string) => `desde hace ${elapsed}`,
+  },
+
+  read: {
+    action: 'Marcar como leído',
+    all: 'Marcar todo como leído',
+    toast: 'Marcado como leído',
+    allToast: 'Novedades marcadas como leídas',
+  },
+
+  empty: 'Aquí no hay nada por ahora.',
+
+  hero: {
+    label: 'Destacado en Perso',
+    resume: 'Retomar',
+    start: 'Empezar',
+    step: (step: number, steps: number) => `paso ${step} de ${steps}`,
+    run: {
+      kicker: 'Sesión en curso',
+      title: (session: string) => `Retomar · ${session}`,
+    },
+    timer: {
+      kicker: 'Temporizador',
+      ringing: 'Temporizador terminado',
+      done: 'Ya está listo.',
+      stop: 'Detener',
+      all: 'Ver temporizadores',
+      others: (n: number) => `y ${n} más`,
+    },
+    cooking: {
+      kicker: 'Retomar paso a paso',
+    },
+    meal: {
+      kicker: 'Diario de comidas',
+      title: (moment: string) => `¿${moment}?`,
+      subtitle: 'Nada anotado para esta comida.',
+      text: 'Anotar una comida',
+    },
+    next: {
+      kicker: 'Próxima sesión',
+      title: (session: string, estimate: string) => `${session} · ${estimate}`,
+    },
+    moment: {
+      breakfast: 'Desayuno',
+      lunch: 'Almuerzo',
+      dinner: 'Cena',
+    },
+  },
+};
+
+const zh: typeof fr = {
+  title: '今天',
+
+  sentence: {
+    none: '没有等你处理的事。',
+    count: (n: number) => (n === 1 ? '有一件事在等你。' : `有 ${n} 件事在等你。`),
+    checked: (time: string) => `上次检查：${time}。`,
+    nextReminder: (when: string) => `下一个提醒：${when}。`,
+    whenDay: (day: string, time: string) => `${day} ${time}`,
+    whenDate: (date: string, time: string) => `${date} ${time}`,
+  },
+
+  section: {
+    running: '进行中',
+    attention: '待处理',
+    news: '新动态',
+    sinceYesterday: '昨天以来',
+    today: '今天',
+    resume: '继续',
+    ready: '就绪',
+  },
+
+  reason: {
+    conflict_fix: '冲突待解决',
+    ci_requeue: 'CI 待重跑',
+    ci_fix: 'CI 待修复',
+    changes_from_us: '已请求修改',
+    unread_comment: '新评论',
+    run_failed: '失败',
+    review_requested: '请求审查',
+    due: '待办',
+    needs_you: '等你回复',
+    failed: '出错',
+    open_elsewhere: '在另一台电脑上打开',
+    running: '进行中',
+    voted: '新投票',
+    ci_green: 'CI 通过',
+    commented: '新评论',
+    run_done: '已完成',
+    merged: '已合并',
+    closed: '已关闭',
+    updated: '已更新',
+    get estimated() {
+      return `${assistantName()}估算了你的餐食`;
+    },
+    merge: '可以合并',
+  },
+
+  failure: {
+    github: '拉取请求不可用',
+    ado: 'Azure DevOps PR 不可用',
+    notes: '提醒和交接不可用',
+  },
+
+  meals: {
+    none: '今天还没有记录',
+    summary: (meals: number, protein: number) => `${meals} 餐 · 蛋白质 ${protein} 克`,
+    protein: '蛋白质',
+    energy: '能量',
+    photo: '餐食照片',
+    gauge: (label: string, value: string, unit: string, low: string, high: string, band: string) =>
+      `${label} ${value} ${unit}，${band}（${low} 至 ${high}）。`,
+    under: '低于目标',
+    within: '在目标范围内',
+    over: '高于目标',
+  },
+
+  workout: {
+    last: (day: string, session: string) => `上次训练：${day} · ${session}`,
+    lastUndated: (session: string) => `上次训练：${session}`,
+  },
+
+  ready: {
+    prs: (n: number) => `${n} 个 PR 可以合并`,
+    issues: (n: number) => `${n} 个议题已更新`,
+    other: (n: number) => `另有 ${n} 项已就绪`,
+    show: '显示',
+    hide: '隐藏',
+  },
+
+  task: {
+    by: (agent: string) => `由 ${agent} 执行`,
+    now: '现在',
+  },
+
+  session: {
+    when: (age: string, machine: string) => `${age} · ${machine}`,
+  },
+
+  running: {
+    since: (elapsed: string) => `已进行 ${elapsed}`,
+  },
+
+  read: {
+    action: '标为已读',
+    all: '全部标为已读',
+    toast: '已标为已读',
+    allToast: '新动态已标为已读',
+  },
+
+  empty: '这里暂时没有内容。',
+
+  hero: {
+    label: 'Perso 精选',
+    resume: '继续',
+    start: '开始',
+    step: (step: number, steps: number) => `第 ${step} 步，共 ${steps} 步`,
+    run: {
+      kicker: '训练进行中',
+      title: (session: string) => `继续 · ${session}`,
+    },
+    timer: {
+      kicker: '计时器',
+      ringing: '计时结束',
+      done: '好了。',
+      stop: '停止',
+      all: '查看计时器',
+      others: (n: number) => `及另外 ${n} 个`,
+    },
+    cooking: {
+      kicker: '继续分步烹饪',
+    },
+    meal: {
+      kicker: '饮食日志',
+      title: (moment: string) => `${moment}？`,
+      subtitle: '这一餐还没有记录。',
+      text: '记录一餐',
+    },
+    next: {
+      kicker: '下次训练',
+      title: (session: string, estimate: string) => `${session} · ${estimate}`,
+    },
+    moment: {
+      breakfast: '早餐',
+      lunch: '午餐',
+      dinner: '晚餐',
+    },
+  },
+};
+
+export const todayCopy = localized({ fr, en, es, zh });

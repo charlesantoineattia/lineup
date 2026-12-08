@@ -11,10 +11,22 @@
             "value" : "No portrait yet. Once a week, %@ writes one from your conversations, and you read it before it’s used."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay retrato. Una vez por semana, %@ escribe uno a partir de vuestras conversaciones, y tú lo revisas antes de que se use."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore de portrait. Une fois par semaine, %@ en écrit un d’après vos échanges, et tu le relis avant qu’il serve."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有画像。%@ 每周会根据你们的对话写一份，你看过之后才会使用。"
           }
         }
       }
@@ -29,10 +41,22 @@
             "value" : "%@ reads it before every answer to understand you better. What you say in the moment always comes first."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lo relee antes de cada respuesta para entenderte mejor. Lo que dices en el momento siempre va primero."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ le relit avant chaque réponse pour mieux te comprendre. Ce que tu dis sur le moment passe toujours avant."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 每次回答前都会重读它，以便更好地理解你。你当下说的话始终优先。"
           }
         }
       }
@@ -46,10 +70,22 @@
             "value" : "Forget the whole portrait"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olvidar todo el retrato"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oublier tout le portrait"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忘记整个画像"
           }
         }
       }
@@ -63,10 +99,22 @@
             "value" : "It won’t be used for any answer again. A new portrait to read, if there is one, stays."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya no se usará en ninguna respuesta. Si hay un retrato nuevo por revisar, se queda."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il ne servira plus à aucune réponse. Un nouveau portrait à relire, s’il y en a un, reste là."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它不会再用于任何回答。如果有待审阅的新画像，会保留。"
           }
         }
       }
@@ -80,10 +128,22 @@
             "value" : "Forget your portrait?"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Olvidar tu retrato?"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oublier ton portrait ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忘记你的画像？"
           }
         }
       }
@@ -97,10 +157,22 @@
             "value" : "Your portrait"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu retrato"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ton portrait"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的画像"
           }
         }
       }
@@ -115,10 +187,22 @@
             "value" : "Adopted %@"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adoptado %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adopté %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "采用于%@"
           }
         }
       }
@@ -133,10 +217,22 @@
             "value" : "Marked not useful"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcada como no útil"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notée pas utile"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已标为没用"
           }
         }
       }
@@ -151,10 +247,22 @@
             "value" : "Marked not useful"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcado como no útil"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noté pas utile"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已标为没用"
           }
         }
       }
@@ -169,10 +277,22 @@
             "value" : "Marked useful"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcada como útil"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notée utile"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已标为有用"
           }
         }
       }
@@ -187,10 +307,22 @@
             "value" : "Marked useful"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcado como útil"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noté utile"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已标为有用"
           }
         }
       }
@@ -205,10 +337,22 @@
             "value" : "The dream"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sueño"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le rêve"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "梦境"
           }
         }
       }
@@ -223,10 +367,22 @@
             "value" : "No dreams yet. Every night, %@ thinks back over your day; when something useful comes out of it, it shows up here and in the morning briefing."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay sueños. Cada noche, %@ repasa tu día; cuando sale algo útil, aparece aquí y en el informe de la mañana."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore de rêve. Chaque nuit, %@ repense à ta journée ; quand il en ressort quelque chose d’utile, ça arrive ici et dans le briefing du matin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有梦境。每天夜里，%@ 会回顾你的一天；有用的内容会出现在这里和早间简报中。"
           }
         }
       }
@@ -241,10 +397,22 @@
             "value" : "Learned about you"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprendido sobre ti"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appris sur toi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于你的新认识"
           }
         }
       }
@@ -259,10 +427,22 @@
             "value" : "Not kept"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recordado"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas retenu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未记住"
           }
         }
       }
@@ -277,10 +457,22 @@
             "value" : "Kept"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordado"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retenu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已记住"
           }
         }
       }
@@ -295,10 +487,22 @@
             "value" : "Nothing happens on its own. What you keep shows up in Portrait, under “Kept about you”."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada se hace solo. Lo que recuerdas aparece en Retrato, en «Recordado sobre ti»."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien ne se fait tout seul. Ce que tu retiens apparaît dans Portrait, sous « Retenu sur toi »."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会自动执行任何操作。你选择记住的内容会出现在“画像”的“关于你的记忆”下。"
           }
         }
       }
@@ -313,10 +517,22 @@
             "value" : "What %@ thought about during the night, dated: a dream, an idea for the morning, what was learned about you. Answer if you like."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En lo que %@ pensó durante la noche, con fecha: un sueño, una idea para la mañana, lo que se aprendió sobre ti. Responde si quieres."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce à quoi %@ a pensé la nuit, daté : un rêve, une idée pour le matin, ce qui a été appris sur toi. Tu réponds si tu veux."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 夜里想到的内容，附有日期：一个梦、一个早晨的点子、关于你的新认识。想回应就回应。"
           }
         }
       }
@@ -330,10 +546,22 @@
             "value" : "An idea for you"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una idea para ti"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une idée pour toi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "给你的一个点子"
           }
         }
       }
@@ -347,10 +575,22 @@
             "value" : "You didn’t take it up during the day."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No la retomaste durante el día."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu ne l’as pas reprise dans la journée."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你白天没有采纳它。"
           }
         }
       }
@@ -364,10 +604,22 @@
             "value" : "You took it up during the day."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La retomaste durante el día."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu l’as reprise dans la journée."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你白天采纳了它。"
           }
         }
       }
@@ -382,10 +634,22 @@
             "value" : "What %@ thought about during the night, from your day, and what you can do with it. You don’t have to answer."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En lo que %@ pensó durante la noche a partir de tu día, y lo que puedes hacer con ello. No hace falta que respondas."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce à quoi %@ a repensé pendant la nuit, à partir de ta journée, et ce que tu peux en faire. Tu peux ne rien répondre."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 夜里根据你的一天想到的内容，以及你可以怎么用。你可以不回应。"
           }
         }
       }
@@ -399,10 +663,22 @@
             "value" : "Nothing last night worth telling."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada anoche que valiera la pena contar."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien cette nuit qui valait d’être raconté."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚没有值得讲的内容。"
           }
         }
       }
@@ -417,10 +693,22 @@
             "value" : "Not useful"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No útil"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas utile"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没用"
           }
         }
       }
@@ -434,10 +722,22 @@
             "value" : "A suggestion"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una propuesta"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une proposition"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个提议"
           }
         }
       }
@@ -451,10 +751,22 @@
             "value" : "Make it a reminder"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convertir en recordatorio"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "En faire un rappel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设为提醒"
           }
         }
       }
@@ -468,10 +780,22 @@
             "value" : "Dreams"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sueños"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rêves"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "梦境"
           }
         }
       }
@@ -486,10 +810,22 @@
             "value" : "Told %1$@ at %2$@"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contado %1$@ a las %2$@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raconté %1$@ à %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讲述于%1$@ %2$@"
           }
         }
       }
@@ -504,10 +840,22 @@
             "value" : "Useful"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Útil"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utile"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有用"
           }
         }
       }
@@ -522,10 +870,22 @@
             "value" : "Only used to steer its next nights."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo sirve para orientar sus próximas noches."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sert seulement à orienter ses prochaines nuits."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只用于引导它之后几晚的思考。"
           }
         }
       }
@@ -539,10 +899,22 @@
             "value" : "You already answered, perhaps from another device."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya respondiste, quizá desde otro dispositivo."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu as déjà répondu, peut-être depuis un autre appareil."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已经回应过了，可能是在另一台设备上。"
           }
         }
       }
@@ -556,10 +928,22 @@
             "value" : "The portrait changed in the meantime. Here is the latest version: read it before answering."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El retrato cambió mientras tanto. Esta es la última versión: revísala antes de responder."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le portrait a changé entre-temps. Voici la dernière version : relis-la avant de répondre."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像在这期间已更改。这是最新版本：回应前先看一遍。"
           }
         }
       }
@@ -573,10 +957,22 @@
             "value" : "This line changed in the meantime. The page is up to date."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta línea cambió mientras tanto. La página está actualizada."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette ligne a changé entre-temps. La page est à jour."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一行在这期间已更改。页面已是最新。"
           }
         }
       }
@@ -590,10 +986,22 @@
             "value" : "This text wasn’t accepted: one line only, with no link, address, password or key."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este texto no se aceptó: una sola línea, sin enlace, dirección, contraseña ni clave."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce texte n’a pas été accepté : une seule ligne, sans lien, adresse, mot de passe ni clé."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段文字未被接受：只能有一行，不能包含链接、地址、密码或密钥。"
           }
         }
       }
@@ -607,10 +1015,22 @@
             "value" : "Memory is off on your hub: nothing can be kept."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La memoria está desactivada en tu hub: no se puede recordar nada."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "La mémoire est coupée sur ton hub : rien ne peut être retenu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 hub 已关闭记忆：无法记住任何内容。"
           }
         }
       }
@@ -624,10 +1044,22 @@
             "value" : "No portrait is waiting any more: it has already been adopted or refused."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya no hay ningún retrato pendiente: ya se adoptó o se rechazó."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus aucun portrait n’attend : il a déjà été adopté ou refusé."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已经没有待审阅的画像：它已被采用或拒绝。"
           }
         }
       }
@@ -641,10 +1073,22 @@
             "value" : "Dreams are off on your hub."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los sueños están desactivados en tu hub."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les rêves sont coupés sur ton hub."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 hub 已关闭梦境。"
           }
         }
       }
@@ -658,10 +1102,22 @@
             "value" : "The portrait is off on your hub."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El retrato está desactivado en tu hub."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le portrait est coupé sur ton hub."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 hub 已关闭画像。"
           }
         }
       }
@@ -675,10 +1131,22 @@
             "value" : "One sentence, read before every answer. Never a password or a key."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una frase, releída antes de cada respuesta. Nunca una contraseña ni una clave."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une phrase, relue avant chaque réponse. Jamais de mot de passe ni de clé."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一句话，每次回答前都会重读。不要写密码或密钥。"
           }
         }
       }
@@ -692,10 +1160,22 @@
             "value" : "“%@” will no longer be kept: no answer will use it."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ya no se recordará: ninguna respuesta lo usará."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » ne sera plus retenu : aucune réponse ne s’en servira."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”将不再被记住：任何回答都不会再用到它。"
           }
         }
       }
@@ -709,10 +1189,22 @@
             "value" : "Forget this sentence?"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Olvidar esta frase?"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oublier cette phrase ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忘记这句话？"
           }
         }
       }
@@ -726,10 +1218,22 @@
             "value" : "It happened"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocurrió"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "C’est arrivé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已发生"
           }
         }
       }
@@ -743,10 +1247,22 @@
             "value" : "Every night, what you’ll probably ask the next day is noted, then checked the night after. It never triggers anything: it only helps answer you better."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada noche se anota lo que probablemente pedirás al día siguiente, y se comprueba la noche después. Nunca desencadena nada: solo sirve para responderte mejor."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chaque nuit, ce que tu vas sans doute demander le lendemain est noté, puis vérifié la nuit d’après. Ça ne déclenche jamais rien : ça sert seulement à mieux te répondre."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天夜里，会记下你第二天可能会问的事，并在下一晚核对。它从不触发任何操作：只是为了更好地回答你。"
           }
         }
       }
@@ -760,10 +1276,22 @@
             "value" : "Your habits"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus hábitos"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes habitudes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的习惯"
           }
         }
       }
@@ -778,10 +1306,22 @@
             "value" : "Likely"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probable"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Probable"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比较可能"
           }
         }
       }
@@ -795,10 +1335,22 @@
             "value" : "Didn’t happen"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ocurrió"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas arrivé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未发生"
           }
         }
       }
@@ -813,10 +1365,22 @@
             "value" : "Possible"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posible"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Possible"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有可能"
           }
         }
       }
@@ -830,10 +1394,22 @@
             "value" : "Checked on the days before"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobado los días anteriores"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérifié les jours d’avant"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前几天的核对"
           }
         }
       }
@@ -848,10 +1424,22 @@
             "value" : "Right: %1$lld out of %2$lld over the last %3$lld days"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aciertos: %1$lld de %2$lld en los últimos %3$lld días"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vu juste %1$lld fois sur %2$lld ces %3$lld derniers jours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %3$lld 天：%2$lld 次中猜中 %1$lld 次"
           }
         }
       }
@@ -865,10 +1453,22 @@
             "value" : "Nothing checked yet: it takes a few days of conversations."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se ha comprobado nada: hacen falta unos días de conversaciones."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien de vérifié pour l’instant : il faut quelques jours d’échanges."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有核对任何内容：需要几天的对话。"
           }
         }
       }
@@ -882,10 +1482,22 @@
             "value" : "The morning briefing doesn’t mention it until it’s right often enough."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El informe de la mañana no lo menciona hasta que acierte con suficiente frecuencia."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le briefing du matin n’en parle pas tant que ça ne tombe pas juste assez souvent."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在猜中得足够频繁之前，早间简报不会提到它。"
           }
         }
       }
@@ -900,10 +1512,22 @@
             "value" : "The most likely: %1$lld out of %2$lld"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los más probables: %1$lld de %2$lld"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les plus probables : %1$lld fois sur %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最可能的：%2$lld 次中猜中 %1$lld 次"
           }
         }
       }
@@ -917,10 +1541,22 @@
             "value" : "Expected today"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previsto para hoy"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attendu aujourd’hui"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天预计"
           }
         }
       }
@@ -934,10 +1570,22 @@
             "value" : "Right often enough: the morning briefing uses it to prepare an answer for you."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acierta con suficiente frecuencia: el informe de la mañana lo usa para prepararte una respuesta."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ça tombe juste assez souvent : le briefing du matin s’en sert pour te préparer une réponse."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "猜中得足够频繁：早间简报会用它为你准备回答。"
           }
         }
       }
@@ -951,10 +1599,22 @@
             "value" : "Not checked yet"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún sin comprobar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore vérifié"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未核对"
           }
         }
       }
@@ -969,10 +1629,22 @@
             "value" : "Very likely"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muy probable"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Très probable"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很可能"
           }
         }
       }
@@ -987,10 +1659,22 @@
             "value" : "No need"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hace falta"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas besoin"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不需要"
           }
         }
       }
@@ -1005,10 +1689,22 @@
             "value" : "Keep"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retenir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记住"
           }
         }
       }
@@ -1035,6 +1731,24 @@
             }
           }
         },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cosa aprendida por la noche, para recordar si quieres"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cosas aprendidas por la noche, para recordar si quieres"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "variations" : {
             "plural" : {
@@ -1052,6 +1766,18 @@
               }
             }
           }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "夜里了解到 %lld 件事，想记住就留下"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1065,10 +1791,22 @@
             "value" : "%@ will remember it with every request."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lo recordará en cada petición."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ s’en souviendra à chaque demande."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 每次处理请求时都会记得。"
           }
         }
       }
@@ -1082,10 +1820,22 @@
             "value" : "Actions for “%@”"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acciones para «%@»"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Actions pour « %@ »"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”的操作"
           }
         }
       }
@@ -1099,10 +1849,22 @@
             "value" : "Left out"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartada"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écartée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已剔除"
           }
         }
       }
@@ -1116,10 +1878,22 @@
             "value" : "One line only, with no link or address."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sola línea, sin enlace ni dirección."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une seule ligne, sans lien ni adresse."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能有一行，不能包含链接或地址。"
           }
         }
       }
@@ -1133,10 +1907,22 @@
             "value" : "Forget"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olvidar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oublier"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忘记"
           }
         }
       }
@@ -1150,10 +1936,22 @@
             "value" : "“%@” will leave your portrait."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» saldrá de tu retrato."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » sortira de ton portrait."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”将从你的画像中移除。"
           }
         }
       }
@@ -1167,10 +1965,22 @@
             "value" : "Forget this line?"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Olvidar esta línea?"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oublier cette ligne ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忘记这一行？"
           }
         }
       }
@@ -1184,10 +1994,22 @@
             "value" : "Kept"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservada"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gardée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保留"
           }
         }
       }
@@ -1201,10 +2023,22 @@
             "value" : "Reword"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reformular"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reformuler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改写"
           }
         }
       }
@@ -1218,10 +2052,22 @@
             "value" : "Reworded"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reformulada"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reformulée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已改写"
           }
         }
       }
@@ -1235,10 +2081,22 @@
             "value" : "Nothing kept yet. Say “remember that…” in the chat."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay nada recordado. Di «recuerda que…» en el chat."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien de retenu pour l’instant. Dis « retiens que… » dans la discussion."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有记住任何内容。在聊天中说“记住……”。"
           }
         }
       }
@@ -1252,10 +2110,22 @@
             "value" : "What you asked to keep, in the chat or in Dreams. Read before every answer; a reworded sentence counts from today."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que pediste recordar, en el chat o en Sueños. Se relee antes de cada respuesta; una frase reformulada cuenta desde hoy."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que tu as demandé de retenir, dans la discussion ou dans Rêves. Relu avant chaque réponse ; une phrase reformulée compte d’aujourd’hui."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在聊天或梦境中要求记住的内容。每次回答前都会重读；改写过的句子从今天起算。"
           }
         }
       }
@@ -1269,10 +2139,22 @@
             "value" : "Kept about you"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordado sobre ti"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retenu sur toi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于你的记忆"
           }
         }
       }
@@ -1287,10 +2169,22 @@
             "value" : "Nothing matches."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada coincide."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien ne correspond."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的内容。"
           }
         }
       }
@@ -1305,10 +2199,22 @@
             "value" : "Search what is kept"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar en lo recordado"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chercher dans ce qui est retenu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索记住的内容"
           }
         }
       }
@@ -1323,10 +2229,22 @@
             "value" : "Kept %@"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordado %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retenu %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记住于%@"
           }
         }
       }
@@ -1340,10 +2258,22 @@
             "value" : "What is kept couldn’t be read for now. Try again in a moment."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora no se ha podido leer lo recordado. Vuelve a intentarlo en un momento."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce qui est retenu n’a pas pu être lu pour l’instant. Réessaie dans un moment."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法读取记住的内容。稍后再试。"
           }
         }
       }
@@ -1358,10 +2288,22 @@
             "value" : "until %@"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hasta el %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "jusqu’au %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直到 %@"
           }
         }
       }
@@ -1376,10 +2318,22 @@
             "value" : "What %@ knows about you today: your portrait, what is kept, your habits. Correct or have it forget whatever you like."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que %@ sabe de ti hoy: tu retrato, lo recordado, tus hábitos. Corrige o haz olvidar lo que quieras."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce %@ sait de toi aujourd’hui : ton portrait, ce qui est retenu, tes habitudes. Tu corriges ou fais oublier ce que tu veux."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 目前对你的了解：你的画像、记住的内容、你的习惯。想修正或让它忘记什么都可以。"
           }
         }
       }
@@ -1394,10 +2348,22 @@
             "value" : "What %@ knows about you today. Correct or have it forget what doesn’t sound like you."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que %@ sabe de ti hoy. Corrige o haz olvidar lo que no se parece a ti."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce %@ sait de toi aujourd’hui. Corrige ou fais oublier ce qui ne te ressemble pas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 目前对你的了解。修正或让它忘记不像你的内容。"
           }
         }
       }
@@ -1411,10 +2377,22 @@
             "value" : "Portrait"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrato"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Portrait"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像"
           }
         }
       }
@@ -1428,10 +2406,22 @@
             "value" : "Adopt"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adoptar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adopter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "采用"
           }
         }
       }
@@ -1445,10 +2435,22 @@
             "value" : "Left out: %1$lld · reworded: %2$lld"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartadas: %1$lld · reformuladas: %2$lld"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écartées : %1$lld · reformulées : %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已剔除：%1$lld · 已改写：%2$lld"
           }
         }
       }
@@ -1462,10 +2464,22 @@
             "value" : "Refuse"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refuser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒绝"
           }
         }
       }
@@ -1479,10 +2493,22 @@
             "value" : "It won’t be used. Another one will be offered next week."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se usará. La semana que viene se propondrá otro."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il ne servira pas. Un autre sera proposé la semaine prochaine."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它不会被使用。下周会再提供一份。"
           }
         }
       }
@@ -1496,10 +2522,22 @@
             "value" : "Refuse this portrait?"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Rechazar este retrato?"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refuser ce portrait ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒绝这份画像？"
           }
         }
       }
@@ -1513,10 +2551,22 @@
             "value" : "Untick what doesn’t sound like you, reword a line if needed, then adopt it. Until you adopt it, it isn’t used."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desmarca lo que no se parezca a ti, reformula una línea si hace falta y luego adóptalo. Mientras no lo adoptes, no se usa."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décoche ce qui ne te ressemble pas, reformule une ligne si besoin, puis adopte-le. Tant que tu ne l’as pas adopté, il ne sert à rien."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消勾选不像你的内容，必要时改写某一行，然后采用。在你采用之前，它不会被使用。"
           }
         }
       }
@@ -1530,10 +2580,22 @@
             "value" : "New portrait to read"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo retrato por revisar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau portrait à relire"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待审阅的新画像"
           }
         }
       }
@@ -1548,10 +2610,22 @@
             "value" : "last night"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "anoche"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette nuit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚"
           }
         }
       }
@@ -1565,10 +2639,22 @@
             "value" : "What changes: %@"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que cambia: %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce qui change : %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "变化：%@"
           }
         }
       }
@@ -1583,10 +2669,22 @@
             "value" : "Written %@, from your latest conversations."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrito %@, a partir de tus últimas conversaciones."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écrit %@, d’après tes derniers échanges."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写于%@，基于你们最近的对话。"
           }
         }
       }

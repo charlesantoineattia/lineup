@@ -89,4 +89,82 @@ const en: typeof fr = {
   },
 };
 
-export const assistantCopy = localized({ fr, en });
+const es: typeof fr = {
+  get action() {
+    return `Enviar a ${assistantName()}…`;
+  },
+  get title() {
+    return `Enviar a ${assistantName()}`;
+  },
+  get message() {
+    return `Mensaje para ${assistantName()}`;
+  },
+  send: 'Enviar',
+  get footnote() {
+    return `${assistantName()} lo recibe como si lo escribieras en el chat, y responde allí.`;
+  },
+  shortened: (kind: AssistantItemKind, limit: string) =>
+    kind === 'handoff'
+      ? `El texto del handoff se ha acortado para caber en ${limit} caracteres.`
+      : `El texto del recordatorio se ha acortado para caber en ${limit} caracteres.`,
+  counter: (n: string, limit: string) => `${n} de ${limit}`,
+  get sent() {
+    return `Enviado a ${assistantName()}`;
+  },
+  get disabled() {
+    return `No hay ningún chat conectado en el servidor: ${assistantName()} no puede responder.`;
+  },
+
+  prompt: {
+    reminder: (title: string) => `Ocúpate de este recordatorio: «${title}»`,
+    handoff: (title: string) => `Ocúpate de este handoff: «${title}»`,
+    when: (value: string) => `Cuándo: ${value}`,
+    at: (day: string, time: string) => `${day} a las ${time}`,
+    next: (rule: string, next: string) => `${rule}, la próxima vez el ${next}`,
+    until: (when: string, until: string) => `${when}, ${until}`,
+    reminderQuoted: 'El recordatorio, tal como está escrito:',
+    handoffQuoted: 'El handoff, tal como está escrito:',
+    cut: '[…]',
+  },
+};
+
+const zh: typeof fr = {
+  get action() {
+    return `发送给${assistantName()}…`;
+  },
+  get title() {
+    return `发送给${assistantName()}`;
+  },
+  get message() {
+    return `给${assistantName()}的消息`;
+  },
+  send: '发送',
+  get footnote() {
+    return `${assistantName()}收到它就像你在聊天里写的一样，并会在那里回复。`;
+  },
+  shortened: (kind: AssistantItemKind, limit: string) =>
+    kind === 'handoff'
+      ? `交接的文本已缩短到 ${limit} 个字符以内。`
+      : `提醒的文本已缩短到 ${limit} 个字符以内。`,
+  counter: (n: string, limit: string) => `${n} / ${limit}`,
+  get sent() {
+    return `已发送给${assistantName()}`;
+  },
+  get disabled() {
+    return `服务器上没有接入聊天：${assistantName()}无法回复。`;
+  },
+
+  prompt: {
+    reminder: (title: string) => `处理这个提醒：“${title}”`,
+    handoff: (title: string) => `处理这个交接：“${title}”`,
+    when: (value: string) => `时间：${value}`,
+    at: (day: string, time: string) => `${day} ${time}`,
+    next: (rule: string, next: string) => `${rule}，下次是 ${next}`,
+    until: (when: string, until: string) => `${when}，${until}`,
+    reminderQuoted: '提醒原文：',
+    handoffQuoted: '交接原文：',
+    cut: '[…]',
+  },
+};
+
+export const assistantCopy = localized({ fr, en, es, zh });

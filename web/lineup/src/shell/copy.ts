@@ -1,6 +1,6 @@
 /** The words of the window around the screens (the native app's `Shell` table). */
 
-import { assistantPossessive, ofAssistant } from '../shared/assistant';
+import { assistantName, assistantPossessive, ofAssistant } from '../shared/assistant';
 import { localized } from '../shared/i18n';
 
 /** The narrow no-break space before a French colon. */
@@ -139,4 +139,137 @@ const en: typeof fr = {
   backToToday: 'Back to Today',
 };
 
-export const shellCopy = localized({ fr, en });
+const es: typeof fr = {
+  appName: 'Lineup',
+  groups: {
+    pro: 'Pro',
+    perso: 'Perso',
+  },
+  place: {
+    today: 'Hoy',
+    chat: 'Chat',
+    knowledge: 'Conocimiento',
+    portrait: 'Retrato',
+    dreams: 'Sueños',
+    places: 'Lugares',
+    pullRequests: 'Pull requests',
+    reviews: 'Revisiones solicitadas',
+    pipelines: 'Pipelines',
+    issues: 'Issues',
+    proReminders: 'Recordatorios',
+    handoffs: 'Handoffs',
+    sessions: 'Sesiones',
+    sport: 'Deporte',
+    meals: 'Diario de comidas',
+    recipes: 'Recetas',
+    guides: 'Guías',
+    persoReminders: 'Recordatorios',
+    get tasks() {
+      return `Tareas de ${assistantName()}`;
+    },
+    timers: 'Temporizadores',
+    search: 'Buscar',
+    settings: 'Ajustes',
+  },
+  sidebar: 'Barra lateral',
+  showSidebar: 'Mostrar la barra lateral',
+  hideSidebar: 'Ocultar la barra lateral',
+  refresh: 'Actualizar',
+  search: 'Buscar en Lineup',
+  settings: 'Ajustes',
+  sync: {
+    fresh: (time: string) => `Al día · ${time}`,
+    offline: (time: string) => `Sin conexión · datos de ${time}`,
+    failed: (time: string) => `Sincronización fallida · ${time}`,
+    unpaired: 'Sin vincular',
+    loading: 'Preparando…',
+  },
+  plainHttp: {
+    badge: 'Sin cifrar',
+    detail:
+      'Conectado sin HTTPS en la red local: alguien en la misma Wi-Fi podría ver lo que intercambias. Evítalo en una Wi-Fi compartida.',
+  },
+  palette: {
+    title: 'Paleta de comandos',
+    placeholder: 'Busca una PR, un recordatorio, una acción…',
+    soon: 'Próximamente: la búsqueda y las acciones aparecerán aquí.',
+    goTo: (place: string) => `Ir a ${place}`,
+  },
+  shortcuts: {
+    hint: 'Atajos: Ctrl K paleta, Ctrl 1 2 3 espacio, Ctrl R actualizar, J K moverse.',
+  },
+  placeholder: {
+    soon: 'Próximamente.',
+    item: (id: string) => `Elemento: ${id}`,
+  },
+  notFound: 'Esta página no existe.',
+  backToToday: 'Volver a Hoy',
+};
+
+const zh: typeof fr = {
+  appName: 'Lineup',
+  groups: {
+    pro: 'Pro',
+    perso: 'Perso',
+  },
+  place: {
+    today: '今天',
+    chat: '聊天',
+    knowledge: '知识库',
+    portrait: '画像',
+    dreams: '梦境',
+    places: '地点',
+    pullRequests: '拉取请求',
+    reviews: '审查请求',
+    pipelines: '流水线',
+    issues: '议题',
+    proReminders: '提醒',
+    handoffs: '交接',
+    sessions: '会话',
+    sport: '运动',
+    meals: '饮食日志',
+    recipes: '食谱',
+    guides: '指南',
+    persoReminders: '提醒',
+    get tasks() {
+      return `${assistantName()}的任务`;
+    },
+    timers: '计时器',
+    search: '搜索',
+    settings: '设置',
+  },
+  sidebar: '侧边栏',
+  showSidebar: '显示侧边栏',
+  hideSidebar: '隐藏侧边栏',
+  refresh: '刷新',
+  search: '在 Lineup 中搜索',
+  settings: '设置',
+  sync: {
+    fresh: (time: string) => `已是最新 · ${time}`,
+    offline: (time: string) => `离线 · ${time} 的数据`,
+    failed: (time: string) => `同步失败 · ${time}`,
+    unpaired: '未配对',
+    loading: '正在准备…',
+  },
+  plainHttp: {
+    badge: '未加密',
+    detail: '在本地网络上未使用 HTTPS 连接：同一 Wi-Fi 下的人可能看到你的通信内容。不要在共享 Wi-Fi 上这样使用。',
+  },
+  palette: {
+    title: '命令面板',
+    placeholder: '查找 PR、提醒、操作…',
+    soon: '即将推出：搜索和操作将显示在这里。',
+    goTo: (place: string) => `前往${place}`,
+  },
+  shortcuts: {
+    hint: '快捷键：Ctrl K 命令面板，Ctrl 1 2 3 切换空间，Ctrl R 刷新，J K 移动。',
+  },
+  placeholder: {
+    soon: '即将推出。',
+    item: (id: string) => `项目：${id}`,
+  },
+  notFound: '这个页面不存在。',
+  backToToday: '返回今天',
+};
+
+export const shellCopy = localized({ fr, en, es, zh });

@@ -1,6 +1,6 @@
 /**
  * The words of Lieux (the native app's `settings.places.*` and `settings.positions.*`), in
- * French and English (`shared/i18n.ts`).
+ * French, English, Spanish and Chinese (`shared/i18n.ts`).
  */
 
 import { localized } from '../../shared/i18n';
@@ -13,6 +13,10 @@ const quoted = (text: string) => `«${NNBSP}${text}${NNBSP}»`;
 const radius = (n: number) => `rayon de ${n}${NBSP}m`;
 const quotedEn = (text: string) => `“${text}”`;
 const radiusEn = (n: number) => `${n}${NBSP}m radius`;
+const quotedEs = (text: string) => `«${text}»`;
+const radiusEs = (n: number) => `radio de ${n}${NBSP}m`;
+const quotedZh = (text: string) => `“${text}”`;
+const radiusZh = (n: number) => `半径 ${n} 米`;
 
 const fr = {
   title: 'Lieux',
@@ -172,9 +176,167 @@ const en: typeof fr = {
   },
 };
 
-export const placesCopy = localized({ fr, en });
+const es: typeof fr = {
+  title: 'Lugares',
+  loading: 'Cargando…',
+  off: 'Los lugares no están configurados en el hub.',
+  tasksOff: 'El hub no tiene carpeta de tareas: tus lugares están aquí, sus tareas no.',
+  save: 'Guardar',
+  edit: 'Editar',
+
+  positions: {
+    title: 'Mis posiciones',
+    inApp: 'Se abren en la app Lineup en iPhone o Mac, tras Face ID o Touch ID.',
+    keep: 'Conservar el historial',
+    keptDays: (days: number) =>
+      days === 0 ? 'Solo la última posición' : days === 1 ? '1 día' : days === 365 || days === 366 ? '1 año' : `${days} días`,
+    confirm: '¿Borrar las posiciones más antiguas?',
+    confirmDetail: 'El hub borra al instante las posiciones que superan la nueva duración.',
+    confirmAction: 'Reducir y borrar',
+  },
+
+  origin: {
+    home: (n: number) => `Tu casa, ${radiusEs(n)}.`,
+    spot: (n: number) => `Un spot de wing, ${radiusEs(n)}.`,
+    app: (n: number) => `Añadido en Lineup, ${radiusEs(n)}.`,
+    config: (n: number) => `Un lugar de la configuración del hub, ${radiusEs(n)}.`,
+  },
+  editPlace: (name: string) => `Editar ${quotedEs(name)}`,
+  lost: 'Lugar no encontrado',
+  add: 'Añadir un lugar',
+  footer: 'iOS vigila 20 lugares como máximo. Casa, los spots y los lugares de la configuración del hub no se cambian aquí; se les pueden añadir tareas.',
+  builtin: 'Integrada en el asistente: se puede desactivar, no modificar.',
+  whenEnter: (place: string) => `Cuando llego a ${place}`,
+  whenExit: (place: string) => `Cuando salgo de ${place}`,
+  started: (title: string) => `${quotedEs(title)} lanzada: el asistente responde en el chat.`,
+
+  place: {
+    new: 'Nuevo lugar',
+    edit: 'Editar el lugar',
+    name: 'Nombre',
+    latitude: 'Latitud',
+    longitude: 'Longitud',
+    coordinatesFooter: 'En grados decimales, como en un mapa: 48,8566 y 2,3522 para París.',
+    radius: 'Radio',
+    radiusValue: (n: number) => `${n}${NBSP}m`,
+    delete: 'Eliminar el lugar',
+    deleteTitle: (name: string) => `¿Eliminar ${quotedEs(name)}?`,
+    deleteMessage: 'Sus tareas se eliminan con él.',
+  },
+
+  task: {
+    add: 'Añadir una tarea',
+    new: 'Nueva tarea',
+    edit: 'Editar la tarea',
+    kind: 'Activador',
+    enter: 'Al llegar',
+    exit: 'Al salir',
+    enabled: 'Activa',
+    places: 'Lugares',
+    allSpots: 'Todos los spots',
+    placesFooter: 'La tarea se lanza al llegar a uno de estos lugares, o al salir de él.',
+    title: 'Título',
+    request: 'Lo que hace el asistente',
+    requestFooter: `Escríbelo como una petición al asistente, por ejemplo ${quotedEs('Dame el viento medido ahora')}.`,
+    run: 'Ejecutar ahora',
+    runFooter: 'El asistente hace la tarea al instante, como si acabaras de llegar o de irte, y responde en el chat: para comprobar que funciona.',
+    runStarted: 'Lanzada: el asistente responde en el chat.',
+    delete: 'Eliminar la tarea',
+  },
+
+  error: {
+    nameTaken: 'Ya hay un lugar con este nombre. Elige otro.',
+    tooMany: '20 lugares como máximo: elimina uno primero.',
+    readOnly: 'Este lugar viene de la configuración del hub: no se cambia aquí.',
+    disabled: 'El hub no ejecuta ninguna tarea: no te llegaría nada.',
+    storage: 'El hub no pudo guardar el cambio. Vuelve a intentarlo.',
+    invalid: 'El hub rechazó este valor.',
+    coordinates: 'Latitud entre -90 y 90, longitud entre -180 y 180.',
+  },
+};
+
+const zh: typeof fr = {
+  title: '地点',
+  loading: '加载中…',
+  off: 'hub 上尚未设置地点。',
+  tasksOff: 'hub 没有任务文件夹：你的地点在这里，但没有它们的任务。',
+  save: '保存',
+  edit: '编辑',
+
+  positions: {
+    title: '我的位置',
+    inApp: '在 iPhone 或 Mac 上的 Lineup 应用中打开，需通过 Face ID 或 Touch ID。',
+    keep: '保留历史记录',
+    keptDays: (days: number) =>
+      days === 0 ? '仅最后位置' : days === 1 ? '1 天' : days === 365 || days === 366 ? '1 年' : `${days} 天`,
+    confirm: '删除更早的位置？',
+    confirmDetail: 'hub 会立即删除超出新时长的位置。',
+    confirmAction: '缩短并删除',
+  },
+
+  origin: {
+    home: (n: number) => `你的家，${radiusZh(n)}。`,
+    spot: (n: number) => `一个 wing 水上运动点，${radiusZh(n)}。`,
+    app: (n: number) => `在 Lineup 中添加，${radiusZh(n)}。`,
+    config: (n: number) => `来自 hub 配置的地点，${radiusZh(n)}。`,
+  },
+  editPlace: (name: string) => `编辑${quotedZh(name)}`,
+  lost: '找不到地点',
+  add: '添加地点',
+  footer: 'iOS 最多监测 20 个地点。“家”、spot 以及 hub 配置中的地点无法在此更改；但可以为它们添加任务。',
+  builtin: '内置于助手：可以关闭，但不能修改。',
+  whenEnter: (place: string) => `当我到达 ${place} 时`,
+  whenExit: (place: string) => `当我离开 ${place} 时`,
+  started: (title: string) => `${quotedZh(title)}已启动：助手会在聊天中回复。`,
+
+  place: {
+    new: '新地点',
+    edit: '编辑地点',
+    name: '名称',
+    latitude: '纬度',
+    longitude: '经度',
+    coordinatesFooter: '使用十进制度数，与地图上相同：巴黎为 48.8566 和 2.3522。',
+    radius: '半径',
+    radiusValue: (n: number) => `${n} 米`,
+    delete: '删除地点',
+    deleteTitle: (name: string) => `删除${quotedZh(name)}？`,
+    deleteMessage: '它的任务也会一并删除。',
+  },
+
+  task: {
+    add: '添加任务',
+    new: '新任务',
+    edit: '编辑任务',
+    kind: '触发条件',
+    enter: '到达时',
+    exit: '离开时',
+    enabled: '启用',
+    places: '地点',
+    allSpots: '所有 spot',
+    placesFooter: '到达或离开其中任一地点时，任务就会运行。',
+    title: '标题',
+    request: '助手要做的事',
+    requestFooter: `像向助手提出请求那样写，例如${quotedZh('告诉我现在测到的风速')}。`,
+    run: '立即运行',
+    runFooter: '助手会立即执行任务，就像你刚到达或离开一样，并在聊天中回复：用来检查它是否有效。',
+    runStarted: '已启动：助手会在聊天中回复。',
+    delete: '删除任务',
+  },
+
+  error: {
+    nameTaken: '已有地点使用这个名称。换一个吧。',
+    tooMany: '最多 20 个地点：先删除一个。',
+    readOnly: '此地点来自 hub 配置：无法在此更改。',
+    disabled: 'hub 不运行任何任务：你不会收到任何内容。',
+    storage: 'hub 未能保存此更改。再试一次。',
+    invalid: 'hub 拒绝了这个值。',
+    coordinates: '纬度在 -90 到 90 之间，经度在 -180 到 180 之间。',
+  },
+};
+
+export const placesCopy = localized({ fr, en, es, zh });
 
 // One part each, for the dialogs that only read it: a module-level `placesCopy.x` would keep the
 // language of the first read.
-export const placeCopy = localized({ fr: fr.place, en: en.place });
-export const taskCopy = localized({ fr: fr.task, en: en.task });
+export const placeCopy = localized({ fr: fr.place, en: en.place, es: es.place, zh: zh.place });
+export const taskCopy = localized({ fr: fr.task, en: en.task, es: es.task, zh: zh.task });

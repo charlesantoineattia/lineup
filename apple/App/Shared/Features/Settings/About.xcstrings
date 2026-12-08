@@ -11,10 +11,22 @@
             "value" : "Lineup sends your data only to your hub. Your hub passes what you ask to the AI model provider you chose there, with your own account."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup solo envía tus datos a tu hub. Tu hub pasa lo que pides al proveedor de modelos de IA que elegiste en él, con tu propia cuenta."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup n’envoie tes données qu’à ton hub. Ton hub transmet ce que tu demandes au fournisseur de modèle d’IA que tu y as choisi, avec ton propre compte."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup 只把你的数据发送到你的 hub。hub 用你自己的账户，把你的请求转给你在 hub 上选择的 AI 模型提供商。"
           }
         }
       }
@@ -29,10 +41,22 @@
             "value" : "Privacy policy"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de privacidad"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Politique de confidentialité"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私政策"
           }
         }
       }
@@ -47,10 +71,22 @@
             "value" : "Help and contact"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuda y contacto"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aide et contact"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帮助与联系"
           }
         }
       }

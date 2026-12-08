@@ -32,7 +32,7 @@ definitive design spec. The API it talks to is in `docs/hub-api.md`, the code st
 `apple/ARCHITECTURE.md`.
 
 Everything here is English except UI copy, which is quoted in French (tutoiement, as in the
-PWA) exactly as it ships. The app also ships in English, following the device's language
+PWA) exactly as it ships. The app also ships in English, Spanish and Simplified Chinese, following the device's language
 (ARCHITECTURE §11); the English words are the web app's where both say the same thing. No
 emoji appears in the UI: icons are SF Symbols.
 

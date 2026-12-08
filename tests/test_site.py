@@ -2,6 +2,7 @@
 the association file hands /h/ links to the app, the shared link's page never moves on by
 itself, and the container and its Traefik labels are locked down."""
 
+import html
 import importlib.util
 import json
 import re
@@ -35,9 +36,9 @@ def built(tmp_path: Path, **env: str) -> Path:
     return out
 
 
-def test_both_languages_and_every_page_are_built(tmp_path):
+def test_every_language_and_every_page_are_built(tmp_path):
     out = built(tmp_path)
-    for lang in ("en", "fr"):
+    for lang in ("en", "fr", "es", "zh"):
         for page in ("index.html", "h.html", "404.html"):
             text = (out / lang / page).read_text()
             assert f'<html lang="{lang}">' in text
@@ -50,9 +51,26 @@ def test_both_languages_and_every_page_are_built(tmp_path):
     assert "Il demande avant d&#x27;agir." in (out / "fr" / "index.html").read_text()
 
 
-def test_the_strings_of_both_languages_have_the_same_keys():
+def test_spanish_and_chinese_lead_to_the_english_features_and_docs(tmp_path):
+    out = built(tmp_path)
     words = json.loads((SITE / "src" / "strings.json").read_text())
-    assert set(words["en"]) == set(words["fr"])
+    for lang in ("es", "zh"):
+        page = (out / lang / "index.html").read_text()
+        assert 'href="/en/features/"' in page and f'href="/{lang}/features/"' not in page
+        assert html.escape(words[lang]["docs_language_note"]) in page
+        assert not (out / lang / "features").exists()
+        assert f'hreflang="{lang}"' in (out / "en" / "index.html").read_text()
+    assert words["fr"]["docs_language_note"] == "" and words["en"]["docs_language_note"] == ""
+    conf = (SITE / "nginx.conf").read_text()
+    assert '"~*^\\s*es" es;' in conf and '"~*^\\s*zh" zh;' in conf
+    assert "try_files /$features_lang/features/index.html" in conf
+
+
+def test_the_strings_of_every_language_have_the_same_keys():
+    words = json.loads((SITE / "src" / "strings.json").read_text())
+    assert list(words) == ["en", "fr", "es", "zh"]
+    for lang in ("fr", "es", "zh"):
+        assert set(words[lang]) == set(words["en"]), lang
 
 
 def test_nothing_is_loaded_from_elsewhere_and_nothing_runs_inline(tmp_path):

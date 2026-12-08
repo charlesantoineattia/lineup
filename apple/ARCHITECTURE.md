@@ -1049,7 +1049,8 @@ project); TestFlight drops notes over 1,000 bytes.
 
 ## 11. Languages
 
-The app speaks French and English (`HubLanguage.supported`). Every catalog keeps
+The app speaks French, English, Spanish and Simplified Chinese (`HubLanguage.supported`:
+`fr`, `en`, `es`, `zh-Hans`). Every catalog keeps
 `sourceLanguage: fr` and has an entry for each supported language, the App Intents'
 `Localizable.xcstrings`, the Siri phrases' `AppShortcuts.xcstrings` and each app's
 `InfoPlist.xcstrings` included; `CatalogTests` fails on a key missing a language or whose

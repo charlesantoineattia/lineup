@@ -2,7 +2,7 @@
 
 import { assistantName } from '../../shared/assistant';
 import { timeOfDay } from '../../shared/format';
-import { localized, pluralEn, pluralFr as plural } from '../../shared/i18n';
+import { localized, pluralEn, pluralEs, pluralFr as plural } from '../../shared/i18n';
 /** No-break space, between a number and its unit. */
 const NB = ' ';
 /** Narrow no-break space, before ? ! : ; */
@@ -518,4 +518,514 @@ const en: typeof fr = {
   },
 };
 
-export const sportCopy = localized({ fr, en });
+const es: typeof fr = {
+  title: 'Deporte',
+  runner: 'Sesión',
+  sessionLogged: 'Sesión hecha',
+  historyAction: 'Historial',
+  historyTitle: 'Historial',
+  addLogged: 'Añadir una sesión hecha',
+  refresh: 'Actualizar',
+
+  count: {
+    sessions: (n: number) => `${n} ${pluralEs(n, 'sesión', 'sesiones')}`,
+    exercises: (n: number) => `${n} ${pluralEs(n, 'ejercicio', 'ejercicios')}`,
+    rounds: (n: number) => `${n} ${pluralEs(n, 'ronda', 'rondas')}`,
+  },
+
+  home: {
+    get empty() {
+      return `Aún no hay programa: pídele uno a ${assistantName()}.`;
+    },
+    historyTitle: 'Historial de sesiones',
+    historySubtitle: 'Sesiones hechas y sensaciones, semana a semana',
+    historyWeek: (n: number) => `${n} ${pluralEs(n, 'sesión esta semana', 'sesiones esta semana')}`,
+    latest: (session: string, ago: string) => `${session} · ${ago}`,
+    programmes: 'Programas',
+  },
+
+  programme: {
+    noSession: 'Este programa aún no tiene sesiones.',
+    recent: 'Últimas sesiones',
+    recentEmpty: 'Ninguna sesión registrada para este programa.',
+    resume: (session: string) => `Reanudar · ${session}`,
+    resumeHint: 'Reanuda la sesión donde se quedó.',
+    resumeShort: 'Reanudar',
+    resumeStep: (step: number, total: number) => `paso ${step} de ${total}`,
+    running: 'En curso',
+    runningRestart: 'Empezar de nuevo',
+    runningResume: 'Reanudar',
+    runningTitle: 'Hay una sesión en curso. ¿Reanudarla o empezar de nuevo?',
+    start: 'Empezar la sesión',
+    startNamed: (session: string) => `Empezar la sesión, ${session}`,
+    resumeNamed: (session: string) => `Reanudar la sesión, ${session}`,
+    startShort: 'Empezar',
+  },
+
+  circuit: {
+    untitled: 'Circuito',
+    rounds: (n: number) => `× ${n} ${pluralEs(n, 'ronda', 'rondas')}`,
+  },
+
+  rest: {
+    exercises: (d: string) => `descanso de ${d} entre ejercicios`,
+    rounds: (d: string) => `${d} entre rondas`,
+    roundsAlone: (d: string) => `descanso de ${d} entre rondas`,
+  },
+
+  exercise: {
+    inSession: (circuit: string, rounds: string) => `En esta sesión: ${circuit} · ${rounds}`,
+    instructions: 'Indicaciones',
+    lastTimes: 'Últimas veces',
+    lastTimesEmpty: 'Aún no registrado en ninguna sesión.',
+    number: (n: number) => `Ejercicio ${n}`,
+    openHint: 'Abre la ficha del ejercicio.',
+    rest: (d: string) => `descanso de ${d}`,
+    notFound: 'No encontrado: puede que se haya cerrado en un ordenador.',
+  },
+
+  amount: {
+    reps: (n: number) => `${n} ${pluralEs(n, 'repetición', 'repeticiones')}`,
+    go: '¡Ya!',
+    unitOne: 'repetición',
+    unitMany: 'repeticiones',
+    estimate: (minutes: number) => `~${minutes}${NB}min`,
+  },
+
+  duration: {
+    seconds: (n: number) => `${n}${NB}s`,
+    minutes: (n: number) => `${n}${NB}min`,
+    minutesSeconds: (m: number, s: number) => `${m}${NB}min${NB}${String(s).padStart(2, '0')}${NB}s`,
+    hours: (n: number) => `${n}${NB}h`,
+    hoursMinutes: (h: number, m: number) => `${h}${NB}h${NB}${String(m).padStart(2, '0')}${NB}min`,
+  },
+
+  time: (hour: number, minute: number) => timeOfDay(hour, minute),
+
+  source: {
+    later: 'Añadida después',
+    get chat() {
+      return `Registrada por ${assistantName()}`;
+    },
+    timer: 'Sesión cronometrada',
+  },
+
+  log: {
+    notDone: (name: string) => `${name}, no hecho`,
+    roundNote: (round: number, note: string) => `Ronda ${round}: ${note}`,
+    rounds: (done: string, planned: number) => `${done}/${planned} ${pluralEs(planned, 'ronda', 'rondas')}`,
+    short: 'Acortada',
+  },
+
+  feeling: {
+    label: 'Sensación general',
+    levels: ['Muy duro', 'Duro', 'Normal', 'Bien', 'Fácil'],
+  },
+
+  effort: {
+    label: 'Esfuerzo',
+    unrated: 'Aún sin valorar',
+    value: (rpe: number, word: string) => `${rpe} de 10, ${word}`,
+    words: { 1: 'Muy fácil', 3: 'Fácil', 5: 'Moderado', 7: 'Duro', 9: 'Muy duro', 10: 'A tope' },
+    legend: ['Fácil', 'Moderado', 'Duro', 'A tope'],
+    pill: (round: number, rpe: number) => `Ronda ${round}, esfuerzo ${rpe}`,
+    pillNote: (round: number) => `Ronda ${round}, una nota`,
+    pillUnrated: (round: number) => `Ronda ${round}, sin valorar`,
+    roundShort: (round: number) => `R${round}`,
+    title: (name: string, round: number) => `${name} · Ronda ${round}`,
+    track: 'Esfuerzo',
+    note: 'Una nota sobre esta ronda (opcional)',
+    hint: 'Toca un número o desliza a lo largo de la barra.',
+    clear: 'Borrar',
+    save: 'Valorar',
+    skip: 'Saltar',
+    quickNotes: ['Noto tirantez', 'Dolor', 'Demasiado pesado', 'Demasiado ligero', 'Revisar la técnica'],
+  },
+
+  form: {
+    titleNew: 'Sesión hecha',
+    titleEdit: 'Editar la sesión',
+    programme: 'Programa',
+    session: 'Sesión',
+    date: 'Fecha',
+    time: 'Hora',
+    duration: 'Duración en minutos',
+    durationUnit: 'min',
+    rounds: 'Rondas hechas',
+    roundsLabel: (done: number, planned: number) => `Rondas hechas: ${done} de ${planned}`,
+    round: (n: number) => `Ronda ${n}`,
+    roundDone: 'hecha',
+    roundNotDone: 'no hecha',
+    done: 'Hecho',
+    doneNamed: (name: string) => `Hecho, ${name}`,
+    reps: 'Reps',
+    load: 'Carga',
+    notes: 'Notas',
+    delete: 'Eliminar la sesión',
+    save: 'Guardar',
+    offline: 'Sin conexión: no se puede acceder a los programas.',
+    missing: 'No encontrada: puede que esta sesión se haya eliminado.',
+  },
+
+  history: {
+    mode: 'Vista',
+    day: 'Día',
+    week: 'Semana',
+    emptyDay: 'Ninguna sesión ese día.',
+    emptyWeek: 'Ninguna sesión esta semana.',
+    offline: 'Sin conexión: no se puede acceder al historial.',
+    previousWeeks: 'Semanas anteriores',
+    previousDay: 'Día anterior',
+    nextDay: 'Día siguiente',
+    previousWeek: 'Semana anterior',
+    nextWeek: 'Semana siguiente',
+    thisWeek: 'Esta semana',
+    lastWeek: 'La semana pasada',
+    weekOf: (day: string) => `Semana del ${day}`,
+    today: 'Hoy',
+    yesterday: 'Ayer',
+    weekDay: (day: string, n: number) => `${day}, ${n} ${pluralEs(n, 'sesión', 'sesiones')}`,
+    weekDayNone: (day: string) => `${day}, ninguna sesión`,
+  },
+
+  toast: {
+    added: 'Sesión añadida',
+    deleted: 'Sesión eliminada',
+    updated: 'Sesión actualizada',
+    effortSaved: 'Esfuerzo valorado',
+    saved: 'Sesión guardada',
+    undo: 'Deshacer',
+  },
+
+  phase: {
+    prepare: '¡Prepárate!',
+    work: 'Trabajo',
+    rest: 'Descanso',
+    roundRest: 'Fin de la ronda',
+    circuitRest: 'Siguiente circuito',
+  },
+
+  run: {
+    chipPosition: (n: number, total: number) => `${n}/${total}`,
+    chipRound: (n: number, total: number) => `Ronda ${n}/${total}`,
+    addRest: `Añadir 30${NB}s de descanso`,
+    done: 'Hecho, siguiente ejercicio',
+    next: 'Siguiente ejercicio',
+    pause: 'Pausar',
+    play: 'Reanudar',
+    previous: 'Ejercicio anterior',
+    skip: 'Saltar este ejercicio',
+    effortDismiss: 'Cerrar la valoración del esfuerzo',
+    effortMore: 'Más',
+    effortTitle: (name: string, round: number, rounds: number) =>
+      rounds > 1 ? `Esfuerzo · ${name} · Ronda ${round}/${rounds}` : `Esfuerzo · ${name}`,
+    missingSession: 'Esta sesión ya no está en el programa.',
+    get noProgramme() {
+      return `Aún no hay programa: pídele uno a ${assistantName()}.`;
+    },
+    end: 'Fin',
+    endConfirm: 'Terminar',
+    endContinue: 'Continuar',
+    endTitle: '¿Terminar la sesión y anotar lo que has hecho?',
+    exerciseHint: 'Abre la ficha del ejercicio',
+    exerciseIn: (circuit: string) => `En esta sesión: ${circuit}`,
+    exerciseRest: (d: string) => `Descanso de ${d}`,
+    last: 'Último ejercicio · A por el final',
+    outline: 'Estructura',
+    outlineCircuit: (n: number) => `Circuito ${n}`,
+    outlineCurrent: 'Ahora',
+    outlineDone: 'Hecho',
+    paused: 'En pausa',
+    progress: (n: number, total: number) => `Paso ${n} de ${total}`,
+    soundMute: 'Silenciar',
+    soundUnmute: 'Activar sonido',
+    then: (name: string) => `Después · ${name}`,
+    upcoming: 'A continuación',
+    speechComplete: '¡Sesión terminada, bien hecho!',
+    speechWork: (name: string, amount: string) => `${name}. ${amount}`,
+    speechRest: (phase: string, next: string) => `${phase}. Después, ${next}`,
+    speechSeconds: (n: number) => `${n} ${pluralEs(n, 'segundo', 'segundos')}`,
+    speechMinutes: (n: number) => `${n} ${pluralEs(n, 'minuto', 'minutos')}`,
+    keys: 'Espacio: pausa · Intro: hecho · ← →: pasos · Esc: fin',
+  },
+
+  bilan: {
+    discard: 'No guardar',
+    discardConfirm: 'Descartar',
+    discardKeep: 'Continuar',
+    discardTitle: '¿Descartar esta sesión?',
+    done: 'Hecho',
+    load: 'Carga',
+    reps: 'Reps',
+    kickerCompleted: 'Sesión terminada',
+    kickerStopped: 'Sesión detenida',
+    notes: 'Notas',
+    notesPlaceholder: '¿Qué tal ha ido?',
+    rounds: (n: number) => `Rondas hechas de ${n}`,
+    save: 'Guardar',
+    titleCompleted: '¡Bien hecho!',
+    titleStopped: 'Resumen',
+    toRate: 'Por valorar',
+    toRateFooter: 'Basta con un toque. Lo que quede sin valorar se envía tal cual.',
+    toRateRow: (name: string, round: number) => `${name} · Ronda ${round}`,
+    uncounted: 'El esfuerzo de una ronda no contada no se guarda. Aumenta «Rondas hechas» para conservarlo.',
+    unsent: 'Aún no enviada: la sesión se queda guardada en este navegador hasta que se envíe.',
+  },
+};
+
+const zh: typeof fr = {
+  title: '运动',
+  runner: '训练',
+  sessionLogged: '训练完成',
+  historyAction: '历史记录',
+  historyTitle: '历史记录',
+  addLogged: '添加已完成的训练',
+  refresh: '刷新',
+
+  count: {
+    sessions: (n: number) => `${n} 次训练`,
+    exercises: (n: number) => `${n} 个动作`,
+    rounds: (n: number) => `${n} 轮`,
+  },
+
+  home: {
+    get empty() {
+      return `还没有训练计划：找${assistantName()}要一个吧。`;
+    },
+    historyTitle: '训练历史',
+    historySubtitle: '已完成的训练和感受，按周查看',
+    historyWeek: (n: number) => `本周 ${n} 次训练`,
+    latest: (session: string, ago: string) => `${session} · ${ago}`,
+    programmes: '训练计划',
+  },
+
+  programme: {
+    noSession: '这个训练计划还没有训练。',
+    recent: '最近的训练',
+    recentEmpty: '这个训练计划还没有记录过训练。',
+    resume: (session: string) => `继续 · ${session}`,
+    resumeHint: '从中断处继续训练。',
+    resumeShort: '继续',
+    resumeStep: (step: number, total: number) => `第 ${step} 步，共 ${total} 步`,
+    running: '进行中',
+    runningRestart: '重新开始',
+    runningResume: '继续',
+    runningTitle: '有一次训练正在进行。继续还是重新开始？',
+    start: '开始训练',
+    startNamed: (session: string) => `开始训练，${session}`,
+    resumeNamed: (session: string) => `继续训练，${session}`,
+    startShort: '开始',
+  },
+
+  circuit: {
+    untitled: '循环',
+    rounds: (n: number) => `× ${n} 轮`,
+  },
+
+  rest: {
+    exercises: (d: string) => `动作间休息 ${d}`,
+    rounds: (d: string) => `轮间 ${d}`,
+    roundsAlone: (d: string) => `轮间休息 ${d}`,
+  },
+
+  exercise: {
+    inSession: (circuit: string, rounds: string) => `本次训练：${circuit} · ${rounds}`,
+    instructions: '动作要领',
+    lastTimes: '最近几次',
+    lastTimesEmpty: '还没有在训练中记录过。',
+    number: (n: number) => `动作 ${n}`,
+    openHint: '打开动作详情。',
+    rest: (d: string) => `休息 ${d}`,
+    notFound: '找不到：它可能已在电脑上关闭。',
+  },
+
+  amount: {
+    reps: (n: number) => `${n} 次`,
+    go: '开始',
+    unitOne: '次',
+    unitMany: '次',
+    estimate: (minutes: number) => `~${minutes}${NB}分钟`,
+  },
+
+  duration: {
+    seconds: (n: number) => `${n}${NB}秒`,
+    minutes: (n: number) => `${n}${NB}分钟`,
+    minutesSeconds: (m: number, s: number) => `${m}${NB}分${NB}${String(s).padStart(2, '0')}${NB}秒`,
+    hours: (n: number) => `${n}${NB}小时`,
+    hoursMinutes: (h: number, m: number) => `${h}${NB}小时${NB}${String(m).padStart(2, '0')}${NB}分`,
+  },
+
+  time: (hour: number, minute: number) => timeOfDay(hour, minute),
+
+  source: {
+    later: '事后补记',
+    get chat() {
+      return `由${assistantName()}记录`;
+    },
+    timer: '计时训练',
+  },
+
+  log: {
+    notDone: (name: string) => `${name}，未完成`,
+    roundNote: (round: number, note: string) => `第 ${round} 轮：${note}`,
+    rounds: (done: string, planned: number) => `${done}/${planned} 轮`,
+    short: '提前结束',
+  },
+
+  feeling: {
+    label: '整体感受',
+    levels: ['非常吃力', '吃力', '还行', '不错', '轻松'],
+  },
+
+  effort: {
+    label: '体感',
+    unrated: '尚未评分',
+    value: (rpe: number, word: string) => `${rpe}/10，${word}`,
+    words: { 1: '非常轻松', 3: '轻松', 5: '适中', 7: '吃力', 9: '非常吃力', 10: '全力' },
+    legend: ['轻松', '适中', '吃力', '全力'],
+    pill: (round: number, rpe: number) => `第 ${round} 轮，体感 ${rpe}`,
+    pillNote: (round: number) => `第 ${round} 轮，有备注`,
+    pillUnrated: (round: number) => `第 ${round} 轮，未评分`,
+    roundShort: (round: number) => `${round}轮`,
+    title: (name: string, round: number) => `${name} · 第 ${round} 轮`,
+    track: '体感',
+    note: '关于这一轮的备注（可选）',
+    hint: '点按数字，或沿着横条滑动。',
+    clear: '清除',
+    save: '评分',
+    skip: '跳过',
+    quickNotes: ['有拉扯感', '疼痛', '太重', '太轻', '动作需改进'],
+  },
+
+  form: {
+    titleNew: '训练完成',
+    titleEdit: '编辑训练',
+    programme: '训练计划',
+    session: '训练',
+    date: '日期',
+    time: '时间',
+    duration: '时长（分钟）',
+    durationUnit: '分钟',
+    rounds: '完成轮数',
+    roundsLabel: (done: number, planned: number) => `完成轮数：${done}/${planned}`,
+    round: (n: number) => `第 ${n} 轮`,
+    roundDone: '已完成',
+    roundNotDone: '未完成',
+    done: '完成',
+    doneNamed: (name: string) => `已完成，${name}`,
+    reps: '次数',
+    load: '负重',
+    notes: '备注',
+    delete: '删除训练',
+    save: '保存',
+    offline: '离线：无法访问训练计划。',
+    missing: '找不到：这次训练可能已被删除。',
+  },
+
+  history: {
+    mode: '视图',
+    day: '日',
+    week: '周',
+    emptyDay: '当天没有训练。',
+    emptyWeek: '本周没有训练。',
+    offline: '离线：无法访问历史记录。',
+    previousWeeks: '前几周',
+    previousDay: '前一天',
+    nextDay: '后一天',
+    previousWeek: '上一周',
+    nextWeek: '下一周',
+    thisWeek: '本周',
+    lastWeek: '上周',
+    weekOf: (day: string) => `${day} 起的一周`,
+    today: '今天',
+    yesterday: '昨天',
+    weekDay: (day: string, n: number) => `${day}，${n} 次训练`,
+    weekDayNone: (day: string) => `${day}，没有训练`,
+  },
+
+  toast: {
+    added: '训练已添加',
+    deleted: '训练已删除',
+    updated: '训练已更新',
+    effortSaved: '体感已记录',
+    saved: '训练已保存',
+    undo: '撤销',
+  },
+
+  phase: {
+    prepare: '准备好了吗？',
+    work: '练习',
+    rest: '休息',
+    roundRest: '本轮结束',
+    circuitRest: '下一组循环',
+  },
+
+  run: {
+    chipPosition: (n: number, total: number) => `${n}/${total}`,
+    chipRound: (n: number, total: number) => `第 ${n}/${total} 轮`,
+    addRest: `增加 30${NB}秒休息`,
+    done: '完成，下一个动作',
+    next: '下一个动作',
+    pause: '暂停',
+    play: '继续',
+    previous: '上一个动作',
+    skip: '跳过此动作',
+    effortDismiss: '关闭体感评分',
+    effortMore: '更多',
+    effortTitle: (name: string, round: number, rounds: number) =>
+      rounds > 1 ? `体感 · ${name} · 第 ${round}/${rounds} 轮` : `体感 · ${name}`,
+    missingSession: '这次训练已不在计划中。',
+    get noProgramme() {
+      return `还没有训练计划：找${assistantName()}要一个吧。`;
+    },
+    end: '结束',
+    endConfirm: '结束',
+    endContinue: '继续',
+    endTitle: '结束训练并记录完成的内容？',
+    exerciseHint: '打开动作说明',
+    exerciseIn: (circuit: string) => `本次训练中：${circuit}`,
+    exerciseRest: (d: string) => `休息 ${d}`,
+    last: '最后一个动作 · 坚持到底',
+    outline: '流程',
+    outlineCircuit: (n: number) => `循环 ${n}`,
+    outlineCurrent: '当前',
+    outlineDone: '已完成',
+    paused: '已暂停',
+    progress: (n: number, total: number) => `第 ${n} 步，共 ${total} 步`,
+    soundMute: '静音',
+    soundUnmute: '取消静音',
+    then: (name: string) => `接下来 · ${name}`,
+    upcoming: '即将开始',
+    speechComplete: '训练完成，干得好！',
+    speechWork: (name: string, amount: string) => `${name}。${amount}`,
+    speechRest: (phase: string, next: string) => `${phase}。接下来，${next}`,
+    speechSeconds: (n: number) => `${n} 秒`,
+    speechMinutes: (n: number) => `${n} 分钟`,
+    keys: '空格：暂停 · 回车：完成 · ← →：切换步骤 · Esc：结束',
+  },
+
+  bilan: {
+    discard: '不保存',
+    discardConfirm: '放弃',
+    discardKeep: '继续',
+    discardTitle: '放弃这次训练？',
+    done: '完成',
+    load: '负重',
+    reps: '次数',
+    kickerCompleted: '训练完成',
+    kickerStopped: '训练已停止',
+    notes: '备注',
+    notesPlaceholder: '感觉怎么样？',
+    rounds: (n: number) => `完成轮数（共 ${n} 轮）`,
+    save: '保存',
+    titleCompleted: '干得好！',
+    titleStopped: '总结',
+    toRate: '待评分',
+    toRateFooter: '点一下就行。未评分的部分会原样发送。',
+    toRateRow: (name: string, round: number) => `${name} · 第 ${round} 轮`,
+    uncounted: '未计入轮次的体感不会保存。增加“完成轮数”即可保留。',
+    unsent: '尚未发送：训练会保存在此浏览器中，直到发送为止。',
+  },
+};
+
+export const sportCopy = localized({ fr, en, es, zh });

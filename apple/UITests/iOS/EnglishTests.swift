@@ -1,7 +1,7 @@
 import XCTest
 
-/// The app in English (ARCHITECTURE §11): with English as the device's language, the tabs,
-/// the hubs and Settings read in English, and nothing falls back to a French word.
+/// The app outside French (ARCHITECTURE §11): the tabs and the hubs read in the device's
+/// language (English, Spanish, Chinese), and nothing falls back to a French word.
 final class EnglishTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -33,6 +33,22 @@ final class EnglishTests: XCTestCase {
         XCTAssertTrue(app.buttons["Recipes"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.buttons["Sport"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Recettes"].firstMatch.exists)
+    }
+
+    func testTheTabsReadInSpanishAndChinese() {
+        let cases = [
+            ("es", "es_ES", ["Hoy", "Pro", "Perso", "Buscar"]),
+            ("zh-Hans", "zh_CN", ["今天", "Pro", "Perso", "搜索"]),
+        ]
+        for (language, locale, tabs) in cases {
+            let app = launch(tab: "today", language: language, locale: locale)
+            let bar = app.tabBars.firstMatch
+            XCTAssertTrue(bar.waitForExistence(timeout: 10))
+            for name in tabs {
+                XCTAssertTrue(bar.buttons[name].exists, "\(language): no tab \(name): \(bar.debugDescription)")
+            }
+            app.terminate()
+        }
     }
 
     /// A language the app does not speak falls back to English, not to French.

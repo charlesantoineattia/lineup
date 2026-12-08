@@ -10,10 +10,22 @@
             "value" : "Lineup uses the camera to photograph your meals."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup usa la cámara para fotografiar tus comidas."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup utilise la caméra pour photographier tes repas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup 使用摄像头拍摄你的餐食。"
           }
         }
       }
@@ -27,10 +39,22 @@
             "value" : "Lineup connects to your server when it’s at home, on your local network."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup se conecta a tu servidor cuando está en casa, en tu red local."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup se connecte à ton serveur quand il est chez toi, sur ton réseau local."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你的服务器在家中时，Lineup 会通过本地网络连接它。"
           }
         }
       }
@@ -44,10 +68,22 @@
             "value" : "Lineup uses the microphone to record the voice messages you send to the assistant. The recording goes only to your hub."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup usa el micrófono para grabar los mensajes de voz que envías al asistente. La grabación solo va a tu hub."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup utilise le micro pour enregistrer les messages vocaux que tu envoies à l’assistant. L’enregistrement ne va qu’à ton hub."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup 使用麦克风录制你发给助手的语音消息。录音只发送到你的 hub。"
           }
         }
       }

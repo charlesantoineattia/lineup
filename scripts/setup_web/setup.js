@@ -16,7 +16,8 @@ const DEFAULT_MODEL = { anthropic: 'claude-sonnet-5-5', 'claude-subscription': '
 const STEPS = ['you', 'model', 'home', 'features', 'pair'];
 
 let words = {};
-let lang = (navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+const PAGE_LANGUAGES = ['en', 'fr', 'es', 'zh'];
+let lang = PAGE_LANGUAGES.find((code) => (navigator.language || 'en').toLowerCase().startsWith(code)) || 'en';
 let csrf = '';
 let config = null;
 let found = null;
@@ -33,6 +34,12 @@ const $ = (id) => document.getElementById(id);
 function t(key, values = {}) {
   const text = (words[lang] && words[lang][key]) || words.en[key] || key;
   return text.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+}
+
+// The assistant's language follows the page's when the server offers it, else stays English.
+function chooseLanguage() {
+  const offered = [...$('language').options].some((option) => option.value === lang);
+  $('language').value = offered ? lang : 'en';
 }
 
 function translate() {
@@ -400,7 +407,7 @@ async function engineNote() {
 function wire() {
   $('ui-lang').addEventListener('change', (event) => {
     lang = event.target.value;
-    $('language').value = lang;
+    chooseLanguage();
     translate();
   });
   $('unlock').addEventListener('submit', (event) => {
@@ -468,7 +475,7 @@ async function start() {
   telegramBox = $('telegram');
   kbGitBox = $('kb-git');
   words = await (await fetch('/setup/strings.json')).json();
-  $('language').value = lang;
+  chooseLanguage();
   $('timezone').value = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   translate();
   wire();

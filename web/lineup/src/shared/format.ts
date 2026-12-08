@@ -104,20 +104,20 @@ export function clock(date: Date): string {
   return new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(date);
 }
 
-/** A time of day in English, as the browser's locale writes it: "19:30" or "7:30 PM". */
-function englishTime(hour: number, minute: number): string {
+/** A time of day outside French, as the browser's locale writes it: "19:30" or "7:30 PM". */
+function platformTime(hour: number, minute: number): string {
   return new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, hour, minute));
 }
 
 /** "19 h 30", "9 h 00" (HubCore `Formatters.time`). */
 export function timeOfDay(hour: number, minute: number): string {
-  if (language() === 'en') return englishTime(hour, minute);
+  if (language() !== 'fr') return platformTime(hour, minute);
   return `${hour} h ${String(minute).padStart(2, '0')}`;
 }
 
 /** "17 h 30", "9 h" (the sentence's `TodayText.time`: whole hours drop the minutes). */
 export function spokenTime(hour: number, minute: number): string {
-  if (language() === 'en') return englishTime(hour, minute);
+  if (language() !== 'fr') return platformTime(hour, minute);
   return minute === 0 ? `${hour} h` : `${hour} h ${String(minute).padStart(2, '0')}`;
 }
 
