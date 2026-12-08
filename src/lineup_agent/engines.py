@@ -1,10 +1,11 @@
-"""The subscription engines of the server, one per model (ENGINE=subscription).
+"""The plan engines of the server, one per model: Claude Code on a Claude plan
+(ENGINE=subscription) or Codex on a ChatGPT plan (ENGINE=chatgpt-subscription).
 
 The chat's turns run on one model, the server's own model calls (a web search, a scan to
-read) on smaller ones: each gets the user's Claude plan first and the API only when the
-plan can't take it (engine.subscription_first). None when the subscription is off, or
-when the Agent SDK isn't installed (the "subscription" extra): the API takes everything.
-They share one Claude Code, installed at the first start (engine_cli.py, engine_program).
+read) on smaller ones: each gets the user's plan first and the API only when the plan
+can't take it (engine.subscription_first). None when no plan is set, or, for Claude, when
+the Agent SDK isn't installed (the "subscription" extra): the API takes everything. They
+share one program, installed at the first start (engine_cli.py, engine_program).
 """
 
 from __future__ import annotations
@@ -14,7 +15,8 @@ from pathlib import Path
 
 from lineup_agent.config import Settings
 from lineup_agent.engine import ClaudeCodeEngine, sdk_installed
-from lineup_agent.engine_cli import CLAUDE_CODE, Program
+from lineup_agent.engine_cli import CLAUDE_CODE, CODEX, Program
+from lineup_agent.engine_codex import CodexEngine
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +26,8 @@ MISSING_SDK = (
     "and docker compose up -d --build (docs/subscription.md)."
 )
 
-_ENGINES: dict[tuple[str, str], ClaudeCodeEngine] = {}
+PlanEngine = ClaudeCodeEngine | CodexEngine
+_ENGINES: dict[tuple[str, str, str], PlanEngine] = {}
 _PROGRAMS: dict[tuple[str, str], Program] = {}
 
 
@@ -33,6 +36,12 @@ def config_dir(settings: Settings) -> Path:
     Never the CLAUDE_CONFIG_DIR of the shell that starts the agent: that one is the user's
     own Claude Code, whose settings and sessions are not the agent's."""
     return Path(settings.data_dir) / "claude"
+
+
+def codex_home(settings: Settings) -> Path:
+    """Codex's CODEX_HOME: its ChatGPT login (auth.json) and its own files, never the
+    user's own ~/.codex."""
+    return Path(settings.data_dir) / "codex"
 
 
 def engines_dir(settings: Settings) -> Path:
@@ -52,22 +61,34 @@ def check_subscription(settings: Settings) -> None:
 
 def engine_program(settings: Settings) -> Program | None:
     """The program the configured engine runs, to install at startup; None without one."""
-    if not settings.subscription_enabled or not sdk_installed():
+    if settings.chatgpt_enabled:
+        cli = CODEX
+    elif settings.subscription_enabled and sdk_installed():
+        cli = CLAUDE_CODE
+    else:
         return None
     root = engines_dir(settings)
-    key = (CLAUDE_CODE.name, str(root))
+    key = (cli.name, str(root))
     if key not in _PROGRAMS:
-        _PROGRAMS[key] = Program(CLAUDE_CODE, root)
+        _PROGRAMS[key] = Program(cli, root)
     return _PROGRAMS[key]
 
 
-def subscription_engine(settings: Settings, model: str) -> ClaudeCodeEngine | None:
-    token = settings.claude_code_oauth_token
+def subscription_engine(settings: Settings, model: str) -> PlanEngine | None:
     program = engine_program(settings)
-    if program is None or token is None:
+    if program is None:
+        return None
+    if settings.chatgpt_enabled:
+        home = codex_home(settings)
+        key = ("codex", model, str(home))
+        if key not in _ENGINES:
+            _ENGINES[key] = CodexEngine(model=model, home=home, program=program)
+        return _ENGINES[key]
+    token = settings.claude_code_oauth_token
+    if token is None:
         return None
     folder = config_dir(settings)
-    key = (model, str(folder))
+    key = ("claude", model, str(folder))
     if key not in _ENGINES:
         _ENGINES[key] = ClaudeCodeEngine(
             model=model, token=token.get_secret_value(), config_dir=folder, program=program

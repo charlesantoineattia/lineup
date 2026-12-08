@@ -1,0 +1,133 @@
+# ChatGPT on your ChatGPT subscription
+
+| | |
+|---|---|
+| **What it does** | ChatGPT answers on your own ChatGPT plan through Codex, OpenAI's command-line agent, instead of the API billed by use. |
+| **What you need** | `LLM_PROVIDER=openai`, a ChatGPT plan that includes Codex, device code sign-in allowed in your ChatGPT security settings. The agent downloads Codex itself at its first start (some 300 MB of disk). An API key as well is optional. |
+| **Settings** | `ENGINE=chatgpt-subscription`, `SUBSCRIPTION_MODEL`, `SUBSCRIPTION_DISPLAYS`; the wizard's "chatgpt-subscription" model choice, « Abonnement ChatGPT (Codex) » on the setup page. |
+| **Check it works** | The startup log says who answers what, e.g. `engine: ChatGPT subscription (the plan's default) for every display, no API key for the rest`; your first message gets a sign-in address and code in reply. |
+| **Verified** | The first start's install was run for real (Codex downloaded from its GitHub release, checked against its pin, `codex --version` from the data volume, in the image on Linux arm64 and on macOS arm64), and a real Codex was driven by the agent against a stand-in of OpenAI's API: it was offered the agent's tools only, ran one through the agent, and a shell call from the model was refused. Answering on a real plan and the real ChatGPT sign-in: not run yet, the test suite only, with a stand-in for Codex. |
+
+With `ENGINE=chatgpt-subscription`, replies are written by
+[Codex](https://developers.openai.com/codex), running inside the agent, signed in to your own
+ChatGPT plan: they draw on the plan you already pay for instead of API credit. It works
+like [Claude on your Claude subscription](subscription.md): the same settings for where it
+answers, the same API fallback, the same rules for the agent's tools.
+
+It is off by default and only exists with `LLM_PROVIDER=openai`.
+
+## What you gain and what you lose
+
+| | API key | ChatGPT plan |
+|---|---|---|
+| Cost | per request | included in your plan, within its usage limits |
+| Time before a reply starts | a second or two | a few seconds more: a Codex process starts for each turn |
+| Good for | everything, voice included | a chat, a briefing; slow for a voice assistant |
+| A file you send (PDF, photo) | read | not read: the API takes that turn, if there is a key |
+| Web search, scans read by the model | as set up | the API's, or none without a key: Codex runs none of its own tools here |
+| Limits | your API credit | your plan's limits, shared with your own Codex use |
+
+**Terms.** This is your own plan, used by your own agent, for yourself. OpenAI decides what a
+plan may be used for and can change it; you are responsible for using yours as its terms
+allow: read [OpenAI's Terms of Use](https://openai.com/policies/terms-of-use/), the
+[Service Terms](https://openai.com/policies/service-terms/) and
+[what your plan includes](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex).
+Use an API key for anything you share with other people.
+
+## Setting it up
+
+1. In your ChatGPT account, allow **device code sign-in** (security settings; on a
+   workspace, an admin allows it).
+2. In `.env`, or with the wizard's "chatgpt-subscription" choice, or « Abonnement ChatGPT
+   (Codex) » on the setup page:
+
+   ```bash
+   LLM_PROVIDER=openai
+   ENGINE=chatgpt-subscription
+   # Optional: an OpenAI API key, and the API model that takes over.
+   LLM_API_KEY=
+   LLM_MODEL=
+   # Optional: the plan's model; empty, Codex picks the plan's own.
+   SUBSCRIPTION_MODEL=
+   ```
+
+3. Start the agent. At its first start it downloads Codex (below).
+4. Write to the assistant. The first reply is an address and a code: open the address on
+   any device, sign in to ChatGPT and type the code (valid 15 minutes). Then ask again.
+
+Nothing secret goes through the setup page, the wizard or `.env`: Codex writes the login
+itself, in `DATA_DIR/codex/auth.json` on the server (mode 600), and refreshes it as it is
+used. With an API key, the sign-in sentence still comes first, once: the plan is what you
+chose. If Codex is ever signed out (a refresh that no longer works), the next message gets a
+new code.
+
+Which models a plan may use is OpenAI's list, and it changes: see
+[Codex models](https://developers.openai.com/codex/models). Leave `SUBSCRIPTION_MODEL` empty
+to let Codex pick.
+
+## Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `ENGINE` | `api` | `chatgpt-subscription`: Codex on your ChatGPT plan answers. |
+| `SUBSCRIPTION_MODEL` | `LLM_MODEL` | The model the plan answers with; with neither, Codex's own choice. |
+| `SUBSCRIPTION_DISPLAYS` | `chat` | Where the plan answers, among `voice`, `notification` and `chat`; the API answers the others. Ignored without an API key. |
+| `LLM_API_KEY`, `LLM_MODEL` | unset | Optional: the OpenAI API, for what the plan can't take. `LLM_MODEL` is then required. |
+
+## With or without an API key
+
+As with [the Claude subscription](subscription.md#with-or-without-an-api-key): with
+`LLM_API_KEY`, the plan answers where `SUBSCRIPTION_DISPLAYS` says and the API takes over a
+file to read, a usage limit (the plan is left alone for half an hour) or an error (five
+minutes); a turn is never done twice. Without a key, the plan answers every display and
+says in one sentence what it can't do.
+
+## Codex, downloaded at the first start
+
+Codex is not in the image. The agent fetches it like Claude Code
+([subscription.md](subscription.md#claude-code-downloaded-at-the-first-start)): one exact
+version, pinned in `src/lineup_agent/engine_cli.py` with the SHA-256 of each platform's
+release archive (GitHub's own digest of the asset) and of the program inside it; downloaded
+from the `openai/codex` release on GitHub over HTTPS only (and GitHub's release storage it
+redirects to), checked before it runs and at each start, refused on a mismatch, kept in
+`DATA_DIR/engines/codex/<version>/`. Only the one program is taken out of the archive. Once
+installed, nothing is downloaded again; a release of the agent that bumps the pin updates it.
+Codex's own update check is off.
+
+## What Codex may do here
+
+Nothing of its own. It is used as the model and nothing more:
+
+- Every tool of its own is switched off by the configuration it starts with: shell and
+  command execution, file edits and patches, images, web search, sub-agents, goals,
+  plugins, apps, browser and computer use, skills and their instructions, project files
+  (`AGENTS.md`) and MCP servers. Its sandbox is read-only and it starts in an empty folder
+  made for the turn and removed after.
+- The agent's tools reach it as the app-server's own client-side tools: each call comes back
+  to the agent and runs through its tool registry, so every rule holds as on the API.
+- It fails closed. Its approval policy is the one that sends every command to the agent
+  (with Codex 0.174.0 even `ls`, `pwd` or `cat` asked), never to Codex's own auto-reviewer,
+  and the agent declines each one: nothing runs. No MCP server is configured. A turn may hold
+  only the user's message, Codex's words and reasoning, the agent's own tools and a squeezed
+  history; any other item (a command, a file change, a web or MCP call, a sub-agent, a kind
+  a later Codex adds) stops the turn the moment it starts. Either way the plan is off until
+  the agent restarts: it means Codex was offered something it must not have. Checked with
+  the real Codex: with its shell turned back on on purpose, a command the model asked for
+  was stopped before it ran.
+- It runs with an environment that holds nothing of the agent's: no API key, no token, no
+  setting. Only a ChatGPT sign-in is accepted (`forced_login_method`): if Codex reports an
+  API key login, the plan is turned off until the agent restarts.
+- Each turn is a fresh Codex app-server with an ephemeral thread that gets the conversation
+  as text; nothing is kept between turns.
+
+## When it doesn't answer
+
+- `Codex is still being installed`: the first start's download is under way.
+- `Codex could not be installed: ...` in the log: the reason follows; check the server
+  reaches `https://github.com`.
+- `I couldn't start the ChatGPT sign-in`: device code sign-in is not allowed on your account
+  (step 1), or Codex could not reach OpenAI.
+- `Engine unavailable, the API takes this turn: ...` in the log: the reason follows (a usage
+  limit, a sign-in that no longer works: the next message gets a new code).
+- `Codex is signed in with apiKey, not a ChatGPT plan`: something put an API key login in
+  `DATA_DIR/codex`; delete `auth.json` there and restart.

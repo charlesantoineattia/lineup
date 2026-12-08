@@ -590,9 +590,23 @@ def test_the_subscription_is_signed_in_with_its_token_as_the_terminal_does():
     assert with_key["LLM_API_KEY"] == "k"
 
 
+def test_the_chatgpt_plan_takes_no_secret_on_the_page():
+    env = web.build_env({"model": {"provider": wizard.CHATGPT}}, address=ADDRESS)
+    assert (env["LLM_PROVIDER"], env["ENGINE"]) == ("openai", "chatgpt-subscription")
+    assert not {"LLM_API_KEY", "LLM_MODEL", "SUBSCRIPTION_MODEL", "EXTRAS"} & set(env)
+    with_key = web.build_env(
+        {"model": {"provider": wizard.CHATGPT, "api_key": "k", "model": "gpt-test"}},
+        address=ADDRESS,
+    )
+    assert with_key["LLM_API_KEY"] == "k" and with_key["LLM_MODEL"] == "gpt-test"
+    assert with_key["SUBSCRIPTION_MODEL"] == "gpt-test"
+    assert wizard.CHATGPT in web.COMPOSE_ONLY_PROVIDERS
+
+
 @pytest.mark.parametrize(
     ("model", "field"),
     [
+        ({"provider": wizard.CHATGPT, "api_key": "k"}, "model_name"),
         ({"provider": "anthropic"}, "api_key"),
         ({"provider": "openai", "api_key": "k"}, "model_name"),
         ({"provider": "openai-compatible", "base_url": "ftp://x"}, "base_url"),
@@ -650,7 +664,8 @@ def test_a_change_of_the_terminal_wizard_is_caught_not_answered_wrong(monkeypatc
 
 
 def test_the_page_offers_the_wizards_providers_but_lm_studio():
-    assert set(web.PROVIDERS) == {*wizard.MODELS, wizard.SUBSCRIPTION} - {"lmstudio"}
+    offered = {*wizard.MODELS, wizard.SUBSCRIPTION, wizard.CHATGPT} - {"lmstudio"}
+    assert set(web.PROVIDERS) == offered
 
 
 def test_the_compose_file_it_names_is_in_the_wizards_order():

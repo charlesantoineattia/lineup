@@ -64,8 +64,9 @@ FORMS: dict[str, re.Pattern[str] | set[str]] = {
     "LLM_API_KEY": _SECRET,
     "LLM_MODEL": re.compile(r"[A-Za-z0-9._:/@+-]{1,120}"),
     "LLM_BASE_URL": _URL,
-    "ENGINE": {"subscription"},
+    "ENGINE": {"subscription", "chatgpt-subscription"},
     "CLAUDE_CODE_OAUTH_TOKEN": _SECRET,
+    "SUBSCRIPTION_MODEL": re.compile(r"[A-Za-z0-9._:/@+-]{1,120}"),
     "SUBSCRIPTION_DISPLAYS": re.compile(r"(chat|notification|voice)(,(chat|notification|voice))*"),
     "ASSISTANT_NAME": _TEXT,
     "USER_NAME": _TEXT,
@@ -215,9 +216,12 @@ def checked(text: str, address: str) -> dict[str, str]:
         if not ok:
             raise Refused(f"{key}: not in the form it must have")
         env[key] = value
-    for key in ("LLM_PROVIDER", "LLM_MODEL"):
-        if key not in env:
-            raise Refused(f"{key}: missing")
+    if "LLM_PROVIDER" not in env:
+        raise Refused("LLM_PROVIDER: missing")
+    # On a ChatGPT plan without an API key, Codex picks the plan's own model.
+    plan_alone = env.get("ENGINE") == "chatgpt-subscription" and "LLM_API_KEY" not in env
+    if "LLM_MODEL" not in env and not plan_alone:
+        raise Refused("LLM_MODEL: missing")
     return env
 
 

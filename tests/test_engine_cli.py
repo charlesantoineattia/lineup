@@ -244,6 +244,67 @@ def test_claude_code_is_pinned_to_the_version_the_pinned_sdk_was_released_with()
         assert __cli_version__ == CLAUDE_CODE.version
 
 
+def test_codex_is_pinned_to_its_github_release_with_the_program_inside_checked_too():
+    from lineup_agent.engine_cli import CODEX
+
+    assert re.fullmatch(r"\d+\.\d+\.\d+", CODEX.version)
+    assert {"linux-x64", "linux-arm64", "darwin-arm64"} <= set(CODEX.downloads)
+    for key, download in CODEX.downloads.items():
+        assert download.url.startswith(
+            f"https://github.com/openai/codex/releases/download/rust-v{CODEX.version}/codex-"
+        )
+        assert download.url.endswith(f"/{download.member}.tar.gz")
+        assert re.fullmatch(r"[0-9a-f]{64}", download.sha256)
+        assert re.fullmatch(r"[0-9a-f]{64}", download.program_sha256)
+        assert download.program_sha256 != download.sha256 and download.size > 0
+        # Static builds: musl on every Linux.
+        assert ("linux-musl" in download.member) == key.startswith("linux")
+    assert CODEX.hosts == {
+        "github.com",
+        "release-assets.githubusercontent.com",
+        "objects.githubusercontent.com",
+    }
+
+
+def load_pins():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("engine_pins", ROOT / "scripts/engine_pins.py")
+    pins = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pins)
+    return pins
+
+
+def test_the_pin_script_hashes_codex_s_archives_and_the_program_inside(monkeypatch, capsys):
+    pins = load_pins()
+    archives = {
+        target: tar_gz({f"codex-{target}": f"codex for {target}".encode()})
+        for target in pins.CODEX_TARGETS
+    }
+    release = {
+        "assets": [
+            {
+                "name": f"codex-{target}.tar.gz",
+                "digest": "sha256:" + sha(data),
+                "size": len(data),
+                "browser_download_url": f"https://github.com/x/codex-{target}.tar.gz",
+            }
+            for target, data in archives.items()
+        ]
+    }
+    monkeypatch.setattr(pins, "fetch_json", lambda url: release)
+    monkeypatch.setattr(pins, "fetch", lambda url: archives[url.split("codex-")[1][:-7]])
+    assert pins.main(["codex", "0.175.0"]) == 0
+    printed = capsys.readouterr().out
+    for target, data in archives.items():
+        inside = sha(f"codex for {target}".encode())
+        assert f'"{target}": ("{sha(data)}", {len(data)}, "{inside}")' in printed
+
+    monkeypatch.setattr(pins, "fetch", lambda url: b"something else")
+    with pytest.raises(SystemExit, match="doesn't match"):
+        pins.main(["codex", "0.175.0"])
+
+
 def test_the_pin_script_writes_the_pin_from_the_vendor_s_manifest(monkeypatch, capsys):
     import importlib.util
 

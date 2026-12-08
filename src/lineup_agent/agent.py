@@ -18,6 +18,7 @@ from typing import Any, Protocol
 
 from lineup_agent.conversations import Attachment, Conversation
 from lineup_agent.engine import (
+    EngineNeedsLogin,
     EngineNotReady,
     EngineTurn,
     FileInMessage,
@@ -401,18 +402,28 @@ class Agent:
         except SubscriptionUnavailable as exc:
             if called:
                 raise
-            if self._api_fallback:
+            # The plan's sign-in (Codex's device code) is the user's to do, once: they hear
+            # how even when the API could answer instead.
+            login = isinstance(exc, EngineNeedsLogin)
+            if self._api_fallback and not login:
                 log.warning("Engine unavailable, the API takes this turn: %s", exc)
                 return None
             # No API key: nothing else can answer, so the user hears why.
             log.warning("Engine unavailable and no API key to take this turn: %s", exc)
-            if isinstance(exc, EngineNotReady):
+            plan = getattr(self._engine, "plan", "Claude")
+            if isinstance(exc, EngineNeedsLogin):
+                text = (
+                    words.engine_sign_in.format(url=exc.url, code=exc.code)
+                    if exc.url
+                    else words.engine_sign_in_failed.format(error=exc.error)
+                )
+            elif isinstance(exc, EngineNotReady):
                 said = words.engine_install_failed if exc.failed else words.engine_installing
                 text = said.format(engine=exc.label)
             elif isinstance(exc, FileInMessage):
-                text = words.subscription_no_file
+                text = words.subscription_no_file.format(plan=plan)
             else:
-                text = words.subscription_unavailable
+                text = words.subscription_unavailable.format(plan=plan)
             conv.messages.append(_assistant(text))
             return text
         conv.messages.extend(turn.messages)

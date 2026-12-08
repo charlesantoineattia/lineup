@@ -1,6 +1,6 @@
 ---
 source: docs/setup.md
-source-sha256: d28801a1a5e0b600543fb8b2b81a9f4b7ad7c6798d033e56f2d031888aa297a2
+source-sha256: 64d883592830f84308886e443b02f8a82c4126b311b47b1f2fd88db6820dda80
 ---
 
 # L'installation, pas à pas
@@ -45,7 +45,7 @@ ordre que cette page, et [settings.md](../settings.md) en est le tableau de réf
 | Étape | Choix |
 |---|---|
 | [1. Où il tourne](#1-où-il-tourne) | un ordinateur ou un serveur à la maison, un Raspberry Pi ou un NAS, un VPS ; avec Docker ou en Python seul |
-| [2. Le modèle](#2-le-modèle) | Claude (clé d'API, ou votre abonnement Claude), OpenAI, Mistral, Gemini, Groq, OpenRouter, un modèle local (Ollama, LM Studio), tout serveur compatible OpenAI |
+| [2. Le modèle](#2-le-modèle) | Claude (clé d'API, ou votre abonnement Claude), OpenAI (clé d'API, ou votre abonnement ChatGPT), Mistral, Gemini, Groq, OpenRouter, un modèle local (Ollama, LM Studio), tout serveur compatible OpenAI |
 | [3. La maison](#3-la-maison) | où vous habitez ; la maison pilotée par les appareils directement (sans box en plus), par Home Assistant, les deux, ou aucun |
 | [4. Joindre l'agent](#4-joindre-lagent) | cette machine seulement, le réseau de la maison, Tailscale, Tailscale Funnel, Cloudflare Tunnel, votre propre domaine (Caddy, Traefik, un autre proxy) |
 | [5. Lui parler](#5-lui-parler) | Siri, Home Assistant Assist, Google Home, Alexa, la discussion de l'app Lineup, WhatsApp, Telegram, les notifications push, un planificateur, votre propre client |
@@ -146,6 +146,7 @@ ainsi que l'agent lit un agenda ou allume une lumière.
 | Claude, clé d'API | `LLM_PROVIDER=anthropic`, `LLM_API_KEY=` (console.anthropic.com) | Par défaut. `LLM_MODEL` vaut `claude-sonnet-5-5` par défaut. |
 | Claude, votre abonnement Claude | `LLM_PROVIDER=anthropic`, `ENGINE=subscription`, `CLAUDE_CODE_OAUTH_TOKEN=`, `EXTRAS=documents,subscription` | Pas de facture d'API ; quelques secondes de plus par réponse. Voir plus bas. |
 | OpenAI | `LLM_PROVIDER=openai`, `LLM_API_KEY=`, `LLM_MODEL=` | |
+| OpenAI, votre abonnement ChatGPT | `LLM_PROVIDER=openai`, `ENGINE=chatgpt-subscription` | Pas de facture d'API ; quelques secondes de plus par réponse ; vous vous connectez depuis la discussion. [chatgpt-subscription.md](chatgpt-subscription.md). |
 | Mistral | `LLM_PROVIDER=mistral`, `LLM_API_KEY=`, `LLM_MODEL=` | |
 | Google Gemini | `LLM_PROVIDER=gemini`, `LLM_API_KEY=`, `LLM_MODEL=` | Par le point d'accès de Google compatible OpenAI. |
 | Groq | `LLM_PROVIDER=groq`, `LLM_API_KEY=`, `LLM_MODEL=` | |

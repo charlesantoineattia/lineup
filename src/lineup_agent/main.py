@@ -2608,17 +2608,19 @@ def build_agent(
 ) -> Agent:
     key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else None
     check_subscription(settings)
-    # The Claude subscription (docs/subscription.md): it takes the turns it can, the API
-    # the others; without an API key, NoApi stands there and says what needs one.
-    keyless = settings.subscription_enabled and key is None
+    # A Claude or ChatGPT plan (docs/subscription.md, docs/chatgpt-subscription.md): it
+    # takes the turns it can, the API the others; without an API key, NoApi stands there
+    # and says what needs one.
+    keyless = settings.plan_enabled and key is None
     llm: LLMClient = (
         NoApi() if keyless else build_llm_client(settings.llm_provider, key, settings.llm_base_url)
     )
     engine = subscription_engine(settings, settings.subscription_model or settings.llm_model)
     if engine is not None:
         log.info(
-            "engine: Claude subscription (%s) for %s, %s",
-            settings.subscription_model or settings.llm_model,
+            "engine: %s subscription (%s) for %s, %s",
+            engine.plan,
+            settings.subscription_model or settings.llm_model or "the plan's default",
             "every display" if keyless else ", ".join(settings.subscription_displays),
             "no API key for the rest"
             if keyless
@@ -3051,6 +3053,7 @@ def log_setup(settings: Settings, tools: set[str], running: dict[str, bool]) -> 
     parts = {
         f"model ({settings.llm_provider}, {settings.llm_model})": True,
         "Claude subscription": settings.subscription_enabled,
+        "ChatGPT subscription": settings.chatgpt_enabled,
         f"web search ({settings.web_search_backend})": built(
             "web_search", settings.web_search_enabled
         ),

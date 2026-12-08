@@ -27,6 +27,8 @@ from lineup_agent.llm import (
 from lineup_agent.speech import DEFAULT_MODEL, DEFAULT_VOICE_ID
 
 CsvList = Annotated[list[str], NoDecode]
+# ENGINE's value for Codex on a ChatGPT plan (docs/chatgpt-subscription.md).
+CHATGPT_ENGINE = "chatgpt-subscription"
 # Same rule as tools.ridexp.ID_PATTERN: the id goes into RideXP API paths and links.
 RideXPId = Annotated[str, Field(pattern=r"^[0-9A-Za-z_-]{1,64}$")]
 
@@ -259,7 +261,10 @@ class Settings(BaseSettings):
     # extra), signed in with CLAUDE_CODE_OAUTH_TOKEN, on the user's Claude plan. The API
     # takes what the subscription can't (a file to read, a usage limit, an error) when
     # LLM_API_KEY is set; without a key those turns get a reply that says so.
-    engine: Literal["api", "subscription"] = "api"
+    # "chatgpt-subscription", only with LLM_PROVIDER=openai: Codex on the user's ChatGPT
+    # plan (docs/chatgpt-subscription.md), signed in from the chat with a device code; the
+    # same SUBSCRIPTION_MODEL, SUBSCRIPTION_DISPLAYS and API key rules.
+    engine: Literal["api", "subscription", "chatgpt-subscription"] = "api"
     # The token `claude setup-token` prints (valid a year).
     claude_code_oauth_token: SecretStr | None = None
     # Empty: LLM_MODEL.
@@ -1233,6 +1238,15 @@ class Settings(BaseSettings):
         return self.engine == "subscription" and self.claude_code_oauth_token is not None
 
     @property
+    def chatgpt_enabled(self) -> bool:
+        return self.engine == CHATGPT_ENGINE
+
+    @property
+    def plan_enabled(self) -> bool:
+        """A plan answers instead of the API: Claude's or ChatGPT's."""
+        return self.subscription_enabled or self.chatgpt_enabled
+
+    @property
     def drive_ocr_enabled(self) -> bool:
         """Scans are only read where the provider takes a PDF as a document; elsewhere
         DRIVE_OCR=model falls back to the text layers alone (main logs it)."""
@@ -1259,17 +1273,27 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "ENGINE=subscription needs CLAUDE_CODE_OAUTH_TOKEN (run `claude setup-token`)"
                 )
+        elif self.engine == CHATGPT_ENGINE:
+            # Checked first too: with it, OpenAI needs no API key.
+            if self.llm_provider != "openai":
+                raise ValueError(
+                    "ENGINE=chatgpt-subscription is Codex on a ChatGPT plan: it needs "
+                    f"LLM_PROVIDER=openai, not {self.llm_provider}"
+                )
+        elif needs_key(self.llm_provider) and self.llm_api_key is None:
+            raise ValueError(f"LLM_PROVIDER={self.llm_provider} needs LLM_API_KEY")
+        if self.engine != "api":
             unknown = set(self.subscription_displays) - {"voice", "notification", "chat"}
             if unknown:
                 raise ValueError(
                     f"SUBSCRIPTION_DISPLAYS: unknown {sorted(unknown)}; known: voice, "
                     "notification, chat"
                 )
-        elif needs_key(self.llm_provider) and self.llm_api_key is None:
-            raise ValueError(f"LLM_PROVIDER={self.llm_provider} needs LLM_API_KEY")
         if self.llm_provider == CUSTOM and not self.llm_base_url:
             raise ValueError("LLM_PROVIDER=openai-compatible needs LLM_BASE_URL")
-        if not self.llm_model:
+        # On a ChatGPT plan alone, no model is needed: Codex picks the plan's own default.
+        plan_alone = self.engine == CHATGPT_ENGINE and self.llm_api_key is None
+        if not self.llm_model and not plan_alone:
             if self.llm_provider != ANTHROPIC:
                 raise ValueError(f"set LLM_MODEL to a model of {self.llm_provider}")
             self.llm_model = DEFAULT_ANTHROPIC_MODEL

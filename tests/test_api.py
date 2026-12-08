@@ -1356,6 +1356,41 @@ def test_the_subscription_alone_needs_no_api_key(monkeypatch):
         main.Settings(_env_file=None)
 
 
+def test_the_chatgpt_plan_is_codex_for_openai_only_with_or_without_a_key(monkeypatch, data_dir):
+    from lineup_agent.engine import NoApi
+    from lineup_agent.engine_codex import CodexEngine
+
+    base_env(monkeypatch)
+    monkeypatch.setenv("WEB_SEARCH_ENABLED", "false")
+    monkeypatch.setenv("ENGINE", "chatgpt-subscription")
+    with pytest.raises(ValueError, match="needs LLM_PROVIDER=openai"):
+        main.Settings(_env_file=None)
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.delenv("LLM_API_KEY")
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    settings = main.Settings(_env_file=None)
+    assert settings.chatgpt_enabled and settings.plan_enabled and not settings.subscription_enabled
+    assert settings.llm_model == ""  # Codex picks the plan's own
+
+    agent = main.build_agent(settings, None, None)
+    assert isinstance(agent.engine, CodexEngine) and agent.engine.plan == "ChatGPT"
+    assert agent.engine._home == data_dir / "codex" and agent.engine._model == ""
+    assert isinstance(agent._client, NoApi) and not agent._api_fallback
+    assert main.engine_program(settings).cli.name == "codex"
+
+    # With a key, the API's model is needed, and the API takes what the plan can't.
+    monkeypatch.setenv("LLM_API_KEY", "sk-test")
+    with pytest.raises(ValueError, match="LLM_MODEL"):
+        main.Settings(_env_file=None)
+    monkeypatch.setenv("LLM_MODEL", "gpt-test")
+    monkeypatch.setenv("SUBSCRIPTION_MODEL", "gpt-plan")
+    fake = object()
+    monkeypatch.setattr(main, "build_llm_client", lambda *args: fake)
+    agent = main.build_agent(main.Settings(_env_file=None), None, None)
+    assert agent._client is fake and agent._api_fallback
+    assert agent.engine._model == "gpt-plan"
+
+
 def test_without_the_agent_sdk_the_subscription_is_absent_and_says_so(monkeypatch, caplog):
     from lineup_agent import engines
 

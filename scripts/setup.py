@@ -64,6 +64,10 @@ SUBSCRIPTION = "claude-subscription"
 SUBSCRIPTION_HELP = (
     "Claude, on your Claude subscription through Claude Code: no API bill, slower replies"
 )
+# The same for OpenAI: answered by Codex on a ChatGPT plan (ENGINE=chatgpt-subscription,
+# docs/chatgpt-subscription.md).
+CHATGPT = "chatgpt-subscription"
+CHATGPT_HELP = "ChatGPT, on your ChatGPT plan through Codex: no API bill, slower replies"
 # What the published image is built with (.github/workflows/images.yml).
 PUBLISHED_EXTRAS = {"documents", "subscription"}
 DISPLAYS = {
@@ -429,10 +433,19 @@ def ask_home(p: Prompter, env: dict[str, str], lookup: Callable[[str, str], dict
 def ask_model(p: Prompter, env: dict[str, str], *, docker: bool) -> None:
     p.say("\n# 2. The model: who answers?")
     # The subscription right after the API: the two ways to Claude side by side.
-    choices = {"anthropic": MODELS["anthropic"], SUBSCRIPTION: SUBSCRIPTION_HELP, **MODELS}
+    choices = {
+        "anthropic": MODELS["anthropic"],
+        SUBSCRIPTION: SUBSCRIPTION_HELP,
+        "openai": MODELS["openai"],
+        CHATGPT: CHATGPT_HELP,
+        **MODELS,
+    }
     provider = p.pick("Provider", choices, "anthropic")
     if provider == SUBSCRIPTION:
         ask_subscription(p, env)
+        return
+    if provider == CHATGPT:
+        ask_chatgpt_subscription(p, env)
         return
     env["LLM_PROVIDER"] = provider
     if provider == "openai-compatible":
@@ -479,6 +492,30 @@ def ask_subscription(p: Prompter, env: dict[str, str]) -> None:
     env["LLM_MODEL"] = p.ask("Model", "claude-sonnet-5-5")
     # The Agent SDK; Claude Code itself is fetched at the agent's first start (engine_cli.py).
     add_extra(env, "subscription")
+
+
+def ask_chatgpt_subscription(p: Prompter, env: dict[str, str]) -> None:
+    env["LLM_PROVIDER"] = "openai"
+    env["ENGINE"] = CHATGPT
+    p.say("  Codex, OpenAI's agent, answers on your own ChatGPT plan, as the model only: its")
+    p.say("  own tools are off. The agent downloads Codex at its first start (some 300 MB,")
+    p.say("  checked against its pinned checksum). Nothing to paste here: the first time you")
+    p.say("  write to the assistant, it replies with an address and a code to sign in to")
+    p.say("  ChatGPT (device code sign-in, to allow in your ChatGPT security settings); the")
+    p.say("  login stays on the server. See docs/chatgpt-subscription.md.")
+    p.say("  An OpenAI API key as well is optional. With one, the API answers what the plan")
+    p.say("  can't (a file you send, a usage limit, an error) and the replies you'd rather")
+    p.say("  not wait for. Without one, the plan answers everything and says so when it can't.")
+    if key := p.secret("OpenAI API key, to take what the plan can't"):
+        env["LLM_API_KEY"] = key
+        displays = p.choose("The plan answers (the API the rest)", DISPLAYS, ["chat"])
+        if displays != ["chat"]:
+            env["SUBSCRIPTION_DISPLAYS"] = ",".join(displays)
+        while not (model := p.ask("Model on the OpenAI API, as OpenAI spells it")):
+            p.say("  A model name is needed for the API.")
+        env["LLM_MODEL"] = model
+    if model := p.ask("Model on your ChatGPT plan (empty: Codex's own choice)"):
+        env["SUBSCRIPTION_MODEL"] = model
 
 
 def ask_search(p: Prompter, env: dict[str, str], *, docker: bool) -> None:
@@ -1479,8 +1516,13 @@ GROUPS = [
         ["LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"],
     ),
     (
-        "Claude on a Claude subscription (docs/subscription.md)",
-        ["ENGINE", "CLAUDE_CODE_OAUTH_TOKEN", "SUBSCRIPTION_DISPLAYS"],
+        "A Claude or ChatGPT subscription (docs/subscription.md, docs/chatgpt-subscription.md)",
+        [
+            "ENGINE",
+            "CLAUDE_CODE_OAUTH_TOKEN",
+            "SUBSCRIPTION_MODEL",
+            "SUBSCRIPTION_DISPLAYS",
+        ],
     ),
     ("The assistant", ["ASSISTANT_NAME", "USER_NAME", "LANGUAGE", "TIMEZONE"]),
     (
@@ -2083,7 +2125,10 @@ def closing(
         key
         for key, needed in (
             ("LLM_API_KEY", provider not in KEYLESS and "ENGINE" not in env),
-            ("CLAUDE_CODE_OAUTH_TOKEN", "ENGINE" in env or "JOBS_RUNNER" in env),
+            (
+                "CLAUDE_CODE_OAUTH_TOKEN",
+                env.get("ENGINE") == "subscription" or "JOBS_RUNNER" in env,
+            ),
             ("JOBS_GITHUB_TOKEN", "JOBS_RUNNER" in env),
             ("TELEGRAM_CHAT_IDS", "TELEGRAM_BOT_TOKEN" in env),
             ("TS_AUTHKEY", "compose/tailscale.yml" in files),

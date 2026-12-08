@@ -394,6 +394,27 @@ def test_the_subscription_goes_from_the_page_to_the_agent_through_the_warden(war
     assert TOKEN not in capsys.readouterr().out
 
 
+def test_the_chatgpt_plan_goes_through_the_warden_without_a_model_or_a_secret(warden):
+    page = web.Setup(
+        warden.drop,
+        address=ADDRESS,
+        status=warden.status,
+        providers=web.COMPOSE_ONLY_PROVIDERS,
+        clock=warden.clock_stub,
+    )
+    page.open()
+    answers = {**SUBSCRIPTION_ANSWERS, "model": {"provider": "chatgpt-subscription"}}
+    assert page.apply(answers)[0] == 200
+    assert warden.tick()
+    env = dict(
+        line.split("=", 1)
+        for line in (warden.config / ".env").read_text().splitlines()
+        if "=" in line and not line.startswith("#")
+    )
+    assert (env["ENGINE"], env["LLM_PROVIDER"]) == ("chatgpt-subscription", "openai")
+    assert "LLM_MODEL" not in env and "EXTRAS" not in env
+
+
 def test_a_restart_after_an_unused_hour_gives_a_new_code_never_after_answers(tmp_path):
     clock = Clock()
     setup = web.Setup(tmp_path / "state", address=ADDRESS, clock=clock)

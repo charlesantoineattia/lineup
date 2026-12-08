@@ -29,8 +29,10 @@ It is off by default and only exists with `LLM_PROVIDER=anthropic`. The wizard o
 | Code sandbox (`CODE_EXECUTION_ENABLED`) | yes | API only |
 
 This is your own plan, used by your own agent, for yourself. Anthropic decides what a
-subscription may be used for and can change it: read your plan's terms, and use an API key
-for anything you share with other people.
+subscription may be used for and can change it; you are responsible for using yours as its
+terms allow: read [Anthropic's Consumer Terms](https://www.anthropic.com/legal/consumer-terms)
+and your plan's own, and use an API key for anything you share with other people. On a
+ChatGPT plan instead: [chatgpt-subscription.md](chatgpt-subscription.md).
 
 ## Setting it up
 

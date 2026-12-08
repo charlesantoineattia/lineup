@@ -339,6 +339,7 @@ A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or y
 - **Any model**: Claude, OpenAI, Mistral, Gemini, Groq, OpenRouter, a local model with Ollama or LM Studio, any OpenAI-compatible server. _Built in._ [More](setup.md#2-the-model)
 - **A local model next to it**: Ollama in a container beside the agent, nothing leaving the machine. _Optional: Docker and enough memory._ [More](setup.md#2-the-model)
 - **Your Claude subscription**: Claude answers on your own plan through Claude Code instead of the API. _Optional: a Claude plan._ [More](subscription.md)
+- **Your ChatGPT subscription**: ChatGPT answers on your own plan through Codex instead of the API, signed in from the chat. _Optional: a ChatGPT plan._ [More](chatgpt-subscription.md)
 - **Runs anywhere**: Docker Compose or plain Python, on a home server, a Raspberry Pi, a NAS or a VPS. _Built in._ [More](deployment.md)
 - **Reach it safely**: the home network, Tailscale or Tailscale Funnel, Cloudflare Tunnel, or your own domain behind Caddy or Traefik. _Optional: one of them._ [More](setup.md#4-reaching-the-agent)
 - **Secrets in a manager**: the settings in Doppler or another secrets manager instead of a file in clear. _Optional: a secrets manager._ [More](secrets.md)

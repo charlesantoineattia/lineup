@@ -91,6 +91,7 @@ PROVIDERS = [
     "anthropic",
     wizard.SUBSCRIPTION,
     "openai",
+    wizard.CHATGPT,
     "mistral",
     "gemini",
     "groq",
@@ -271,6 +272,16 @@ def build_env(
         steps += [("secret", token), ("secret", extra_key)]
         if extra_key:
             steps.append(("choose", ["chat"]))
+        steps.append(("ask", name))
+    elif provider == wizard.CHATGPT:
+        # Nothing secret here: the assistant gives the ChatGPT sign-in code in the chat.
+        extra_key = _text(model.get("api_key"), "api_key", limit=500)
+        steps.append(("secret", extra_key))
+        if extra_key:
+            # The page has one model field: with a key, the API takes the same model.
+            if not name:
+                raise BadAnswer("model_name")
+            steps += [("choose", ["chat"]), ("ask", name)]
         steps.append(("ask", name))
     else:
         if provider == "openai-compatible":
@@ -625,6 +636,7 @@ class Setup:
         return {
             "providers": self.providers,
             "subscription": wizard.SUBSCRIPTION,
+            "chatgpt": wizard.CHATGPT,
             "keyless": sorted(wizard.KEYLESS),
             "address": self.address,
             "groups": groups_offered(self.unavailable),

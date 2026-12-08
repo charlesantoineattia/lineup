@@ -93,7 +93,8 @@ talk to it), then offers the optional features in one menu you can leave empty. 
 
 **[Setup, step by step](docs/setup.md)** walks through every choice with its alternatives:
 where it runs (a home server, a Raspberry Pi, a VPS, with or without Docker), which model
-(Claude with an API key or on your Claude subscription, OpenAI, Mistral, Gemini, a local
+(Claude with an API key or on your Claude subscription, OpenAI with a key or on your
+ChatGPT subscription, Mistral, Gemini, a local
 model with Ollama...), how it reaches your devices (directly, with a Tailscale subnet
 router at home when it runs elsewhere) or Home Assistant, how you reach it (home network,
 Tailscale, Cloudflare Tunnel, your own domain) and how you talk to it. Then one line per
@@ -107,7 +108,7 @@ model costs, what leaves your server, the hardware and platforms it runs on.
 Everything is off until you configure it, and the assistant only knows about what is on.
 
 <!-- features:start -->
-220 features in 18 categories, each in a line here:
+221 features in 18 categories, each in a line here:
 
 - **It gets to know you** (12): Over time it learns how you live and work, does more before you ask and asks you less: a thought each morning, habits it checks against what you really did, ideas, small jobs it offers to do by itself once you keep saying yes, a portrait of you that you read and adopt or drop. All of it stays on your computer.<br><img src="docs/images/features/learns.webp" width="420" alt="It gets to know you">
 - **It remembers, and you see it all** (14): It remembers what you tell it, keeps track of your past conversations and searches your own notes before it says it doesn't know. Everything it knows sits in files you can read and tidy, and in the app as a map.<br><img src="docs/images/features/memory.webp" width="420" alt="It remembers, and you see it all">
@@ -126,9 +127,9 @@ Everything is off until you configure it, and the assistant only knows about wha
 - **Money** (3): Your investments, read-only, and any bank or accounting tool that has an MCP server.
 - **Apps & services** (3): Apple Notes and the iCloud login, any service with an MCP server.
 - **Security** (10): Enforced in the code, whatever the model is told: what it reads can't make it act, every write is shown first, word for word, and locks, deletes and the outside world wait for your yes.<br><img src="docs/images/features/security.webp" width="420" alt="Security">
-- **Self-hosting** (17): A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
+- **Self-hosting** (18): A wizard, any model or your Claude subscription, Docker anywhere, Tailscale or your own domain, secrets in Doppler, updates and backups in one command.
 
-**[All 220 features, one line each](docs/features.md)**, also on [lineup-agent.tech](https://lineup-agent.tech/en/features/).
+**[All 221 features, one line each](docs/features.md)**, also on [lineup-agent.tech](https://lineup-agent.tech/en/features/).
 <!-- features:end -->
 
 The native app on the iPhone and the Mac: [build it yourself](#the-native-lineup-app) for
@@ -227,6 +228,7 @@ Each feature adds its own rules on top, described on its page:
 | [Dev activity](docs/dev-activity.md#what-it-may-not-do) | Off by default. GitHub's webhook is checked against its signature over the raw body, and an address sending bad ones is held back without delaying signed deliveries. Approving, merging and re-running need their own setting; a merge is refused unless the PR waits for it. Azure DevOps is never called. Third-party text is plain data, and what looks like a key or token is masked in the records and logs it keeps. |
 | [Coding jobs](docs/jobs.md#guardrails), [nightly review](docs/review.md) | The coder has none of the agent's secrets and can touch only what its GitHub token can. What its sessions say is data, and only your own message is passed to one. The review hands a day of your conversations to the coder, and only to a private repository. |
 | [Claude subscription](docs/subscription.md#what-claude-code-may-do-here) | Claude Code is used as the model only: its own tools are off, the agent's tools and rules apply. |
+| [ChatGPT subscription](docs/chatgpt-subscription.md#what-codex-may-do-here) | Codex is used as the model only: every tool of its own is off, a request to run a command turns it off, the agent's tools and rules apply; the sign-in stays on the server. |
 
 What leaves your server, and to whom: [docs/deployment.md](docs/deployment.md#data-that-leaves-the-server).
 
@@ -246,7 +248,7 @@ Environment variables, usually in `.env`. The wizard writes the common ones,
 | `LLM_API_KEY` | required, except local servers and a subscription | The provider's key. |
 | `LLM_MODEL` | `claude-sonnet-5-5` with Anthropic, else required | It must support tool calling. |
 | `LLM_BASE_URL` | the provider's | An OpenAI-compatible server's address. |
-| `ENGINE`, `CLAUDE_CODE_OAUTH_TOKEN` | `api`, unset | `subscription`: Claude answers on your Claude plan ([docs/subscription.md](docs/subscription.md)). |
+| `ENGINE`, `CLAUDE_CODE_OAUTH_TOKEN` | `api`, unset | `subscription`: Claude answers on your Claude plan ([docs/subscription.md](docs/subscription.md)); `chatgpt-subscription`: ChatGPT on your ChatGPT plan through Codex ([docs/chatgpt-subscription.md](docs/chatgpt-subscription.md)). |
 | `ASSISTANT_NAME`, `USER_NAME` | `Assistant`, unset | What it calls itself, and you. |
 | `LANGUAGE`, `TIMEZONE` | `en`, `UTC` | `en` or `fr`; an IANA time zone. |
 | `HOME_LATITUDE`, `HOME_LONGITUDE`, `HOME_CITY`, `HOME_COUNTRY` | unset | Home: weather, travel time, local results. |
@@ -291,7 +293,7 @@ interface (`LLMClient` in `llm.py`). Two clients are shipped: **Anthropic**, and
 **OpenAI-compatible** for every server that speaks the Chat Completions API (OpenAI,
 Mistral, Gemini, Groq, OpenRouter, Ollama, LM Studio, llama.cpp, vLLM, a gateway). With
 `ENGINE=subscription`, Claude Code answers on your Claude plan through the same tools and
-rules. A provider with another API is one class ([AGENTS.md](AGENTS.md)).
+rules; with `ENGINE=chatgpt-subscription`, Codex on your ChatGPT plan. A provider with another API is one class ([AGENTS.md](AGENTS.md)).
 
 A few features need something only some providers have, and say so: web search uses
 Anthropic's own tool with Claude and a search engine of your choice with the others; the
@@ -349,6 +351,8 @@ The test suite covers the code without the network, against simulated services. 
 was **not run against the real service** yet, collected from the feature pages:
 
 - **Telegram**: written from the Bot API's documentation, tested against a fake only.
+- **ChatGPT subscription**: Codex was installed and driven for real against a stand-in of
+  OpenAI's API; a real ChatGPT plan and its device code sign-in were not run yet.
 - **Voice replies**: ElevenLabs and WhatsApp's voice notes ran in an earlier,
   WhatsApp-only form of this code; Telegram's voice notes and the English text
   preparation were not run for real.

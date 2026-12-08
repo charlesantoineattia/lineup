@@ -1,0 +1,427 @@
+"""Codex on a ChatGPT plan, with the app-server replaced by tests/fake_codex.py."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from lineup_agent import engine_codex
+from lineup_agent.engine import (
+    LIMIT_PAUSE_SECONDS,
+    EngineNeedsLogin,
+    EngineNotReady,
+    SubscriptionUnavailable,
+)
+from lineup_agent.engine_cli import CODEX, Program
+from lineup_agent.engine_codex import CONFIG, CodexEngine
+from lineup_agent.tools import Tool, ToolRegistry
+
+FAKE = Path(__file__).with_name("fake_codex.py")
+CHATGPT = {"type": "chatgpt", "email": "sam@example.com", "planType": "plus"}
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def registry() -> ToolRegistry:
+    async def lights(_args, _ctx):
+        return {"on": ["living room"]}
+
+    return ToolRegistry([Tool("lights", "Which lights are on.", {"type": "object"}, lights)])
+
+
+def make(tmp_path: Path, scenario: dict[str, Any], *, signed_in: bool = True, **kwargs):
+    home = tmp_path / "codex"
+    home.mkdir(exist_ok=True)
+    (home / "fake.json").write_text(json.dumps(scenario))
+    if signed_in:
+        (home / "auth.json").write_text("{}")
+    engine_codex._LOGINS.clear()
+    return CodexEngine(
+        model=kwargs.pop("model", "gpt-test"),
+        home=home,
+        program=kwargs.pop("program", None),
+        command=lambda: [sys.executable, str(FAKE)],
+        **kwargs,
+    )
+
+
+def sent(tmp_path: Path) -> list[dict[str, Any]]:
+    lines = (tmp_path / "codex" / "fake-log.jsonl").read_text().splitlines()
+    return [json.loads(line) for line in lines]
+
+
+def ran(tmp_path: Path) -> bool:
+    """The stand-in ran a command: it was approved."""
+    return (tmp_path / "codex" / "ran").exists()
+
+
+def left(folder: str) -> bool:
+    return Path(folder).exists()
+
+
+def requests(tmp_path: Path, method: str) -> list[dict[str, Any]]:
+    return [e["got"] for e in sent(tmp_path) if "got" in e and e["got"].get("method") == method]
+
+
+async def test_a_turn_runs_the_agent_s_tools_and_comes_back_as_api_messages(tmp_path):
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "turn": [
+                {"say": "Let me look."},
+                {"call": {"tool": "lights", "arguments": {"room": "living room"}}},
+                {"say": "The living room is on."},
+            ],
+        },
+    )
+    calls: list[tuple[str, dict]] = []
+    updates: list[str] = []
+
+    async def call(name, args):
+        calls.append((name, args))
+        return '{"on": ["living room"]}', False
+
+    async def progress(text):
+        updates.append(text)
+
+    history = [
+        {"role": "user", "content": "Hi"},
+        {"role": "assistant", "content": [{"type": "text", "text": "Hello."}]},
+        {"role": "user", "content": "Which lights are on?"},
+    ]
+    turn = await engine.run_turn(
+        "You are Nova.", history, registry(), call, max_turns=5, progress=progress
+    )
+
+    assert turn.text == "The living room is on." and not turn.out_of_rounds
+    assert calls == [("lights", {"room": "living room"})] and updates == ["Let me look."]
+    assert [m["role"] for m in turn.messages] == ["assistant", "user", "assistant"]
+    use = turn.messages[0]["content"]
+    assert use[0] == {"type": "text", "text": "Let me look."}
+    assert use[1]["type"] == "tool_use" and use[1]["name"] == "lights"
+    result = turn.messages[1]["content"][0]
+    assert result["type"] == "tool_result" and result["tool_use_id"] == use[1]["id"]
+
+    started = requests(tmp_path, "thread/start")[0]["params"]
+    assert started["baseInstructions"] == "You are Nova."
+    assert started["sandbox"] == "read-only" and started["approvalPolicy"] == "untrusted"
+    assert started["ephemeral"] is True and started["model"] == "gpt-test"
+    assert [t["name"] for t in started["dynamicTools"]] == ["lights"]
+    assert started["dynamicTools"][0]["inputSchema"]["properties"] == {}
+    prompt = requests(tmp_path, "turn/start")[0]["params"]["input"][0]["text"]
+    assert "Assistant: Hello." in prompt and prompt.endswith("Which lights are on?")
+    answered = [e["got"] for e in sent(tmp_path) if "got" in e and "result" in e["got"]]
+    assert answered[0]["result"] == {
+        "success": True,
+        "contentItems": [{"type": "inputText", "text": '{"on": ["living room"]}'}],
+    }
+    initialize = requests(tmp_path, "initialize")[0]["params"]
+    assert initialize["capabilities"]["experimentalApi"] is True
+
+
+async def test_codex_runs_with_nothing_of_the_agent_s_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "sk-secret")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-secret")
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "Hi."}]})
+    assert await engine.complete("s", "Hi") == "Hi."
+    start = next(e for e in sent(tmp_path) if "env" in e)
+    # macOS adds its own text encoding to every process.
+    env = {name for name in start["env"] if not name.startswith("__CF")}
+    assert env <= {"PATH", "HOME", "CODEX_HOME", "LANG", "RUST_LOG", "LC_CTYPE"}
+    # In a folder of its own, removed after the run.
+    assert Path(start["cwd"]).parent.name == "runs" and not left(start["cwd"])
+
+
+def test_every_tool_of_codex_s_own_is_switched_off(tmp_path):
+    program = Program(CODEX, tmp_path)
+    program.path = tmp_path / "codex" / CODEX.version / "codex"
+    engine = CodexEngine(model="", home=tmp_path / "home", program=program)
+    argv = engine._argv()
+    assert argv[:2] == [str(program.path), "app-server"]
+    flags = argv[3::2]
+    for feature in ("shell_tool", "unified_exec", "view_image", "multi_agent", "apps"):
+        assert f"features.{feature}=false" in flags
+    for setting in (
+        'web_search="disabled"',
+        "skills.include_instructions=false",
+        'forced_login_method="chatgpt"',
+        'sandbox_mode="read-only"',
+        "project_doc_max_bytes=0",
+    ):
+        assert setting in flags
+    assert flags == list(CONFIG)
+    # No MCP server, and no approval left to Codex's own reviewer.
+    assert "mcp_servers={}" in flags and 'approvals_reviewer="user"' in flags
+    assert "features.guardian_approval=false" in flags
+
+
+async def test_every_command_goes_to_the_client_never_to_codex_s_reviewer(tmp_path):
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "Hi."}]})
+    await engine.complete("s", "Hi")
+    started = requests(tmp_path, "thread/start")[0]["params"]
+    assert started["approvalPolicy"] == engine_codex.APPROVAL_POLICY == "untrusted"
+    assert started["approvalsReviewer"] == "user" and started["sandbox"] == "read-only"
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "item/commandExecution/requestApproval",
+        "item/fileChange/requestApproval",
+        "item/permissions/requestApproval",
+        "execCommandApproval",
+        "applyPatchApproval",
+    ],
+)
+async def test_an_approval_codex_asks_for_is_declined_nothing_runs_and_the_engine_is_off(
+    tmp_path, monkeypatch, ask
+):
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"ask": ask}, {"say": "Done."}]})
+    replies: list[dict] = []
+    send = engine_codex.Codex.send
+
+    async def spy(self, message):
+        if "result" in message:
+            replies.append(message["result"])
+        await send(self, message)
+
+    monkeypatch.setattr(engine_codex.Codex, "send", spy)
+    with pytest.raises(SubscriptionUnavailable, match="act by itself"):
+        await engine.complete("s", "Hi")
+    assert not engine.available
+    assert replies[-1] == {"decision": "decline"}
+    assert not ran(tmp_path)
+    # Off until the agent restarts: the next turn starts nothing.
+    with pytest.raises(SubscriptionUnavailable, match="paused"):
+        await engine.complete("s", "Again")
+    assert len(requests(tmp_path, "turn/start")) == 1
+
+
+async def test_on_an_approval_request_codex_is_killed_at_once_not_given_time(tmp_path):
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "turn": [{"ask_and_run": "item/commandExecution/requestApproval"}],
+        },
+    )
+    started = time.monotonic()
+    with pytest.raises(SubscriptionUnavailable, match="act by itself"):
+        await engine.complete("s", "Hi")
+    assert time.monotonic() - started < 0.9
+    await asyncio.sleep(1.2)  # past the moment it would have run the command
+    assert not ran(tmp_path) and not engine.available
+
+
+async def test_a_turn_that_ended_well_lets_codex_exit_by_itself(tmp_path, monkeypatch):
+    killed: list[bool] = []
+    kill = asyncio.subprocess.Process.kill
+
+    def spy(self):
+        killed.append(True)
+        kill(self)
+
+    monkeypatch.setattr(asyncio.subprocess.Process, "kill", spy)
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "Hi."}]})
+    assert await engine.complete("s", "Hi") == "Hi."
+    assert killed == []
+
+
+@pytest.mark.parametrize(
+    "kind", ["commandExecution", "fileChange", "mcpToolCall", "webSearch", "newKindOfItem"]
+)
+async def test_an_item_off_the_allowlist_stops_the_turn_and_turns_the_engine_off(tmp_path, kind):
+    engine = make(
+        tmp_path,
+        {"account": CHATGPT, "turn": [{"started": {"type": kind, "id": "i1"}}, {"say": "Done."}]},
+    )
+    with pytest.raises(SubscriptionUnavailable, match=kind):
+        await engine.complete("s", "Hi")
+    assert not engine.available
+
+
+async def test_the_allowed_items_pass(tmp_path):
+    allowed = [
+        {"started": {"type": kind, "id": f"i{n}"}}
+        for n, kind in enumerate(sorted(engine_codex.ALLOWED_ITEMS))
+    ]
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [*allowed, {"say": "Fine."}]})
+    assert await engine.complete("s", "Hi") == "Fine."
+    assert engine.available
+
+
+async def test_an_api_key_login_is_refused_and_turns_the_engine_off(tmp_path):
+    engine = make(tmp_path, {"account": {"type": "apiKey"}, "turn": [{"say": "Hi."}]})
+    with pytest.raises(SubscriptionUnavailable, match="apiKey, not a ChatGPT plan"):
+        await engine.complete("s", "Hi")
+    assert not engine.available
+    assert requests(tmp_path, "turn/start") == []
+
+
+async def test_without_a_sign_in_the_user_gets_a_device_code(tmp_path):
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "login": {"url": "https://auth.example.com/device", "code": "ABCD-1234"},
+            "turn": [{"say": "Hi."}],
+        },
+        signed_in=False,
+    )
+    with pytest.raises(EngineNeedsLogin) as caught:
+        await engine.complete("s", "Hi")
+    assert (caught.value.url, caught.value.code) == ("https://auth.example.com/device", "ABCD-1234")
+    # Asked again while the code is valid: the same code, no second sign-in.
+    with pytest.raises(EngineNeedsLogin) as again:
+        await engine.complete("s", "Hi")
+    assert again.value.code == "ABCD-1234"
+    assert len(requests(tmp_path, "account/login/start")) == 1
+    assert requests(tmp_path, "account/login/start")[0]["params"] == {"type": "chatgptDeviceCode"}
+    for task in [login.task for login in engine_codex._LOGINS.values()]:
+        task.cancel()
+
+
+async def test_once_signed_in_the_login_is_kept_on_the_server_only(tmp_path):
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "login": {"url": "https://auth.example.com/device", "code": "WXYZ", "success": True},
+            "turn": [{"say": "Signed in."}],
+        },
+        signed_in=False,
+    )
+    with pytest.raises(EngineNeedsLogin):
+        await engine.complete("s", "Hi")
+    login = next(iter(engine_codex._LOGINS.values()))
+    await login.task
+    auth = tmp_path / "codex" / "auth.json"
+    assert auth.exists() and oct(auth.stat().st_mode & 0o777) == "0o600"
+    assert await engine.complete("s", "Hi") == "Signed in."
+
+
+async def test_a_sign_in_that_cannot_start_says_why(tmp_path):
+    engine = make(
+        tmp_path,
+        {"account": None, "login": {"refuse": "device code login is disabled"}},
+        signed_in=False,
+    )
+    with pytest.raises(EngineNeedsLogin) as caught:
+        await engine.complete("s", "Hi")
+    assert not caught.value.url and "device code login is disabled" in caught.value.error
+
+
+async def test_a_login_codex_no_longer_has_starts_a_new_sign_in(tmp_path):
+    engine = make(
+        tmp_path,
+        {"account": None, "login": {"url": "https://auth.example.com/device", "code": "QQ"}},
+    )
+    with pytest.raises(EngineNeedsLogin):
+        await engine.complete("s", "Hi")
+    assert not (tmp_path / "codex" / "auth.json").exists()
+    for login in engine_codex._LOGINS.values():
+        login.task.cancel()
+
+
+async def test_a_usage_limit_pauses_the_plan(tmp_path):
+    clock = Clock()
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "turn": [],
+            "end": {
+                "status": "failed",
+                "error": {
+                    "message": "You've hit your usage limit.",
+                    "codexErrorInfo": "usageLimitExceeded",
+                },
+            },
+        },
+        clock=clock,
+    )
+    with pytest.raises(SubscriptionUnavailable, match="usage limit"):
+        await engine.complete("s", "Hi")
+    assert not engine.available
+    clock.now += LIMIT_PAUSE_SECONDS
+    assert engine.available
+
+
+async def test_a_signed_out_plan_drops_its_login(tmp_path):
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "end": {
+                "status": "failed",
+                "error": {"message": "refresh token expired", "codexErrorInfo": "unauthorized"},
+            },
+        },
+    )
+    with pytest.raises(SubscriptionUnavailable, match="no longer works"):
+        await engine.complete("s", "Hi")
+    assert not (tmp_path / "codex" / "auth.json").exists()
+
+
+async def test_a_turn_out_of_rounds_is_said(tmp_path):
+    call = {"call": {"tool": "lights", "arguments": {}}}
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [call, call, call, {"say": "So far."}]})
+    ran: list[str] = []
+
+    async def run(name, args):
+        ran.append(name)
+        return "on", False
+
+    turn = await engine.run_turn(
+        "s", [{"role": "user", "content": "Go"}], registry(), run, max_turns=2
+    )
+    assert ran == ["lights", "lights"] and turn.out_of_rounds and turn.text == "So far."
+
+
+async def test_what_codex_cannot_take_goes_to_the_api(tmp_path):
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "Hi."}]})
+    with pytest.raises(SubscriptionUnavailable, match="none of its own tools"):
+        await engine.complete("s", "Search", builtin=["WebSearch"])
+    with pytest.raises(SubscriptionUnavailable, match="none of its own tools"):
+        await engine.complete("s", "Read", files={"scan.pdf": b"%PDF"})
+    assert not (tmp_path / "codex" / "fake-log.jsonl").exists()
+
+
+async def test_codex_waits_for_its_install(tmp_path, monkeypatch):
+    program = Program(CODEX, tmp_path / "engines")
+    monkeypatch.setattr(program, "start", lambda: None)
+    engine = make(tmp_path, {"account": CHATGPT}, program=program)
+    assert not engine.available
+    with pytest.raises(EngineNotReady, match="Codex is being installed"):
+        await engine.complete("s", "Hi")
+
+
+def test_pictures_reach_codex_as_data_urls():
+    items = engine_codex._output(
+        [
+            {"type": "text", "text": "The screen:"},
+            {
+                "type": "image",
+                "source": {"type": "base64", "media_type": "image/png", "data": "QUJD"},
+            },
+            {"type": "document", "source": {}},
+        ]
+    )
+    assert items == [
+        {"type": "inputText", "text": "The screen:"},
+        {"type": "inputImage", "imageUrl": "data:image/png;base64,QUJD"},
+        {"type": "inputText", "text": engine_codex.FILE_NOTE},
+    ]
