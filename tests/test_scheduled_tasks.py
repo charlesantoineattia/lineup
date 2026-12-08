@@ -1,11 +1,10 @@
 import base64
 import json
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
 import respx
+from conftest import NOW, pin_clock
 
 from lineup_agent.conversations import Conversation
 from lineup_agent.i18n import strings
@@ -18,13 +17,22 @@ from lineup_agent.tools import (
     ToolContext,
     ToolError,
     ToolRegistry,
+    assistant_reminders,
     build_task_tools,
+    scheduled_tasks,
 )
 from lineup_agent.tools.assistant_reminders import parse
 from lineup_agent.tools.github import API_URL
 
 CONTENTS = f"{API_URL}/repos/me/config/contents"
-TODAY = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")
+TODAY = NOW.strftime("%Y-%m-%d")
+
+
+@pytest.fixture(autouse=True)
+def _one_day(monkeypatch):
+    pin_clock(monkeypatch, scheduled_tasks, assistant_reminders)
+
+
 RECAP = (
     "---\ntitle: Evening recap\non: 2026-10-24 20:00\nevery: day\ndigest: yes\n"
     "done: 2026-10-29\n---\n\nGive me the evening recap.\n"

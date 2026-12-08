@@ -2,11 +2,13 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import httpx
+import pytest
 import respx
+from conftest import NOW, pin_clock
 from test_config_crypt import KEY
 
 from lineup_agent.config_crypt import ConfigCrypt
-from lineup_agent.tools import ReminderRepo, build_assistant_reminder_tools
+from lineup_agent.tools import ReminderRepo, assistant_reminders, build_assistant_reminder_tools
 from lineup_agent.tools.assistant_reminders import is_due, known_every, parse, runs_on
 from lineup_agent.tools.github import API_URL
 
@@ -24,10 +26,15 @@ Agenda and invite.
 """
 LATER = "---\ntitle: Not yet\non: 2999-01-01\n---\nLater.\n"
 EXPIRED = "---\ntitle: Too late\non: 2000-01-01\nuntil: 2000-01-02\n---\nOld.\n"
-TODAY = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")
+TODAY = NOW.strftime("%Y-%m-%d")
 CLOSED_TODAY = f"---\ntitle: Daily\non: 2000-01-01\nevery: day\ndone: {TODAY}\n---\nDone.\n"
 FILES = {"due.md": DUE, "later.md": LATER, "expired.md": EXPIRED, "daily.md": CLOSED_TODAY}
 PARIS = ZoneInfo("Europe/Paris")
+
+
+@pytest.fixture(autouse=True)
+def _one_day(monkeypatch):
+    pin_clock(monkeypatch, assistant_reminders)
 
 
 def listing(files, **shas):

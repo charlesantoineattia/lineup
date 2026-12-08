@@ -75,6 +75,21 @@ def test_every_doc_has_its_place_in_the_sidebar():
     assert set(placed) == set(docsite.doc_sources()), "add the page to site/src/docs-nav.json"
 
 
+def test_a_page_name_that_is_not_words_and_dashes_stops_the_build(tmp_path, monkeypatch):
+    (tmp_path / "setup.md").write_text("# Setup\n")
+    (tmp_path / 'x" onmouseover="alert(1).md').write_text("# X\n")
+    monkeypatch.setattr(docsite, "DOCS", tmp_path)
+    with pytest.raises(docsite.DocsError, match="lowercase words and dashes"):
+        docsite.doc_sources()
+
+
+def test_sidebar_and_pager_links_are_escaped():
+    doc = docsite.Doc("x", "docs/x.md", '/docs/x"><b>/', "X", "Topic", None)  # type: ignore[arg-type]
+    other = docsite.Doc("y", "docs/y.md", "/docs/y/", "Y", "Topic", None)  # type: ignore[arg-type]
+    for page in (docsite.nav_html([doc, other], other), docsite.pager_html([doc, other], 1)):
+        assert 'href="/docs/x&quot;&gt;&lt;b&gt;/"' in page and "<b>" not in page
+
+
 def test_links_lead_to_the_site_or_out_and_land_on_a_heading(out):
     pages = list((out / "docs").rglob("index.html")) + [
         out / lang / "features" / "index.html" for lang in ("en", "fr")
