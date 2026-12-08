@@ -30,6 +30,28 @@ CsvList = Annotated[list[str], NoDecode]
 # Same rule as tools.ridexp.ID_PATTERN: the id goes into RideXP API paths and links.
 RideXPId = Annotated[str, Field(pattern=r"^[0-9A-Za-z_-]{1,64}$")]
 
+# The chats what the agent says by itself and the code's questions may go to
+# (main_channels.py), in the order the app lists them; MAIN_CHANNELS also takes "both"
+# (WhatsApp and the app) and "all" (every one set up).
+MAIN_CHANNELS = ("lineup", "whatsapp", "telegram")
+MAIN_CHANNEL_ALIASES = {"both": ("whatsapp", "lineup"), "all": MAIN_CHANNELS}
+
+
+def parse_main_channels(value: str) -> tuple[str, ...]:
+    """MAIN_CHANNELS as channel ids, each once; () for empty: the first chat set up."""
+    ids: list[str] = []
+    for item in (part.strip().lower() for part in value.split(",")):
+        if not item:
+            continue
+        found = MAIN_CHANNEL_ALIASES.get(item, (item,))
+        unknown = [i for i in found if i not in MAIN_CHANNELS]
+        if unknown:
+            known = ", ".join([*MAIN_CHANNELS, *MAIN_CHANNEL_ALIASES])
+            raise ValueError(f"unknown chat channel {unknown[0]!r}; known: {known}")
+        ids += [i for i in found if i not in ids]
+    return tuple(ids)
+
+
 # Where measured wind can come from (tools/live_wind.py), each with its own coverage.
 LIVE_WIND_SOURCES = ("openwindmap", "metar", "meteofrance")
 
@@ -997,6 +1019,12 @@ class Settings(BaseSettings):
     telegram_api_url: str = "https://api.telegram.org"
     # A one-tap answer waits this long, so a wrong tap can be changed or taken back.
     chat_vote_grace_seconds: float = 5
+    # Where what the agent says by itself (task reports, alerts) and the code's own
+    # questions go (main_channels.py): channel ids among lineup, whatsapp and telegram,
+    # comma-separated, or both (whatsapp,lineup) or all. A question asked in several is
+    # answered once, in whichever comes first. Empty: the first chat set up. The app's
+    # choice (HUB_DIR/main-channels.json) wins over it.
+    main_channels: str = ""
     # Voice messages, transcribed on this machine by a faster-whisper model (tiny, base,
     # small, medium...), downloaded once to DATA_DIR/whisper. Needs the "voice" extra.
     # Empty: a voice message gets a line asking to write instead.
@@ -1088,6 +1116,12 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @field_validator("main_channels")
+    @classmethod
+    def _known_main_channels(cls, value: str) -> str:
+        parse_main_channels(value)
+        return value.strip()
 
     @field_validator("meals_protein_target_g", "meals_kcal_target")
     @classmethod

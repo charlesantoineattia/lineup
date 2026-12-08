@@ -176,8 +176,9 @@ Device = {
   run notes, §6.2) with `HUB_SIGNING` and a notes repository, `sessions` (§8) with
   `HUB_SESSIONS`, `dev` (§7) with `HUB_DEV` and a notes repository, `chat` (§20) with
   `HUB_CHAT` (on by default), `portrait` (§21) with a memory or foresight, `dreams`
-  (§22) while the night dreams run, and `autonomy` (§17), `followups` (§18) and
-  `sentinel` (§16) when the server runs them.
+  (§22) while the night dreams run, `autonomy` (§17), `followups` (§18) and
+  `sentinel` (§16) when the server runs them, and `main_channels` (§20.8) whenever the
+  hub runs (no switch: the setting is only shown with at least two chats set up).
 - The app reads it again when it comes to the foreground, after it switches a feature,
   and on a silent push whose `changed` holds `features` (§11.2).
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
@@ -1710,6 +1711,7 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `GET /followups/settings`, `PUT /followups/settings` | `app` | §18 |
 | `GET /chat`, `GET`/`POST /chat/messages`, `GET /chat/turns/{id}`, `POST /chat/turns/{id}/cancel`, `GET /chat/events` | `app` | §20 |
 | `GET /chat/proposals`, `POST /chat/proposals/approve`, `/decline`, `POST /chat/choices/{id}`, `GET /chat/files/{sha256}` | `app` | §20 |
+| `GET /main-channels`, `PUT /main-channels` | `app` | §20.8 |
 | `GET /portrait`, `POST /portrait/adopt`, `/drop`, `DELETE /portrait/adopted`, `PATCH`/`DELETE /portrait/items/{id}`, `PATCH`/`DELETE /portrait/facts/{id}` | `app` | §21 |
 | `GET /dreams`, `POST /dreams/{night}/answer`, `/facts/{id}`, `/idea` | `app` | §22 |
 
@@ -2074,8 +2076,9 @@ route answers `404 not_found` while it is off.
   It lists what waits for the user's go there, and approves or declines it, only when it
   names that thread (`?thread=whatsapp`).
 - What the assistant says by itself (a task's report, the briefing, a coding job's
-  report, the standing approval and follow-up questions) goes to the first chat set up:
-  WhatsApp, then Telegram, then `lineup`. With the app alone, everything arrives here.
+  report, the standing approval and follow-up questions) goes to the main chats (§20.8):
+  by default the first chat set up, WhatsApp, then Telegram, then `lineup`. With the app
+  alone, everything arrives here.
 - The conversation is the hub user's: any `app` device reads and writes it; an
   `uploader` token gets `403`.
 
@@ -2312,6 +2315,62 @@ is always there. One answer per choice (`409 answered`);
   their files in `HUB_DIR/chat-files/` by hash (mode 600), for `FILES_KEEP_DAYS`. The
   model's conversation is the chat's (`DATA_DIR/conversations`), with its own lifetime:
   older messages stay readable in the app after the assistant has forgotten them.
+
+### 20.8 Main chats
+
+`main_channels.py`. The main chats are where the assistant writes by itself (a task's
+report, the briefing, an alert, a coding job's news) and asks the code's own questions (a
+standing approval, a follow-up, the sentinel's new device): every main chat gets each of
+them. `MAIN_CHANNELS` in `.env` gives the default (channel ids, or `both` for
+`whatsapp,lineup`, or `all`; empty: the first chat set up); the user's choice in the app
+wins over it, is kept in `HUB_DIR/main-channels.json` (mode 600) and applies at once, with
+no restart. Listed in `/about` as `main_channels` while the hub runs.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /main-channels` | | `MainChannels` |
+| `PUT /main-channels` | `{"main": ["lineup", "whatsapp"]}` | `MainChannels`, the choice saved |
+
+```json
+{
+  "channels": [
+    {"id": "lineup", "label": "Lineup", "configured": true, "main": true, "missing": null},
+    {"id": "whatsapp", "label": "WhatsApp", "configured": true, "main": true, "missing": null},
+    {"id": "telegram", "label": "Telegram", "configured": false, "main": false,
+     "missing": "Needs TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_IDS on the server."}
+  ],
+  "main": ["lineup", "whatsapp"],
+  "default": ["whatsapp"],
+  "chosen_in_app": true,
+  "updated_at": "2026-12-08T10:00:00Z",
+  "updated_by": "dev_…"
+}
+```
+
+- `channels`: every chat channel the server knows, in the order to show them;
+  `configured` when it is set up on this server, `main` when it is a main chat now,
+  `missing` (in `?lang=` or `Accept-Language`, as §2.5) what to set on the server for one
+  that is not. `main`: the main chats now, never empty while a chat is set up. `default`:
+  what `.env` gives. `chosen_in_app`, `updated_at`, `updated_by`: whether the app's choice
+  applies, when and by which device it was made.
+- `PUT` replaces the choice for every device. `422 invalid` (field `main`) when `main` is
+  not a list of ids, is empty (at least one main chat stays), names a channel the server
+  does not know or one not set up here; an id named twice counts once. Other devices get
+  a silent push naming `main_channels`.
+- Only an `app` device token: an `uploader` token gets `403`. No tool of the assistant
+  changes it, and no `hub://` link does: only the user, in the app's settings.
+- **One question, every main chat.** The code's question is sent in each main chat and
+  keeps one id (the first chat's); each chat's copy is noted in
+  `DATA_DIR/main-chat-questions.json`. The first tap that picks an option, in any chat,
+  is the answer: the other copies are closed (marked done; in `lineup`, the choice shows
+  that answer and `POST /chat/choices/{id}` answers `409 answered`), and a later tap in
+  another chat does not run and gets "Already answered in …" under it.
+- A chat that cannot take a message or a question never stops the others; ntfy takes a
+  report only when no main chat did. A task runs in the first main chat's conversation
+  (WhatsApp, then Telegram, then `lineup`, among the main ones), where what it parks waits;
+  the app lists what waits in each chat (§20.5). The user's own messages are answered in
+  the chat they were written in only. A request from the app (§9.5) is answered in the
+  first main chat and copied to the others.
 
 ## 21. Portrait
 

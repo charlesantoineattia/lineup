@@ -1,6 +1,6 @@
 ---
 source: docs/chat.md
-source-sha256: b8e3077cf3e6add95295293a172423935804469d12d7a399ba4886d16f95bc78
+source-sha256: 40cec5266c63894e0d9914ebcf5cd8cc915d6cc09354702d8a6c03b332717ba0
 ---
 
 # Les messageries
@@ -80,14 +80,15 @@ parler ? ») et écrit les réglages.
 - **Les messages écrits pendant que l'agent était arrêté** ne reçoivent pas de réponse
   ensuite ; celui auquel il répondait au moment de s'arrêter reçoit une ligne qui vous
   demande de le renvoyer.
-- **Ce que l'agent dit de lui-même** va d'abord dans la discussion : les tâches qu'il fait
-  ([tasks.md](tasks.md)), le point du matin et le bilan du soir à leurs heures, les alertes
-  sur les fournitures des animaux et sur les activités, les comptes rendus des tâches de
-  code. Vous pouvez y répondre à un compte rendu et approuver ce qu'une tâche propose. Avec
-  plusieurs messageries, WhatsApp passe en premier, puis Telegram, puis la discussion de
-  l'app Lineup, puis ntfy si la discussion est injoignable.
+- **Ce que l'agent dit de lui-même** va dans les discussions principales : les tâches qu'il
+  fait ([tasks.md](tasks.md)), le point du matin et le bilan du soir à leurs heures, les
+  alertes sur les fournitures des animaux et sur les activités, les comptes rendus des
+  tâches de code. Vous pouvez y répondre à un compte rendu et approuver ce qu'une tâche
+  propose. Avec plusieurs messageries et sans choix, WhatsApp passe en premier, puis
+  Telegram, puis la discussion de l'app Lineup, puis ntfy si la discussion est injoignable.
+  [Discussions principales](#discussions-principales) permet d'en choisir plusieurs.
 - **D'ailleurs vers la discussion** : `POST /v1/ask`, `/v1/briefing` et `/v1/departure`
-  acceptent `"deliver": "chat"` (la première messagerie) ou le nom d'une messagerie
+  acceptent `"deliver": "chat"` (la première discussion principale) ou le nom d'une messagerie
   (`"whatsapp"`, `"telegram"`) : la réponse est aussi envoyée dans la discussion, et la
   conversation continue là. C'est ainsi qu'on peut répondre plus tard par écrit au point
   du matin d'un Raccourci vocal.
@@ -132,7 +133,9 @@ est dans [hub-api.md §20](../hub-api.md#20-chat).
   app n'a la discussion ouverte ; leur texte reste masqué pour une discussion Pro ou via le
   relais, comme pour toute notification.
 - Si WhatsApp ou Telegram sont aussi configurés, ils restent en premier pour ce que
-  l'assistant dit de lui-même ; avec l'app seule, tout arrive dans l'app.
+  l'assistant dit de lui-même, sauf si vous choisissez autrement
+  ([Discussions principales](#discussions-principales)) ; avec l'app seule, tout arrive
+  dans l'app.
 - **La fiche de l'assistant** : son nom en haut de la discussion l'ouvre, comme la fiche
   d'un contact dans une messagerie : ce qu'il sait de vous (Portrait), ses nuits (Rêves),
   les relances, ce qu'il surveille (la sentinelle) et ce qu'il fait seul (les autorisations
@@ -144,6 +147,35 @@ est dans [hub-api.md §20](../hub-api.md#20-chat).
 
 Essayé avec le vrai service : rien encore ; les routes, les échanges et la validation de
 bout en bout ont été testés avec un faux modèle (`tests/test_hub_chat.py`).
+
+## Discussions principales
+
+Les discussions principales sont celles où l'assistant vous écrit de lui-même et pose ses
+propres questions : comptes rendus des tâches, point du matin, alertes, nouvelles des
+tâches de code, et les questions que pose le code (une autorisation permanente, une
+relance, un nouvel appareil sur le réseau). Choisissez-les dans l'app (Réglages ›
+Discussion principale, affiché dès que deux discussions au moins sont configurées), ou
+réglez `MAIN_CHANNELS` (`lineup`, `whatsapp`, `telegram`, séparés par des virgules, ou
+`both` pour WhatsApp et l'app, ou `all`) ; le choix fait dans l'app l'emporte sur le réglage
+et s'applique tout de suite.
+
+- **Chaque discussion principale reçoit le message.** Une discussion injoignable n'empêche
+  jamais les autres ; ntfy ne le prend que quand aucune n'a pu.
+- **Une question n'a qu'une réponse.** Elle est posée dans chaque discussion principale, et
+  la première réponse, où que vous la donniez, est celle qui compte : les autres copies
+  sont fermées (marquées faites, le choix de l'app montre la réponse), et une réponse donnée
+  plus tard dans une autre discussion ne change rien et le dit.
+- **Ce qui attend votre accord** reste dans la conversation où il a été mis en attente : une
+  tâche tourne dans la première discussion principale (WhatsApp, puis Telegram, puis l'app,
+  parmi celles choisies), et l'app liste ce qui attend dans chaque discussion.
+- **Vos propres messages** reçoivent leur réponse dans la discussion où vous les avez
+  écrits, nulle part ailleurs.
+- Une discussion principale au moins reste allumée, et seules les discussions configurées
+  sur le serveur peuvent être choisies. Seuls les appareils appairés de l'app peuvent changer
+  ce choix, jamais l'assistant.
+
+Essayé avec le vrai service : rien encore ; testé avec de fausses discussions
+(`tests/test_main_channels.py`).
 
 ## Réponses vocales
 
@@ -353,6 +385,7 @@ que quoi que ce soit d'autre ne le regarde.
 | `TELEGRAM_CHAT_IDS` | vide | Les discussions privées qui peuvent parler au bot. Telegram est allumé avec les deux. |
 | `TELEGRAM_API_URL` | `https://api.telegram.org` | Un autre serveur de Bot API. |
 | `CHAT_VOTE_GRACE_SECONDS` | `5` | Le temps pendant lequel une réponse d'un geste peut encore être changée. |
+| `MAIN_CHANNELS` | vide | Les [discussions principales](#discussions-principales) ; vide : la première discussion configurée. Le choix de l'app l'emporte. |
 | `WHISPER_MODEL`, `WHISPER_LANGUAGES` | vide, `LANGUAGE` | Les messages vocaux transcrits sur cette machine (extra `voice`) ; les langues que vous y parlez. |
 | `ELEVENLABS_API_KEY` | non défini | Les messages vocaux reçoivent un message vocal en retour (ElevenLabs) ; demande `WHISPER_MODEL`. |
 | `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL` | Sarah (`EXAVITQu4vr4xnSDxMaL`), `eleven_flash_v2_5` | La voix et le modèle. |

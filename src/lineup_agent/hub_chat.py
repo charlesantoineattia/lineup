@@ -421,6 +421,16 @@ class AppChat:
         if message is not None:
             self.changed(self.log.update(message["id"], mark=status))
 
+    def close_choice(self, choice_id: str, selected: list[str]) -> None:
+        """A question answered in another chat first (main_channels.py): its copy here
+        shows that answer and takes no other (409 answered)."""
+        message = self.log.by_ref(choice_id)
+        choice = message.get("choice") if message is not None else None
+        if message is None or not choice or choice.get("answered") is not None:
+            return
+        picked = [o for o in selected if o in choice["options"]]
+        self.changed(self.log.update(message["id"], choice={**choice, "answered": picked}))
+
     @asynccontextmanager
     async def typing(self) -> AsyncIterator[None]:
         yield

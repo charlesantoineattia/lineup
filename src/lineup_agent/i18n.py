@@ -382,6 +382,9 @@ class Strings:
     autonomy_granted: str  # {rule}
     autonomy_kept_asking: str
     autonomy_too_many: str  # {max}
+    # A question the code asked in every main chat (main_channels.py), answered in another
+    # one first: said under the late answer, which changes nothing.
+    answered_elsewhere: str  # {channel}
     autonomy_done: str  # {summary} {rule}
     autonomy_grant_summary: str  # {rule}
     autonomy_labels: dict[str, str]
@@ -1067,6 +1070,7 @@ LANGUAGES: dict[str, Strings] = {
         "whenever you want this rule taken back.",
         autonomy_kept_asking="Understood, I'll keep asking each time.",
         autonomy_too_many="You already have {max} rules: take one back first.",
+        answered_elsewhere="Already answered in {channel}: this answer changes nothing.",
         autonomy_done="{summary} — done without asking (rule: {rule})",
         autonomy_grant_summary="Stop asking me for: {rule}",
         autonomy_labels={
@@ -1946,6 +1950,7 @@ LANGUAGES: dict[str, Strings] = {
         "quand tu veux retirer cette règle.",
         autonomy_kept_asking="Compris, je continue de te demander à chaque fois.",
         autonomy_too_many="Tu as déjà {max} règles : retires-en une d'abord.",
+        answered_elsewhere="Déjà répondu dans {channel} : cette réponse ne change rien.",
         autonomy_done="{summary} — fait sans demander (règle : {rule})",
         autonomy_grant_summary="Ne plus te demander pour : {rule}",
         autonomy_labels={
