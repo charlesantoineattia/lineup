@@ -149,5 +149,5 @@ fournisseur.
   discussion WhatsApp ou Telegram, les push ntfy, et n'importe quel client HTTP
   ([integrations.md](../integrations.md)).
 - **L'app Lineup** : pour iPhone et Mac, à construire vous-même depuis [apple/](../../apple)
-  pour l'instant ; « Lineup - Home Agent » arrive sur l'App Store. Sur tout autre appareil,
+  pour l'instant ; Lineup arrive sur l'App Store ([app-store.md](app-store.md)). Sur tout autre appareil,
   le hub sert les mêmes écrans en app web à `/lineup/` ([lineup-web.md](lineup-web.md)).

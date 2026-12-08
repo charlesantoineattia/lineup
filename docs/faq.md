@@ -127,5 +127,5 @@ Little, for the agent itself: one Python process, with the model running at the 
   WhatsApp or Telegram chat, ntfy pushes, and any HTTP client
   ([integrations.md](integrations.md)).
 - **The Lineup app**: for iPhone and Mac, built yourself from [apple/](../apple) for now;
-  "Lineup - Home Agent" on the App Store is coming. On any other device, the hub serves the
+  Lineup on the App Store is coming ([app-store.md](app-store.md)). On any other device, the hub serves the
   same screens as a web app at `/lineup/` ([lineup-web.md](lineup-web.md)).

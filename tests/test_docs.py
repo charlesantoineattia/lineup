@@ -21,6 +21,9 @@ GUIDES = {
     "install",
     "features",
     "features.fr",
+    "privacy",
+    "support",
+    "app-store",
 }
 START = ["What it does", "What you need", "Settings", "Check it works", "Verified"]
 

@@ -5,6 +5,7 @@
     python3 apple/AppStore/check_metadata.py --release  # and no {{PLACEHOLDER}} left
     python3 apple/AppStore/check_metadata.py --fix      # puts the French narrow spaces in
     python3 apple/AppStore/check_metadata.py --root path/to/metadata
+    python3 apple/AppStore/check_metadata.py --write-docs  # copies the texts into the docs
 
 The layout is fastlane deliver's (metadata/<locale>/<field>.txt), so the same files can be
 uploaded by a tool later. Every locale folder found is checked, whatever the languages: a
@@ -16,6 +17,10 @@ have no placeholder left either.
 Words that must never reach the store (a person's name, a brand that is not yours) are read
 from `forbidden_words.txt` next to this script, one regular expression per line, and from
 `forbidden_words.local.txt` (gitignored) for the ones you would rather not commit.
+
+docs/app-store.md and its French twin show the texts ready to paste: each block that follows
+a `<!-- metadata: <locale>/<field>.txt -->` line is a copy of that file. The check fails when
+a copy differs; --write-docs brings them in line.
 """
 
 from __future__ import annotations
@@ -52,6 +57,8 @@ FRENCH_BEFORE = re.compile(r"[   ]?([:;?!»])")
 FRENCH_AFTER = re.compile(r"(«)[   ]?")
 # Words in a name that its subtitle may repeat.
 NAME_GLUE = {"lineup", "for", "pour", "-", "–"}
+DOCS = (HERE.parents[1] / "docs" / "app-store.md", HERE.parents[1] / "docs" / "fr" / "app-store.md")
+DOC_BLOCK = re.compile(r"(<!-- metadata: (?P<path>\S+) -->\n```text\n)(?P<body>.*?)(\n```)", re.S)
 
 
 def read(path: Path) -> str:
@@ -207,6 +214,41 @@ def check(root: Path, release: bool, forbidden: re.Pattern[str] | None = None) -
     return errors
 
 
+def docs_copies(root: Path, doc: Path) -> tuple[str, list[str]]:
+    """The doc with every metadata block set from its file, and what differed or is missing."""
+    errors = []
+
+    def fill(match: re.Match[str]) -> str:
+        source = root / match.group("path")
+        if not source.is_file():
+            errors.append(f"{doc.name}: {match.group('path')} is not a metadata file")
+            return match.group(0)
+        text = read(source)
+        if text != match.group("body"):
+            errors.append(f"{doc.name}: the copy of {match.group('path')} differs from the file")
+        return match.group(1) + text + match.group(4)
+
+    return DOC_BLOCK.sub(fill, doc.read_text(encoding="utf-8")), errors
+
+
+def check_docs(root: Path, docs: tuple[Path, ...] = DOCS) -> list[str]:
+    errors = []
+    for doc in docs:
+        if doc.exists():
+            found = docs_copies(root, doc)[1]
+            errors += [f"{error} (run check_metadata.py --write-docs)" for error in found]
+    return errors
+
+
+def write_docs(root: Path, docs: tuple[Path, ...] = DOCS) -> None:
+    for doc in docs:
+        if doc.exists():
+            text, changed = docs_copies(root, doc)
+            if changed:
+                doc.write_text(text, encoding="utf-8")
+                print(f"updated {doc.name}")
+
+
 def report_agent_name_room(root: Path) -> None:
     for folder in locales(root):
         path = folder / "name_options.txt"
@@ -242,10 +284,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--release", action="store_true", help="fail on any {{PLACEHOLDER}} left")
     parser.add_argument("--fix", action="store_true", help="put the French narrow spaces in")
     parser.add_argument("--root", type=Path, default=HERE / "metadata", help="the metadata folder")
+    parser.add_argument(
+        "--write-docs", action="store_true", help="copy the texts into docs/app-store.md"
+    )
     args = parser.parse_args(argv)
     if args.fix:
         fix(args.root)
+    ours = args.root.resolve() == (HERE / "metadata").resolve()
+    if args.write_docs and ours:
+        write_docs(args.root)
     errors = check(args.root, args.release, forbidden_words())
+    if ours:
+        errors += check_docs(args.root)
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     if not errors:

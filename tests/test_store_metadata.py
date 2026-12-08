@@ -39,6 +39,30 @@ def test_the_repository_texts_pass():
     assert errors == []
 
 
+def test_the_docs_show_the_texts_as_they_are():
+    assert checker.check_docs(ROOT / "metadata") == []
+    copied = checker.DOC_BLOCK.findall(checker.DOCS[0].read_text(encoding="utf-8"))
+    assert {"fr-FR/description.txt", "en-US/description.txt", "review_information/notes.txt"} <= {
+        block[1] for block in copied
+    }
+
+
+def test_writing_the_docs_copies_each_file_into_its_block(tmp_path):
+    write(tmp_path / "metadata" / "en-US", {**BASE, "description.txt": "Line one.\nLine two."})
+    doc = tmp_path / "app-store.md"
+    doc.write_text(
+        "Intro\n\n<!-- metadata: en-US/description.txt -->\n```text\nold\n```\n\n"
+        "<!-- metadata: en-US/missing.txt -->\n```text\nkept\n```\n",
+        encoding="utf-8",
+    )
+    errors = checker.check_docs(tmp_path / "metadata", (doc,))
+    assert "app-store.md: the copy of en-US/description.txt differs from the file" in errors[0]
+    assert "en-US/missing.txt is not a metadata file" in errors[1]
+    checker.write_docs(tmp_path / "metadata", (doc,))
+    assert "```text\nLine one.\nLine two.\n```" in doc.read_text(encoding="utf-8")
+    assert "```text\nkept\n```" in doc.read_text(encoding="utf-8")
+
+
 def test_every_locale_folder_is_checked(tmp_path):
     write(tmp_path / "en-US", BASE)
     write(tmp_path / "de-DE", {**BASE, "subtitle.txt": "x" * 31})

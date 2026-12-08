@@ -1,1 +1,1 @@
-Première version sur l’App Store. Pas encore de hub ? Touche « Essayer sans hub » sur le premier écran.
+Première version sur l’App Store. Pas encore de serveur ? Touche « Essayer la démo » sur le premier écran.

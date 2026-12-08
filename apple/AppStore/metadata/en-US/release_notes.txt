@@ -1,1 +1,1 @@
-First release on the App Store. No hub yet? Tap "Try without a hub" on the first screen.
+First release on the App Store. No server yet? Tap "Try the demo" on the first screen.

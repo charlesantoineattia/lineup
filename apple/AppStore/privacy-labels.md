@@ -5,9 +5,11 @@ What to answer in App Store Connect > App Privacy for Lineup, and why. Apple ask
 read it for longer than it takes to serve the request. The privacy manifests
 (`App/Shared/Resources/PrivacyInfo.xcprivacy`, and one per extension) say the same thing.
 
-These answers hold for a publisher that runs a push relay for hubs without their own APNs
-key (`HUB_PUSH=relay`, docs/hub.md "Push notifications"). A build whose every hub pushes
-directly (`HUB_PUSH=direct`, its own key) collects nothing: see "The other option".
+**Today no push relay runs for the published app, so the answer is "Data Not Collected"**
+(docs/app-store.md, "App Privacy"; `PrivacyInfo.xcprivacy` declares no collected type). The
+relay rows below are what changes the day a publisher runs one for hubs without their own
+APNs key (`HUB_PUSH=relay`, docs/hub.md "Push notifications"): then the answer becomes
+"Recommended answers with a relay", and docs/privacy.md and the manifests change with it.
 
 ## Where the data goes
 
@@ -26,7 +28,7 @@ come from Apple's own opt-in sharing, which the developer does not declare.
 
 ### What the push relay keeps
 
-Fill this from the relay you run, and keep `privacy-policy.md` in step:
+Fill this from the relay you run, and keep docs/privacy.md in step:
 
 - **Per hub**: an id, the name the hub chose, a hash of its secret, when it registered, the
   day of its last push; when an idle hub is deleted.
@@ -37,7 +39,7 @@ Fill this from the relay you run, and keep `privacy-policy.md` in step:
 - **Logs**: what they hold. The address a relay sees is the hub's server, never the user's
   iPhone or Mac: the app never talks to the relay.
 
-## Recommended answers
+## Recommended answers with a relay
 
 **Do you or your third-party partners collect data from this app?** Yes, one type:
 
@@ -54,9 +56,9 @@ one request. A hash of a push token is pseudonymous, not anonymous, so it is dec
 not linked to an identity: there is no account, and the hub's name is free text chosen by
 whoever hosts it.
 
-**The other option**, for a publisher that runs no relay, or one that keeps no hash beyond a
-request: "Data Not Collected". Change both the App Store answer and
-`NSPrivacyCollectedDataTypes` in `App/Shared/Resources/PrivacyInfo.xcprivacy` together.
+**Without a relay**, or with one that keeps no hash beyond a request: "Data Not Collected",
+the answer today. Change the App Store answer and `NSPrivacyCollectedDataTypes` in
+`App/Shared/Resources/PrivacyInfo.xcprivacy` together.
 
 ## Required-reason APIs (privacy manifests)
 

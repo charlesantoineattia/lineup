@@ -1,1 +1,1 @@
-{{SUPPORT_URL}}
+https://lineup-agent.tech/docs/support/

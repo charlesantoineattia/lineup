@@ -12,5 +12,6 @@ Telegram
 TestFlight
 beta
 lorem
-TODO
+# Case matters here: Spanish "todo" (all) is a word.
+(?-i:TODO)
 example\.com

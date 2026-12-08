@@ -1,0 +1,1 @@
+autoalojado,agente,ia,recordatorios,pull request,revisión de código,entreno,recetas,comidas,widgets
