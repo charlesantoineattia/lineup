@@ -6,7 +6,7 @@ import SwiftUI
 /// The words of "Envoyer à l’assistant…" (`Assistant.xcstrings`).
 enum AssistantCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Assistant", locale: .hub)
+        String(localized: key, table: "Assistant", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 }
 

@@ -6,7 +6,7 @@ import HubDesign
 /// The words of Rappels (`Reminders.xcstrings`, owned by A10).
 enum RemindersCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Reminders", locale: .hub)
+        String(localized: key, table: "Reminders", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static var title: String { string("reminders.title") }

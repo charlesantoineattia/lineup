@@ -5,7 +5,7 @@ import HubDesign
 /// The words of Minuteurs, the timer buttons and the Now bar (`Timers.xcstrings`).
 enum TimersCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Timers", locale: .hub)
+        String(localized: key, table: "Timers", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static var title: String { string("timers.title") }

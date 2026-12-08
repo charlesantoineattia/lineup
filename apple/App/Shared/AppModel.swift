@@ -540,9 +540,11 @@ enum AppInfo {
 
 extension View {
     /// Puts the model, its router, toasts, stores and engines in the environment. Features read
-    /// them with `@Environment(RemindersStore.self)` and the like.
+    /// them with `@Environment(RemindersStore.self)` and the like. Dates, numbers and the
+    /// system's own words follow the app's language (`Locale.hub`).
     func lineupEnvironment(_ model: AppModel) -> some View {
         environment(model)
+            .environment(\.locale, .hub)
             .environment(model.capabilities)
             .environment(model.router)
             .environment(model.toasts)

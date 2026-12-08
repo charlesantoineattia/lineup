@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import enum HubCore.HubLanguage
 @testable import HubDesign
 
 private let nb = "\u{00A0}"
@@ -198,12 +199,69 @@ struct CatalogTests {
         }
     }
 
-    private static func frenchValues(_ path: String) throws -> [(String, String)] {
-        let package = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let data = try Data(contentsOf: package.appending(path: path))
+    /// Every catalog of the app, its extensions and this package (ARCHITECTURE §11).
+    static var allCatalogs: [String] {
+        let apple = package.deletingLastPathComponent().deletingLastPathComponent()
+        let files = FileManager.default.enumerator(at: apple, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "xcstrings" && !$0.path.contains("/.build/") && !$0.path.contains("/build/") } ?? []
+        return files.map(\.standardizedFileURL.path).sorted()
+    }
+
+    /// Each key speaks every language of `HubLanguage.supported`, with the same arguments as
+    /// French: a missing one would show French, or the key, in the middle of another language.
+    @Test("Every key has every language", arguments: allCatalogs)
+    func everyLanguage(_ path: String) throws {
+        let strings = try Self.strings(path)
+        #expect(!strings.isEmpty, "\(path)")
+        for (key, entry) in strings {
+            let localizations = (entry as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
+            let french = localizations["fr"].map(Self.values(in:)) ?? [key]
+            for language in HubLanguage.supported {
+                guard let localization = localizations[language] else {
+                    Issue.record("\(path): \(key) has no \(language)")
+                    continue
+                }
+                let values = Self.values(in: localization)
+                #expect(Self.arguments(values) == Self.arguments(french), "\(path): \(key) [\(language)] \(values)")
+            }
+        }
+    }
+
+    @Test("The catalogs are found")
+    func found() {
+        #expect(Self.allCatalogs.count >= 30)
+    }
+
+    private static let package = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    private static func strings(_ path: String) throws -> [String: Any] {
+        let url = path.hasPrefix("/") ? URL(filePath: path) : package.appending(path: path)
+        let data = try Data(contentsOf: url)
         let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let strings = try #require(json["strings"] as? [String: Any])
-        return strings.flatMap { key, entry in values(in: entry).map { (key, $0) } }
+        return try #require(json["strings"] as? [String: Any])
+    }
+
+    private static func frenchValues(_ path: String) throws -> [(String, String)] {
+        try strings(path).flatMap { key, entry -> [(String, String)] in
+            let french = ((entry as? [String: Any])?["localizations"] as? [String: Any])?["fr"]
+            return french.map { values(in: $0).map { (key, $0) } } ?? []
+        }
+    }
+
+    /// The format arguments a set of values uses, by position: `%@ … %lld` and `%2$lld %1$@`
+    /// name the same two; `%#@name@` and `%arg` stand for a substitution's argument.
+    private static func arguments(_ values: [String]) -> Set<String> {
+        let pattern = try! NSRegularExpression(pattern: #"%(?:(\d+)\$)?[-+ #0]*\d*(?:\.\d+)?(lld|ld|d|@|f|s|u)"#)
+        var found = Set<String>()
+        for value in values {
+            let text = value as NSString
+            for (index, match) in pattern.matches(in: value, range: NSRange(location: 0, length: text.length)).enumerated() {
+                let position = match.range(at: 1).location == NSNotFound ? String(index + 1) : text.substring(with: match.range(at: 1))
+                found.insert("\(position):\(text.substring(with: match.range(at: 2)))")
+            }
+        }
+        return found
     }
 
     private static func values(in node: Any) -> [String] {

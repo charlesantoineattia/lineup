@@ -7,7 +7,7 @@ import HubStore
 /// Réglages' own words (`Settings.xcstrings`), and the French names of the values it shows.
 enum SettingsCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Settings", locale: .hub)
+        String(localized: key, table: "Settings", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static var title: String { string("settings.title") }

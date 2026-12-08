@@ -1,4 +1,5 @@
 import Foundation
+import HubCore
 import SwiftUI
 
 extension Bundle {
@@ -9,7 +10,7 @@ extension Bundle {
 /// The shared words of `Common.xcstrings` (ARCHITECTURE §10). Features keep their own tables.
 public enum CommonCopy {
     public static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Common", bundle: .module, locale: .hub)
+        String(localized: key, table: "Common", bundle: Bundle.module.inAppLanguage, locale: .hub)
     }
 
     public static var cancel: String { string("common.cancel") }
@@ -60,13 +61,13 @@ public enum GrammaticalGender: Sendable {
 }
 
 extension Locale {
-    /// Dates, numbers and plurals are French whatever the device language (DESIGN §14).
-    public static let hub = Locale(identifier: "fr_FR")
+    /// Dates, numbers and plurals in the app's language, with the person's region (DESIGN §14).
+    public static var hub: Locale { HubLanguage.locale }
 }
 
 extension Text {
     /// A word of the shared `Common` table.
     public init(common key: LocalizedStringKey) {
-        self.init(key, tableName: "Common", bundle: .module)
+        self.init(key, tableName: "Common", bundle: Bundle.module.inAppLanguage)
     }
 }

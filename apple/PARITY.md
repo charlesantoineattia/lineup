@@ -142,8 +142,8 @@ the generic ones (aliases added there, nothing removed), and this app reads what
 - The earlier repository's CI checks that a pull request touching the app adds a TestFlight
   note (`testflight-notes`); here the notes file is kept by hand. Plan: the same job in
   `.github/workflows/apple.yml` once TestFlight builds come from this repository.
-- The interface is French only in both builds; the store texts are English and French. The
-  web app (`web/lineup`) speaks French and English, after the hub's language or the
-  device's choice ([lineup-web.md](../docs/lineup-web.md#language)): its English tables
-  (each feature's `copy.ts`) are the words to start from when this app gets an `en`
-  localisation, so both say the same thing.
+- The earlier build is French only; this one speaks French and English after the device's
+  language (ARCHITECTURE §11), with the web app's English words (each feature's `copy.ts`)
+  wherever both say the same thing. The web app follows the hub's language first
+  ([lineup-web.md](../docs/lineup-web.md#language)); the native app follows the device, as
+  iOS and macOS apps do. The quick reminders typed in the palette still parse French only.

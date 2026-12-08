@@ -197,7 +197,7 @@ struct AssistantCardTitle: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(ChatCopy.text("chat.assistant.card \(French.before(.de, name))"))
+        .accessibilityLabel(ChatCopy.text("chat.assistant.card \(AssistantName.of(name))"))
         .accessibilityValue(waits ? ChatCopy.string("chat.assistant.waits") : "")
         .accessibilityIdentifier("AssistantCardTitle")
     }
@@ -264,7 +264,7 @@ struct AssistantCardScreen: View {
             }
         }
         .settingsForm()
-        .navigationTitle(ChatCopy.text("chat.assistant.card \(French.before(.de, name))"))
+        .navigationTitle(ChatCopy.text("chat.assistant.card \(AssistantName.of(name))"))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

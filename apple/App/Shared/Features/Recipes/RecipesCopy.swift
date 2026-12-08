@@ -6,7 +6,7 @@ import HubDesign
 /// The words of Recettes, Guides, the overview and the cooking stepper (`Recipes.xcstrings`).
 enum RecipesCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Recipes", locale: .hub)
+        String(localized: key, table: "Recipes", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static func listTitle(_ kind: GuideKind) -> String {
@@ -95,10 +95,11 @@ enum RecipesCopy {
     static func outboxDelete(_ title: String) -> String { string("recipes.outbox.delete \(title)") }
     static var outboxAsk: String { string("recipes.outbox.ask") }
 
-    /// "1,5 portion", "2 portions": French counts below two in the singular.
+    /// "1,5 portion", "2 portions": French counts below two in the singular, other languages one only.
     static func portions(_ value: Double) -> String {
         let number = value.formatted(.number.precision(.fractionLength(0...2)).locale(.hub))
-        return value < 2 ? string("recipes.meal.portion.one \(number)") : string("recipes.meal.portion.other \(number)")
+        let singular = HubLanguage.isFrench ? value < 2 : value == 1
+        return singular ? string("recipes.meal.portion.one \(number)") : string("recipes.meal.portion.other \(number)")
     }
 
     /// "L’assistant cherche…", "2 nouvelles recettes de l’assistant", "L’assistant n’a pas pu répondre…".

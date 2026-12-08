@@ -1,12 +1,12 @@
 import Foundation
 
-/// The French words HubCore hands to the app, read from `Resources/Core.xcstrings`.
+/// The words HubCore hands to the app, read from `Resources/Core.xcstrings`.
 enum CoreText {
     static func string(_ value: String.LocalizationValue) -> String {
-        String(localized: value, table: "Core", bundle: .module, locale: french)
+        String(localized: value, table: "Core", bundle: Bundle.module.inAppLanguage, locale: locale)
     }
 
-    static let french = Locale(identifier: "fr_FR")
+    static var locale: Locale { HubLanguage.locale }
 
     static let separator = " · "
 }

@@ -5,7 +5,9 @@ options:
   bundleIdPrefix: org.example
   deploymentTarget: { iOS: "27.0", macOS: "27.0" }
   createIntermediateGroups: true
-  developmentLanguage: fr
+  # English is the fallback for a person whose languages the app does not speak; the
+  # catalogs keep French as their source language (ARCHITECTURE §11).
+  developmentLanguage: en
 configFiles: { Debug: Config/Debug.xcconfig, Release: Config/Release.xcconfig }
 settings:
   base:
@@ -96,6 +98,8 @@ targets:
     sources:
       - path: Extensions/NotificationService
         excludes: ["Info.plist"]
+      # App Intents and controls read their titles from the main bundle's Localizable table.
+      - App/Shared/Resources/Localizable.xcstrings
     dependencies:
       - { package: HubKit, product: HubCore }
       - { package: HubKit, product: HubAPI }
@@ -145,6 +149,7 @@ targets:
     sources:
       - path: Extensions/Widgets
         excludes: ["Support/**"]
+      - App/Shared/Resources/Localizable.xcstrings
     dependencies:
       - { package: HubKit, product: HubCore }
       - { package: HubKit, product: HubAPI }
@@ -165,6 +170,7 @@ targets:
     sources:
       - path: Extensions/Widgets
         excludes: ["Support/**", "LiveActivities/**"]
+      - App/Shared/Resources/Localizable.xcstrings
     dependencies:
       - { package: HubKit, product: HubCore }
       - { package: HubKit, product: HubAPI }
@@ -212,17 +218,17 @@ targets:
 schemes:
   WidgetSnapshots-iOS:
     build: { targets: { WidgetSnapshots-iOS: [test] } }
-    test: { targets: [WidgetSnapshots-iOS] }
+    test: { targets: [WidgetSnapshots-iOS], language: fr, region: FR }
   WidgetSnapshots-macOS:
     build: { targets: { WidgetSnapshots-macOS: [test] } }
-    test: { targets: [WidgetSnapshots-macOS] }
+    test: { targets: [WidgetSnapshots-macOS], language: fr, region: FR }
   Lineup-iOS:
     build: { targets: { Lineup-iOS: all } }
   Lineup-iOS-UITests:
     build: { targets: { Lineup-iOS: all, LineupUITests-iOS: [test] } }
-    test: { targets: [LineupUITests-iOS] }
+    test: { targets: [LineupUITests-iOS], language: fr, region: FR }
   Lineup-macOS:
     build: { targets: { Lineup-macOS: all } }
   Lineup-macOS-Snapshots:
     build: { targets: { Lineup-macOS: all } }
-    test: { targets: [MacSnapshots] }
+    test: { targets: [MacSnapshots], language: fr, region: FR }

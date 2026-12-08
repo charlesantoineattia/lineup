@@ -5,7 +5,7 @@ import HubDesign
 /// The runner's and the Bilan's words (`Runner.xcstrings`).
 enum RunnerCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Runner", locale: .hub)
+        String(localized: key, table: "Runner", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     /// "Gainage. 40 secondes", "Pompes. 12 répétitions".

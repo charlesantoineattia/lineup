@@ -5,6 +5,12 @@
       "comment" : "en: Lineup sends your data to your hub only. Your hub passes what you ask on to the AI model provider you chose there, with your own account.",
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup sends your data only to your hub. Your hub passes what you ask to the AI model provider you chose there, with your own account."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17,6 +23,12 @@
       "comment" : "en: Privacy policy",
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy policy"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29,6 +41,12 @@
       "comment" : "en: Help and contact",
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help and contact"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",

@@ -70,7 +70,7 @@ struct PortraitScreen: View {
 
     private var intro: String {
         switch scope {
-        case .all: NightCopy.string("night.portrait.intro \(French.before(.que, name))")
+        case .all: NightCopy.string("night.portrait.intro \(AssistantName.that(name))")
         case .facts: NightCopy.string("night.memory.footer")
         case .guesses: NightCopy.string("night.guesses.footer")
         }

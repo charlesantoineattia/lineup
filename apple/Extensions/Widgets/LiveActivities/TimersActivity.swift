@@ -1,5 +1,6 @@
 #if os(iOS)
     import ActivityKit
+    import HubCore
     import HubDesign
     import HubIntents
     import SwiftUI
@@ -12,6 +13,7 @@
             ActivityConfiguration(for: TimersActivityAttributes.self) { context in
                 let state = context.state.shown(isStale: context.isStale)
                 TimersActivityView(state: state)
+                    .environment(\.locale, HubLanguage.locale)
                     .activityBackgroundTint(state.backgroundTint)
                     .activitySystemActionForegroundColor(state.isRinging ? Color.hub.timerAlarm : Color.hub.tint)
                     .widgetURL(TimersActivityAttributes.url)

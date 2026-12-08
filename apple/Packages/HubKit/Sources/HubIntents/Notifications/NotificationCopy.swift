@@ -1,12 +1,13 @@
 import Foundation
 import HubAPI
+import HubCore
 import HubDesign
 
 /// The words of the notifications: buttons, the failure notice, outbox labels
 /// (`Notifications.xcstrings`, this target's bundle). The app and the extension read them here.
 public enum NotificationCopy {
     public static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Notifications", bundle: .module, locale: .hub)
+        String(localized: key, table: "Notifications", bundle: Bundle.module.inAppLanguage, locale: .hub)
     }
 
     /// The outbox line of a write sent from a notification: "Fait · Appeler le comptable".

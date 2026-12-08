@@ -7,7 +7,7 @@ import HubDesign
 /// shared `Formatters` ("hier", "le 24 novembre", "Cette nuit").
 enum NightCopy {
     static func string(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "Night", locale: .hub)
+        String(localized: key, table: "Night", bundle: Bundle.main.inAppLanguage, locale: .hub)
     }
 
     static var portraitTitle: String { string("night.portrait.title") }

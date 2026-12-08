@@ -1,6 +1,6 @@
 import Foundation
 
-/// Durations, clocks and French dates, as the guides web app wrote them.
+/// Durations, clocks and dates in the app's language, as the guides web app wrote them.
 public enum Formatters {
     /// `0:00`, `11:00`, `1:02:05`. Fractions round up, so `0:01` shows until the end.
     public static func clock(_ seconds: Double) -> String {
@@ -30,9 +30,20 @@ public enum Formatters {
             : CoreText.string("core.duration.hours \(hours)")
     }
 
-    /// `18 h 30`, `9 h 05`.
+    /// `18 h 30`, `9 h 05` in French; the platform's clock time elsewhere ("6:30 PM").
     public static func time(_ time: LocalTime) -> String {
-        CoreText.string("core.time.hours-minutes \(time.hour) \(time.minute)")
+        guard HubLanguage.isFrench else { return clockTime(time) }
+        return CoreText.string("core.time.hours-minutes \(time.hour) \(time.minute)")
+    }
+
+    /// A time of day as the locale writes it: "18:30", "6:30 PM".
+    public static func clockTime(_ time: LocalTime) -> String {
+        var style = Date.FormatStyle.dateTime.hour().minute()
+        style.locale = CoreText.locale
+        style.timeZone = .gmt
+        style.calendar = .gregorianGMT
+        let instant = LocalMoment(day: LocalDay(year: 2001, month: 1, day: 1), time: time).date(in: .gmt) ?? .distantPast
+        return instant.formatted(style)
     }
 
     /// "Aujourd'hui", "Hier", "Mardi 24 novembre", and the year outside today's.
@@ -92,7 +103,7 @@ public enum Formatters {
 
     private static func format(_ day: LocalDay, _ style: Date.FormatStyle) -> String {
         var style = style
-        style.locale = CoreText.french
+        style.locale = CoreText.locale
         style.timeZone = .gmt
         style.calendar = .gregorianGMT
         return day.noon(in: .gmt).formatted(style)

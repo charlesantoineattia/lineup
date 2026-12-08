@@ -67,17 +67,17 @@ public enum Routes {
     public enum Features {
         /// Every optional feature, its labels and notes in French (the app's language).
         public static func list() -> Endpoint<FeatureList> {
-            .get("/features", query: [QueryItem("lang", "fr")])
+            .get("/features", query: [QueryItem("lang", HubLanguage.code)])
         }
 
         /// Turns a feature on or off for every device; its data stays.
         public static func turn(_ name: String, on: Bool) -> Endpoint<FeatureAnswer> {
-            .send(.put, "/features/\(segment(name))", body: FeatureSwitch(on: on), query: [QueryItem("lang", "fr")])
+            .send(.put, "/features/\(segment(name))", body: FeatureSwitch(on: on), query: [QueryItem("lang", HubLanguage.code)])
         }
 
         /// What was chosen at setup and still needs an account, a key or a login (§2.6).
         public static func toConnect() -> Endpoint<ToConnectList> {
-            .get("/to-connect", query: [QueryItem("lang", "fr")])
+            .get("/to-connect", query: [QueryItem("lang", HubLanguage.code)])
         }
     }
 
@@ -85,12 +85,12 @@ public enum Routes {
     public enum MainChannels {
         /// Every chat the hub knows, and which are main; what they need in French.
         public static func get() -> Endpoint<HubCore.MainChannels> {
-            .get("/main-channels", query: [QueryItem("lang", "fr")])
+            .get("/main-channels", query: [QueryItem("lang", HubLanguage.code)])
         }
 
         /// The main chats, for every device: at least one, among the configured ones.
         public static func set(_ main: [String]) -> Endpoint<HubCore.MainChannels> {
-            .send(.put, "/main-channels", body: MainChannelsUpdate(main: main), query: [QueryItem("lang", "fr")])
+            .send(.put, "/main-channels", body: MainChannelsUpdate(main: main), query: [QueryItem("lang", HubLanguage.code)])
         }
     }
 

@@ -1,10 +1,11 @@
 import AVFoundation
 import Foundation
+import HubCore
 #if os(iOS)
 import UIKit
 #endif
 
-/// Spoken cues in fr-FR at a rate equivalent to 1.05 (DESIGN §7.3, §7.8, §13.3), through the
+/// Spoken cues in the app's language at a rate equivalent to 1.05 (DESIGN §7.3, §7.8, §13.3), through the
 /// system synthesizer. A new cue cuts the one still speaking. Skipped while VoiceOver runs:
 /// the ring announces the phase changes itself (DESIGN §14). The audio session is held through
 /// `CueAudioSession` from the first word until the synthesizer has finished or been cancelled.
@@ -14,7 +15,13 @@ final class Speech {
     var isEnabled = true
 
     private let synthesizer = AVSpeechSynthesizer()
-    private lazy var voice = AVSpeechSynthesisVoice(language: "fr-FR")
+    private lazy var voice = Self.defaultVoice
+
+    /// The person's own region's voice for the app's language, else any voice of that language.
+    static var defaultVoice: AVSpeechSynthesisVoice? {
+        AVSpeechSynthesisVoice(language: HubLanguage.locale.identifier(.bcp47))
+            ?? AVSpeechSynthesisVoice(language: HubLanguage.languageCode)
+    }
     private let session: CueAudioSession
     private let observer = Observer()
     /// Utterances queued and not yet finished or cancelled.
