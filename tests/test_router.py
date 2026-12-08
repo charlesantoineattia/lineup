@@ -107,8 +107,12 @@ def sent(route):
     return [(json.loads(c.request.content), c.request.headers) for c in route.calls]
 
 
+def make_livebox(http):
+    return Livebox(http, "pw", URL, retry_seconds=0)
+
+
 def tools(http, presence=None):
-    return {t.name: t for t in build_router_tools(Livebox(http, "pw", URL), TZ, presence)}
+    return {t.name: t for t in build_router_tools(make_livebox(http), TZ, presence)}
 
 
 @respx.mock
@@ -242,7 +246,7 @@ async def test_a_401_logs_in_again_and_a_second_refusal_is_an_error(ctx):
 async def test_the_context_is_reused_and_logged_in_once_for_concurrent_calls(ctx):
     route = box(*(devices_answer([PHONE], []) for _ in range(3)))
     async with httpx.AsyncClient() as http:
-        livebox = Livebox(http, "pw", URL)
+        livebox = make_livebox(http)
         await asyncio.gather(livebox.devices(active_only=True), livebox.devices(active_only=True))
         await livebox.devices(active_only=False)
 
@@ -264,11 +268,59 @@ async def test_a_refused_login_names_the_setting(ctx):
 
 
 @respx.mock
-async def test_an_unreachable_box_is_a_tool_error(ctx):
-    respx.post(WS).mock(side_effect=httpx.ConnectError("no route"))
+async def test_an_unreachable_box_is_a_tool_error_after_one_more_try(ctx):
+    route = respx.post(WS).mock(side_effect=httpx.ConnectError("no route"))
     async with httpx.AsyncClient() as http:
         with pytest.raises(ToolError, match="unreachable"):
             await tools(http)["who_is_home"].handler({"devices": ["x"]}, ctx)
+    assert route.call_count == 2
+
+
+@pytest.mark.parametrize("status", [502, 503, 504])
+@respx.mock
+async def test_a_gateway_error_is_tried_once_more(ctx, status):
+    route = box(httpx.Response(status), devices_answer([PHONE], []))
+    async with httpx.AsyncClient() as http:
+        result = await tools(http)["list_home_network_devices"].handler({}, ctx)
+
+    assert result["connected"] == 1
+    assert [body["method"] for body, _ in sent(route)] == ["createContext", "get", "get"]
+
+
+@respx.mock
+async def test_a_gateway_error_twice_is_a_tool_error(ctx):
+    route = box(httpx.Response(502), httpx.Response(502))
+    async with httpx.AsyncClient() as http:
+        with pytest.raises(ToolError, match="HTTP 502"):
+            await tools(http)["list_home_network_devices"].handler({}, ctx)
+    assert route.call_count == 3
+
+
+@respx.mock
+async def test_a_dropped_connection_is_tried_once_more(ctx):
+    answers = iter([httpx.ConnectError("proxy restarting"), login_ok(), devices_answer([], [])])
+
+    def answer(request):
+        reply = next(answers)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    route = respx.post(WS).mock(side_effect=answer)
+    async with httpx.AsyncClient() as http:
+        result = await tools(http)["list_home_network_devices"].handler({}, ctx)
+
+    assert result["connected"] == 0
+    assert route.call_count == 3
+
+
+@respx.mock
+async def test_other_errors_are_not_tried_again(ctx):
+    route = box(httpx.Response(500))
+    async with httpx.AsyncClient() as http:
+        with pytest.raises(ToolError, match="HTTP 500"):
+            await tools(http)["list_home_network_devices"].handler({}, ctx)
+    assert route.call_count == 2
 
 
 async def test_every_tool_only_reads_and_listing_names_taints():

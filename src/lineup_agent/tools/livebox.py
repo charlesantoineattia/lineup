@@ -32,6 +32,10 @@ _CLIENTS = '(edev || hnid || wifi_bridge) and .PhysAddress!=""'
 ALL_DEVICES = {"wifi": f"wifi && {_CLIENTS}", "eth": f"eth && {_CLIENTS}"}
 ACTIVE_DEVICES = {link: f".Active==true && {query}" for link, query in ALL_DEVICES.items()}
 _EXPIRED = (401, 403)
+# The proxy in front of the box: a gateway error or a dropped connection is usually gone a
+# second later. Every call here only reads, so one more try is safe.
+_RETRIED = (502, 503, 504)
+RETRY_SECONDS = 1.5
 _GUEST_INTERFACES = ("wlguest2", "wlguest5")
 # The box's date for "never".
 _NEVER_YEAR = 1
@@ -45,12 +49,14 @@ class Livebox:
         password: str,
         url: str = DEFAULT_URL,
         username: str = DEFAULT_USERNAME,
+        retry_seconds: float = RETRY_SECONDS,
     ) -> None:
         self._http = http
         self.admin_url = url.rstrip("/")
         self._endpoint = self.admin_url + "/ws"
         self._username = username
         self._password = password
+        self._retry_seconds = retry_seconds
         self._context: str | None = None
         self._cookies: dict[str, str] = {}
         self._lock = asyncio.Lock()
@@ -132,16 +138,33 @@ class Livebox:
         headers = {"Content-Type": CONTENT_TYPE, **headers}
         if self._cookies:
             headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in self._cookies.items())
-        try:
-            resp = await self._http.post(self._endpoint, json=body, headers=headers)
-        except httpx.HTTPError as exc:
-            raise ToolError(f"The Livebox is unreachable from here: {type(exc).__name__}.") from exc
+        resp = await self._post(body, headers)
         # Set by hand: the box names its cookie "<serial>/sessid", which cookie jars may refuse.
         for header in resp.headers.get_list("set-cookie"):
             name, sep, value = header.split(";", 1)[0].partition("=")
             if sep and name.strip():
                 self._cookies[name.strip()] = value.strip()
         return resp
+
+    async def _post(self, body: dict[str, Any], headers: dict[str, str]) -> httpx.Response:
+        """One more try, after a short pause, when the proxy or the box hiccups."""
+        try:
+            resp = await self._http.post(self._endpoint, json=body, headers=headers)
+            if resp.status_code not in _RETRIED:
+                return resp
+        except httpx.TransportError:
+            pass
+        except httpx.HTTPError as exc:
+            raise _unreachable(exc) from exc
+        await asyncio.sleep(self._retry_seconds)
+        try:
+            return await self._http.post(self._endpoint, json=body, headers=headers)
+        except httpx.HTTPError as exc:
+            raise _unreachable(exc) from exc
+
+
+def _unreachable(exc: httpx.HTTPError) -> ToolError:
+    return ToolError(f"The Livebox is unreachable from here: {type(exc).__name__}.")
 
 
 def connect(http: httpx.AsyncClient, account: RouterAccount) -> Livebox:

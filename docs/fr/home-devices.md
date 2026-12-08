@@ -661,7 +661,9 @@ L'agent peut aussi remarquer tout seul que vous êtes parti, de deux façons, to
   `DEPARTURE_WIFI_POLL_SECONDS` (2 minutes), seulement entre `DEPARTURE_WIFI_FROM_HOUR` et
   `DEPARTURE_WIFI_TO_HOUR` (de 8 h à 22 h), car un téléphone en veille lâche aussi le Wi-Fi,
   et seulement une fois que le téléphone a été vu sur le Wi-Fi depuis le démarrage de
-  l'agent.
+  l'agent. Une Livebox qui ne répond pas est interrogée une fois de plus une seconde après ;
+  injoignable pendant 30 minutes dans ces heures-là, l'agent vous dit une fois que ce
+  secours est en pause, et une fois encore quand la box répond de nouveau.
 
 La vérification est alors dite dans votre discussion, sinon par ntfy (il faut l'un des
 deux), chaque correction attendant votre oui là-bas comme plus haut. Avec l'une ou l'autre
