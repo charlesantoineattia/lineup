@@ -1,12 +1,11 @@
 import base64
 import json
 import stat
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
 import respx
+from conftest import NOW, pin_clock
 from test_config_crypt import KEY
 
 from lineup_agent.config_crypt import ConfigCrypt
@@ -17,13 +16,19 @@ from lineup_agent.tools import (
     ToolContext,
     ToolError,
     ToolRegistry,
+    assistant_notes,
     build_assistant_note_tools,
 )
 from lineup_agent.tools.assistant_notes import slugify
 from lineup_agent.tools.github import API_URL
 
 CONTENTS = f"{API_URL}/repos/me/config/contents"
-TODAY = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")
+TODAY = NOW.strftime("%Y-%m-%d")
+
+
+@pytest.fixture(autouse=True)
+def _one_day(monkeypatch):
+    pin_clock(monkeypatch, assistant_notes)
 
 
 def tools(http, language="en", crypt=None):

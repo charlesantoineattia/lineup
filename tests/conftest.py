@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import copy
-from datetime import datetime
+from datetime import UTC, datetime
+from types import ModuleType
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -43,6 +44,23 @@ STATES = [
     },
     {"entity_id": "weather.home", "state": "sunny", "attributes": {"friendly_name": "Weather"}},
 ]
+
+
+# One instant for the whole run: a day written down when a test module is imported is the
+# day the code dates things with, even when the run crosses midnight.
+NOW = datetime.now(UTC)
+
+
+def pin_clock(monkeypatch, *modules: ModuleType, at: datetime = NOW) -> None:
+    """``datetime.now`` inside these modules answers ``at``, in the zone asked for."""
+
+    class Pinned(datetime):
+        @classmethod
+        def now(cls, tz=None):  # type: ignore[override]
+            return at.astimezone(tz) if tz else at.astimezone().replace(tzinfo=None)
+
+    for module in modules:
+        monkeypatch.setattr(module, "datetime", Pinned)
 
 
 @pytest.fixture(autouse=True)

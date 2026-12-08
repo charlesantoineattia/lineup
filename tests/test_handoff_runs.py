@@ -5,12 +5,11 @@ import base64
 import json
 import shutil
 import subprocess
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
 import respx
+from conftest import NOW, pin_clock
 
 from lineup_agent import main
 from lineup_agent.conversations import Conversation
@@ -29,15 +28,24 @@ from lineup_agent.tools import (
     ToolContext,
     ToolError,
     ToolRegistry,
+    assistant_notes,
     build_assistant_note_tools,
     build_handoff_run_tools,
+    handoff_runs,
 )
 from lineup_agent.tools.assistant_notes import with_field
 from lineup_agent.tools.assistant_reminders import parse
 from lineup_agent.tools.github import API_URL
 
 CONTENTS = f"{API_URL}/repos/me/config/contents"
-TODAY = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")
+TODAY = NOW.strftime("%Y-%m-%d")
+
+
+@pytest.fixture(autouse=True)
+def _one_day(monkeypatch):
+    pin_clock(monkeypatch, assistant_notes, handoff_runs)
+
+
 MACHINES = [
     {"type": "file", "path": "machines/mac.json", "sha": "a"},
     {"type": "file", "path": "machines/windows.json", "sha": "b"},
