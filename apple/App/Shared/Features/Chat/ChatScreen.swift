@@ -29,9 +29,7 @@ struct ChatScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                if column != .detail {
-                    ToolbarItem(placement: .primaryAction) { AssistantMenu() }
-                }
+                ToolbarItem(placement: .primaryAction) { AssistantMenu(showsScreens: column != .detail) }
             }
             .task { await store.load() }
             .onAppear { store.open() }
@@ -223,25 +221,34 @@ private struct OthersWaitingBanner: View {
     }
 }
 
-/// Portrait, Rêves, Relances, Sentinelle and Autorisations, from the bar of the assistant's tab.
+/// "Parler avec Siri", then Portrait, Rêves, Relances, Sentinelle and Autorisations from the bar
+/// of the assistant's tab (on the Mac they have their own sidebar item).
 private struct AssistantMenu: View {
+    let showsScreens: Bool
     @Environment(HubCapabilities.self) private var capabilities
     @Environment(Router.self) private var router
+    @State private var showsSiri = false
 
     var body: some View {
-        let screens = AssistantScreen.offered(by: capabilities)
-        if !screens.isEmpty {
-            Menu {
-                ForEach(screens, id: \.self) { screen in
-                    Button {
-                        router.open(.settings(screen.route))
-                    } label: {
-                        screen.label
+        let screens = showsScreens ? AssistantScreen.offered(by: capabilities) : []
+        Menu {
+            Button(ChatCopy.text("chat.siri.menu \(capabilities.assistantName)"), systemImage: "mic.badge.plus") {
+                showsSiri = true
+            }
+            if !screens.isEmpty {
+                Section {
+                    ForEach(screens, id: \.self) { screen in
+                        Button {
+                            router.open(.settings(screen.route))
+                        } label: {
+                            screen.label
+                        }
                     }
                 }
-            } label: {
-                Label(ChatCopy.string("chat.menu.more"), systemImage: "ellipsis.circle")
             }
+        } label: {
+            Label(ChatCopy.string("chat.menu.more"), systemImage: "ellipsis.circle")
         }
+        .sheet(isPresented: $showsSiri) { SiriGuideSheet() }
     }
 }

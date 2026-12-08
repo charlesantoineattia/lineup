@@ -20,6 +20,11 @@ LINEUP_ID_PREFIX = lineup
 LINEUP_LINK_HOST = lineup-agent.tech
 LINEUP_UNIVERSAL_LINKS = NO
 
+// Optional: the assistant's name as a synonym of the app's name for Siri, so "Dis Siri,
+// demande à <name>" works like "… à Lineup" (Config/assistant-name.sh, INAlternativeAppNames).
+// Siri reads it from the Info.plist, so it is fixed per build; empty leaves it out.
+LINEUP_ASSISTANT_NAME =
+
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 

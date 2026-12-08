@@ -1,0 +1,36 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "Demande à ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ask ${applicationName}" } }
+      }
+    },
+    "Demander à ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Send a message with ${applicationName}" } }
+      }
+    },
+    "Dis à ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tell ${applicationName}" } }
+      }
+    },
+    "Message pour ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Message for ${applicationName}" } }
+      }
+    },
+    "Écrire à l'assistant dans ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Write to the assistant in ${applicationName}" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

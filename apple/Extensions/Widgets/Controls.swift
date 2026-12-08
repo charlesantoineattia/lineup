@@ -42,6 +42,19 @@ struct ResumeWorkoutControl: ControlWidget {
     }
 }
 
+/// "Parler à <name>": the chat, a voice message already recording.
+struct TalkControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: HubIntents.Control.talk) {
+            ControlWidgetButton(action: TalkToAssistantIntent()) {
+                Label(WidgetCopy.string("widgets.control.talk \(AssistantName.saved)"), systemImage: "waveform")
+            }
+        }
+        .displayName(LocalizedStringResource("Parler à l’assistant"))
+        .description(LocalizedStringResource("Ouvre la discussion, micro ouvert."))
+    }
+}
+
 struct TimerControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: HubIntents.Control.timer) {

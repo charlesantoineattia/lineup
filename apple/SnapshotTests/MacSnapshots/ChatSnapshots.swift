@@ -63,6 +63,12 @@ final class ChatSnapshots: XCTestCase {
         try snapshotView(phone(model, .waiting(thread: "whatsapp")), named: "chat-whatsapp-waiting", size: CGSize(width: 560, height: 460))
     }
 
+    /// "Parler à <name> avec Siri": the phrases that work, then the steps for the name.
+    func testSheetForSiri() throws {
+        let model = loaded()
+        try snapshotView(SiriGuideSheet().lineupEnvironment(model), named: "chat-siri-guide", size: CGSize(width: 520, height: 620))
+    }
+
     func testEmptyThread() throws {
         let model = loaded(MockOptions(scenario: .empty, clock: .fixed(MockOptions.fixedNow)))
         try snapshotView(phone(model), named: "chat-phone-empty", size: CGSize(width: 393, height: 700))

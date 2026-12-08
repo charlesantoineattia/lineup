@@ -1,15 +1,48 @@
-# Siri Shortcut
+# Siri
 
 | | |
 |---|---|
-| **What it does** | Talk to the assistant with Siri on an iPhone, a HomePod, a Mac or CarPlay; briefings and a "leaving home" check as Shortcuts. |
-| **What you need** | The agent reachable from the phone ([setup.md, step 4](setup.md#4-reaching-the-agent)); a Mac to build the Shortcuts in one command, or ten minutes in the Shortcuts app. |
-| **Settings** | None on the agent's side beyond `AGENT_API_TOKEN` and `ASSISTANT_NAME`. |
-| **Check it works** | "Hey Siri, <assistant name>" → "Yes?" → your request → a spoken reply. |
-| **Verified** | Not run against the real service yet: `scripts/build_shortcuts.py` needs macOS, which was not at hand. |
+| **What it does** | Talk to the assistant with Siri on an iPhone, an iPad, a Mac, a HomePod or CarPlay; briefings and a "leaving home" check as Shortcuts. |
+| **What you need** | The Lineup app paired with the hub, its chat on ([hub-api.md §20](hub-api.md#20-chat)). Without the app: the agent reachable from the phone ([setup.md, step 4](setup.md#4-reaching-the-agent)) and a Shortcut (below). |
+| **Settings** | None on the agent's side; `ASSISTANT_NAME` is the name the app says. Optional, in the app's build: `LINEUP_ASSISTANT_NAME`. |
+| **Check it works** | "Hey Siri, ask Lineup" → "What do you want to tell <name>?" → your request → a spoken reply, and the exchange in the app's chat. |
+| **Verified** | The app's intent is tested against the hub's mock (send, bounded wait, reply, long turn, no network) and builds for iOS and macOS; the phrases and the name synonym were not tried with Siri on a device. The Shortcut path below was not run against the real service: `scripts/build_shortcuts.py` needs macOS, which was not at hand. |
 
 Siri can't pass free text in its trigger phrase, so the exchange is two steps:
-"Hey Siri, <assistant name>" → "Yes?" → your request → spoken reply.
+"Hey Siri, ask Lineup" → "What do you want to tell <name>?" → your request → spoken reply.
+
+## With the Lineup app
+
+The app gives Siri an action, **Envoyer un message à l'assistant** (*Send a message to the
+assistant*), with ready phrases that need no setup: "Dis Siri, demande à Lineup", "Dis à
+Lineup", "Message pour Lineup"; in English "Ask Lineup", "Tell Lineup", "Message for
+Lineup". The same action runs from the Shortcuts app, Spotlight and the Action button, on
+the iPhone, the iPad and the Mac.
+
+- The message goes to the app's chat, as if typed there. Siri waits up to 20 seconds and
+  reads the reply; a longer one arrives in the app, with a notification.
+- Actions the assistant proposes are never approved by voice. Siri says how many wait and
+  offers to open the chat on their card, where each one is ticked by hand.
+- From the Lock Screen Siri sends the message; whether it reads the reply follows the app's
+  "Masquer les titres" setting.
+- The control **Parler à <name>** (Control Center, the Lock Screen, the Action button)
+  opens the chat with a voice message already recording.
+
+**Saying the assistant's name.** Apple only lets an app's phrases name the app. Two ways
+around it:
+
+1. In the app's build, set `LINEUP_ASSISTANT_NAME` (in `apple/Config/Signing.xcconfig`, or the
+   Xcode Cloud workflow's environment): the name becomes a synonym of "Lineup" for Siri, and
+   "Hey Siri, ask <name>" works. It is fixed at build time.
+2. Without rebuilding: in the app, the chat's menu › **Parler à <name> avec Siri** shows the
+   steps: in the Shortcuts app, a new shortcut with the action *Envoyer un message à
+   l'assistant*, named after the assistant; then "Hey Siri, <name>" runs it. No app can
+   create that shortcut for you.
+
+## Without the app: a Shortcut calling the agent
+
+The rest of this page builds Shortcuts that call the agent's API directly (`/v1/ask`), for a
+HomePod, CarPlay, or a phone without the app. They keep working alongside the app.
 
 ## Ready-made Shortcuts (macOS)
 

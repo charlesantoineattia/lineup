@@ -14,10 +14,19 @@ struct LineupShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Ce qui m'attend",
             systemImageName: "tray.full")
+        // Siri asks what to say: a phrase cannot carry free text. The phrases are translated in
+        // AppShortcuts.xcstrings; the app's name has a synonym when the build sets
+        // LINEUP_ASSISTANT_NAME ("Dis Siri, demande à <name>").
         AppShortcut(
             intent: AskAssistantIntent(),
-            phrases: ["Demander à \(.applicationName)", "Écrire à l'assistant dans \(.applicationName)"],
-            shortTitle: "Demander",
+            phrases: [
+                "Demande à \(.applicationName)",
+                "Dis à \(.applicationName)",
+                "Message pour \(.applicationName)",
+                "Demander à \(.applicationName)",
+                "Écrire à l'assistant dans \(.applicationName)",
+            ],
+            shortTitle: "Message à l’assistant",
             systemImageName: "bubble.left.and.text.bubble.right")
         AppShortcut(
             intent: MealPhotoIntent(),

@@ -21,6 +21,7 @@ public enum HubIntents {
         public static var newReminder: String { LineupIdentity.scoped("control.new-reminder") }
         public static var resumeWorkout: String { LineupIdentity.scoped("control.resume-workout") }
         public static var timer: String { LineupIdentity.scoped("control.timer") }
+        public static var talk: String { LineupIdentity.scoped("control.talk") }
     }
 }
 

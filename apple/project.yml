@@ -51,6 +51,12 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: Lineup
         CODE_SIGN_ENTITLEMENTS: $(LINEUP_IOS_ENTITLEMENTS_$(LINEUP_UNIVERSAL_LINKS))
         TARGETED_DEVICE_FAMILY: "1"
+    postBuildScripts:
+      - &assistantSynonym
+        name: Assistant name as a Siri synonym
+        script: sh "$SRCROOT/Config/assistant-name.sh"
+        inputFiles: ["$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)"]
+        basedOnDependencyAnalysis: false
   Lineup-macOS:
     type: application
     platform: macOS
@@ -81,6 +87,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: Lineup
         CODE_SIGN_ENTITLEMENTS: $(LINEUP_MAC_ENTITLEMENTS_$(LINEUP_SIGNED)_$(LINEUP_UNIVERSAL_LINKS))
         ENABLE_HARDENED_RUNTIME: YES
+    postBuildScripts:
+      - *assistantSynonym
   # A18: rewrites Azure DevOps pushes and picks a reminder's buttons before a push shows (ARCHITECTURE §8).
   HubNotificationService:
     type: app-extension

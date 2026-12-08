@@ -1,5 +1,6 @@
 import HubCore
 import HubDesign
+import HubIntents
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -13,6 +14,7 @@ struct ChatComposer: View {
     @Environment(ChatStore.self) private var store
     @Environment(HubCapabilities.self) private var capabilities
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @State private var draft = ""
     @State private var attachments: [ChatStore.Attachment] = []
     @State private var notice: String?
@@ -93,6 +95,11 @@ struct ChatComposer: View {
                 .ignoresSafeArea()
             }
         #endif
+        .onAppear(perform: recordIfAsked)
+        .onChange(of: scenePhase) { _, phase in if phase == .active { recordIfAsked() } }
+        .onReceive(NotificationCenter.default.publisher(for: PendingLink.didPost)) { _ in
+            Task { @MainActor in recordIfAsked() }
+        }
         .alert(ChatCopy.string("chat.voice.record"), isPresented: $micDenied) {
             Button(ChatCopy.string("chat.voice.open_settings")) { openSettings() }
             Button(CommonCopy.cancel, role: .cancel) {}
@@ -248,6 +255,13 @@ struct ChatComposer: View {
         notice = nil
         sendTrigger += 1
         Task { await store.send(text: text, attachments: files) }
+    }
+
+    /// "Parler à l’assistant" (a control, the Action button) opened the chat: a hands-free
+    /// voice message starts at once.
+    private func recordIfAsked() {
+        guard offersVoice, !recorder.isActive, VoiceRequest.take() else { return }
+        beginRecording(locked: true)
     }
 
     private func beginRecording(locked: Bool) {

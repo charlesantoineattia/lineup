@@ -18,6 +18,8 @@ public enum HubLinks {
     public static func guide(_ id: String) -> URL { link("guide/\(segment(id))") }
     public static func workout(guideID: String, session: Int) -> URL { link("workout/\(segment(guideID))/\(session)") }
     public static var timers: URL { link("timers") }
+    /// The app's chat with the assistant.
+    public static var chat: URL { link("chat") }
     public static var today: URL { link("today") }
 
     public enum Capture: String, Sendable {
@@ -63,6 +65,27 @@ public enum HubLinks {
 
     private static func segment(_ id: String) -> String {
         id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#"))) ?? id
+    }
+}
+
+/// "Parler à l’assistant" asked for a voice message: the chat opens recording. Kept apart from
+/// the link on purpose, so no link (a message, a web page) can turn the microphone on: only
+/// the control or the Action button, through this flag, within a few seconds.
+public enum VoiceRequest {
+    private static let key = "lineup.voice-request.at"
+    private static let lifetime: TimeInterval = 30
+
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: StorageLocation.appGroup) }
+
+    public static func post(at now: Date = Date()) {
+        defaults?.set(now, forKey: key)
+    }
+
+    /// Whether a recording was asked for just now; answers once.
+    public static func take(at now: Date = Date()) -> Bool {
+        guard let defaults, let at = defaults.object(forKey: key) as? Date else { return false }
+        defaults.removeObject(forKey: key)
+        return now.timeIntervalSince(at) < lifetime && now >= at
     }
 }
 

@@ -12,9 +12,9 @@ struct IdentityKindsTests {
                 == ["lineup.attention", "lineup.reminders", "lineup.meals", "lineup.workout"])
         #expect(
             [HubIntents.Control.mealPhoto, HubIntents.Control.newReminder, HubIntents.Control.resumeWorkout,
-             HubIntents.Control.timer]
+             HubIntents.Control.timer, HubIntents.Control.talk]
                 == ["lineup.control.meal-photo", "lineup.control.new-reminder", "lineup.control.resume-workout",
-                    "lineup.control.timer"])
+                    "lineup.control.timer", "lineup.control.talk"])
         #expect(SpotlightIndexer.indexName == "lineup")
     }
 }
