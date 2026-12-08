@@ -1,0 +1,14 @@
+# The setup page (scripts/setup_web.py) wrote its answers, or setup is done: lineup apply
+# moves them into .env and starts the agent, then removes the page (deploy/install.sh
+# installs it).
+[Unit]
+Description=Lineup: what the setup page wrote
+
+[Path]
+PathExists=/var/lib/lineup/setup/drop/apply.env
+PathExists=/var/lib/lineup/setup/drop/done
+PathExists=/var/lib/lineup/setup/drop/pair-request
+PathExists=/var/lib/lineup/setup/drop/pair-seen
+
+[Install]
+WantedBy=multi-user.target

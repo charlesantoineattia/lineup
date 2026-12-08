@@ -53,8 +53,28 @@ def test_the_cloud_config_parses_and_holds_no_secret():
 
 def test_the_install_reads_only_its_own_settings_from_the_cloud_config():
     script = (DEPLOY / "install.sh").read_text()
-    read = re.search(r"grep -E '\^LINEUP_\(([A-Z|]+)\)=", script)
-    assert read and set(read.group(1).split("|")) == {"DIR", "REPO", "REF", "SWAP"}
+    read = re.search(r"grep -E '\^\(LINEUP_\(([A-Z_|]+)\)\|ACME_CA\)=", script)
+    assert read and set(read.group(1).split("|")) == {
+        "DIR",
+        "REPO",
+        "REF",
+        "SWAP",
+        "ADDRESS",
+        "SETUP_HASH",
+    }
+
+
+def test_root_never_writes_into_the_pages_folder_nor_copies_its_answers():
+    """deploy/setup_drop.py reads drop/ as hostile; the helper writes only to status/."""
+    script = (DEPLOY / "lineup").read_text()
+    assert "setup_drop.py apply" in script and "setup_drop.py code" in script
+    code = [line for line in script.splitlines() if not line.lstrip().startswith("#")]
+    assert not [line for line in code if re.search(r'>>?\s*"?\$DROP', line)]
+    assert not [line for line in code if re.search(r"(cat|cp|install|mv)\b[^\n]*\$DROP/", line)]
+    unit = (DEPLOY / "lineup-apply.path").read_text()
+    assert "/var/lib/lineup/setup/drop/apply.env" in unit
+    compose = (ROOT / "compose" / "deploy.yml").read_text()
+    assert "setup}/status:/status:ro" in compose and "setup}/drop:/state" in compose
 
 
 def test_the_service_runs_the_command_the_install_links():

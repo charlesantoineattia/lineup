@@ -1,0 +1,76 @@
+# A server installed by deploy/install.sh (docs/install.md): Caddy with HTTPS for the
+# server's address from the first boot, an IP address included (deploy/Caddyfile), and the
+# setup page until setup is done. The page runs in a bare Python image with the code
+# mounted read-only, so it opens while the agent's image is still being built; deploy/lineup
+# starts it (profile "setup") and removes it once setup is done.
+services:
+  agent:
+    environment:
+      # X-Forwarded-For is taken from Caddy only, at its fixed address below; Caddy sets it
+      # to the caller's own address (deploy/Caddyfile), so the pairing limit counts real
+      # callers. The agent's port stays on 127.0.0.1, where a caller is the Docker gateway,
+      # never trusted.
+      FORWARDED_ALLOW_IPS: 10.89.231.10
+
+  caddy:
+    image: caddy:2
+    networks:
+      default:
+        ipv4_address: 10.89.231.10
+    environment:
+      AGENT_DOMAIN: ${AGENT_DOMAIN:?Set AGENT_DOMAIN in .env}
+      # Another ACME directory than Let's Encrypt's, e.g. a test CA.
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+  setup:
+    image: python:3.13-slim
+    profiles: [setup]
+    user: "10001:10001"
+    command:
+      - python
+      - -I
+      - /app/scripts/setup_web.py
+      - --state
+      - /state
+      - --address
+      - ${AGENT_DOMAIN:?Set AGENT_DOMAIN in .env}
+      - --status
+      - /status
+      - --given-hash
+      - /status/given.sha256
+      - --trust-proxy
+      - 10.89.231.10
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./src:/app/src:ro
+      # The one folder it writes, read by root as hostile (deploy/setup_drop.py); root's
+      # own folder next to it is only read.
+      - ${LINEUP_SETUP_STATE:-/var/lib/lineup/setup}/drop:/state
+      - ${LINEUP_SETUP_STATE:-/var/lib/lineup/setup}/status:/status:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Exits for good once setup is done: not started again, even at the next boot.
+    restart: on-failure
+
+networks:
+  # A fixed subnet, so that Caddy's address (the only proxy trusted) is known in advance;
+  # every other container gets an address from the upper half only, so none can take it.
+  default:
+    ipam:
+      config:
+        - subnet: 10.89.231.0/24
+          ip_range: 10.89.231.128/25
+
+volumes:
+  caddy_data:
+  caddy_config:

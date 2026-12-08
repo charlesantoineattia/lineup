@@ -1,17 +1,29 @@
 #!/bin/sh
 # Lineup on a server installed by deploy/install.sh (docs/install.md). Run as root:
-#   lineup setup       the questions (scripts/setup.py, writes .env), then start
-#   lineup start       start what is set up (lineup.service runs it at every boot)
-#   lineup stop        stop it
-#   lineup status      what runs, and whether the agent answers
-#   lineup logs        the agent's log (follows it; Ctrl-C to stop)
-#   lineup update      fetch the newest code of the branch or release, rebuild, restart
-#   lineup configured  exit 0 once .env is written
+#   lineup setup             open the setup page in the browser (an hour), then start
+#   lineup setup --new-code  the same with a new setup code (the old one is dead)
+#   lineup setup --terminal  the same questions here instead (scripts/setup.py)
+#   lineup setup --reopen    the page again on a set-up server (its .env kept aside)
+#   lineup setup-close       close the setup page now (done by itself 30 min after setup)
+#   lineup start             start what is set up (lineup.service runs it at every boot)
+#   lineup stop              stop it
+#   lineup status            what runs, and whether the agent answers
+#   lineup logs              the agent's log (follows it; Ctrl-C to stop)
+#   lineup update            fetch the newest code of the branch, rebuild, restart
+#   lineup configured        exit 0 once .env is written
 set -eu
 
 CONF=/etc/lineup/lineup.conf
+# Root's own; the page's container (uid 10001) writes only into drop/, which root reads as
+# hostile (deploy/setup_drop.py), and only reads status/.
+STATE=/var/lib/lineup/setup
+DROP=$STATE/drop
+STATUS=$STATE/status
+PAGE_UID=10001
 if [ -r "$CONF" ]; then
   LINEUP_DIR=$(sed -n 's/^LINEUP_DIR=//p' "$CONF")
+  LINEUP_ADDRESS=$(sed -n 's/^LINEUP_ADDRESS=//p' "$CONF")
+  ACME_CA=$(sed -n 's/^ACME_CA=//p' "$CONF")
 fi
 LINEUP_DIR=${LINEUP_DIR:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}
 cd "$LINEUP_DIR"
@@ -48,11 +60,62 @@ start() {
     return 0
   fi
   if [ "${1:-}" = --build ]; then
-    scripts/dc up -d --build --remove-orphans
+    scripts/dc up -d --build
   else
     # At boot: the images are there; a missing one (a first start cut short) is built.
-    scripts/dc up -d --remove-orphans || scripts/dc up -d --build --remove-orphans
+    scripts/dc up -d || scripts/dc up -d --build
   fi
+}
+
+# The setup page's stack: Caddy and the page, before .env exists.
+setup_compose() {
+  [ -n "${LINEUP_ADDRESS:-}" ] || fail "no address for this server in $CONF (LINEUP_ADDRESS)"
+  AGENT_DOMAIN=$LINEUP_ADDRESS ACME_CA=${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory} \
+    LINEUP_SETUP_STATE=$STATE docker compose -f docker-compose.yml -f compose/deploy.yml \
+    --profile setup "$@"
+}
+
+open_page() {
+  # $1: "fresh" forgets the last opening (its tries, its window, a secret made in a
+  # browser) and makes a new code here.
+  if [ "${1:-}" = fresh ]; then
+    rm -rf "$DROP"
+    rm -f "$STATUS/given.sha256" "$STATUS/apply-status"
+  fi
+  install -d -m 755 -o root -g root "$STATE"
+  # Root's answers to the page (its pairing code): root and the page's group only.
+  install -d -m 750 -o root -g "$PAGE_UID" "$STATUS"
+  [ -d "$DROP" ] && [ ! -L "$DROP" ] || { rm -f "$DROP"; install -d -m 700 -o "$PAGE_UID" -g "$PAGE_UID" "$DROP"; }
+  # Compose reads .env even for the page: an empty one, root's only, until setup fills it.
+  [ -e .env ] || install -m 600 /dev/null .env
+  setup_compose up -d --force-recreate setup caddy >/dev/null 2>&1 \
+    || setup_compose up -d --force-recreate setup caddy
+  tries=0
+  until [ -s "$DROP/state.json" ] || [ "$tries" -ge 30 ]; do
+    tries=$((tries + 1))
+    sleep 1
+  done
+  say "the setup page is open for an hour:  https://$LINEUP_ADDRESS/setup"
+  if code=$(python3 deploy/setup_drop.py code --drop "$DROP" 2>/dev/null); then
+    say "its setup code (typed on the page; also in  sudo lineup setup-code):  $code"
+  fi
+  say "the browser may say the connection failed for a minute or two, while the address"
+  say "gets its certificate: reload then."
+}
+
+close_page() {
+  # The page and what it could write go; root's mark that answers were taken stays.
+  setup_compose rm -sf setup >/dev/null 2>&1 || true
+  rm -rf "$DROP"
+  rm -f "$STATUS/pair.json" "$STATUS/pair-count" "$STATUS/given.sha256" "$STATUS/apply-status"
+}
+
+close_later() {
+  # Root closes the page at the end of the pairing window (setup_drop.PAIRING_WINDOW),
+  # whatever the page does or says.
+  systemd-run --quiet --collect --on-active=1800 --unit="lineup-setup-close-$(date +%s)" \
+    "$(readlink -f "$0")" setup-close >/dev/null 2>&1 \
+    || say "could not schedule the page's closing: run  sudo lineup setup-close  in 30 minutes"
 }
 
 command=${1:-status}
@@ -62,26 +125,112 @@ case "$command" in
     ;;
   setup)
     need_root setup
-    if configured; then
-      say "already set up. The wizard can add features to it (choose add), or start over."
+    case "${2:-}" in
+      --terminal)
+        python3 scripts/setup.py --env .env
+        chmod 600 .env 2>/dev/null || true
+        configured || fail "no .env written: nothing started. Run sudo lineup setup again."
+        say "building and starting (the first build takes a few minutes)"
+        start --build
+        if wait_healthy 60; then say "the agent answers."; else fail "no answer yet: sudo lineup logs"; fi
+        ;;
+      --new-code | "")
+        if configured || [ -e "$STATUS/applied" ]; then
+          say "already set up. To add features: sudo lineup setup --terminal (choose add);"
+          say "to answer the page's questions again from the start: sudo lineup setup --reopen"
+          exit 0
+        fi
+        if [ "${2:-}" = --new-code ]; then open_page fresh; else open_page; fi
+        ;;
+      --reopen)
+        # The owner's own choice, on the server: the old .env is kept aside, the page
+        # opens again with a new code and takes answers once more.
+        if [ -e .env ]; then
+          kept=".env.before-reopen-$(date -u +%Y%m%dT%H%M%SZ)"
+          mv .env "$kept"
+          chmod 600 "$kept"
+          say "the current settings are kept in $LINEUP_DIR/$kept"
+        fi
+        rm -f "$STATUS/applied" "$STATUS/pair.json" "$STATUS/pair-count"
+        open_page fresh
+        ;;
+      *) fail "unknown: lineup setup $2" ;;
+    esac
+    ;;
+  setup-code)
+    need_root setup-code
+    if ! python3 deploy/setup_drop.py code --drop "$DROP" 2>/dev/null; then
+      say "no code made on this server (the page was opened from a link, or is closed):"
+      say "sudo lineup setup --new-code makes one"
     fi
-    python3 scripts/setup.py --env .env
-    chmod 600 .env 2>/dev/null || true
-    configured || fail "no .env written: nothing started. Run sudo lineup setup again."
-    say "building and starting (the first build takes a few minutes)"
-    start --build
-    if wait_healthy 60; then
-      say "the agent answers."
-    else
-      fail "the agent does not answer yet: sudo lineup logs says why."
+    ;;
+  apply)
+    # Run by lineup-apply.path when the setup page wrote its answers, then when it is done.
+    # Status and log go to root's own folder; .env is written by setup_drop.py from the
+    # checked answers, never copied.
+    need_root apply
+    if [ -e "$DROP/apply.env" ] || [ -L "$DROP/apply.env" ]; then
+      if [ -e "$STATUS/applied" ]; then
+        # Taken once already: a later one is refused, whoever wrote it.
+        rm -f "$DROP/apply.env"
+        say "refused: the setup page's answers were applied once already ($(cat "$STATUS/applied"));"
+        say "to change them: sudo lineup setup --terminal, or start over: sudo lineup setup --reopen"
+        echo "refused a second apply.env at $(date -u +%FT%TZ)" >>"$STATUS/apply.log"
+      else
+        echo building >"$STATUS/apply-status"
+        if python3 deploy/setup_drop.py apply --drop "$DROP" --address "$LINEUP_ADDRESS" \
+          ${ACME_CA:+--acme-ca "$ACME_CA"} --out "$LINEUP_DIR/.env" --marker "$STATUS/applied" \
+          >"$STATUS/apply.log" 2>&1 \
+          && close_later \
+          && scripts/dc up -d --build >>"$STATUS/apply.log" 2>&1; then
+          echo starting >"$STATUS/apply-status"
+          if wait_healthy 60 && python3 deploy/setup_drop.py pair --env .env --status "$STATUS" \
+            --marker "$STATUS/applied" >>"$STATUS/apply.log" 2>&1; then
+            echo ready >"$STATUS/apply-status"
+          else
+            echo failed >"$STATUS/apply-status"
+          fi
+        else
+          echo failed >"$STATUS/apply-status"
+        fi
+      fi
     fi
+    if [ -e "$DROP/pair-seen" ] || [ -L "$DROP/pair-seen" ]; then
+      # The page showed the code: root's copy goes (before a new one is minted below).
+      rm -f "$DROP/pair-seen" "$STATUS/pair.json"
+    fi
+    if [ -e "$DROP/pair-request" ] || [ -L "$DROP/pair-request" ]; then
+      rm -f "$DROP/pair-request"
+      # setup_drop.py refuses past the pairing window and after MAX_CODES codes.
+      if [ -e "$STATUS/applied" ] && configured; then
+        python3 deploy/setup_drop.py pair --env .env --status "$STATUS" \
+          --marker "$STATUS/applied" >>"$STATUS/apply.log" 2>&1 || true
+      fi
+    fi
+    if [ -e "$DROP/done" ] || [ -L "$DROP/done" ]; then
+      close_page
+    fi
+    ;;
+  setup-close)
+    # The end of the pairing window (close_later), or by hand: the page goes for good.
+    need_root setup-close
+    close_page
     ;;
   start)
     need_root start
     if [ "${2:-}" = --boot ] && ! configured; then
-      # Said on the console and in the journal at every boot until it is set up.
-      say "installed in $LINEUP_DIR but not set up: log in and run  sudo lineup setup"
+      if [ -n "${LINEUP_ADDRESS:-}" ]; then
+        # A restart reopens the page for an hour, with a new code shown here only: the
+        # way back in when the hour passed or the secret died.
+        open_page fresh
+      else
+        say "installed in $LINEUP_DIR but not set up: log in and run  sudo lineup setup"
+      fi
       exit 0
+    fi
+    if [ -d "$DROP" ] && [ -n "$(find "$STATUS/applied" -mmin +30 2>/dev/null)" ]; then
+      # A reboot during the pairing window outlived it: the page goes.
+      close_page
     fi
     start
     ;;
@@ -106,7 +255,7 @@ case "$command" in
     start --build
     ;;
   *)
-    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
     [ "$command" = help ] || exit 2
     ;;
 esac

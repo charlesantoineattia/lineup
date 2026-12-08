@@ -120,6 +120,8 @@ dev = [
     "ruff>=0.6",
     # scripts/jobs_setup.py reads agents/coder.md and environments/coder.yaml.
     "pyyaml>=6",
+    # The setup page's QR codes (scripts/setup_qr.py) are checked against it.
+    "qrcode>=7.4",
     # The devices extra, so the tests of those devices run instead of being skipped whole.
     "pypetkitapi==1.31.1",
     "androidtvremote2==0.3.3",

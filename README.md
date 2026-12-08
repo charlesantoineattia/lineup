@@ -53,9 +53,11 @@ has no copy of anything and no way in. Your mail and files stay where they alrea
 questions and what Lineup reads to answer them, as with any AI assistant; with a local
 model nothing goes out at all. The full list: [what leaves my server](docs/faq.md#what-leaves-my-server).
 
-Coming next, so that nobody needs a terminal: a button that creates the server in your own
-account at a hosting provider, with a setup page in the browser, then one-click installs on
-home servers (Umbrel, CasaOS, Synology, Home Assistant). None of it exists yet; the plan is
+No terminal needed on a new server: paste one block into your provider's form when you make
+it, then answer a few questions on its own setup page in your browser
+([docs/install.md](docs/install.md)). Coming next: a button that creates the server in your
+own DigitalOcean account, then one-click installs on home servers (Umbrel, CasaOS,
+Synology, Home Assistant); the plan is
 [docs/design/one-click-deploy.md](docs/design/one-click-deploy.md).
 
 ## Quick start

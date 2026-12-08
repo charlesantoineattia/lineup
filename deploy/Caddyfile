@@ -1,0 +1,39 @@
+# Caddy for a server installed by deploy/install.sh (compose/deploy.yml): HTTPS from the
+# first boot on the server's address, a name or a bare IP address. Let's Encrypt gives an
+# IP address a certificate with its six-day "shortlived" profile only; Caddy renews it.
+{
+	# A browser sends no server name for an IP address: this one is served then.
+	default_sni {$AGENT_DOMAIN}
+}
+
+{$AGENT_DOMAIN} {
+	tls {
+		issuer acme {
+			dir {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+			profile shortlived
+		}
+	}
+	# The setup page while setup runs (scripts/setup_web.py); gone with its container.
+	@setup path /setup /setup/*
+	# X-Forwarded-For is the caller's own address, never one it sent: the page and the agent
+	# count tries per address, and trust the header from this Caddy's fixed address only
+	# (compose/deploy.yml).
+	handle @setup {
+		reverse_proxy setup:8090 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	handle {
+		reverse_proxy agent:8000 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	# Once setup is done its container is gone: the page is not found, not a broken gateway.
+	handle_errors {
+		@setup_gone path /setup /setup/*
+		respond @setup_gone 404
+	}
+	log {
+		output discard
+	}
+}

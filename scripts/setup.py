@@ -94,6 +94,8 @@ COMPOSE_FILES = {
 # browser).
 COMPOSE_ORDER = [
     "prebuilt",
+    # A server installed by deploy/install.sh: its own Caddy, never with caddy.yml.
+    "deploy",
     "caddy",
     "traefik",
     "tailscale",
@@ -1595,10 +1597,20 @@ def summary(env: dict[str, str]) -> list[str]:
     ]
 
 
+def env_lines(text: str) -> list[str]:
+    """The lines of a .env as Compose reads them: split on "\\n" only. str.splitlines()
+    also breaks on \\x0b, \\x0c, \\x1c-\\x1e, \\x85, \\u2028 and \\u2029, which would let a
+    value read here as a second KEY= line that Compose never sees, or the other way."""
+    lines = [line.removesuffix("\r") for line in text.split("\n")]
+    if lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
 def load_env(path: Path) -> dict[str, str]:
     """The settings of an existing .env; an empty value is a setting not made."""
     env: dict[str, str] = {}
-    for line in path.read_text().splitlines():
+    for line in env_lines(path.read_text()):
         if found := re.match(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)", line):
             env[found.group(1)] = found.group(2).strip()
     return {key: value for key, value in env.items() if value}
@@ -1607,7 +1619,7 @@ def load_env(path: Path) -> dict[str, str]:
 def merge_env(text: str, changed: dict[str, str]) -> str:
     """The .env with these settings changed where they are, or added at the end; every
     other line stays as it was."""
-    lines = text.splitlines()
+    lines = env_lines(text)
     added = []
     for key, value in changed.items():
         hits = [i for i, line in enumerate(lines) if line.startswith(f"{key}=")]
