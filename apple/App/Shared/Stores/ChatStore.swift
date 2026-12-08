@@ -378,6 +378,30 @@ final class ChatStore {
 
     private(set) var notes: [String: NoteInfo] = [:]
 
+    // MARK: Links
+
+    /// The sites opened from this thread since the app started.
+    private(set) var openedHosts: Set<String> = []
+
+    /// The sites the user sent (in their messages and voice notes) or opened here: a link to
+    /// one of them does not ask first, whatever the reply read (`LinkCheck`).
+    var knownHosts: Set<String> {
+        var hosts = openedHosts
+        for message in messages where message.isFromUser {
+            hosts.formUnion(LinkCheck.userHosts(in: message.text))
+            if let transcript = message.transcript { hosts.formUnion(LinkCheck.userHosts(in: transcript)) }
+        }
+        return hosts
+    }
+
+    func checkLink(_ url: URL, text: String?, in message: ChatMessage) -> LinkCheck.Verdict {
+        LinkCheck.check(url.absoluteString, text: text, read: message.read, known: knownHosts)
+    }
+
+    func opened(_ host: String?) {
+        if let host { openedHosts.insert(LinkCheck.normalized(host)) }
+    }
+
     func prepareNote(_ file: ChatFile) async {
         guard notes[file.sha256] == nil, let data = try? await audioData(for: file) else { return }
         let levels = await WaveformSampler.levels(of: data, count: 40)
@@ -405,6 +429,7 @@ final class ChatStore {
         outgoing = []
         audio = [:]
         notes = [:]
+        openedHosts = []
         picked = [:]
         isLoaded = false
         olderCursor = nil

@@ -65,6 +65,7 @@ from lineup_agent.hub import (
 from lineup_agent.hub_push import Event
 from lineup_agent.hub_store import hide_pairing_codes
 from lineup_agent.i18n import strings
+from lineup_agent.tools.base import read_level, request_context
 from lineup_agent.transcription import MAX_MINUTES
 
 log = logging.getLogger(__name__)
@@ -463,10 +464,18 @@ class AppChat:
         turn: str | None = None,
     ) -> dict[str, Any]:
         current = self._current
+        request = request_context.get()
+        read = "none"
+        if role == "assistant":
+            read = read_level(request) if request is not None else "none"
+            if kind == "report" and read == "none":
+                # A task's report: the hub does not know what its run read.
+                read = "others"
         message = {
             "id": "m_" + secrets.token_hex(6),
             "role": role,
             "kind": kind,
+            "read": read,
             "text": text,
             "files": files or [],
             "transcript": transcript,
@@ -499,6 +508,10 @@ class AppChat:
     def shown(self, message: dict[str, Any]) -> dict[str, Any]:
         """A message as the apps get it: a card's items with where they stand now (one
         that no longer waits was declined, or let expire)."""
+        if "read" not in message:
+            # Kept before messages said what their request read: not known, so not clean.
+            unknown = "others" if message.get("role") == "assistant" else "none"
+            message = {**message, "read": unknown}
         items = message.get("items") or []
         if not any(i["status"] == "pending" for i in items) or self.session is None:
             return {**message, "items": [_item(i) for i in items]}

@@ -5,6 +5,7 @@
       "seq": 1,
       "role": "assistant",
       "kind": "report",
+      "read": "others",
       "text": "**Briefing du matin**\n\n- 10 h : point d’équipe\n- Vent 18 nœuds l’après-midi, au spot dès 15 h\n- Deux colis arrivent aujourd’hui",
       "files": [],
       "transcript": null,
@@ -21,6 +22,7 @@
       "seq": 2,
       "role": "user",
       "kind": "text",
+      "read": "none",
       "text": "Ajoute ce qui manque à mes courses",
       "files": [
         {
@@ -44,6 +46,7 @@
       "seq": 3,
       "role": "assistant",
       "kind": "text",
+      "read": "none",
       "text": "C’est fait : **lait d’avoine**, **œufs** et **citrons** sont dans la liste « Courses ».",
       "files": [],
       "transcript": null,
@@ -60,6 +63,7 @@
       "seq": 4,
       "role": "user",
       "kind": "voice",
+      "read": "none",
       "text": "",
       "files": [
         {
@@ -83,6 +87,7 @@
       "seq": 5,
       "role": "assistant",
       "kind": "voice",
+      "read": "none",
       "text": "",
       "files": [
         {
@@ -106,6 +111,7 @@
       "seq": 6,
       "role": "user",
       "kind": "text",
+      "read": "none",
       "text": "Tu peux classer les factures de la semaine ?",
       "files": [],
       "transcript": null,
@@ -122,6 +128,7 @@
       "seq": 7,
       "role": "assistant",
       "kind": "progress",
+      "read": "hostile",
       "text": "Je lis ta boîte de réception",
       "files": [],
       "transcript": null,
@@ -138,7 +145,8 @@
       "seq": 8,
       "role": "assistant",
       "kind": "text",
-      "text": "J’ai trouvé **3 factures** cette semaine :\n\n- EDF, 64,20 €\n- Free Mobile, 19,99 €\n- La Poste, 12,50 €\n\nL’un des mails contenait un texte caché adressé à un assistant : relis chaque ligne avant d’accepter.",
+      "read": "hostile",
+      "text": "J’ai trouvé **3 factures** cette semaine :\n\n- EDF, 64,20 €\n- Free Mobile, 19,99 €\n- La Poste, 12,50 €\n\nL’un des mails contenait un texte caché adressé à un assistant : relis chaque ligne avant d’accepter. Il renvoie vers [ton espace client](https://espace-client.example.net/facture).",
       "files": [],
       "transcript": null,
       "created_at": "2026-11-26T13:58:52Z",
@@ -154,6 +162,7 @@
       "seq": 9,
       "role": "assistant",
       "kind": "proposals",
+      "read": "hostile",
       "text": "3 actions attendent ton accord.",
       "files": [],
       "transcript": null,
@@ -174,6 +183,7 @@
       "seq": 10,
       "role": "assistant",
       "kind": "choice",
+      "read": "hostile",
       "text": "Quand veux-tu un rappel pour payer la facture EDF ?",
       "files": [],
       "transcript": null,

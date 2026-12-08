@@ -7,6 +7,10 @@ struct ChatMessageRow: View {
     let message: ChatMessage
 
     var body: some View {
+        content.guardsLinks(of: message)
+    }
+
+    @ViewBuilder private var content: some View {
         switch message.kind {
         case .proposals:
             ProposalCard(message: message)

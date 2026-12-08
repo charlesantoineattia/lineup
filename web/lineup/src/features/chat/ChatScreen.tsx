@@ -19,6 +19,8 @@ import { ProposalCard } from './ProposalCard';
 import { useChat } from './useChat';
 import { listProposals } from '../../api/chat';
 import { hub } from '../../api/hub';
+import { LinkGuardContext } from '../handoffs/Markdown';
+import { useChatLinks } from './ChatLinks';
 import './chat.css';
 
 export function ChatScreen() {
@@ -32,6 +34,7 @@ export function ChatScreen() {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const rows = useMemo(() => entries(chat.messages, chat.state.turn), [chat.messages, chat.state.turn]);
   const lastId = chat.messages[chat.messages.length - 1]?.id;
+  const links = useChatLinks(chat.messages);
 
   useLayoutEffect(() => {
     const element = list.current;
@@ -159,7 +162,9 @@ export function ChatScreen() {
           row.kind === 'steps' ? (
             <Steps key={row.id} steps={row.steps} live={row.live} />
           ) : (
-            <MessageView key={row.message.id} message={row.message} first={row.first} onDecide={decide} onAnswer={chat.answer} />
+            <LinkGuardContext.Provider key={row.message.id} value={links.guardFor(row.message)}>
+              <MessageView message={row.message} first={row.first} onDecide={decide} onAnswer={chat.answer} />
+            </LinkGuardContext.Provider>
           ),
         )}
         {chat.state.working ? (
@@ -190,6 +195,7 @@ export function ChatScreen() {
         voice={chat.thread?.voice}
         disabled={!online || chat.failed}
       />
+      {links.dialog}
     </section>
   );
 }

@@ -1748,6 +1748,20 @@ dictation works in the text field.
 all), a field growing to six lines, then send (or the microphone while empty). Return sends
 on a hardware keyboard, Shift-Return makes a new line, ⌘↩ sends.
 
+**Links.** Links in replies stay live. A clean one opens at once, a `hub://` one opens its
+screen; a link that may be phishing first shows a small warning: "Ce lien mène à" and the
+real site, large, then why, "Vérifie avant de l'ouvrir.", "Annuler" (default) and "Ouvrir
+quand même" (a native alert on iPhone and Mac, an alert dialog on the web; warning haptic).
+It asks when any of these holds: the message's request read others' content (`read` of
+hub-api §20.2) and the site is not one the user sent (in a message or a voice note) or
+opened in this thread; the link's text shows another site than its target; the host is
+punycode, holds non-ASCII or encoded characters (homograph); the host is an IP address;
+the URL carries a name before `@`; the host is a known shortener; the scheme is not
+`http(s)`, `hub`, `mailto` or `tel`. `javascript:`, `data:`, `file:`, `vbscript:` and
+`blob:` never open. The rules live in `HubCore/LinkCheck.swift` and the web's
+`features/chat/linkCheck.ts`, tested on the same cases
+(`web/lineup/src/features/chat/linkCheck.cases.json`).
+
 **Notifications** (§11.1): `chat.reply` and `chat.proposal`, only while no app has the
 stream open. "Répondre" answers in the chat from the notification; a card of actions only
 opens the chat, since each line must be read before it runs.

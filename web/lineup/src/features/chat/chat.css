@@ -742,3 +742,22 @@
     opacity: 1;
   }
 }
+
+/* The warning before a link that may be phishing (ChatLinks.tsx). */
+.link-warning__host {
+  margin: 0 0 8px;
+  font-size: var(--text-title2);
+  font-weight: 700;
+  color: var(--status-attention-text);
+  overflow-wrap: anywhere;
+}
+
+.link-warning__reasons {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.link-warning__check {
+  margin: 0;
+  font-weight: 600;
+}

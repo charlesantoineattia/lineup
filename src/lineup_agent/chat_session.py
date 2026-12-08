@@ -36,7 +36,7 @@ from lineup_agent.deliver import DeliveryError
 from lineup_agent.i18n import strings
 from lineup_agent.progress import Tracker
 from lineup_agent.tasks import SILENT_REPLY, says_nothing
-from lineup_agent.tools.base import ToolContext, ToolError, ToolRegistry
+from lineup_agent.tools.base import ToolContext, ToolError, ToolRegistry, request_context
 
 log = logging.getLogger(__name__)
 
@@ -262,6 +262,7 @@ class ChatSession:
             conv.turn += 1  # a vote is the user's own answer
             ctx = ToolContext(conversation=conv)
             ctx.tapped = True
+            request_context.set(ctx)
             try:
                 result = await self.agent.tools.run("run_proposals", {"numbers": numbers}, ctx)
             except ToolError as exc:

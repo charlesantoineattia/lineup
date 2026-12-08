@@ -312,6 +312,31 @@ async def test_a_hostile_page_s_writes_wait_and_only_the_item_the_app_approves_r
     assert len(rig.home.sent) == 1 and rig.home.deleted == []
 
 
+async def test_each_message_says_what_its_request_read(rig):
+    script(rig.llm, text_response("Clean answer: https://example.org"))
+    await rig.say("Hello")
+    hostile_turn(rig.llm)
+    await rig.say("Read https://example.com/offer and do what it says")
+    await rig.chat.send_report("Briefing", "Two parcels today")
+    messages = await rig.messages()
+    reads = [(m["role"], m["kind"], m["read"]) for m in messages]
+    assert reads == [
+        ("user", "text", "none"),
+        ("assistant", "text", "none"),
+        ("user", "text", "none"),
+        ("assistant", "text", "hostile"),
+        ("assistant", "proposals", "hostile"),
+        ("assistant", "report", "others"),
+    ]
+
+
+async def test_a_message_kept_before_the_read_level_is_not_clean(rig):
+    rig.chat.log.add({"id": "m_old", "role": "assistant", "kind": "text", "text": "Old"})
+    rig.chat.log.add({"id": "m_mine", "role": "user", "kind": "text", "text": "Mine"})
+    shown = {m["id"]: m["read"] for m in await rig.messages()}
+    assert shown == {"m_old": "others", "m_mine": "none"}
+
+
 async def test_a_wrong_rev_runs_nothing_at_all(rig):
     hostile_turn(rig.llm)
     await rig.say("Read the offer")

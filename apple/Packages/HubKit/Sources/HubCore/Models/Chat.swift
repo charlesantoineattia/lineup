@@ -242,16 +242,22 @@ public struct ChatMessage: Codable, Hashable, Sendable, Identifiable {
     public var mark: ChatMark?
     public var items: [ChatItem]
     public var choice: ChatChoice?
+    /// What the request that wrote it had read: its links ask first when it read others'
+    /// content (`LinkCheck`). An assistant message from a hub that does not say reads
+    /// `others`.
+    public var read: ChatRead
 
     public init(
         id: String, seq: Int, role: ChatRole, kind: ChatMessageKind = .text, text: String = "",
         files: [ChatFile] = [], transcript: String? = nil, createdAt: Date, turn: String? = nil, device: String? = nil,
-        replyTo: String? = nil, mark: ChatMark? = nil, items: [ChatItem] = [], choice: ChatChoice? = nil
+        replyTo: String? = nil, mark: ChatMark? = nil, items: [ChatItem] = [], choice: ChatChoice? = nil,
+        read: ChatRead = .none
     ) {
         self.id = id
         self.seq = seq
         self.role = role
         self.kind = kind
+        self.read = read
         self.text = text
         self.files = files
         self.transcript = transcript
@@ -265,7 +271,7 @@ public struct ChatMessage: Codable, Hashable, Sendable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, seq, role, kind, text, files, transcript, turn, device, mark, items, choice
+        case id, seq, role, kind, text, files, transcript, turn, device, mark, items, choice, read
         case createdAt = "created_at"
         case replyTo = "reply_to"
     }
@@ -286,6 +292,7 @@ public struct ChatMessage: Codable, Hashable, Sendable, Identifiable {
         mark = try c.decodeIfPresent(ChatMark.self, forKey: .mark)
         items = try c.decodeIfPresent([ChatItem].self, forKey: .items) ?? []
         choice = try c.decodeIfPresent(ChatChoice.self, forKey: .choice)
+        read = try c.decodeIfPresent(ChatRead.self, forKey: .read) ?? (role == .user ? .none : .others)
     }
 
     public var isFromUser: Bool { role == .user }

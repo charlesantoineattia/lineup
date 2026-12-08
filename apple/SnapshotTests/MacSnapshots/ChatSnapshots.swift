@@ -139,6 +139,27 @@ final class ChatStoreTests: XCTestCase {
         XCTAssertFalse(store.state.working)
     }
 
+    /// A link in a reply that read others' content asks first, until the user sends or opens
+    /// its site; a link in a clean reply opens at once.
+    func testLinksAskFirstAfterReadingOthersContent() async throws {
+        let (store, _) = store()
+        await store.load()
+        let hostile = try XCTUnwrap(store.messages.first { $0.read == .hostile && $0.text.contains("espace-client") })
+        let url = try XCTUnwrap(URL(string: "https://espace-client.example.net/facture"))
+        let first = store.checkLink(url, text: "ton espace client", in: hostile)
+        XCTAssertEqual(first.action, .ask)
+        XCTAssertEqual(first.host, "espace-client.example.net")
+        XCTAssertEqual(first.reasons, [.unfamiliar])
+
+        store.opened(first.host)
+        XCTAssertEqual(store.checkLink(url, text: nil, in: hostile).action, .open)
+
+        let clean = try XCTUnwrap(store.messages.first { $0.read == .none && !$0.isFromUser })
+        let other = try XCTUnwrap(URL(string: "https://shop.example.org/"))
+        XCTAssertEqual(store.checkLink(other, text: nil, in: clean).action, .open)
+        XCTAssertEqual(store.checkLink(other, text: "www.ma-banque.example", in: clean).reasons, [.mismatch])
+    }
+
     func testAMessageThatCannotGoStaysWithRetry() async throws {
         let (store, client) = store()
         await store.load()

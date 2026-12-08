@@ -54,6 +54,13 @@ export interface ChatMessage {
   mark: 'waiting' | 'done' | 'failed' | null;
   items: CardItem[];
   choice: Choice | null;
+  /** What the request that wrote it had read; missing from an older hub (§20.2). */
+  read?: ReadKind;
+}
+
+/** A message's read level, an assistant's message from a hub that does not say counting as `others`. */
+export function readOf(message: ChatMessage): ReadKind {
+  return message.read ?? (message.role === 'user' ? 'none' : 'others');
 }
 
 export type TurnStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';

@@ -2106,6 +2106,7 @@ Message = {
   "id": "m_3f9a1c2b4d5e", "seq": 42,
   "role": "user" | "assistant",
   "kind": "text" | "voice" | "progress" | "report" | "proposals" | "choice" | "result" | "notice",
+  "read": "none" | "others" | "hostile",  // what the request that wrote it had read (below)
   "text": "markdown",                    // the assistant's words: render as markdown, never HTML
   "files": [File],
   "transcript": string | null,           // a voice message: what it says (§20.3)
@@ -2154,6 +2155,13 @@ Outcome = {"thread": "lineup",
   (a turn cancelled, a failure).
 - `summary` and `text` come from the model and from what it read: show them as text and
   markdown, never as HTML; links open outside the app.
+- `read`: what the request that wrote the message had read, as on an Item: `none`,
+  `others` (content written by others: an email, a page, a file, a quoted message) or
+  `hostile` (words aimed at an assistant). A task's `report` is at least `others`, the hub
+  not knowing what its run read; a message kept before this field reads `others`; the
+  user's own messages are `none`. The apps use it to judge the links of a message: a link
+  in a message that read others' content, to a site the user never sent or opened in the
+  thread, asks before it opens (Lineup's link check, `apple/DESIGN.md` §7.13).
 
 ### 20.3 Sending a message
 

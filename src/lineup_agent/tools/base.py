@@ -15,6 +15,7 @@ import logging
 import re
 import unicodedata
 from collections.abc import Awaitable, Callable, Iterable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 from urllib.parse import urlsplit
@@ -847,16 +848,28 @@ class ToolRegistry:
         return await park(tool, args, ctx)
 
 
+def read_level(ctx: ToolContext) -> str:
+    """What a request read, for the apps' warnings: "hostile" (words aimed at an assistant),
+    "others" (content written by others, a quoted message) or "none"."""
+    if ctx.hostile_read or ctx.instructions_read:
+        return "hostile"
+    return "others" if ctx.tainted or ctx.quoted else "none"
+
+
+# The request a task is answering, so what a chat sends during and right after it carries
+# what it read (hub_chat.AppChat.add). Set where the request starts and left set: the
+# reply is sent by the caller once the request returned, in the same task.
+request_context: ContextVar[ToolContext | None] = ContextVar("request_context", default=None)
+
+
 async def park(tool: Tool, args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
     """Park a call for the user's go: shown whole, numbered, under the reply. A tool may
     park another one itself (a change it could not check, waiting for the user instead)."""
     summary = await tool.summary(args)
     proposal, new = ctx.conversation.propose(tool.name, args, summary, await pattern_of(tool, args))
     if new:
-        if ctx.hostile_read or ctx.instructions_read:
-            proposal.read = "hostile"
-        elif ctx.tainted or ctx.quoted:
-            proposal.read = "others"
+        if (level := read_level(ctx)) != "none":
+            proposal.read = level
         # Listed under the reply by the code, so nothing parked goes unseen.
         ctx.actions.append({"type": "proposal", "number": proposal.number, "summary": summary})
     return {
