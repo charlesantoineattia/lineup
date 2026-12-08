@@ -63,13 +63,15 @@ class Feature:
       it, and only once the server runs it.
     - ``label``: its name for the user, ``{"en", "fr"}``.
     - ``needs``: what to do on the server when the app cannot turn it on, ``{"en", "fr"}``.
+    - ``about``: what it does, in one short line for the app's list, ``{"en", "fr"}``; the
+      catalogue's line (docs/features.md) said shorter.
     - ``paths``: its routes under ``/hub/v1``, answered ``404`` while it is off; ``*`` is one
       path segment, and a path also covers what is under it.
     - ``requires``: for a boolean setting, whether the rest of what it needs is set, so the
       app may turn it on without a new secret.
-    - ``switch``: false when the app has its own place for it (push, per device), or when
-      only the server's ``.env`` may turn it on or off (the hub's handoff signing); the app
-      then only sees it, and ``features.json`` never changes it.
+    - ``switch``: false when the app has its own place for it (push, ``per_device``), or
+      when only the server's ``.env`` may turn it on or off (the hub's handoff signing); the
+      app then only sees it, and ``features.json`` never changes it.
     - ``runs``: for a feature of the assistant (dreams, the car): whether it runs with these
       settings; a switch applies at the server's next start. It is in ``GET /about`` only
       when it has a screen (``paths``, the dreams) and its module serves it.
@@ -84,13 +86,23 @@ class Feature:
     setting: str
     label: dict[str, str]
     needs: dict[str, str]
+    about: dict[str, str]
     paths: tuple[str, ...] = ()
     also: tuple[str, ...] = ()
     requires: Callable[[Settings], bool] | None = None
     switch: bool = True
+    per_device: bool = False
     runs: Callable[[Settings], bool] | None = None
     off: dict[str, Any] | None = None
     service: str | None = None
+
+    @property
+    def set_in(self) -> str:
+        """Where the user turns it on and off once it is set up: ``app`` (this list),
+        ``device`` (each device's notification settings) or ``server`` (its ``.env``)."""
+        if self.switch:
+            return "app"
+        return "device" if self.per_device else "server"
 
     @property
     def in_app(self) -> bool:
@@ -117,6 +129,10 @@ def _wizard(en: str, fr: str) -> dict[str, str]:
         "fr": f"{fr} : lancez l'assistant de configuration sur le serveur "
         "(python scripts/setup.py).",
     }
+
+
+def _about(en: str, fr: str) -> dict[str, str]:
+    return {"en": en, "fr": fr}
 
 
 def _writable_mail(settings: Settings) -> bool:
@@ -149,13 +165,22 @@ FEATURES: tuple[Feature, ...] = (
         "HUB_PUSH",
         {"en": "Notifications", "fr": "Notifications"},
         _wizard("Needs HUB_PUSH and its keys", "Il faut HUB_PUSH et ses clés"),
+        _about(
+            "A push when something needs you, with its actions.",
+            "Une notification quand quelque chose t'attend, avec ses actions.",
+        ),
         switch=False,
+        per_device=True,
     ),
     Feature(
         "reminders",
         "NOTES_REPO",
         {"en": "Reminders", "fr": "Rappels"},
         _wizard("Needs a notes repository (NOTES_REPO)", "Il faut un dépôt de notes (NOTES_REPO)"),
+        _about(
+            "Your reminders, added, snoozed and closed from the app.",
+            "Tes rappels, ajoutés, reportés et terminés depuis l'app.",
+        ),
         paths=("/reminders",),
     ),
     Feature(
@@ -163,6 +188,10 @@ FEATURES: tuple[Feature, ...] = (
         "NOTES_REPO",
         {"en": "Handoffs", "fr": "Passations"},
         _wizard("Needs a notes repository (NOTES_REPO)", "Il faut un dépôt de notes (NOTES_REPO)"),
+        _about(
+            "Notes to pick a piece of work up on another computer.",
+            "Des notes pour reprendre un travail sur un autre ordinateur.",
+        ),
         paths=("/handoffs", "/repos"),
     ),
     Feature(
@@ -170,6 +199,10 @@ FEATURES: tuple[Feature, ...] = (
         "NOTES_REPO",
         {"en": "Assistant tasks", "fr": "Tâches de l'assistant"},
         _wizard("Needs a notes repository (NOTES_REPO)", "Il faut un dépôt de notes (NOTES_REPO)"),
+        _about(
+            "What the assistant will run by itself, and when.",
+            "Ce que l'assistant lancera de lui-même, et quand.",
+        ),
         paths=("/tasks",),
     ),
     Feature(
@@ -183,6 +216,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs a chat: the app's (HUB_CHAT), Telegram or WhatsApp",
             "Il faut une discussion : celle de l'app (HUB_CHAT), Telegram ou WhatsApp",
         ),
+        _about(
+            "Hand something to the assistant; it answers in your chat.",
+            "Confie quelque chose à l'assistant ; il répond dans ta discussion.",
+        ),
         paths=("/assistant/requests",),
     ),
     Feature(
@@ -190,6 +227,10 @@ FEATURES: tuple[Feature, ...] = (
         "HUB_CHAT",
         {"en": "Chat with the assistant", "fr": "Discussion avec l'assistant"},
         _wizard("Needs HUB_CHAT", "Il faut HUB_CHAT"),
+        _about(
+            "Write or talk to the assistant right in the app.",
+            "Écris ou parle à l'assistant directement dans l'app.",
+        ),
         paths=("/chat",),
     ),
     Feature(
@@ -197,6 +238,10 @@ FEATURES: tuple[Feature, ...] = (
         "JOBS_RUNNER",
         {"en": "Coding jobs", "fr": "Tâches de code"},
         _wizard("Needs coding jobs (JOBS_RUNNER)", "Il faut les tâches de code (JOBS_RUNNER)"),
+        _about(
+            "A note or a pull request handed to a coding job.",
+            "Une note ou une pull request confiée à une tâche de code.",
+        ),
         paths=("/handoffs/*/assistant", "/handoffs/*/scope"),
     ),
     Feature(
@@ -207,6 +252,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs a notes repository (NOTES_REPO) and HUB_SIGNING",
             "Il faut un dépôt de notes (NOTES_REPO) et HUB_SIGNING",
         ),
+        _about(
+            "A handoff runs on one of your computers with no one there.",
+            "Une passation se lance sur un de tes ordinateurs, sans personne devant.",
+        ),
         paths=("/handoffs/*/launch", "/handoff-key"),
         requires=lambda s: bool(s.notes_repo),
         switch=False,
@@ -216,6 +265,10 @@ FEATURES: tuple[Feature, ...] = (
         "KB_URL",
         {"en": "Knowledge base", "fr": "Base de connaissances"},
         _wizard("Needs KB_URL and KB_TOKEN", "Il faut KB_URL et KB_TOKEN"),
+        _about(
+            "Your notes, searched and drawn as a map.",
+            "Tes notes, cherchées et dessinées en carte.",
+        ),
         paths=("/kb",),
         also=("knowledge",),
     ),
@@ -224,6 +277,10 @@ FEATURES: tuple[Feature, ...] = (
         "GUIDES_ENABLED",
         {"en": "Workouts and recipes", "fr": "Séances et recettes"},
         _wizard("Needs GUIDES_ENABLED", "Il faut GUIDES_ENABLED"),
+        _about(
+            "Workout programmes, recipes and guides to follow.",
+            "Programmes de sport, recettes et guides à suivre.",
+        ),
         paths=("/guides", "/logs", "/exercises", "/images"),
     ),
     Feature(
@@ -231,6 +288,10 @@ FEATURES: tuple[Feature, ...] = (
         "MEALS_ENABLED",
         {"en": "Meals", "fr": "Repas"},
         _wizard("Needs MEALS_ENABLED", "Il faut MEALS_ENABLED"),
+        _about(
+            "Meals noted with a photo or a few words, and the day's totals.",
+            "Tes repas notés d'une photo ou de quelques mots, et le total du jour.",
+        ),
         paths=("/meals", "/meal-photos"),
     ),
     Feature(
@@ -238,6 +299,10 @@ FEATURES: tuple[Feature, ...] = (
         "LOCATION_ENABLED",
         {"en": "Location and places", "fr": "Position et lieux"},
         _wizard("Needs LOCATION_ENABLED", "Il faut LOCATION_ENABLED"),
+        _about(
+            "Where you are, your places and what waits for one.",
+            "Où tu es, tes lieux et ce qui attend que tu y sois.",
+        ),
         paths=("/location",),
     ),
     Feature(
@@ -245,6 +310,10 @@ FEATURES: tuple[Feature, ...] = (
         "HUB_SESSIONS",
         {"en": "Coding sessions", "fr": "Sessions de code"},
         _wizard("Needs HUB_SESSIONS", "Il faut HUB_SESSIONS"),
+        _about(
+            "Your coding sessions from every computer, read and searched.",
+            "Tes sessions de code de chaque ordinateur, lues et cherchées.",
+        ),
         paths=("/sessions",),
     ),
     Feature(
@@ -255,6 +324,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs HUB_DEV, a notes repository (NOTES_REPO) and GITHUB_TOKEN",
             "Il faut HUB_DEV, un dépôt de notes (NOTES_REPO) et GITHUB_TOKEN",
         ),
+        _about(
+            "Pull requests, reviews and pipeline runs that need you.",
+            "Les pull requests, revues et pipelines qui t'attendent.",
+        ),
         paths=("/dev", "/github"),
         requires=lambda s: bool(s.notes_repo and s.github_token),
     ),
@@ -263,6 +336,10 @@ FEATURES: tuple[Feature, ...] = (
         "STANDING_APPROVALS",
         {"en": "Standing approvals", "fr": "Accords permanents"},
         _wizard("Needs STANDING_APPROVALS", "Il faut STANDING_APPROVALS"),
+        _about(
+            "Small jobs the assistant may do without asking you.",
+            "Les petites actions que l'assistant peut faire sans te demander.",
+        ),
         paths=("/autonomy",),
     ),
     Feature(
@@ -272,6 +349,10 @@ FEATURES: tuple[Feature, ...] = (
         _wizard(
             "Needs a mailbox with write access and a chat",
             "Il faut une boîte mail en écriture et une discussion",
+        ),
+        _about(
+            "An email you sent with no reply gets a follow-up on your tap.",
+            "Un mail envoyé resté sans réponse est relancé d'un tap.",
         ),
         paths=("/followups",),
         requires=_writable_mail,
@@ -284,6 +365,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs Netatmo or Nuki and a way to reach you (a chat or ntfy)",
             "Il faut Netatmo ou Nuki et un moyen de vous joindre (une discussion ou ntfy)",
         ),
+        _about(
+            "An alert for a new device, motion while you're away, a low battery.",
+            "Une alerte pour un nouvel appareil, un mouvement en ton absence, une pile faible.",
+        ),
         paths=("/sentinel",),
         requires=_sentinel_ready,
     ),
@@ -295,6 +380,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs the memory (MEMORY_STORE) or foresight (FORESIGHT_ENABLED)",
             "Il faut la mémoire (MEMORY_STORE) ou les prévisions (FORESIGHT_ENABLED)",
         ),
+        _about(
+            "What the assistant learned about you, line by line.",
+            "Ce que l'assistant a appris de toi, ligne par ligne.",
+        ),
         paths=("/portrait",),
     ),
     # The assistant's own, switched for the next start. The dreams have a screen too
@@ -304,6 +393,10 @@ FEATURES: tuple[Feature, ...] = (
         "DREAMS_ENABLED",
         {"en": "Night dreams", "fr": "Rêves de la nuit"},
         _wizard("Needs DREAMS_ENABLED", "Il faut DREAMS_ENABLED"),
+        _about(
+            "Each night it goes over your day and keeps one thought.",
+            "Chaque nuit, il repasse ta journée et en garde une pensée.",
+        ),
         paths=("/dreams",),
         runs=lambda s: s.dreams_enabled,
     ),
@@ -312,6 +405,10 @@ FEATURES: tuple[Feature, ...] = (
         "FORESIGHT_ENABLED",
         {"en": "Foresight and ideas", "fr": "Prévisions et idées"},
         _wizard("Needs the night dreams (DREAMS_ENABLED)", "Il faut les rêves (DREAMS_ENABLED)"),
+        _about(
+            "It guesses your next day and keeps the kinds of guesses that come true.",
+            "Il devine ton lendemain et garde les intuitions qui se vérifient.",
+        ),
         requires=lambda s: s.dreams_enabled,
         runs=lambda s: s.foresight_enabled and s.dreams_enabled,
     ),
@@ -323,6 +420,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs a mailbox (MAIL_ACCOUNTS) and a way to reach you (a chat or ntfy)",
             "Il faut une boîte mail (MAIL_ACCOUNTS) et un moyen de vous joindre (une "
             "discussion ou ntfy)",
+        ),
+        _about(
+            "New mail that matters, told within a minute.",
+            "Les nouveaux mails importants, signalés dans la minute.",
         ),
         requires=_mail_watch_ready,
         runs=lambda s: s.mail_realtime and _mail_watch_ready(s),
@@ -338,6 +439,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs a notes repository (NOTES_REPO), GITHUB_TOKEN and the memory on",
             "Il faut un dépôt de notes (NOTES_REPO), GITHUB_TOKEN et la mémoire",
         ),
+        _about(
+            "What it remembers, filed by subject among your notes.",
+            "Ce qu'il retient, rangé par sujet parmi tes notes.",
+        ),
         requires=_memory_notes_ready,
         runs=lambda s: s.memory_notes and _memory_notes_ready(s),
     ),
@@ -346,6 +451,10 @@ FEATURES: tuple[Feature, ...] = (
         "WITHINGS_CLIENT_ID",
         {"en": "Sport sessions from Withings", "fr": "Séances de sport Withings"},
         _wizard("Needs the Withings login", "Il faut la connexion Withings"),
+        _about(
+            "Your weight, sleep and workouts from Withings.",
+            "Ton poids, ton sommeil et tes séances depuis Withings.",
+        ),
         runs=lambda s: bool(s.withings_client_id and s.withings_client_secret),
         off={"withings_client_id": None},
     ),
@@ -354,6 +463,10 @@ FEATURES: tuple[Feature, ...] = (
         "TRADE_REPUBLIC_PHONE",
         {"en": "Investments (Trade Republic)", "fr": "Placements (Trade Republic)"},
         _wizard("Needs the Trade Republic login", "Il faut la connexion Trade Republic"),
+        _about(
+            "Positions, gains and cash, read only.",
+            "Positions, plus-values et liquidités, en lecture seule.",
+        ),
         runs=lambda s: bool(s.trade_republic_phone and s.trade_republic_pin),
         off={"trade_republic_phone": None},
     ),
@@ -362,6 +475,10 @@ FEATURES: tuple[Feature, ...] = (
         "CAR_PROVIDER",
         {"en": "Car", "fr": "Voiture"},
         _wizard("Needs CAR_PROVIDER and the car's login", "Il faut CAR_PROVIDER et la connexion"),
+        _about(
+            "Locked or not, fuel or charge, range and service due.",
+            "Verrouillée ou non, carburant ou charge, autonomie et entretien.",
+        ),
         runs=lambda s: s.car_enabled,
         off={"car_provider": ""},
     ),
@@ -370,6 +487,10 @@ FEATURES: tuple[Feature, ...] = (
         "CAMERAS_RTSP",
         {"en": "Camera snapshots", "fr": "Photos des caméras"},
         _wizard("Needs CAMERAS_RTSP", "Il faut CAMERAS_RTSP"),
+        _about(
+            "A fresh picture from a camera, with a line describing it.",
+            "Une photo prise à l'instant par une caméra, avec une ligne qui la décrit.",
+        ),
         runs=lambda s: s.cameras_rtsp is not None,
         off={"cameras_rtsp": None},
     ),
@@ -379,6 +500,10 @@ FEATURES: tuple[Feature, ...] = (
         {"en": "Home router (devices on the network)", "fr": "Box (appareils du réseau)"},
         _wizard(
             "Needs ROUTER_PROVIDER and its password", "Il faut ROUTER_PROVIDER et son mot de passe"
+        ),
+        _about(
+            "The devices on your network and who is home.",
+            "Les appareils de ton réseau et qui est à la maison.",
         ),
         runs=lambda s: s.router_enabled,
         off={"router_provider": ""},
@@ -394,6 +519,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs LOCATION_ENABLED and DEPARTURE_CHECK",
             "Il faut LOCATION_ENABLED et DEPARTURE_CHECK",
         ),
+        _about(
+            "What is still open or on, said as you go.",
+            "Ce qui est encore ouvert ou allumé, dit au moment où tu pars.",
+        ),
         requires=lambda s: s.location_enabled and s.departure_check,
         runs=lambda s: s.departure_on_leaving_home and s.location_enabled and s.departure_check,
     ),
@@ -408,6 +537,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs DEPARTURE_WIFI_MINUTES and the router (ROUTER_PROVIDER)",
             "Il faut DEPARTURE_WIFI_MINUTES et la box (ROUTER_PROVIDER)",
         ),
+        _about(
+            "The same check, started when your phone is gone a few minutes.",
+            "La même vérification, quand ton téléphone est parti depuis quelques minutes.",
+        ),
         runs=lambda s: (
             s.departure_wifi_minutes > 0
             and s.router_enabled
@@ -421,6 +554,10 @@ FEATURES: tuple[Feature, ...] = (
         "ELEVENLABS_API_KEY",
         {"en": "Spoken replies", "fr": "Réponses vocales"},
         _wizard("Needs ELEVENLABS_API_KEY", "Il faut ELEVENLABS_API_KEY"),
+        _about(
+            "A voice message gets a voice note back.",
+            "Un message vocal reçoit une réponse vocale.",
+        ),
         runs=lambda s: s.elevenlabs_api_key is not None,
         off={"elevenlabs_api_key": None},
     ),
@@ -432,6 +569,10 @@ FEATURES: tuple[Feature, ...] = (
             "Needs the browser container (BROWSER_CDP_HOST)",
             "Il faut le navigateur (BROWSER_CDP_HOST)",
         ),
+        _about(
+            "A real browser it uses on sites behind your login.",
+            "Un vrai navigateur pour les sites où tu te connectes.",
+        ),
         runs=lambda s: bool(s.browser_cdp_host),
         off={"browser_cdp_host": None},
         service="browser",
@@ -442,6 +583,10 @@ FEATURES: tuple[Feature, ...] = (
         {"en": "WhatsApp", "fr": "WhatsApp"},
         _wizard(
             "Needs the WhatsApp gateway (WAHA_URL)", "Il faut la passerelle WhatsApp (WAHA_URL)"
+        ),
+        _about(
+            "Talk to the assistant on WhatsApp, linked from here by its QR code.",
+            "Parle à l'assistant sur WhatsApp, relié d'ici par son code QR.",
         ),
         runs=lambda s: bool(s.waha_url and s.waha_api_key),
         off={"waha_url": None},
@@ -694,6 +839,8 @@ def _language(request: Request) -> str:
 def _as_json(app: FastAPI, feature: Feature, language: str) -> dict[str, Any]:
     state = _State(app, feature)
     held = switches(app)
+    item = feature_groups.ITEM_OF_HUB.get(feature.name)
+    group = feature_groups.GROUP_OF[item.key] if item else None
     return {
         "name": feature.name,
         "label": feature.text(feature.label, language),
@@ -704,6 +851,11 @@ def _as_json(app: FastAPI, feature: Feature, language: str) -> dict[str, Any]:
         "switchable": state.switchable,
         "missing": None if state.ready else feature.text(feature.needs, language),
         "restart_needed": state.restart_needed,
+        "set_in": feature.set_in,
+        "description": feature.text(feature.about, language),
+        "group": group.key if group else None,
+        "group_label": (group.label.get(language) or group.label["en"]) if group else None,
+        "doc": item.doc if item else None,
     }
 
 

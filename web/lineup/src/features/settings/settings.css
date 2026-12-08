@@ -128,6 +128,60 @@
 .assistant-rule__note {
   padding: 0 var(--space-m) var(--space-s);
 }
+/* Réglages › Fonctionnalités */
+.feature-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s) var(--space-m);
+  padding: var(--space-s) var(--space-m);
+}
+.feature-row__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.feature-row__detail {
+  color: var(--label-secondary);
+}
+.feature-row--connect .feature-row__detail {
+  color: var(--status-pending-text);
+}
+.feature-row__end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-s);
+}
+.feature-row__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  cursor: pointer;
+}
+.feature-row__switch input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--tint);
+}
+.feature-row__guide {
+  color: var(--tint);
+}
+.chip.feature-state--on {
+  color: var(--status-ok-text);
+}
+.chip.feature-state--connect {
+  background: var(--banner-amber);
+  color: var(--status-pending-text);
+}
+@media (max-width: 480px) {
+  .feature-row {
+    align-items: flex-start;
+  }
+}
 /* Réglages › Discussion principale */
 .main-channel__reason {
   padding: 0 var(--space-m) var(--space-s);

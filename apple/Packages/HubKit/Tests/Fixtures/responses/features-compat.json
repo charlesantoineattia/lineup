@@ -1,0 +1,323 @@
+{
+  "features": [
+    {
+      "name": "push",
+      "label": "Notifications",
+      "setting": "HUB_PUSH",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "reminders",
+      "label": "Rappels",
+      "setting": "NOTES_REPO",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "handoffs",
+      "label": "Passations",
+      "setting": "NOTES_REPO",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "tasks",
+      "label": "Tâches de Sam",
+      "setting": "NOTES_REPO",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "requests",
+      "label": "Demandes à Sam",
+      "setting": "WAHA_URL",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "chat",
+      "label": "Discussion avec Sam",
+      "setting": "HUB_CHAT",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "jobs",
+      "label": "Tâches de code",
+      "setting": "JOBS_RUNNER",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "handoff_signing",
+      "label": "Passations qui se lancent seules",
+      "setting": "HUB_SIGNING",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "kb",
+      "label": "Base de connaissances",
+      "setting": "KB_URL",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "guides",
+      "label": "Séances et recettes",
+      "setting": "GUIDES_ENABLED",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "meals",
+      "label": "Repas",
+      "setting": "MEALS_ENABLED",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "location",
+      "label": "Position et lieux",
+      "setting": "LOCATION_ENABLED",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "sessions",
+      "label": "Sessions de code",
+      "setting": "HUB_SESSIONS",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "dev",
+      "label": "Activité de dev",
+      "setting": "HUB_DEV",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "autonomy",
+      "label": "Accords permanents",
+      "setting": "STANDING_APPROVALS",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "followups",
+      "label": "Relances d'e-mails",
+      "setting": "MAIL_ACCOUNTS",
+      "on": false,
+      "default": false,
+      "served": false,
+      "switchable": false,
+      "missing": "Il faut MAIL_ACCOUNTS sur le serveur.",
+      "restart_needed": false
+    },
+    {
+      "name": "sentinel",
+      "label": "Sentinelle de la maison",
+      "setting": "SENTINEL",
+      "on": false,
+      "default": false,
+      "served": false,
+      "switchable": false,
+      "missing": "Il faut SENTINEL sur le serveur.",
+      "restart_needed": false
+    },
+    {
+      "name": "portrait",
+      "label": "Ce que Sam sait de toi",
+      "setting": "MEMORY_STORE",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "dreams",
+      "label": "Rêves de la nuit",
+      "setting": "DREAMS_ENABLED",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "foresight",
+      "label": "Prévisions et idées",
+      "setting": "FORESIGHT_ENABLED",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "mail_realtime",
+      "label": "Nouveaux mails en temps réel",
+      "setting": "MAIL_REALTIME",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "memory_notes",
+      "label": "La mémoire de Sam sur la carte des connaissances",
+      "setting": "MEMORY_NOTES",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "workouts",
+      "label": "Séances de sport Withings",
+      "setting": "WITHINGS_CLIENT_ID",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "investments",
+      "label": "Placements (Trade Republic)",
+      "setting": "TRADE_REPUBLIC_PHONE",
+      "on": false,
+      "default": false,
+      "served": false,
+      "switchable": false,
+      "missing": "Il faut TRADE_REPUBLIC_PHONE sur le serveur.",
+      "restart_needed": false
+    },
+    {
+      "name": "car",
+      "label": "Voiture",
+      "setting": "CAR_PROVIDER",
+      "on": false,
+      "default": false,
+      "served": false,
+      "switchable": false,
+      "missing": "Il faut CAR_PROVIDER sur le serveur.",
+      "restart_needed": false
+    },
+    {
+      "name": "cameras",
+      "label": "Photos des caméras",
+      "setting": "CAMERAS_RTSP",
+      "on": false,
+      "default": false,
+      "served": false,
+      "switchable": false,
+      "missing": "Il faut CAMERAS_RTSP sur le serveur.",
+      "restart_needed": false
+    },
+    {
+      "name": "router",
+      "label": "Box (appareils du réseau)",
+      "setting": "ROUTER_PROVIDER",
+      "on": true,
+      "default": true,
+      "served": true,
+      "switchable": false,
+      "missing": null,
+      "restart_needed": false
+    },
+    {
+      "name": "voice_replies",
+      "label": "Réponses vocales",
+      "setting": "ELEVENLABS_API_KEY",
+      "on": false,
+      "default": false,
+      "served": false,
+      "switchable": false,
+      "missing": "Il faut ELEVENLABS_API_KEY sur le serveur.",
+      "restart_needed": false
+    },
+    {
+      "name": "browser",
+      "label": "Navigateur à distance",
+      "setting": "BROWSER_CDP_HOST",
+      "on": false,
+      "default": false,
+      "served": false,
+      "switchable": false,
+      "missing": "Il faut BROWSER_CDP_HOST sur le serveur.",
+      "restart_needed": false
+    }
+  ]
+}

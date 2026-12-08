@@ -165,6 +165,88 @@ describe('optional features', () => {
     expect(calls.some((c) => c.path.startsWith('/hub/v1/whatsapp'))).toBe(false);
   });
 
+  it('groups the features like the setup, each with its own line and one clear state', async () => {
+    signIn();
+    mockFetch({
+      'GET /hub/v1/about': { body: { assistant_name: 'Sam', languages: ['fr'], features: ALL } },
+      'GET /hub/v1/features': { body: fixtures.features },
+      'GET /hub/v1/to-connect': { body: fixtures.toConnect },
+    });
+    renderApp('/settings/features');
+    // What was chosen at setup and still waits for an account comes first.
+    const todo = await screen.findByRole('region', { name: '3 choses à connecter' });
+    expect(within(todo).getByText('Mails, nouveaux mails et relances')).toBeInTheDocument();
+    expect(within(todo).getByRole('link', { name: 'Guide : Vos espaces de stockage' })).toHaveAttribute(
+      'href',
+      'https://lineup-agent.tech/docs/drives/',
+    );
+    // Then the setup's groups, in its order.
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    expect(headings).toEqual([
+      '3 choses à connecter',
+      'Ce qu\'il apprend de vous',
+      'Où lui parler',
+      'Mails et agenda',
+      'Maison et voiture',
+      'Santé, sport, dehors',
+      'Lieux',
+      'Travail et code',
+      'Argent',
+      'Le web',
+    ]);
+    const work = screen.getByRole('region', { name: 'Travail et code' });
+    expect(within(work).getByRole('switch', { name: 'Rappels' })).toBeChecked();
+    expect(within(work).getByRole('switch', { name: 'Sessions de code' })).not.toBeChecked();
+    expect(within(work).getByText('Tes rappels, ajoutés, reportés et terminés depuis l\'app.')).toBeInTheDocument();
+    // Coding jobs need a runner: to connect, with what and where, and its guide.
+    const jobs = work.querySelector('[data-testid="feature-jobs"]') as HTMLElement;
+    expect(within(jobs).getByText('À connecter')).toBeInTheDocument();
+    expect(within(jobs).getByText(/Il faut les tâches de code \(JOBS_RUNNER\)/)).toBeInTheDocument();
+    expect(within(jobs).getByRole('link', { name: 'Guide : Tâches de code' })).toHaveAttribute('href', 'https://lineup-agent.tech/docs/jobs/');
+    // Notifications are set on each phone, said once.
+    const talk = screen.getByRole('region', { name: 'Où lui parler' });
+    expect(within(talk).getByText('Sur chaque téléphone')).toBeInTheDocument();
+    expect(screen.getAllByText(/Réglages › Notifications/)).toHaveLength(1);
+    // Every row says what it does in its own words.
+    const lines = fixtures.features.features.map((feature) => feature.description);
+    expect(new Set(lines).size).toBe(lines.length);
+    expect(screen.queryByText(/À mettre en place sur le serveur/)).toBeNull();
+  });
+
+  it('never lists what works on a hub that lets the app switch nothing as to set up', async () => {
+    signIn();
+    // A hub that predates the groups and serves its features without letting the app switch
+    // them: what it serves is on, what it does not is to connect, push is on each phone.
+    const served = (name: string, label: string) =>
+      state(name, label, { switchable: false, set_in: undefined, description: undefined, group: undefined, group_label: undefined });
+    mockFetch({
+      'GET /hub/v1/about': { body: { assistant_name: 'Sam', languages: ['fr'], features: ALL } },
+      'GET /hub/v1/features': {
+        body: {
+          features: [
+            served('push', 'Notifications'),
+            served('reminders', 'Rappels'),
+            served('chat', 'Discussion avec Sam'),
+            served('requests', 'Demandes à Sam'),
+            state('kb', 'Base de connaissances', { on: false, served: false, switchable: false, missing: 'Il faut KB_URL sur le serveur.' }),
+          ],
+        },
+      },
+    });
+    renderApp('/settings/features');
+    await screen.findByText('Discussion avec Sam');
+    const reminders = document.querySelector('[data-testid="feature-reminders"]') as HTMLElement;
+    expect(within(reminders).getByText('Activé')).toBeInTheDocument();
+    expect(screen.getAllByText('Activé')).toHaveLength(3);
+    expect(screen.getAllByText('Sur chaque téléphone')).toHaveLength(1);
+    expect(screen.getAllByText(/Réglages › Notifications/)).toHaveLength(1);
+    expect(screen.getByText('À connecter')).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByText(/À mettre en place/)).toBeNull();
+    // No group named by the hub: one list, no heading, and nothing to connect from an older hub.
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
+  });
+
   it('keeps Aujourd’hui to the features that are on', () => {
     const overview = fixtures.overview as unknown as Overview;
     const withMeals: Overview = {

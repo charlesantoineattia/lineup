@@ -1,0 +1,29 @@
+{
+  "count": 3,
+  "items": [
+    {
+      "key": "mail",
+      "label": "Mail, new mail and follow-ups",
+      "group": "mail_calendar",
+      "group_label": "Mail and calendar",
+      "wizard": "mail",
+      "doc": "mail-calendar.md"
+    },
+    {
+      "key": "calendar",
+      "label": "Calendar and birthdays",
+      "group": "mail_calendar",
+      "group_label": "Mail and calendar",
+      "wizard": "calendar",
+      "doc": "mail-calendar.md"
+    },
+    {
+      "key": "drives",
+      "label": "Your drives",
+      "group": "files",
+      "group_label": "Files and documents",
+      "wizard": "drives",
+      "doc": "drives.md"
+    }
+  ]
+}

@@ -130,6 +130,19 @@ const ASSISTANT_SCREENS = [
   { name: 'assistant-approvals', path: '/lineup/settings/approvals' },
 ];
 
+// Réglages › Fonctionnalités: a hub with notes and push (what is still to connect on top), its
+// end, and a hub that serves its features without letting the app switch them.
+// The hub answers these in the language asked (`?lang=`).
+const FEATURES_API = {
+  'GET /hub/v1/features': () => fixture(LANG === 'en' ? 'features-en' : 'features'),
+  'GET /hub/v1/to-connect': () => fixture(LANG === 'en' ? 'to-connect-en' : 'to-connect'),
+};
+const FEATURES_SCREENS = [
+  { name: 'features', path: '/lineup/settings/features', api: FEATURES_API },
+  { name: 'features-end', path: '/lineup/settings/features', api: FEATURES_API, scrollToEnd: true },
+  { name: 'features-compat', path: '/lineup/settings/features', api: { 'GET /hub/v1/features': () => fixture('features-compat') } },
+];
+
 // Rappels and Handoffs, each with a note open beside its list.
 const NOTES_SCREENS = [
   { name: 'reminders', path: '/lineup/reminder/2026-11-20-appeler-le-comptable' },
@@ -324,6 +337,10 @@ try {
     for (const screen of ASSISTANT_SCREENS) {
       files.push(await shoot(browser, base, { ...wide, ...screen }));
       if (screen.name === 'assistant-card') files.push(await shoot(browser, base, { ...wide, ...screen, width: 390, height: 844 }));
+    }
+    for (const screen of FEATURES_SCREENS) {
+      files.push(await shoot(browser, base, { ...wide, ...screen }));
+      files.push(await shoot(browser, base, { ...wide, ...screen, width: 390, height: 844 }));
     }
     for (const screen of NIGHT_SCREENS) {
       files.push(await shoot(browser, base, { ...wide, ...screen }));

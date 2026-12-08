@@ -1,5 +1,6 @@
 import Foundation
 import HubCore
+import HubFixtures
 
 // Devices and pairing (§2), settings, refresh and notification texts (§3, §4, §11), knowledge base (§14).
 
@@ -137,14 +138,31 @@ extension MockServer {
         }
     }
 
-    static let demoFeatures: [FeatureState] = [
-        ("reminders", "Rappels"), ("handoffs", "Passations"), ("tasks", "Tâches de l’assistant"),
-        ("requests", "Demandes à l’assistant"), ("jobs", "Tâches de code"), ("kb", "Base de connaissances"),
-        ("guides", "Séances et recettes"), ("meals", "Repas"), ("autonomy", "Accords permanents"),
-        ("followups", "Relances d’e-mails"), ("sentinel", "Sentinelle de la maison"),
-        ("portrait", "Ce que l’assistant sait de toi"), ("dreams", "Rêves de la nuit"),
-        ("chat", "Discussion dans l’app"),
-    ].map { FeatureState(name: $0.0, label: $0.1, on: true, served: true, switchable: true) }
+    /// `GET /to-connect`: what the hub's fixture leaves to connect (mail, calendar, drives).
+    func toConnectRoute(_ request: MockRequest, parts: [String]) throws(APIError) -> MockResponse {
+        guard request.method == "GET", parts.count == 1 else { throw .notFound }
+        return .json(Self.demoToConnect)
+    }
+
+    /// The hub's own `GET /features` (Fixtures "features"), with every screen the demo shows on:
+    /// a screen of the app is on and switchable, push is set on each device, the assistant's own
+    /// features keep the fixture's state, so the list shows its four states.
+    static let demoFeatures: [FeatureState] = {
+        let list = (try? Fixtures.decode(FeatureList.self, from: "features"))?.features ?? []
+        return list.map { feature in
+            guard feature.feature != nil else { return feature }
+            var copy = feature
+            copy.on = true
+            copy.served = true
+            copy.switchable = true
+            copy.missing = nil
+            copy.restartNeeded = false
+            return copy
+        }
+    }()
+
+    static let demoToConnect: ToConnectList =
+        (try? Fixtures.decode(ToConnectList.self, from: "to-connect")) ?? ToConnectList(items: [])
 
     func miscRoute(_ request: MockRequest, parts: [String]) throws(APIError) -> MockResponse {
         let clock = db.clock

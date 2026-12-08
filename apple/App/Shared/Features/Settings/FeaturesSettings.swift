@@ -3,14 +3,19 @@ import HubCore
 import HubDesign
 import HubStore
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
-/// Réglages › Fonctionnalités (hub-api.md §2.5): every optional feature of the hub, a switch
-/// for those the app may turn off and on, and for the others what to set up on the server. A
-/// change holds for every device; the app reads `/about` again right after, so what was turned
-/// off leaves the tabs, the sidebar, Aujourd'hui, the widgets and the shortcuts at once.
+/// Réglages › Fonctionnalités (hub-api.md §2.5, §2.6): what is still to connect on top, then
+/// every feature in the setup's groups, each with its own line and one clear state (on, off, to
+/// connect, set on this device). A switch holds for every device; the app reads `/about` again
+/// right after, so what was turned off leaves the tabs, the sidebar, Aujourd'hui, the widgets
+/// and the shortcuts at once.
 struct FeaturesSettings: View {
     @Environment(AppModel.self) private var model
     @State private var features: [FeatureState]?
+    @State private var toConnect: [ToConnect] = []
     @State private var error: APIError?
 
     var body: some View {
@@ -27,41 +32,9 @@ struct FeaturesSettings: View {
                 Section { SettingsLoadState(state: Loadable<FeatureList>.empty) {} }
             }
             if let features {
-                let switchable = features.filter(\.switchable)
-                if !switchable.isEmpty {
-                    Section {
-                        ForEach(switchable) { feature in
-                            Toggle(isOn: binding(feature)) {
-                                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                                    Text(feature.label)
-                                    if let note = Self.note(feature, assistant: model.capabilities.assistantName) {
-                                        Text(note).font(.hub.footnote).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                        }
-                    } header: {
-                        Text(SettingsCopy.string("settings.features.on_this_hub"))
-                    } footer: {
-                        SettingsFooter(SettingsCopy.string("settings.features.footer"))
-                    }
-                }
-                let serverSide = features.filter { !$0.switchable }
-                if !serverSide.isEmpty {
-                    Section {
-                        ForEach(serverSide) { feature in
-                            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                                Text(feature.label)
-                                Text(feature.missing ?? SettingsCopy.string("settings.features.per_device"))
-                                    .font(.hub.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .accessibilityElement(children: .combine)
-                        }
-                    } header: {
-                        Text(SettingsCopy.string("settings.features.server_side"))
-                    }
-                }
+                FeaturesList(
+                    features: features, toConnect: toConnect, assistant: model.capabilities.assistantName,
+                    isOn: binding)
             }
         }
         .task { await load() }
@@ -86,12 +59,16 @@ struct FeaturesSettings: View {
     }
 
     private func load() async {
+        let client = model.repository.client
         do {
-            features = try await model.repository.client.send(Routes.Features.list()).features
+            features = try await client.send(Routes.Features.list()).features
             error = nil
         } catch {
             self.error = error
+            return
         }
+        // A hub that predates GET /to-connect answers 404: nothing to show.
+        toConnect = (try? await client.send(Routes.Features.toConnect()))?.items ?? []
     }
 
     private func turn(_ feature: FeatureState, on: Bool) async {
@@ -111,6 +88,173 @@ struct FeaturesSettings: View {
 
     private func replace(with feature: FeatureState) {
         features = features?.map { $0.name == feature.name ? feature : $0 }
+    }
+}
+
+/// The sections of the list: an intro, what is still to connect, then one section per group of
+/// the setup. Apart from the screen so the snapshots draw it from a fixture.
+struct FeaturesList: View {
+    let features: [FeatureState]
+    let toConnect: [ToConnect]
+    let assistant: String
+    let isOn: (FeatureState) -> Binding<Bool>
+
+    var body: some View {
+        let groups = FeatureList(features: features).grouped(other: SettingsCopy.string("settings.features.other"))
+        Section {
+            Text(SettingsCopy.string("settings.features.intro"))
+                .font(.hub.footnote)
+                .foregroundStyle(.secondary)
+                .listRowBackground(Color.clear)
+        }
+        if !toConnect.isEmpty {
+            Section {
+                ForEach(toConnect) { item in
+                    ToConnectRow(item: item)
+                }
+            } header: {
+                Text(FeaturesList.toConnectTitle(toConnect.count))
+            } footer: {
+                SettingsFooter(SettingsCopy.string("settings.features.to_connect.footer"))
+            }
+        }
+        ForEach(groups) { group in
+            Section {
+                ForEach(group.features) { feature in
+                    FeatureRow(feature: feature, assistant: assistant, isOn: isOn(feature))
+                }
+            } header: {
+                if let label = group.label { Text(label) }
+            } footer: {
+                if group.id == groups.last?.id { SettingsFooter(SettingsCopy.string("settings.features.footer")) }
+            }
+        }
+    }
+
+    /// « 1 chose à connecter », « 3 choses à connecter ».
+    static func toConnectTitle(_ count: Int) -> String {
+        count > 1
+            ? SettingsCopy.string("settings.features.to_connect.other \(count)")
+            : SettingsCopy.string("settings.features.to_connect.one \(count)")
+    }
+
+    /// The state a row shows, in words.
+    static func stateText(_ kind: FeatureState.Kind) -> String {
+        switch kind {
+        case .on: SettingsCopy.string("settings.features.state.on")
+        case .off: SettingsCopy.string("settings.features.state.off")
+        case .toConnect: SettingsCopy.string("settings.features.state.to_connect")
+        case .onEachDevice:
+            #if os(macOS)
+                SettingsCopy.string("settings.features.state.this_mac")
+            #elseif os(iOS)
+                UIDevice.current.userInterfaceIdiom == .pad
+                    ? SettingsCopy.string("settings.features.state.this_ipad")
+                    : SettingsCopy.string("settings.features.state.this_phone")
+            #else
+                SettingsCopy.string("settings.features.state.this_phone")
+            #endif
+        }
+    }
+}
+
+/// One thing chosen at setup and not connected yet: its name, its group, its guide.
+private struct ToConnectRow: View {
+    let item: ToConnect
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(item.label)
+                Text(item.groupLabel).font(.hub.footnote).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            GuideLink(doc: item.doc, label: item.label)
+        }
+        .accessibilityIdentifier("to-connect.\(item.key)")
+    }
+}
+
+private struct GuideLink: View {
+    let doc: String?
+    let label: String
+
+    var body: some View {
+        if let url = FeatureDocs.url(doc) {
+            Link(SettingsCopy.string("settings.features.guide"), destination: url)
+                .font(.hub.footnote.weight(.semibold))
+                .buttonStyle(.borderless)
+                .accessibilityLabel(SettingsCopy.string("settings.features.guide_for \(label)"))
+        }
+    }
+}
+
+/// A feature: its name, what it does, and its state. A switch where the app may change it; the
+/// notification settings for push; what is missing and its guide when it is still to connect.
+struct FeatureRow: View {
+    let feature: FeatureState
+    let assistant: String
+    let isOn: Binding<Bool>
+
+    var body: some View {
+        if feature.kind == .onEachDevice {
+            NavigationLink(value: SettingsRoute.section(.notifications)) { content }
+                .accessibilityIdentifier("feature.\(feature.name)")
+        } else {
+            content.accessibilityIdentifier("feature.\(feature.name)")
+        }
+    }
+
+    private var content: some View {
+        HStack(spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(feature.label)
+                if let summary = feature.summary {
+                    Text(summary).font(.hub.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(details, id: \.self) { line in
+                    Text(line)
+                        .font(.hub.footnote)
+                        .foregroundStyle(feature.kind == .toConnect ? Color.hub.statusPendingText : .secondary)
+                }
+                if feature.kind == .toConnect { GuideLink(doc: feature.doc, label: feature.label) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailing
+        }
+    }
+
+    private var details: [String] {
+        var lines: [String] = []
+        switch feature.kind {
+        case .toConnect: if let missing = feature.missing { lines.append(missing) }
+        case .onEachDevice: lines.append(SettingsCopy.string("settings.features.per_device.open"))
+        case .on, .off: if feature.setOnServerOnly { lines.append(SettingsCopy.string("settings.features.server_only")) }
+        }
+        if let note = FeaturesSettings.note(feature, assistant: assistant) { lines.append(note) }
+        return lines
+    }
+
+    @ViewBuilder private var trailing: some View {
+        let state = FeaturesList.stateText(feature.kind)
+        if feature.hasSwitch {
+            HStack(spacing: Spacing.s) {
+                Text(state).font(.hub.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
+                Toggle(feature.label, isOn: isOn)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+            }
+        } else {
+            Chip(state, tone: tone, size: .small)
+        }
+    }
+
+    private var tone: Chip.Tone {
+        switch feature.kind {
+        case .on: .status(.ready)
+        case .toConnect: .status(.waiting)
+        case .off, .onEachDevice: .neutral
+        }
     }
 }
 

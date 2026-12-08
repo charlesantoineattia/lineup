@@ -17,6 +17,15 @@ public struct FeatureState: Codable, Hashable, Sendable, Identifiable {
     public var missing: String?
     /// Part of the change waits for the server's next start.
     public var restartNeeded: Bool
+    /// Where it is turned on and off once set up; `nil` from a hub that predates it.
+    public var setIn: SetIn?
+    /// What it does, in one line. This one and the three below are `nil` from an older hub.
+    public var summary: String?
+    /// The setup's group it belongs to (`feature_groups.py`), and that group's name.
+    public var group: String?
+    public var groupLabel: String?
+    /// Its page under docs/ (`meals.md`).
+    public var doc: String?
 
     public var id: String { name }
 
@@ -25,7 +34,8 @@ public struct FeatureState: Codable, Hashable, Sendable, Identifiable {
 
     public init(
         name: String, label: String, setting: String = "", on: Bool, isDefaultOn: Bool = true, served: Bool,
-        switchable: Bool, missing: String? = nil, restartNeeded: Bool = false
+        switchable: Bool, missing: String? = nil, restartNeeded: Bool = false, setIn: SetIn? = nil,
+        summary: String? = nil, group: String? = nil, groupLabel: String? = nil, doc: String? = nil
     ) {
         self.name = name
         self.label = label
@@ -36,12 +46,55 @@ public struct FeatureState: Codable, Hashable, Sendable, Identifiable {
         self.switchable = switchable
         self.missing = missing
         self.restartNeeded = restartNeeded
+        self.setIn = setIn
+        self.summary = summary
+        self.group = group
+        self.groupLabel = groupLabel
+        self.doc = doc
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, label, setting, on, served, switchable, missing
+        case name, label, setting, on, served, switchable, missing, group, doc
         case isDefaultOn = "default"
         case restartNeeded = "restart_needed"
+        case setIn = "set_in"
+        case summary = "description"
+        case groupLabel = "group_label"
+    }
+
+    public enum SetIn: String, LenientEnum {
+        /// The list of Réglages › Fonctionnalités, when `switchable`.
+        case app
+        /// Each device's notification settings (push).
+        case device
+        /// Only the server's settings.
+        case server
+        case unknown
+
+        public static let unknownValue = SetIn.unknown
+    }
+
+    /// One state the user reads at a glance (hub-api.md §2.5): something `missing` is still to
+    /// connect, push is set on each device, anything else is on or off. A hub may serve a
+    /// feature without letting the app switch it: that is never "to set up".
+    public enum Kind: Sendable, Hashable {
+        case on, off, toConnect, onEachDevice
+    }
+
+    public var kind: Kind {
+        if let missing, !missing.isEmpty { return .toConnect }
+        if (setIn ?? (name == "push" ? .device : .app)) == .device { return .onEachDevice }
+        return on ? .on : .off
+    }
+
+    /// A switch only where the app may change it.
+    public var hasSwitch: Bool {
+        switchable && (kind == .on || kind == .off)
+    }
+
+    /// Set only in the server's settings: said under its state.
+    public var setOnServerOnly: Bool {
+        !hasSwitch && setIn == .server && (kind == .on || kind == .off)
     }
 
     /// What waits for the server's next start, if anything.
@@ -66,6 +119,94 @@ public struct FeatureList: Codable, Hashable, Sendable {
 
     public init(features: [FeatureState]) {
         self.features = features
+    }
+
+    /// The setup's groups, in its order (`src/lineup_agent/feature_groups.py`).
+    public static let groupOrder = [
+        "learns", "talk", "mail_calendar", "files", "home_car", "health_outdoors", "places", "work_code", "money",
+        "web_browser",
+    ]
+
+    public struct Group: Hashable, Sendable, Identifiable {
+        public var key: String
+        /// `nil` when the hub names no group for any feature: one list, no heading.
+        public var label: String?
+        public var features: [FeatureState]
+        public var id: String { key }
+    }
+
+    /// The features by group, in the setup's order; in a group, the ones still to connect last.
+    /// A feature with no group (an older hub, a feature newer than this app) goes under `other`.
+    public func grouped(other: String) -> [Group] {
+        var groups: [Group] = []
+        for feature in features {
+            let key = feature.group ?? ""
+            if let at = groups.firstIndex(where: { $0.key == key }) {
+                groups[at].features.append(feature)
+            } else {
+                groups.append(Group(key: key, label: feature.groupLabel, features: [feature]))
+            }
+        }
+        func rank(_ key: String) -> Int {
+            if key.isEmpty { return Self.groupOrder.count + 1 }
+            return Self.groupOrder.firstIndex(of: key) ?? Self.groupOrder.count
+        }
+        groups = groups.enumerated().sorted { (rank($0.element.key), $0.offset) < (rank($1.element.key), $1.offset) }.map(\.element)
+        for index in groups.indices {
+            let ordered = groups[index].features.enumerated().sorted {
+                ($0.element.kind == .toConnect ? 1 : 0, $0.offset) < ($1.element.kind == .toConnect ? 1 : 0, $1.offset)
+            }
+            groups[index].features = ordered.map(\.element)
+            if groups[index].key.isEmpty { groups[index].label = groups.count > 1 ? other : nil }
+        }
+        return groups
+    }
+}
+
+/// The published page of a doc (`meals.md` → https://lineup-agent.tech/docs/meals/).
+public enum FeatureDocs {
+    public static func url(_ doc: String?) -> URL? {
+        guard let doc, !doc.isEmpty else { return nil }
+        var name = doc.split(separator: "#", maxSplits: 1).first.map(String.init) ?? doc
+        if name.hasSuffix(".md") { name.removeLast(3) }
+        guard !name.isEmpty, name.allSatisfy({ $0.isASCII && ($0.isLowercase || $0.isNumber || $0 == "-") }) else { return nil }
+        return URL(string: "https://lineup-agent.tech/docs/\(name)/")
+    }
+}
+
+/// One thing chosen at setup that still needs an account, a key or a login (§2.6).
+public struct ToConnect: Codable, Hashable, Sendable, Identifiable {
+    public var key: String
+    public var label: String
+    public var group: String
+    public var groupLabel: String
+    public var wizard: String?
+    public var doc: String
+
+    public var id: String { key }
+
+    public init(key: String, label: String, group: String, groupLabel: String, wizard: String? = nil, doc: String) {
+        self.key = key
+        self.label = label
+        self.group = group
+        self.groupLabel = groupLabel
+        self.wizard = wizard
+        self.doc = doc
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case key, label, group, wizard, doc
+        case groupLabel = "group_label"
+    }
+}
+
+public struct ToConnectList: Codable, Hashable, Sendable {
+    public var count: Int
+    public var items: [ToConnect]
+
+    public init(items: [ToConnect]) {
+        self.count = items.count
+        self.items = items
     }
 }
 

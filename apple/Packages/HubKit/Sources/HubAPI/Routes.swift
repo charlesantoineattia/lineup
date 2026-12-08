@@ -74,6 +74,11 @@ public enum Routes {
         public static func turn(_ name: String, on: Bool) -> Endpoint<FeatureAnswer> {
             .send(.put, "/features/\(segment(name))", body: FeatureSwitch(on: on), query: [QueryItem("lang", "fr")])
         }
+
+        /// What was chosen at setup and still needs an account, a key or a login (§2.6).
+        public static func toConnect() -> Endpoint<ToConnectList> {
+            .get("/to-connect", query: [QueryItem("lang", "fr")])
+        }
     }
 
     /// Where the assistant writes by itself and asks its questions (hub-api.md, main channels).

@@ -498,6 +498,8 @@ BUILT_IN = ("security", "hosting")
 
 ITEMS: dict[str, Item] = {item.key: item for group in GROUPS for item in group.items}
 GROUP_OF: dict[str, Group] = {item.key: group for group in GROUPS for item in group.items}
+# The item each hub feature belongs to (hub_features.FEATURES names), for the app's list.
+ITEM_OF_HUB: dict[str, Item] = {name: item for item in ITEMS.values() for name in item.hub}
 # Values that mean "not set" for a setting read as text.
 UNSET = {"", "off", "false", "0", "none", "[]"}
 
