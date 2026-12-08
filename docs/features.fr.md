@@ -80,7 +80,7 @@ Une discussion dans l'app, Siri, WhatsApp, Telegram, Home Assistant Assist, Goog
 
 <!-- category: app -->
 
-iPhone, Mac et web : Aujourd'hui, rappels, passations, tâches de l'assistant, espaces Pro et Perso, widgets, activités en direct, Raccourcis, recherche, notifications, une démo sans serveur. Ses mots sont en français pour l'instant.
+iPhone, Mac et web : Aujourd'hui, rappels, passations, tâches de l'assistant, espaces Pro et Perso, widgets, activités en direct, Raccourcis, recherche, notifications, une démo sans serveur. L'app web parle français et anglais ; les apps iPhone et Mac, français pour l'instant.
 
 - **Connecter l'app** : touchez le lien que l'assistant vous envoie, tapez un code ou scannez un QR code ; chaque téléphone ou ordinateur a sa propre clé, que vous pouvez lui reprendre. _En option : le hub allumé, l'agent joignable en HTTPS._ [En savoir plus](hub.md#pairing-the-first-device) <!-- tools: hub_pairing -->
 - **Vos appareils** : quel appareil a appairé lequel, un autre appareil appairé depuis un appareil déjà appairé, un appareil révoqué avec ceux qu'il a appairés. _En option : le hub._ [En savoir plus](hub.md#pairing-the-first-device)

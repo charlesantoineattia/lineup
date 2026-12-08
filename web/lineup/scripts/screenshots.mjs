@@ -28,7 +28,11 @@ const SIZES = [
   [1280, 800],
   [420, 800],
 ];
-const SCHEMES = ['light', 'dark'];
+// `LINEUP_SCHEMES=light` takes one scheme only.
+const SCHEMES = process.env.LINEUP_SCHEMES?.split(',').filter(Boolean) ?? ['light', 'dark'];
+// `LINEUP_LANG=en` draws the app in English (the device's choice in Réglages) and names the
+// files `<screen>-en-…`. Screens that press a button by its French name are French only.
+const LANG = process.env.LINEUP_LANG === 'en' ? 'en' : 'fr';
 
 const pair = JSON.parse(fixture('device-pair'));
 const session = { token: pair.token, device: { ...pair.device, name: 'PC', platform: 'windows', machine: 'windows' } };
@@ -156,10 +160,11 @@ async function shoot(
   { name, path, scheme, width, height, signedIn, scrollToEnd = false, click = null, act, init, settleMs = 300, api = {} },
 ) {
   if (ONLY.length > 0 && !ONLY.some((prefix) => name.startsWith(prefix))) return null;
+  if (LANG === 'en' && (click || act)) return null;
   const context = await browser.newContext({
     viewport: { width, height },
     colorScheme: scheme,
-    locale: 'fr-FR',
+    locale: LANG === 'en' ? 'en-GB' : 'fr-FR',
     timezoneId: 'Europe/Paris',
     // Requests from a service worker would skip the mock below.
     serviceWorkers: 'block',
@@ -169,6 +174,7 @@ async function shoot(
   if (signedIn) {
     await page.addInitScript((value) => window.localStorage.setItem('lineup.session.v1', value), JSON.stringify(session));
   }
+  await page.addInitScript((value) => window.localStorage.setItem('lineup.language.v1', value), JSON.stringify(LANG));
   if (init) await page.addInitScript(init, NOW.getTime());
   await page.route('**/hub/v1/**', (route) => {
     const request = route.request();
@@ -201,7 +207,7 @@ async function shoot(
     await page.waitForLoadState('networkidle');
   }
   await page.waitForTimeout(settleMs);
-  const file = join(out, `${name}-${scheme}-${width}.png`);
+  const file = join(out, `${name}${LANG === 'en' ? '-en' : ''}-${scheme}-${width}.png`);
   await page.screenshot({ path: file, fullPage: false });
   await context.close();
   return file;
