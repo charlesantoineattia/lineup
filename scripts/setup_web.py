@@ -90,7 +90,8 @@ PROVIDERS = [
     "openai-compatible",
 ]
 # A Compose-only deploy (deploy/hostinger.yml) runs the published image and nothing else:
-# Claude Code is inside it (the subscription), but no Ollama runs next to it.
+# the agent fetches Claude Code at its first start (the subscription), but no Ollama runs
+# next to it.
 COMPOSE_ONLY_PROVIDERS = [p for p in PROVIDERS if p != "ollama"]
 STATIC = {
     "/setup": ("index.html", "text/html; charset=utf-8"),
@@ -608,13 +609,35 @@ class Setup:
             ready = stage == "ready" and (
                 self.pair_shown is not None or (self.status / "pair.json").exists()
             )
-            return {"stage": "ready" if ready else stage if stage != "ready" else "starting"}
+            if ready:
+                return {"stage": "ready", **self._engine()}
+            return {"stage": stage if stage != "ready" else "starting"}
+        health = self._health()
+        if health is None:
+            return {"stage": stage if stage != "ready" else "starting"}
+        return {"stage": "ready", **self._engine(health)}
+
+    def _health(self) -> dict | None:
+        """The agent's /health, or None while it doesn't answer."""
         try:
             with self.open_url(f"{self.agent_url}/health", timeout=3) as response:
-                healthy = response.status == 200
+                if response.status != 200:
+                    return None
+                try:
+                    answer = json.loads(response.read(4096))
+                except ValueError:
+                    answer = {}
         except (OSError, ValueError):
-            healthy = False
-        return {"stage": "ready" if healthy else stage if stage != "ready" else "starting"}
+            return None
+        return answer if isinstance(answer, dict) else {}
+
+    def _engine(self, health: dict | None = None) -> dict:
+        """How far the engine's program (Claude Code) is, fetched at the agent's first
+        start: {"engine": "installing"}, or nothing once ready or without one."""
+        if health is None:
+            health = self._health() or {}
+        state = health.get("engine")
+        return {"engine": state} if state in {"waiting", "installing", "failed"} else {}
 
     def diagnostic(self) -> bytes | None:
         """The diagnostic root wrote when the start failed (scripts/diagnose.py, through

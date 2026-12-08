@@ -17,7 +17,12 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from lineup_agent.conversations import Attachment, Conversation
-from lineup_agent.engine import EngineTurn, FileInMessage, SubscriptionUnavailable
+from lineup_agent.engine import (
+    EngineNotReady,
+    EngineTurn,
+    FileInMessage,
+    SubscriptionUnavailable,
+)
 from lineup_agent.i18n import strings
 from lineup_agent.journal import Journal, Turn
 from lineup_agent.llm import LLMClient
@@ -384,7 +389,8 @@ class Agent:
         words = strings(self._prompt.language)
         try:
             if not self._engine.available:
-                raise SubscriptionUnavailable("the engine is paused")
+                not_ready = getattr(self._engine, "not_ready", None)
+                raise (not_ready and not_ready()) or SubscriptionUnavailable("the engine is paused")
             turn = await self._engine.run_turn(
                 system, conv.messages, self._tools, call, max_turns=rounds, progress=progress
             )
@@ -396,8 +402,13 @@ class Agent:
                 return None
             # No API key: nothing else can answer, so the user hears why.
             log.warning("Engine unavailable and no API key to take this turn: %s", exc)
-            file = isinstance(exc, FileInMessage)
-            text = words.subscription_no_file if file else words.subscription_unavailable
+            if isinstance(exc, EngineNotReady):
+                said = words.engine_install_failed if exc.failed else words.engine_installing
+                text = said.format(engine=exc.label)
+            elif isinstance(exc, FileInMessage):
+                text = words.subscription_no_file
+            else:
+                text = words.subscription_unavailable
             conv.messages.append(_assistant(text))
             return text
         conv.messages.extend(turn.messages)

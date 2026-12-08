@@ -1,6 +1,6 @@
 ---
 source: docs/subscription.md
-source-sha256: 3f13eb8399a4efbd992b45863938ad771a32d1d1d97ec9992996c242cd832ee8
+source-sha256: 66b3f81303c739605afb404c869c389309c62df1b720dac017e76a5ccdf06564
 ---
 
 # Claude avec votre abonnement Claude
@@ -8,10 +8,10 @@ source-sha256: 3f13eb8399a4efbd992b45863938ad771a32d1d1d97ec9992996c242cd832ee8
 | | |
 |---|---|
 | **Ce que ça fait** | Claude répond avec votre propre abonnement Claude (Pro, Max...) par Claude Code, au lieu de l'API facturée à l'usage. |
-| **Ce qu'il vous faut** | `LLM_PROVIDER=anthropic`, un jeton donné par `claude setup-token`, l'extra `subscription` (environ 400 Mo). Une clé d'API en plus est facultative. |
+| **Ce qu'il vous faut** | `LLM_PROVIDER=anthropic`, un jeton donné par `claude setup-token`, l'extra `subscription` (le SDK Agent, moins de 1 Mo ; l'agent télécharge Claude Code lui-même à son premier démarrage, environ 400 Mo de disque). Une clé d'API en plus est facultative. |
 | **Réglages** | `ENGINE=subscription`, `CLAUDE_CODE_OAUTH_TOKEN`, `SUBSCRIPTION_MODEL`, `SUBSCRIPTION_DISPLAYS` ; le choix de modèle « claude-subscription » de l'assistant d'installation. |
 | **Vérifier que ça marche** | Le journal de démarrage dit qui répond à quoi, par exemple `engine: Claude subscription (...) for chat, the API (...) for the rest`. |
-| **Vérifié** | Pas encore essayé avec le vrai service : seulement la suite de tests, où le SDK est remplacé par un remplaçant scénarisé. |
+| **Vérifié** | L'installation du premier démarrage a été faite pour de vrai : Claude Code téléchargé depuis Anthropic, vérifié par rapport à son épinglage et lancé (`claude --version`) depuis le volume de données, dans l'image sous Linux arm64 et sur macOS arm64, puis redémarré sans réseau. Répondre avec un vrai abonnement : pas encore essayé, seulement la suite de tests, où le SDK est remplacé par un remplaçant scénarisé. |
 
 Claude peut répondre de deux façons. Avec une clé d'API (`LLM_PROVIDER=anthropic` et
 `LLM_API_KEY`), chaque réponse est une requête à l'API d'Anthropic, facturée à l'usage.
@@ -63,11 +63,13 @@ personnes.
    ```
 
 3. Installez le SDK de Claude Code avec l'agent. C'est une partie en option (l'extra
-   `subscription`, environ 400 Mo, puisqu'il apporte Claude Code lui-même) :
+   `subscription`), déjà présente dans l'image toute faite :
 
    - Avec Docker : `EXTRAS=documents,subscription` dans `.env` (ajoutez-le à ce que
      `EXTRAS` liste déjà), puis `scripts/dc up -d --build`.
-   - Sans Docker : `pip install ".[subscription]"`.
+   - Sans Docker : `pip install --no-binary=claude-agent-sdk ".[subscription]"` (les
+     paquets précompilés du SDK apportent leur propre Claude Code, environ 190 Mo, dont
+     l'agent ne se sert pas).
 
    Sans lui, la fonction est simplement absente : avec une clé d'API, l'agent démarre,
    répond par l'API et écrit dans le journal ce qu'il faut installer ; sans clé, il refuse
@@ -75,6 +77,38 @@ personnes.
 
 Le journal de démarrage dit qui répond à quoi, par exemple
 `engine: Claude subscription (claude-sonnet-5-5) for chat, the API (claude-sonnet-5-5) for the rest`.
+
+## Claude Code, téléchargé au premier démarrage
+
+Claude Code lui-même n'est pas dans l'image : l'agent le récupère la première fois qu'il
+démarre avec `ENGINE=subscription`, dans `DATA_DIR/engines/claude-code/<version>/` sur son
+volume de données (environ 400 Mo de disque), et le lance depuis cet endroit. Pendant le
+téléchargement, l'abonnement ne peut pas répondre : avec une clé d'API, l'API répond ; sans
+clé, l'agent dit que Claude Code est encore en cours d'installation. La page
+d'installation le dit aussi, sous le code d'association.
+
+- **Épinglé.** Une version exacte de Claude Code, celle avec laquelle le SDK Agent épinglé
+  par l'agent a été publié, et l'empreinte SHA-256 de la version de chaque plateforme sont
+  écrites dans le code de l'agent (`src/lineup_agent/engine_cli.py`), recopiées du
+  manifeste de cette version.
+- **Depuis Anthropic seulement.** Le téléchargement est le fichier de la version sur
+  `downloads.claude.ai`, en HTTPS ; une redirection vers un autre hôte, ou vers du HTTP
+  simple, est refusée. Aucun gestionnaire de paquets ni script d'installation ne tourne :
+  le fichier téléchargé est le programme.
+- **Vérifié avant de tourner.** Un téléchargement dont la taille ou l'empreinte ne
+  correspond pas à l'épinglage est supprimé et refusé, avec `Claude Code could not be
+  installed: ... doesn't match its pinned checksum` dans le journal ; l'agent n'essaie pas
+  une autre source. Le programme installé est vérifié de nouveau à chaque démarrage, et
+  récupéré de nouveau s'il a changé sur le disque.
+- **Hors ligne ensuite.** Une fois installé, plus rien n'est téléchargé : l'agent démarre
+  sans réseau. Un téléchargement qui a échoué (pas de réseau, l'hôte en panne) est
+  retenté quand l'abonnement est de nouveau sollicité, au plus toutes les dix minutes.
+- **Mis à jour avec l'agent.** Une version de l'agent qui change l'épinglage installe le
+  nouveau Claude Code à son démarrage suivant et supprime l'ancien. Rien d'autre ne le met
+  à jour : l'agent lance Claude Code avec sa mise à jour automatique coupée.
+
+`/health` dit où il en est (`"engine": "installing"`, `"ready"` ou `"failed"`), jamais
+pourquoi il a échoué : le journal le dit.
 
 ## Réglages
 
@@ -151,6 +185,13 @@ ont lu : protégez et sauvegardez ce dossier comme le reste de `DATA_DIR`.
 ## Quand il ne répond pas
 
 - `ENGINE=subscription needs the Claude Agent SDK` : voir l'étape 3 plus haut.
+- `Claude Code est encore en cours d'installation` : le téléchargement du premier
+  démarrage est en cours (voir
+  [Claude Code, téléchargé au premier démarrage](#claude-code-téléchargé-au-premier-démarrage)).
+- `Claude Code could not be installed: ...` dans le journal : la raison suit. Un
+  téléchargement qui a échoué est retenté tout seul ; une empreinte qui ne correspond pas
+  est refusée jusqu'au redémarrage de l'agent. Vérifiez que le serveur joint
+  `https://downloads.claude.ai` et que le volume de données a environ 400 Mo de libre.
 - `Engine unavailable, the API takes this turn: ...` dans le journal : la raison suit (une
   limite d'utilisation, une connexion expirée : relancez `claude setup-token`).
 - `Claude Code would bill an API key` : quelque chose dans l'environnement de l'agent

@@ -35,7 +35,9 @@ src/lineup_agent/
   engine.py         Claude on a Claude subscription (ENGINE=subscription): a turn run by
                     Claude Code through the Agent SDK, the tools still run by the registry;
                     subscription_first and SubscriptionFirst for the server's own model
-                    calls; engines.py builds one engine per model (docs/subscription.md)
+                    calls; engines.py builds one engine per model (docs/subscription.md);
+                    engine_cli.py installs the program it runs at the first start, pinned
+                    (version and SHA-256) and checked (scripts/engine_pins.py bumps a pin)
   prompts.py        system prompt, built from what is configured
   i18n.py           every word the code says to the user, per language
   when.py           dates and times as people say them ("tomorrow at 9:00", "samedi 28
@@ -359,7 +361,8 @@ are built: `hub_features.with_choices`).
 `pet-alerts.json`, `departure.json` (the departure under way, Lineup's switch of the check),
 `icloud-web/` (the iCloud session), `trade-republic.session` (the
 broker's session, encrypted), `whisper/` (the speech model),
-`claude/` (Claude Code's own files with `ENGINE=subscription`), `drive-trash/` (copies of
+`claude/` (Claude Code's own files with `ENGINE=subscription`), `engines/` (the program a
+subscription engine runs, fetched at the first start: engine_cli.py), `drive-trash/` (copies of
 what was deleted from a drive). docs/settings.md lists them for the user: add yours there.
 A feature that keeps a file follows the same pattern: written through a temporary file,
 mode 600, named by the code and never by what a client or a model sent. What must reach

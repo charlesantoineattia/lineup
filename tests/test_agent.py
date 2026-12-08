@@ -1262,6 +1262,31 @@ async def test_without_an_api_key_the_subscription_answers_everywhere_and_says_w
     assert "scan.pdf" in conv.files  # kept by name all the same
 
 
+@pytest.mark.parametrize("language", ["en", "fr"])
+async def test_without_an_api_key_the_user_hears_that_claude_code_is_still_installing(
+    tmp_path, monkeypatch, language
+):
+    from lineup_agent.engine import ClaudeCodeEngine, NoApi
+    from lineup_agent.engine_cli import CLAUDE_CODE, Program
+
+    program = Program(CLAUDE_CODE, tmp_path)
+    monkeypatch.setattr(program, "start", lambda: None)
+    real = ClaudeCodeEngine(
+        model="m", token="t", config_dir=tmp_path, program=program, sdk=object()
+    )
+    agent = make_agent(
+        NoApi(), guarded_registry(), language=language, engine=real, api_fallback=False
+    )
+    words = strings(language)
+    conv = Conversation(id="c")
+    reply = await agent.ask(conv, "Hi", display="chat")
+    assert reply.text == words.engine_installing.format(engine="Claude Code")
+    program.state, program.error = "failed", "the download doesn't match its pinned checksum"
+    reply = await agent.ask(conv, "Hi again", display="chat")
+    assert reply.text == words.engine_install_failed.format(engine="Claude Code")
+    assert [m["role"] for m in conv.messages] == ["user", "assistant"] * 2
+
+
 async def test_a_proof_the_user_gave_is_not_written_to_the_log(caplog):
     seen: list[dict] = []
 

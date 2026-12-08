@@ -637,3 +637,35 @@ def test_the_options_the_engine_sets_exist_on_the_real_sdk(tmp_path):
     for name in ("ResultMessage", "TextBlock", "ToolUseBlock", "ToolResultBlock", "tool"):
         assert hasattr(sdk, name)
     assert hasattr(sdk, "create_sdk_mcp_server")
+    assert sdk.ClaudeAgentOptions(cli_path="/x/claude").cli_path == "/x/claude"
+
+
+async def test_claude_code_runs_from_where_the_agent_installed_it(tmp_path, monkeypatch):
+    from lineup_agent.engine import EngineNotReady
+    from lineup_agent.engine_cli import CLAUDE_CODE, Program
+
+    program = Program(CLAUDE_CODE, tmp_path)
+    sdk = FakeSdk([init(), ResultMessage(result="Hi.")])
+    eng = ClaudeCodeEngine(
+        model="m", token="t", config_dir=tmp_path / "claude", program=program, sdk=sdk
+    )
+    started: list[str] = []
+    monkeypatch.setattr(program, "start", lambda: started.append("start"))
+
+    # Not there yet: the turn goes nowhere, the reason says so, and the install goes on.
+    assert not eng.available
+    with pytest.raises(EngineNotReady, match="Claude Code is being installed") as caught:
+        await eng.complete("s", "Hi")
+    assert caught.value.label == "Claude Code" and not caught.value.failed
+    assert started == ["start"] and sdk.options is None
+
+    program.state, program.error = "failed", "the download doesn't match its pinned checksum"
+    with pytest.raises(EngineNotReady, match="pinned checksum") as caught:
+        await eng.run_turn("s", [{"role": "user", "content": "Hi"}], registry(), None, max_turns=2)
+    assert caught.value.failed
+
+    program.path = tmp_path / "engines" / "claude-code" / CLAUDE_CODE.version / "claude"
+    program.state = "ready"
+    assert eng.available
+    assert await eng.complete("s", "Hi") == "Hi."
+    assert sdk.options.cli_path == str(program.path)

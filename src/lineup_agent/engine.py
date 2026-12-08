@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
+from lineup_agent.engine_cli import Program
 from lineup_agent.llm import LLMClient, LLMError, LLMResponse
 
 log = logging.getLogger(__name__)
@@ -82,6 +83,26 @@ class SubscriptionUnavailable(Exception):
 
 class FileInMessage(SubscriptionUnavailable):
     """The new message holds a file, which only the API can read."""
+
+
+class EngineNotReady(SubscriptionUnavailable):
+    """The engine's program isn't installed yet (its first start), or couldn't be."""
+
+    def __init__(self, label: str, *, failed: bool, why: str = "") -> None:
+        super().__init__(
+            f"{label} could not be installed: {why}" if failed else f"{label} is being installed"
+        )
+        self.label = label
+        self.failed = failed
+
+
+def not_ready(program: Program | None) -> EngineNotReady | None:
+    """Why the engine's program can't run yet, after asking its install to go on (or to
+    try again, after a download that didn't go through)."""
+    if program is None or program.ready:
+        return None
+    program.start()
+    return EngineNotReady(program.cli.label, failed=program.state == "failed", why=program.error)
 
 
 class NoApiKey(LLMError):
@@ -201,12 +222,16 @@ class ClaudeCodeEngine:
         model: str,
         token: str,
         config_dir: Path,
+        program: Program | None = None,
         sdk: Any = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._model = model
         self._token = token
         self._config_dir = config_dir
+        # Claude Code itself, installed at the first start (engine_cli.py); None leaves it
+        # to the SDK to find (the tests).
+        self._program = program
         # The claude_agent_sdk module, given by the tests; imported on first use otherwise.
         self._sdk = sdk
         self._clock = clock
@@ -215,7 +240,14 @@ class ClaudeCodeEngine:
 
     @property
     def available(self) -> bool:
-        return not self._broken and self._clock() >= self._paused_until
+        return (
+            not self._broken
+            and self._clock() >= self._paused_until
+            and (self._program is None or self._program.ready)
+        )
+
+    def not_ready(self) -> EngineNotReady | None:
+        return not_ready(self._program)
 
     def pause(self, seconds: float, why: str) -> None:
         self._paused_until = self._clock() + seconds
@@ -237,6 +269,8 @@ class ClaudeCodeEngine:
         """builtin: Claude Code's own tools allowed besides the agent's (WebSearch,
         WebFetch, Read), held by a BuiltinGuard; files: written in the run's folder for
         Read, named in the prompt."""
+        if why := self.not_ready():
+            raise why
         if not self.available:
             raise SubscriptionUnavailable("the engine is paused")
         prompt = render_prompt(messages)
@@ -280,6 +314,8 @@ class ClaudeCodeEngine:
         """One answer to one prompt: the server's own model calls (the knowledge base's
         curator, a web search, a scan to read) on the subscription. builtin and files as
         in run_turn; a run with tools needs more than one turn."""
+        if why := self.not_ready():
+            raise why
         if not self.available:
             raise SubscriptionUnavailable("the engine is paused")
         sdk = self._sdk or importlib.import_module("claude_agent_sdk")
@@ -338,6 +374,8 @@ class ClaudeCodeEngine:
             if guard is None:
                 raise SubscriptionUnavailable("Claude Code's own tools need a guard")
             extra["hooks"] = guard.hooks(sdk)
+        if self._program is not None and self._program.path is not None:
+            extra["cli_path"] = str(self._program.path)
         options = sdk.ClaudeAgentOptions(
             model=self._model,
             system_prompt=system,
@@ -357,6 +395,8 @@ class ClaudeCodeEngine:
                 "CLAUDE_CONFIG_DIR": str(self._config_dir),
                 "DISABLE_TELEMETRY": "1",
                 "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+                # The pinned version only (engine_cli.py): a bump of the agent updates it.
+                "DISABLE_AUTOUPDATER": "1",
             },
         )
         turn = EngineTurn("")

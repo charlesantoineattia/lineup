@@ -61,6 +61,7 @@ class FakeAgent:
 
     def __init__(self) -> None:
         self.up = True
+        self.engine: str | None = None
         self.minted: list[dict] = []
 
     def __call__(self, target, timeout=None):
@@ -68,7 +69,8 @@ class FakeAgent:
         if url.endswith("/health"):
             if not self.up:
                 raise OSError("refused")
-            return FakeResponse(200, {"status": "ok"})
+            engine = {"engine": self.engine} if self.engine else {}
+            return FakeResponse(200, {"status": "ok", **engine})
         assert url.endswith("/hub/v1/pairing-codes")
         self.minted.append(
             {"auth": target.headers["Authorization"], "body": json.loads(target.data)}
@@ -659,6 +661,27 @@ def test_without_root_the_page_mints_with_the_token_it_wrote(tmp_path, clock, ag
     assert status == 200 and data["link"] == PAIR_LINK
     token = wizard.load_env(out)["AGENT_API_TOKEN"]
     assert agent.minted == [{"auth": f"Bearer {token}", "body": {"kind": "app"}}]
+
+
+def test_the_engine_s_program_on_its_way_is_said_once_the_agent_answers(tmp_path, clock, agent):
+    setup = make(tmp_path, clock, agent, env_out=tmp_path / ".env")
+    setup.unlock(setup.open(), "192.0.2.1")
+    assert setup.apply(ANSWERS)[0] == 200
+    agent.engine = "installing"
+    assert setup.progress() == {"stage": "ready", "engine": "installing"}
+    agent.engine = "failed"
+    assert setup.progress() == {"stage": "ready", "engine": "failed"}
+    agent.engine = "ready"
+    assert setup.progress() == {"stage": "ready"}
+
+
+def test_with_root_in_between_the_engine_is_said_once_the_pairing_code_is_there(page, agent):
+    run_to_the_end(page, agent)
+    agent.engine = "installing"
+    assert page.request("GET", "/setup/api/progress")[1] == {
+        "stage": "ready",
+        "engine": "installing",
+    }
 
 
 def test_the_agent_still_building_is_said(page, agent):

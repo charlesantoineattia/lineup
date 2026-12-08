@@ -21,6 +21,10 @@ class Strings:
     stopped_reply: str
     subscription_no_file: str
     subscription_unavailable: str
+    # The engine's program ({engine}, e.g. Claude Code) is downloaded at the first start
+    # (engine_cli.py): still on its way, or it failed (the log says why).
+    engine_installing: str
+    engine_install_failed: str
     closing_words: frozenset[str]
     briefing_request: str
     recap_request: str
@@ -549,6 +553,10 @@ LANGUAGES: dict[str, Strings] = {
         "alone: that takes an Anthropic API key (LLM_API_KEY).",
         subscription_unavailable="The Claude subscription can't answer right now (a usage "
         "limit or an error), and there is no API key to take over. Try again later.",
+        engine_installing="{engine} is still being installed on the server (its first "
+        "start, a few hundred MB). Try again in a minute or two.",
+        engine_install_failed="{engine} couldn't be installed on the server, so I can't "
+        "answer on your plan. The agent's log says why; restarting the agent tries again.",
         closing_words=frozenset(
             "no thanks thank you that's all bye goodbye ok okay fine great perfect "
             "cool nothing else stop cheers done good".split()
@@ -1395,6 +1403,11 @@ LANGUAGES: dict[str, Strings] = {
         subscription_unavailable="L'abonnement Claude ne peut pas répondre pour l'instant "
         "(limite d'usage ou erreur), et aucune clé d'API ne prend le relais. Réessaie "
         "plus tard.",
+        engine_installing="{engine} est encore en cours d'installation sur le serveur "
+        "(premier démarrage, quelques centaines de Mo). Réessaie dans une minute ou deux.",
+        engine_install_failed="{engine} n'a pas pu être installé sur le serveur : je ne "
+        "peux pas répondre avec ton abonnement. Le journal de l'agent dit pourquoi ; "
+        "redémarrer l'agent réessaie.",
         closing_words=frozenset(
             "non merci beaucoup c'est tout bon rien d'autre stop ok d'accord ça ira parfait "
             "super nickel top cool au revoir pour moi".split()

@@ -17,8 +17,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Always installed: "crypt" (git-crypt repositories) and "hub" (the Lineup app's pushes
 # straight to Apple). Optional parts of the agent (pyproject.toml): "documents" for PDFs, forms and drawings.
 # Add "video" for MP4 animations (some 40 MB more): --build-arg EXTRAS=documents,video.
-# Add "subscription" for Claude on a Claude plan (docs/subscription.md; Claude Code
-# itself, some 400 MB): EXTRAS=documents,subscription.
+# Add "subscription" for Claude on a Claude plan (docs/subscription.md): the Agent SDK
+# only, under 1 MB; Claude Code itself is fetched at the first start into the data volume,
+# pinned and checked (engine_cli.py): EXTRAS=documents,subscription.
 # "voice" transcribes the voice messages sent in a chat (docs/chat.md).
 # Add "curation" for the nightly review's lessons curated into notes (docs/review.md).
 # Add "investments" for a Trade Republic portfolio, read-only (docs/investments.md).
@@ -46,8 +47,9 @@ COPY --from=lineup-web /web/dist ./web/lineup/dist
 COPY scripts/setup.py scripts/setup_web.py scripts/setup_qr.py ./scripts/
 COPY scripts/setup_web ./scripts/setup_web
 COPY deploy/setup_drop.py ./deploy/
-# claude-agent-sdk only as a wheel: its source package has no Claude Code in it.
-RUN pip install --only-binary=claude-agent-sdk ".[crypt,hub${EXTRAS:+,$EXTRAS}]" && useradd --create-home --uid 10001 agent \
+# claude-agent-sdk from its source package, which has no Claude Code in it (the wheels
+# carry some 190 MB of it): the agent installs the pinned one itself (engine_cli.py).
+RUN pip install --no-binary=claude-agent-sdk ".[crypt,hub${EXTRAS:+,$EXTRAS}]" && useradd --create-home --uid 10001 agent \
     && mkdir /app/data && chown agent /app/data
 
 USER agent
