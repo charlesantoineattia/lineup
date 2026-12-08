@@ -12,9 +12,7 @@ import { isHubError } from '../../api/errors';
 import { refreshAbout } from '../../shared/AboutProvider';
 import { useToast } from '../../shared/toast';
 import { AssistantPage, AssistantProblem, FormSection, SwitchRow, assistantErrorText } from './AssistantParts';
-import { settingsCopy } from './copy';
-
-const copy = settingsCopy.features;
+import { assistantCopy, featuresCopy as copy } from './copy';
 
 export function featureErrorText(error: unknown): string {
   if (isHubError(error) && error.body?.code === 'not_set_up') return copy.notSetUp;
@@ -59,7 +57,7 @@ export function FeaturesScreen() {
   return (
     <AssistantPage title={copy.title}>
       {list.error ? <AssistantProblem text={featureErrorText(list.error)} onRetry={() => void list.refetch()} /> : null}
-      {!list.error && list.isPending ? <p className="t-secondary">{settingsCopy.assistant.loading}</p> : null}
+      {!list.error && list.isPending ? <p className="t-secondary">{assistantCopy.loading}</p> : null}
       {switchable.length > 0 ? (
         <FormSection title={copy.switchable} footer={copy.footer}>
           {switchable.map((feature) => {

@@ -15,9 +15,7 @@ import { refreshAbout } from '../../shared/AboutProvider';
 import { offers } from '../../shared/assistant';
 import { useToast } from '../../shared/toast';
 import { featureErrorText } from './FeaturesScreen';
-import { settingsCopy } from './copy';
-
-const copy = settingsCopy.featureOff;
+import { featureOffCopy as copy, featuresCopy } from './copy';
 
 export function Offered({ feature, children }: { feature: Feature; children: ReactNode }) {
   if (offers(feature)) return children;
@@ -40,7 +38,7 @@ function FeatureOff({ feature }: { feature: Feature }) {
       queryClient.setQueryData(featuresQuery(hub).queryKey, (old) =>
         old ? { features: old.features.map((entry) => (entry.name === after.name ? after : entry)) } : old,
       );
-      if (after.restart_needed && !after.served) toast.show({ text: settingsCopy.features.restartOn });
+      if (after.restart_needed && !after.served) toast.show({ text: featuresCopy.restartOn });
       await refreshAbout(queryClient);
     } catch (error) {
       toast.show({ text: featureErrorText(error) });
@@ -55,7 +53,7 @@ function FeatureOff({ feature }: { feature: Feature }) {
         {state ? copy.title(state.label) : copy.titleUnknown}
       </h1>
       <p className="t-secondary">
-        {state?.switchable ? copy.switchable : (state?.missing ?? settingsCopy.features.serverFallback)}
+        {state?.switchable ? copy.switchable : (state?.missing ?? featuresCopy.serverFallback)}
       </p>
       {state?.switchable ? (
         <button type="button" className="button button--primary" onClick={() => void turnOn()} disabled={working}>

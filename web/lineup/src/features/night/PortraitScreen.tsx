@@ -38,10 +38,10 @@ import { commonCopy } from '../../shared/copy';
 import { dayTitle, longDay, onDay } from '../../shared/format';
 import { useToast } from '../../shared/toast';
 import { AssistantProblem, FormSection } from '../settings/AssistantParts';
-import { nightCopy } from './copy';
+import { language } from '../../shared/i18n';
+import { nightCopy, portraitCopy as copy } from './copy';
 import { NightPage, RewordDialog, nightErrorText } from './parts';
 
-const copy = nightCopy.portrait;
 const LINE_MAX = 300;
 /** How many rows of a list that grows Portrait shows before "Tout voir". */
 const PREVIEW = 5;
@@ -168,8 +168,9 @@ export function PortraitScreen({ scope = 'all' }: { scope?: PortraitScope }) {
         : { title: copy.title, intro: copy.intro };
 
   const facts = data?.memory ? recentFirst(data.memory.facts) : [];
-  const words = search.trim().toLocaleLowerCase('fr');
-  const found = words ? facts.filter((fact) => fact.text.toLocaleLowerCase('fr').includes(words)) : facts;
+  const lang = language();
+  const words = search.trim().toLocaleLowerCase(lang);
+  const found = words ? facts.filter((fact) => fact.text.toLocaleLowerCase(lang).includes(words)) : facts;
 
   return (
     <NightPage title={page.title} intro={page.intro} back={scope === 'all' ? undefined : { to: paths.portrait(), label: copy.title }}>

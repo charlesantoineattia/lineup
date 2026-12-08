@@ -1,10 +1,9 @@
-/** The words of Réglages. */
+/** The words of Réglages, in French and English (`shared/i18n.ts`). */
 
 import { assistantName, thatAssistant } from '../../shared/assistant';
+import { localized, pluralEn, pluralFr } from '../../shared/i18n';
 
-const plural = (n: number, one: string, other: string) => (Math.abs(n) < 2 ? one : other);
-
-export const settingsCopy = {
+const fr = {
   title: 'Réglages',
   thisDevice: 'Cet appareil',
   machine: (machine: string) => `Ordinateur : ${machine}`,
@@ -15,6 +14,10 @@ export const settingsCopy = {
   signOutConfirm: 'Déconnecter ce navigateur ? Le serveur oublie cet appareil : il faudra un nouveau code pour l’appairer à nouveau.',
   signOutFooter: 'Efface la clé de ce navigateur et ce qu’il garde des données. Les autres appareils restent appairés.',
   rest: 'Les autres réglages arrivent bientôt.',
+  language: 'Langue',
+  languageHub: (name: string) => `Celle du hub (${name})`,
+  languageBrowser: (name: string) => `Celle du navigateur (${name})`,
+  languageFooter: 'Gardée sur cet appareil seulement.',
 
   assistant: {
     get title() {
@@ -47,7 +50,7 @@ export const settingsCopy = {
     off: 'Les relances ne sont pas en place sur le hub.',
     enabled: 'Relancer les mails sans réponse',
     defaultDays: 'Attente par défaut',
-    days: (n: number) => `${n} ${plural(n, 'jour', 'jours')}`,
+    days: (n: number) => `${n} ${pluralFr(n, 'jour', 'jours')}`,
     get footer() {
       return `${assistantName()} regarde tes mails envoyés de 8 h à 21 h, et te demande dans le chat s’il faut relancer quand personne n’a répondu.`;
     },
@@ -76,7 +79,7 @@ export const settingsCopy = {
     moved: 'Jour changé',
     dropped: 'Relance laissée tomber',
     status: {
-      waiting_send: (days: number) => `Attend que le mail parte, puis ${days} ${plural(days, 'jour', 'jours')} sans réponse`,
+      waiting_send: (days: number) => `Attend que le mail parte, puis ${days} ${pluralFr(days, 'jour', 'jours')} sans réponse`,
       waiting_reply: (day: string) => `Attend une réponse · ${assistantName()} te demande le ${day}`,
       get asked() {
         return `Sans réponse : ${assistantName()} t’a demandé s’il faut relancer`;
@@ -199,3 +202,203 @@ export const settingsCopy = {
     granted: 'Autorisation donnée',
   },
 };
+
+const en: typeof fr = {
+  title: 'Settings',
+  thisDevice: 'This device',
+  machine: (machine: string) => `Computer: ${machine}`,
+  noMachine: 'Computer: none',
+  version: (version: string) => `Web version ${version}`,
+  signOut: 'Sign out',
+  signingOut: 'Signing out…',
+  signOutConfirm: 'Sign out this browser? The server forgets this device: you’ll need a new code to pair it again.',
+  signOutFooter: 'Erases this browser’s key and the data it keeps. Your other devices stay paired.',
+  rest: 'More settings are coming soon.',
+  language: 'Language',
+  languageHub: (name: string) => `Same as the hub (${name})`,
+  languageBrowser: (name: string) => `Same as the browser (${name})`,
+  languageFooter: 'Kept on this device only.',
+
+  assistant: {
+    get title() {
+      return assistantName();
+    },
+    back: 'Settings',
+    followUps: 'Follow-ups',
+    get followUpsFooter() {
+      return `The emails ${assistantName()} watches after a draft: with no reply after a few days, you’re offered a follow-up.`;
+    },
+    sentinel: 'Sentinel',
+    get sentinelFooter() {
+      return `What ${assistantName()} watches at home: a new device on the Wi-Fi, movement while you’re away, the batteries.`;
+    },
+    approvals: 'Approvals',
+    get approvalsFooter() {
+      return `What ${assistantName()} does without asking you, and what is counted before it’s offered to you.`;
+    },
+    loading: 'Loading…',
+    actions: (name: string) => `Actions for “${name}”`,
+    error: {
+      closed: 'This follow-up is over: there’s nothing left to wait for.',
+      tooMany: '50 approvals at most: remove one first.',
+      storage: 'The hub couldn’t keep the change. Try again.',
+      invalid: 'The hub refused this value.',
+    },
+  },
+
+  followUps: {
+    off: 'Follow-ups aren’t set up on the hub.',
+    enabled: 'Follow up unanswered emails',
+    defaultDays: 'Default wait',
+    days: (n: number) => `${n} ${pluralEn(n, 'day', 'days')}`,
+    get footer() {
+      return `${assistantName()} checks your sent emails from 8 am to 9 pm, and asks you in the chat whether to follow up when nobody has replied.`;
+    },
+    get footerOff() {
+      return `Off, ${assistantName()} reads no mailbox and asks nothing. Follow-ups are kept and resume when you turn them back on.`;
+    },
+    empty: 'No follow-ups running.',
+    open: 'Running',
+    closed: 'Finished',
+    closedFooter: 'A follow-up finished more than 60 days ago is forgotten.',
+    move: 'Change the day',
+    moveDay: 'Ask me on',
+    moveWait: 'Wait (days)',
+    get moveFooter() {
+      return `${assistantName()} asks you that day whether to follow up, if nobody has replied by then.`;
+    },
+    get moveFooterUnsent() {
+      return `The email hasn’t gone yet: ${assistantName()} will wait that many days after it’s sent.`;
+    },
+    save: 'Save',
+    drop: 'Drop',
+    dropTitle: (who: string) => `Drop the follow-up to “${who}”?`,
+    get dropMessage() {
+      return `${assistantName()} won’t ask you anything more about this email.`;
+    },
+    moved: 'Day changed',
+    dropped: 'Follow-up dropped',
+    status: {
+      waiting_send: (days: number) => `Waiting for the email to go, then ${days} ${pluralEn(days, 'day', 'days')} without a reply`,
+      waiting_reply: (day: string) => `Waiting for a reply · ${assistantName()} asks you on ${day}`,
+      get asked() {
+        return `No reply: ${assistantName()} asked you whether to follow up`;
+      },
+      answered: 'Replied',
+      get drafted() {
+        return `Follow-up written by ${assistantName()}`;
+      },
+      dropped: 'Dropped',
+      unknown: 'Unknown state',
+    },
+  },
+
+  sentinel: {
+    off: 'The sentinel is off on the hub, or it has no router, Netatmo or Nuki.',
+    rules: 'Rules',
+    ruleFailed: 'The last check failed.',
+    checked: (ago: string) => `Checked ${ago}`,
+    missing: {
+      router: 'Unavailable: no router is set up on the hub. Turned on, the rule runs as soon as one is.',
+      netatmo: 'Unavailable: the Netatmo cameras aren’t set up on the hub. Turned on, the rule runs as soon as they are.',
+      presence: 'Unavailable: it needs the departure check on, with your phone tracked on the Wi-Fi. Only that check sees when you come home.',
+      nuki_or_netatmo: 'Unavailable: no Nuki lock or Netatmo set up on the hub.',
+      unknown: 'Unavailable: a device is missing on the hub.',
+    },
+    away: 'You’re away, according to the departure check.',
+    home: 'You’re at home, according to the departure check.',
+    awayUnknown: 'The departure check doesn’t know whether you’re here.',
+    alerts: 'Latest alerts',
+    alertsEmpty: 'No recent alerts.',
+    devices: 'Devices on the network',
+    devicesEmpty: 'The router hasn’t shown any devices yet.',
+    devicesFooter: '“I know it” files it with the known ones, “Unknown” keeps an eye on it. To block it, use your router’s admin page.',
+    status: { known: 'known', new: 'new', flagged: 'unknown' },
+    connection: { wifi: 'Wi-Fi', guest_wifi: 'Guest Wi-Fi', ethernet: 'Ethernet' },
+    seen: (ago: string) => `seen ${ago}`,
+    markKnown: 'I know it',
+    markFlagged: 'Unknown',
+    rename: 'Rename',
+    renameField: 'Your name for this device',
+    renameMessage: (name: string) => `The router calls it “${name}”. Leave empty to go back to that name.`,
+    forget: 'Forget',
+    forgetTitle: (name: string) => `Forget “${name}”?`,
+    get forgetMessage() {
+      return `If it comes back on the Wi-Fi, ${assistantName()} reports it as a new device.`;
+    },
+    forgotten: 'Device forgotten',
+  },
+
+  features: {
+    title: 'Features',
+    linkFooter: 'What the app shows, on all your devices: meals, sport, reminders…',
+    footer:
+      'Turned off, a feature disappears from the app on all your devices. Its data stays on the hub and comes back when you turn it on again.',
+    off: 'This hub doesn’t let you choose its features yet.',
+    switchable: 'On this hub',
+    serverSide: 'To set up on the server',
+    perDevice: 'Set on each device, in its notifications.',
+    serverFallback: 'It’s set up on the server, with the setup assistant.',
+    restartOn: 'On: it will appear when the server next starts.',
+    get restartAssistant() {
+      return `On here; ${assistantName()} will use it when the server next starts.`;
+    },
+    get restartOff() {
+      return `Hidden; ${assistantName()} uses it until the server next starts.`;
+    },
+    turnedOn: (label: string) => `“${label}” turned on`,
+    turnedOff: (label: string) => `“${label}” turned off`,
+    notSetUp: 'It needs setting up on the server first.',
+  },
+
+  featureOff: {
+    title: (label: string) => `“${label}” is off on your hub`,
+    titleUnknown: 'This feature is off on your hub',
+    switchable: 'You can turn it back on: everything it kept comes back.',
+    turnOn: 'Turn back on',
+    turningOn: 'Turning on…',
+    allFeatures: 'See the features',
+  },
+
+  approvals: {
+    off: 'The hub keeps no approvals.',
+    enabled: 'Act without asking',
+    threshold: 'Offer after',
+    thresholdValue: (n: number) => `${n} ${pluralEn(n, 'approval', 'approvals')}`,
+    explainer:
+      'Only reversible actions, in your own accounts, and always on the target the rule sets: the same folder, the same list, the same supplier. Turned off, none applies, but they are kept.',
+    grants: 'Active',
+    grantsEmpty: 'No approvals yet.',
+    usesNone: 'Not used yet',
+    uses: (n: number, last: string) => `Used ${n} ${pluralEn(n, 'time', 'times')}, last ${last}`,
+    revoke: 'Remove',
+    revokeTitle: 'Remove this approval?',
+    revokeMessage: (rule: string) => `“${rule}”: ${assistantName()} will ask you every time, and won’t offer to do it without asking any more.`,
+    revoked: 'Approval removed',
+    counting: 'Being counted',
+    count: (count: number, threshold: number) => `${count}/${threshold} approvals`,
+    asked: 'Question asked in the chat',
+    get countingFooter() {
+      return `At the threshold, ${assistantName()} asks you in the chat whether it may do it without asking. A no resets the count.`;
+    },
+    declined: 'Declined',
+    get declinedFooter() {
+      return `You said no: ${assistantName()} won’t ask again. You can still allow it from here.`;
+    },
+    grant: 'Allow',
+    grantTitle: 'Allow without asking?',
+    grantMessage: (rule: string) => `${assistantName()} will be able to ${rule} without asking you, always on this same target.`,
+    granted: 'Approval given',
+  },
+};
+
+export const settingsCopy = localized({ fr, en });
+
+// One part each, for the screens that only read it: a module-level `settingsCopy.x` would keep
+// the language of the first read.
+export const assistantCopy = localized({ fr: fr.assistant, en: en.assistant });
+export const followUpsCopy = localized({ fr: fr.followUps, en: en.followUps });
+export const sentinelCopy = localized({ fr: fr.sentinel, en: en.sentinel });
+export const featuresCopy = localized({ fr: fr.features, en: en.features });
+export const featureOffCopy = localized({ fr: fr.featureOff, en: en.featureOff });
+export const approvalsCopy = localized({ fr: fr.approvals, en: en.approvals });

@@ -9,10 +9,8 @@ import { Dialog } from '../../design/Dialog';
 import { Icon } from '../../design/Icon';
 import { commonCopy } from '../../shared/copy';
 import { AssistantProblem, SwitchRow } from '../settings/AssistantParts';
-import { placesCopy } from './copy';
+import { placesCopy, taskCopy as copy } from './copy';
 import { taskForm, zoneIcon, type TaskDraft } from './placesModel';
-
-const copy = placesCopy.task;
 
 export function TaskEditorDialog({
   initial,
@@ -25,7 +23,7 @@ export function TaskEditorDialog({
   initial: TaskDraft;
   zones: LocationZone[];
   onClose: () => void;
-  /** The failure in French, or null once done. */
+  /** The failure in words, or null once done. */
   onSave: (form: ZoneTaskForm) => Promise<string | null>;
   onRun?: () => Promise<string | null>;
   onDelete?: () => Promise<string | null>;

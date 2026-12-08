@@ -18,10 +18,9 @@ import { clock, localDay, nightTitle, onDay, parseInstant } from '../../shared/f
 import { useToast } from '../../shared/toast';
 import { ReminderFormDialog } from '../reminders/ReminderFormDialog';
 import { AssistantProblem, FormSection } from '../settings/AssistantParts';
-import { nightCopy } from './copy';
+import { dreamsCopy as copy, nightCopy } from './copy';
 import { NightPage, nightErrorText } from './parts';
 
-const copy = nightCopy.dreams;
 /** A reminder's title holds at most 200 characters (§6.1). */
 const REMINDER_TITLE_MAX = 200;
 

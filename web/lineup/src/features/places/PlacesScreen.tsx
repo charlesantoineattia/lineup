@@ -83,7 +83,7 @@ export function PlacesScreen() {
   const reload = () => queryClient.invalidateQueries({ queryKey: ['location'] });
   const failed = (error: unknown) => toast.show({ text: placesErrorText(error, copy.off) });
 
-  /** The failure in French, or null once written and the lists read again. */
+  /** The failure in words, or null once written and the lists read again. */
   const attempt = async (write: () => Promise<unknown>): Promise<string | null> => {
     try {
       await write();

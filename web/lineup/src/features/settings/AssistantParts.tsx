@@ -1,6 +1,6 @@
 /**
  * What the three screens of Réglages › <assistant> share: the page with its way back, a failure in
- * French, a switch and a number picker in the grouped form's rows.
+ * words, a switch and a number picker in the grouped form's rows.
  */
 
 import { useId, type ReactNode } from 'react';
@@ -10,11 +10,10 @@ import { isHubError } from '../../api/errors';
 import { paths } from '../../app/links';
 import { Icon } from '../../design/Icon';
 import { commonCopy, errorMessage } from '../../shared/copy';
-import { settingsCopy } from './copy';
+import { locale } from '../../shared/i18n';
+import { assistantCopy as copy } from './copy';
 import '../../design/dialog.css';
 import './settings.css';
-
-const copy = settingsCopy.assistant;
 
 export function AssistantPage({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
@@ -35,7 +34,7 @@ export function AssistantPage({ title, children }: { title: string; children: Re
 }
 
 /**
- * A failed call in French: the feature off on the hub (`404`, `503 disabled`), a refusal the
+ * A failed call in words: the feature off on the hub (`404`, `503 disabled`), a refusal the
  * hub words itself (`409 closed`, `409 too_many`, `503 storage`), else DESIGN §10's sentence.
  * The hub's own `detail` is English, for developers, so a `422` gets a short sentence too.
  */
@@ -120,10 +119,10 @@ export function FormSection({ title, footer, children }: { title?: string; foote
   );
 }
 
-/** "dim. 29 nov." for a local `YYYY-MM-DD`. */
+/** "dim. 29 nov." / "Sun 29 Nov" for a local `YYYY-MM-DD`. */
 export function shortDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
-  return new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(y!, m! - 1, d!));
+  return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(y!, m! - 1, d!));
 }
 
 /** "classer un mail…" → "Classer un mail…": a sentence of the hub's as a row title. */
