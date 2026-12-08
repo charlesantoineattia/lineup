@@ -114,7 +114,6 @@
     "shell.sync.fresh %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À jour · %@" } } } },
     "shell.tab.assistant" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Assistant" } } } },
     "shell.tab.perso" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Perso" } } } },
-    "shell.tab.places" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Lieux" } } } },
     "shell.tab.pro" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pro" } } } },
     "shell.tab.search" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Recherche" } } } },
     "shell.tab.today" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aujourd’hui" } } } },

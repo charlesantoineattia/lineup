@@ -4,7 +4,7 @@ import XCTest
 /// contact's in a messaging app, and the card lists its screens (Portrait, Rêves, Relances,
 /// Sentinelle, Autorisations). The card opens on top of the chat and each screen on top of the
 /// card, one Back leading to the card then to the chat, whether the tab is reached from the tab
-/// bar, from "Autre" or at launch.
+/// bar, after another tab or at launch, and held upright or on its side.
 final class AssistantCardTests: XCTestCase {
     /// Each row's identifier on the card, and the title of the screen it opens.
     private let screens = [
@@ -15,6 +15,11 @@ final class AssistantCardTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
     }
 
     private func launch(tab: String) -> XCUIApplication {
@@ -42,17 +47,12 @@ final class AssistantCardTests: XCTestCase {
         add(shot)
     }
 
-    /// Chooses the assistant's tab as a person does: in the tab bar, or under "Autre".
+    /// Chooses the assistant's tab as a person does, in the tab bar, which holds every tab.
     private func chooseAssistantTab(_ app: XCUIApplication) {
         let inBar = app.tabBars.buttons["Assistant"].firstMatch
-        if inBar.waitForExistence(timeout: 5), inBar.isHittable {
-            inBar.tap()
-        } else {
-            app.tabBars.buttons["Autre"].firstMatch.tap()
-            let row = app.cells.staticTexts["Assistant"].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
-            row.tap()
-        }
+        XCTAssertTrue(inBar.waitForExistence(timeout: 10), app.tabBars.debugDescription)
+        XCTAssertTrue(inBar.isHittable, "the assistant's tab is not in the bar")
+        inBar.tap()
     }
 
     private func checkChatOnTop(_ app: XCUIApplication, _ step: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -112,8 +112,7 @@ final class AssistantCardTests: XCTestCase {
         openEveryScreen(app, "again")
     }
 
-    /// Chosen from "Autre", the tab used to leave the router on the tab shown before, so the
-    /// screen was pushed onto Aujourd'hui, out of sight.
+    /// A screen opened from the card stays on the assistant's tab: Aujourd'hui shows its own.
     func testAScreenNeverLandsOnAnotherTab() {
         let app = launch(tab: "today")
         chooseAssistantTab(app)
@@ -124,6 +123,44 @@ final class AssistantCardTests: XCTestCase {
         app.tabBars.buttons["Aujourd’hui"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Portrait"].waitForNonExistence(timeout: 10), app.navigationBars.debugDescription)
         snapshot(app, "Aujourd’hui after Portrait")
+    }
+
+    /// Wide enough for two panes (the open Duo, an iPad window), the card used to open in the
+    /// detail pane beside the chat, with no Back and nothing to close it. It now takes the list
+    /// pane with Back to the chat, and a screen it opens shows beside it.
+    func testTheCardClosesInAWideWindow() throws {
+        let app = launch(tab: "assistant")
+        checkChatOnTop(app, "wide")
+        guard widen(app) else { throw XCTSkip("this device has no window two panes wide: \(app.windows.firstMatch.frame)") }
+        checkChatOnTop(app, "widened")
+        snapshot(app, "wide chat")
+        title(app).tap()
+        let card = app.navigationBars[cardTitle]
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the card did not open")
+        XCTAssertTrue(card.buttons["BackButton"].waitForExistence(timeout: 5), "the card has no Back: \(app.navigationBars.debugDescription)")
+        XCTAssertFalse(composer(app).exists && composer(app).isHittable, "the chat still shows beside the card")
+        snapshot(app, "wide card")
+        app.buttons["AssistantCard.portrait"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Portrait"].waitForExistence(timeout: 10), "Portrait did not open")
+        XCTAssertTrue(card.exists && card.isHittable, "the card left the list pane")
+        snapshot(app, "wide card and Portrait")
+        card.buttons["BackButton"].tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "Back did not close the card")
+        XCTAssertTrue(app.navigationBars["Portrait"].waitForNonExistence(timeout: 10), "Portrait stayed open")
+        checkChatOnTop(app, "back from the card")
+    }
+
+    /// Two panes wide: the iPhone held on its side, as the open Duo is in both poses. `false`
+    /// where the window stays narrow (an iPad runs this iPhone app in a narrow window).
+    private func widen(_ app: XCUIApplication) -> Bool {
+        let wide: CGFloat = 600  // PaneSplit.splitWidth
+        if app.windows.firstMatch.frame.width >= wide { return true }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let deadline = Date().addingTimeInterval(10)
+        while app.windows.firstMatch.frame.width < wide, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        return app.windows.firstMatch.frame.width >= wide
     }
 
     /// The demo's hub has a portrait to read and last night's thoughts unanswered: the title says

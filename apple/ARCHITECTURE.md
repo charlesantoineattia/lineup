@@ -742,9 +742,9 @@ State/
   the front (at most every 5 minutes) it asks for one current fix (`requestLocation()`,
   sent with `source: "manual"`). Réglages shows the last success, the count waiting and
   the failure, with « Réessayer ».
-  The Lieux tab (iPhone) and sidebar item (Mac), and Réglages › Appareils › Lieux
-  surveillés (`Features/Settings/PlacesSettings`, iOS and macOS; the tab puts the
-  Position section of Réglages › Appareils, `LocationSharingSection`, above it) list the
+  Lieux, the last row of the Perso hub (iPhone) and a sidebar item (Mac), and Réglages ›
+  Appareils › Lieux surveillés (`Features/Settings/PlacesSettings`, iOS and macOS; Lieux puts
+  the Position section of Réglages › Appareils, `LocationSharingSection`, above it) list the
   zones with the tasks waiting for each, add, change and delete the app's own places (a
   map to move under the pin, a radius) and the tasks (arriving or leaving, one place or
   several, title, what the assistant does), and start a task at once to try it (`/location/zones`, `/location/tasks`, `POST /location/tasks/{id}/run`). Each row has
