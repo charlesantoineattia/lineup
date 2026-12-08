@@ -43,7 +43,7 @@ from lineup_agent.activities import (  # noqa: E402
     forecasts_for,
     match_activities,
 )
-from lineup_agent.i18n import strings  # noqa: E402
+from lineup_agent.i18n import SUPPORTED_LANGUAGES, strings  # noqa: E402
 
 # Kept in step with lineup_agent.llm (not imported: it needs httpx installed).
 MODELS = {
@@ -410,8 +410,9 @@ def ask_identity(p: Prompter, env: dict[str, str]) -> None:
     env["ASSISTANT_NAME"] = p.ask("Assistant name (what you call it)", "Assistant")
     if user := p.ask("Your first name, as it should call you (empty: no name)"):
         env["USER_NAME"] = user
-    while (language := p.ask("Language: en or fr", "en").casefold()) not in {"en", "fr"}:
-        p.say("  en and fr are supported; see src/lineup_agent/i18n.py to add one.")
+    choices = ", ".join(SUPPORTED_LANGUAGES)
+    while (language := p.ask(f"Language: {choices}", "en").casefold()) not in SUPPORTED_LANGUAGES:
+        p.say(f"  {choices} are supported; see src/lineup_agent/i18n.py to add one.")
     env["LANGUAGE"] = language
     while True:
         tz = p.ask("Time zone (IANA name)", detect_timezone())

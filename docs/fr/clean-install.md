@@ -1,6 +1,6 @@
 ---
 source: docs/clean-install.md
-source-sha256: 1456bd4a7505fe69152ba6e2dc429ab940c582620b337d983523b28ef7fb5a18
+source-sha256: 37fd9c6dbf1bf7763457415347067d28c73367c05e5ca19e9e9279b6d6c217cb
 ---
 
 # Le démarrage rapide, sur une machine neuve
@@ -66,7 +66,7 @@ Will the agent run with Docker Compose (no: straight with Python)? [Y/n]:
 # The assistant
 Assistant name (what you call it) [Assistant]:
 Your first name, as it should call you (empty: no name): Sam
-Language: en or fr [en]:
+Language: en, fr, es, zh [en]:
 Time zone (IANA name) [Etc/UTC]: Europe/Paris
 
 # 2. The model: who answers?

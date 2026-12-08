@@ -55,6 +55,7 @@ sys.path.insert(0, str(HERE.parent / "src"))
 from setup_qr import qr_svg  # noqa: E402
 
 from lineup_agent import feature_groups  # noqa: E402
+from lineup_agent.i18n import SUPPORTED_LANGUAGES  # noqa: E402
 
 
 def _load_wizard():
@@ -996,7 +997,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(name, str) or not 0 < len(name) <= 120:
                 self._json(400, {"error": "answer", "field": "city"})
                 return
-            language = "fr" if body.get("language") == "fr" else "en"
+            language = body.get("language") if body.get("language") in SUPPORTED_LANGUAGES else "en"
             try:
                 found = self.app.lookup(name, language)
             except (OSError, ValueError):
