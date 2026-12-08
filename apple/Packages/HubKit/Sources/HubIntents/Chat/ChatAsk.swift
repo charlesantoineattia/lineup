@@ -17,6 +17,9 @@ public struct ChatAsk: Sendable {
         case queued
         /// The turn failed or was stopped.
         case failed
+        /// Sent from a locked device: nothing of the reply is said there; it comes as the
+        /// usual push, and its writes wait for a tap (§20.3, `locked`).
+        case sentLocked
     }
 
     public struct Reply: Sendable, Equatable {
@@ -48,9 +51,12 @@ public struct ChatAsk: Sendable {
         self.interval = interval
     }
 
-    public func run(_ text: String) async throws(APIError) -> Outcome {
+    /// - Parameter locked: the device is locked: the message says so to the hub, and the
+    ///   reply is not awaited, since nothing of it may be said there.
+    public func run(_ text: String, locked: Bool = false) async throws(APIError) -> Outcome {
         let words = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(ChatMessageIn.textLimit))
-        guard let sent = try await post(ChatMessageIn(text: words)) else { return .queued }
+        guard let sent = try await post(ChatMessageIn(text: words, locked: locked)) else { return .queued }
+        if locked { return .sentLocked }
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: budget)
         var turn = sent.turn

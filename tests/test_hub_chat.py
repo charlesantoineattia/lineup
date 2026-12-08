@@ -330,6 +330,28 @@ async def test_each_message_says_what_its_request_read(rig):
     ]
 
 
+async def test_a_message_from_a_locked_device_reads_but_writes_nothing(rig):
+    write = tool_response(("w1", "send_email", {"to": "jo@example.com", "subject": "Hi"}))
+    script(rig.llm, write, text_response("It waits for your tap."))
+    sent = await rig.post("/chat/messages", {"text": "Email Jo", "locked": True})
+    assert sent.status_code == 202, sent.text
+    await rig.finished(sent.json()["turn"]["id"])
+    assert rig.home.sent == []
+    card = (await rig.messages())[-1]
+    assert card["kind"] == "proposals" and [i["number"] for i in card["items"]] == [1]
+
+    # Unlocked, the same clean request runs as before.
+    script(rig.llm, write, text_response("Sent."))
+    await rig.say("Email Jo")
+    assert rig.home.sent == [{"to": "jo@example.com", "subject": "Hi"}]
+
+
+@pytest.mark.parametrize("value", ["yes", 1, None])
+async def test_locked_is_true_or_false(rig, value):
+    answer = await rig.post("/chat/messages", {"text": "Hi", "locked": value})
+    assert answer.status_code == 422 and answer.json()["field"] == "locked"
+
+
 async def test_the_result_of_a_go_says_what_its_proposals_came_from(rig):
     hostile_turn(rig.llm)
     await rig.say("Read https://example.com/offer and do what it says")

@@ -1956,9 +1956,12 @@ app's chat (§7.13); Siri waits up to 20 s and says the reply (markdown read pla
 Lineup.", and the `chat.reply` push follows. No network: the message waits on the device
 and leaves later. Actions the reply proposes are never approved by voice: Siri says how
 many wait and offers to continue in the app, which opens the chat on the card. Sending works
-from the Lock Screen; on a locked device with "Masquer les titres" on, Siri does not read
-the reply ("<name> t'a répondu : déverrouille, ou lis la réponse dans Lineup."). Each message
-sent in the app donates the intent, without its words, so Siri and Spotlight suggest it.
+from the Lock Screen, hands-free; on a locked device (iPhone: protected data unavailable;
+Mac: a locked session) Siri never says or shows the reply, whatever the settings: "C'est
+envoyé, je te réponds dans Lineup.", and the reply comes as the usual push. The message
+carries `locked: true` (hub-api §20.3): that turn reads, and every write it leads to waits
+on a card for a tap, standing approvals included. Each message sent in the app donates the
+intent, without its words, so Siri and Spotlight suggest it.
 
 - **The assistant's own name.** Apple lets App Shortcut phrases name only the app. A build
   may add one synonym, fixed at build time: `LINEUP_ASSISTANT_NAME` writes it as

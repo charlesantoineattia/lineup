@@ -6,6 +6,8 @@ import SwiftUI
 
 #if canImport(UIKit)
     import UIKit
+#elseif canImport(CoreGraphics)
+    import CoreGraphics
 #endif
 
 /// "Dis Siri, demande à Lineup…": a message to the assistant in the app's chat, from Siri,
@@ -17,8 +19,8 @@ public struct AskAssistantIntent: AppIntent {
     public static let title: LocalizedStringResource = "Envoyer un message à l’assistant"
     public static let description = IntentDescription("Écris à l’assistant dans la discussion de Lineup, et entends sa réponse.")
     public static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
-    /// Sending works from the Lock Screen; what the reply says follows "Masquer les titres"
-    /// there (`speaksReply`).
+    /// Sending works from the Lock Screen, hands-free; on a locked device Siri never says the
+    /// reply, and the hub lets that turn write nothing without a tap (`isLocked`, §20.3).
     public static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
     @Parameter(title: "Message")
@@ -54,14 +56,14 @@ public struct AskAssistantIntent: AppIntent {
             case .pending: nil
             }
         }
+        let locked = await Self.isLocked()
         let outcome: ChatAsk.Outcome
         do {
-            outcome = try await ask.run(words)
+            outcome = try await ask.run(words, locked: locked)
         } catch {
             throw IntentFailure.unavailable
         }
-        let speaks = await Self.speaksReply(runtime)
-        let said = AskAssistantSpeech(outcome: outcome, name: name, speaksReply: speaks)
+        let said = AskAssistantSpeech(outcome: outcome, name: name)
         if case .replied(let reply) = outcome, reply.waiting > 0 {
             // Never approved by voice: the card is opened, and the user taps there.
             do {
@@ -74,14 +76,15 @@ public struct AskAssistantIntent: AppIntent {
         }
     }
 
-    /// Whether Siri may read the reply: not on a locked device when the user hides work titles
-    /// (the same rule as the notifications and the widgets).
-    static func speaksReply(_ runtime: IntentRuntime) async -> Bool {
-        guard await runtime.preferences.hideWorkTitles else { return true }
+    /// A locked device: whoever holds it may send, never hear what comes back.
+    static func isLocked() async -> Bool {
         #if canImport(UIKit)
-            return await MainActor.run { UIApplication.shared.isProtectedDataAvailable }
+            return await MainActor.run { !UIApplication.shared.isProtectedDataAvailable }
+        #elseif canImport(CoreGraphics)
+            let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+            return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
         #else
-            return true
+            return false
         #endif
     }
 }
@@ -91,8 +94,11 @@ public struct AskAssistantSpeech: Sendable, Equatable {
     public var dialog: String
     public var snippet: String?
 
-    public init(outcome: ChatAsk.Outcome, name: String, speaksReply: Bool) {
+    public init(outcome: ChatAsk.Outcome, name: String) {
         switch outcome {
+        case .sentLocked:
+            dialog = WidgetCopy.string("widgets.ask.locked")
+            snippet = nil
         case .queued:
             dialog = WidgetCopy.string("widgets.ask.queued")
             snippet = nil
@@ -104,18 +110,14 @@ public struct AskAssistantSpeech: Sendable, Equatable {
             snippet = nil
         case .replied(let reply):
             var lines: [String] = []
-            if speaksReply, !reply.text.isEmpty {
-                lines.append(reply.text)
-            } else {
-                lines.append(WidgetCopy.string("widgets.ask.hidden \(name)"))
-            }
+            lines.append(reply.text.isEmpty ? WidgetCopy.string("widgets.ask.later \(name)") : reply.text)
             if reply.waiting == 1 {
                 lines.append(WidgetCopy.string("widgets.ask.waiting.one"))
             } else if reply.waiting > 1 {
                 lines.append(WidgetCopy.string("widgets.ask.waiting.many \(reply.waiting)"))
             }
             dialog = lines.joined(separator: "\n")
-            snippet = speaksReply && !reply.text.isEmpty ? reply.text : nil
+            snippet = reply.text.isEmpty ? nil : reply.text
         }
     }
 }

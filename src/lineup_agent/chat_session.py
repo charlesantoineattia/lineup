@@ -208,8 +208,10 @@ class ChatSession:
 
     # --- chat.ChatHandler --------------------------------------------------------------
 
-    async def answer(self, text: str, files: list[Attachment] | None, quoted: str) -> str:
-        return await self.ask(text, files, quoted=quoted) or ""
+    async def answer(
+        self, text: str, files: list[Attachment] | None, quoted: str, *, locked: bool = False
+    ) -> str:
+        return await self.ask(text, files, quoted=quoted, locked=locked) or ""
 
     async def after_reply(self) -> None:
         """Once a reply went out: its choices, then the plans the user approved in it."""
@@ -349,6 +351,7 @@ class ChatSession:
         approved_plan: str = "",
         may_be_silent: bool = False,
         follow_up_to: str = "",
+        locked: bool = False,
     ) -> str | None:
         """Answer a message written in the chat, with the files it carries; what waits for
         the user's go is listed under the reply by the code.
@@ -387,6 +390,7 @@ class ChatSession:
                     quoted=quoted,
                     approved_plan=approved_plan,
                     **({"follow_up_to": follow_up_to} if follow_up_to else {}),
+                    **({"locked": True} if locked else {}),
                 )
             except asyncio.CancelledError:
                 # Stopped by the user or a shutdown: what it parked was never shown.

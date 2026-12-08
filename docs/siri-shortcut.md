@@ -23,8 +23,9 @@ the iPhone, the iPad and the Mac.
   reads the reply; a longer one arrives in the app, with a notification.
 - Actions the assistant proposes are never approved by voice. Siri says how many wait and
   offers to open the chat on their card, where each one is ticked by hand.
-- From the Lock Screen Siri sends the message; whether it reads the reply follows the app's
-  "Masquer les titres" setting.
+- From a locked device Siri only sends: it never says the reply there ("C'est envoyé, je te
+  réponds dans Lineup"), which comes as the usual notification, and the hub lets that turn
+  write nothing without your tap in the app (`locked`, hub-api §20.3).
 - The control **Parler à <name>** (Control Center, the Lock Screen, the Action button)
   opens the chat with a voice message already recording.
 

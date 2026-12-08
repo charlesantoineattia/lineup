@@ -154,6 +154,7 @@ class Agent:
         follow_up_to: str = "",
         job_grant: JobGrant | None = None,
         journal_text: str | None = None,
+        locked: bool = False,
     ) -> AgentReply:
         """Run one user turn to completion and return the reply.
 
@@ -182,6 +183,8 @@ class Agent:
         records the ones started.
         ``journal_text``: what the journal keeps of the request instead of ``text``, when
         the text carries what must not last (where the user went, for a zone task).
+        ``locked``: sent from a locked device: the turn reads, and every write waits for the
+        user's tap (ToolRegistry.run).
         """
         conv.turn += 1
         kept = text if journal_text is None else journal_text
@@ -222,6 +225,7 @@ class Agent:
             follow_up_to=follow_up_to,
         )
         ctx.job_grant = job_grant if scheduled else None
+        ctx.locked = locked
         request_context.set(ctx)
         ctx.name_hosts(own)
         # The agent's earlier words and results must not leave in what it writes now; what

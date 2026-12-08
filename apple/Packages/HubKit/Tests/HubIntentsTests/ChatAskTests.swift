@@ -31,6 +31,24 @@ struct ChatAskTests {
         #expect(body["text"] as? String == "Quel temps demain ?")
     }
 
+    /// A locked device sends, says so to the hub, and never waits for the reply.
+    @Test func aLockedDeviceOnlySends() async throws {
+        let mock = await mock(answeringAfter: 0)
+        #expect(try await ask(mock).run("Lis mes derniers mails", locked: true) == .sentLocked)
+        let sent = await mock.recordedRequests().filter { $0.path.hasPrefix("/chat/") }
+        #expect(sent.map(\.path) == ["/chat/messages"])
+        let body = try #require(sent.first?.body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        #expect(body["locked"] as? Bool == true)
+    }
+
+    @Test func anUnlockedMessageSaysNothingOfTheLock() async throws {
+        let mock = await mock(answeringAfter: 0)
+        _ = try await ask(mock).run("Bonjour")
+        let sent = await mock.recordedRequests().first { $0.path == "/chat/messages" }
+        let body = try #require(sent?.body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        #expect(body["locked"] == nil)
+    }
+
     @Test func aLongTurnIsAnsweredInTheApp() async throws {
         let mock = await mock(answeringAfter: 60)
         #expect(try await ask(mock, budget: .milliseconds(50)).run("Résume mes mails") == .later)
@@ -69,13 +87,13 @@ struct ChatAskTests {
 
     @Test func whatIsSpoken() {
         let reply = ChatAsk.Outcome.replied(.init(text: "Il fera beau.", waiting: 2))
-        let open = AskAssistantSpeech(outcome: reply, name: "Sam", speaksReply: true)
+        let open = AskAssistantSpeech(outcome: reply, name: "Sam")
         #expect(open.dialog == "Il fera beau.\n2 actions attendent ton accord dans Lineup.")
         #expect(open.snippet == "Il fera beau.")
-        // A locked device with work titles hidden: the reply is not read out.
-        let locked = AskAssistantSpeech(outcome: reply, name: "Sam", speaksReply: false)
-        #expect(!locked.dialog.contains("Il fera beau") && locked.dialog.contains("Sam") && locked.snippet == nil)
-        #expect(AskAssistantSpeech(outcome: .later, name: "Sam", speaksReply: true).dialog.contains("Sam te répond dans Lineup"))
-        #expect(AskAssistantSpeech(outcome: .queued, name: "Sam", speaksReply: true).dialog.hasPrefix("Pas de réseau"))
+        // A locked device: no reply text, no snippet, whatever the settings.
+        let locked = AskAssistantSpeech(outcome: .sentLocked, name: "Sam")
+        #expect(locked.dialog == "C’est envoyé, je te réponds dans Lineup." && locked.snippet == nil)
+        #expect(AskAssistantSpeech(outcome: .later, name: "Sam").dialog.contains("Sam te répond dans Lineup"))
+        #expect(AskAssistantSpeech(outcome: .queued, name: "Sam").dialog.hasPrefix("Pas de réseau"))
     }
 }

@@ -2,7 +2,7 @@
   "sourceLanguage" : "fr",
   "strings" : {
     "widgets.ask.failed" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ton message n’a pas pu être traité. Réessaie dans Lineup." } } } },
-    "widgets.ask.hidden %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ t’a répondu : déverrouille, ou lis la réponse dans Lineup." } } } },
+    "widgets.ask.locked" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "C’est envoyé, je te réponds dans Lineup." } } } },
     "widgets.ask.later %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "C’est envoyé. %@ te répond dans Lineup." } } } },
     "widgets.ask.open" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvrir la discussion pour les voir ?" } } } },
     "widgets.ask.outbox %@" : { "extractionState" : "manual", "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Message à %@" } } } },
