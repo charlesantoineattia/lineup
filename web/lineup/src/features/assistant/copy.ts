@@ -4,12 +4,13 @@
  */
 
 import { assistantName } from '../../shared/assistant';
+import { localized } from '../../shared/i18n';
 
 const NNBSP = ' ';
 
 export type AssistantItemKind = 'reminder' | 'handoff';
 
-export const assistantCopy = {
+const fr = {
   get action() {
     return `Envoyer à ${assistantName()}…`;
   },
@@ -48,3 +49,44 @@ export const assistantCopy = {
     cut: '[…]',
   },
 };
+
+const en: typeof fr = {
+  get action() {
+    return `Send to ${assistantName()}…`;
+  },
+  get title() {
+    return `Send to ${assistantName()}`;
+  },
+  get message() {
+    return `Message to ${assistantName()}`;
+  },
+  send: 'Send',
+  get footnote() {
+    return `${assistantName()} gets it as if you wrote it in the chat, and answers there.`;
+  },
+  shortened: (kind: AssistantItemKind, limit: string) =>
+    kind === 'handoff'
+      ? `The handoff’s text was shortened to fit in ${limit} characters.`
+      : `The reminder’s text was shortened to fit in ${limit} characters.`,
+  counter: (n: string, limit: string) => `${n} of ${limit}`,
+  get sent() {
+    return `Sent to ${assistantName()}`;
+  },
+  get disabled() {
+    return `No chat is connected on the server: ${assistantName()} can’t answer.`;
+  },
+
+  prompt: {
+    reminder: (title: string) => `Take care of this reminder: “${title}”`,
+    handoff: (title: string) => `Take care of this handoff: “${title}”`,
+    when: (value: string) => `When: ${value}`,
+    at: (day: string, time: string) => `${day} at ${time}`,
+    next: (rule: string, next: string) => `${rule}, next on ${next}`,
+    until: (when: string, until: string) => `${when}, ${until}`,
+    reminderQuoted: 'The reminder, as written:',
+    handoffQuoted: 'The handoff, as written:',
+    cut: '[…]',
+  },
+};
+
+export const assistantCopy = localized({ fr, en });

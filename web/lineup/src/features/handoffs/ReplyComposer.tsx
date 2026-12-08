@@ -98,7 +98,7 @@ export function ReplyComposer({
           type="button"
           className="button button--primary reply-composer__send"
           aria-label={copy.reply.send}
-          title={`${copy.reply.send} (Ctrl Entrée)`}
+          title={`${copy.reply.send} (${copy.reply.sendKey})`}
           disabled={!trimmed || sending || readOnly}
           onClick={() => void send()}
         >

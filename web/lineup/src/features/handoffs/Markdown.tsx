@@ -166,7 +166,7 @@ function lines(text: string, links: boolean): ReactNode {
 
 export function Markdown({ source, links, lang }: { source: string; links: boolean; lang?: string }) {
   return (
-    <div className="markdown" lang={lang}>
+    <div className="markdown" lang={lang} data-hub-content>
       {parseBlocks(source).map((block, index) => {
         switch (block.kind) {
           case 'heading': {

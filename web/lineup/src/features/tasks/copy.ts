@@ -1,10 +1,9 @@
 /** The words of the assistant's tasks (the native `Tasks` table). */
 
-import { assistantName, ofAssistant } from '../../shared/assistant';
+import { assistantName, assistantPossessive, ofAssistant } from '../../shared/assistant';
+import { localized, pluralEn, pluralFr } from '../../shared/i18n';
 
-const plural = (n: number, one: string, other: string) => (Math.abs(n) < 2 ? one : other);
-
-export const tasksCopy = {
+const fr = {
   get title() {
     return `Tâches ${ofAssistant()}`;
   },
@@ -14,7 +13,7 @@ export const tasksCopy = {
     later: 'À venir',
     past: 'Faites',
   },
-  count: (n: number) => `${n} ${plural(n, 'tâche', 'tâches')}`,
+  count: (n: number) => `${n} ${pluralFr(n, 'tâche', 'tâches')}`,
   action: {
     skip: 'Passer aujourd’hui',
     cancel: 'Annuler la tâche',
@@ -56,3 +55,58 @@ export const tasksCopy = {
     show: 'Afficher le détail',
   },
 };
+
+const en: typeof fr = {
+  get title() {
+    return `${assistantPossessive()} tasks`;
+  },
+  titleIn: (space: string) => `${assistantPossessive()} ${space} tasks`,
+  section: {
+    today: 'Today',
+    later: 'Upcoming',
+    past: 'Done',
+  },
+  count: (n: number) => `${n} ${pluralEn(n, 'task', 'tasks')}`,
+  action: {
+    skip: 'Skip today',
+    cancel: 'Cancel task',
+    cancelShort: 'Cancel',
+    movePro: 'Move to Pro',
+    movePerso: 'Move to Perso',
+  },
+  toast: {
+    skipped: 'Skipped for today',
+    canceled: 'Task cancelled',
+    moved: (space: string) => `Task moved to ${space}`,
+    undo: 'Undo',
+  },
+  empty: 'No tasks planned.',
+  get emptyDetail() {
+    return `Ask ${assistantName()} to take care of it: the task is written here.`;
+  },
+  footer: {
+    get askAssistant() {
+      return `Tasks are written by asking ${assistantName()}.`;
+    },
+    synced: (age: string) => `Synced · ${age}`,
+  },
+  bannerStale: (age: string) => `Tasks are no longer refreshed. Last sync: ${age}.`,
+  row: {
+    canceled: (when: string) => `cancelled ${when}`,
+    closed: (when: string) => `done ${when}`,
+    digest: (n: number) => `digest of ${n}`,
+    folded: (digest: string) => `in “${digest}”`,
+    next: (when: string) => `next: ${when}`,
+    overdue: (when: string) => `planned ${when}`,
+    skippedToday: 'skipped today',
+    until: (day: string) => `until ${day}`,
+    pending: 'Waiting to be sent',
+  },
+  unfold: {
+    once: (when: string) => `Once, ${when}`,
+    since: (day: string) => `Since ${day}`,
+    show: 'Show details',
+  },
+};
+
+export const tasksCopy = localized({ fr, en });

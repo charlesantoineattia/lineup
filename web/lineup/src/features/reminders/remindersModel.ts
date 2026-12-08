@@ -7,10 +7,9 @@
 import type { Reminder, ReminderForm, ReminderState } from '../../api/reminders';
 import type { Space } from '../../api/types';
 import { shortDate, timeOfDay } from '../../shared/format';
+import { compareText, listOf, locale } from '../../shared/i18n';
 import { remindersCopy as copy } from './copy';
 import { offers } from '../../shared/assistant';
-
-const LOCALE = 'fr-FR';
 
 // --- Days and moments ----------------------------------------------------------------------
 
@@ -87,8 +86,18 @@ export type Repeat =
   | { kind: 'unknown'; raw: string };
 
 const WEEKDAY_KEYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-export const WEEKDAY_NAMES = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-export const WEEKDAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+/** The weekdays the quick add line reads in French, Monday first. */
+const FRENCH_WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/** "lundi", "Monday": a weekday's name in the app's language, 0 for Monday. */
+export function weekdayName(day: number): string {
+  return copy.weekdays[day] ?? '';
+}
+
+/** "L", "M": a weekday's initial in the app's language, 0 for Monday. */
+export function weekdayLetter(day: number): string {
+  return copy.weekdayLetters[day] ?? '';
+}
 
 function weekdayNamed(name: string): number | null {
   const exact = WEEKDAY_KEYS.indexOf(name);
@@ -141,8 +150,6 @@ export function repeatEvery(repeat: Repeat): string | null {
   }
 }
 
-const listFormat = new Intl.ListFormat(LOCALE, { type: 'conjunction' });
-
 /** "chaque jour", "en semaine", "chaque lundi et jeudi", "tous les 3 jours", or the raw value. */
 export function repeatText(repeat: Repeat): string | null {
   switch (repeat.kind) {
@@ -157,7 +164,7 @@ export function repeatText(repeat: Repeat): string | null {
     case 'everyDays':
       return copy.repeat.everyDays(repeat.count);
     case 'weekly':
-      return copy.repeat.weekly(listFormat.format(repeat.days.map((day) => WEEKDAY_NAMES[day] ?? '')));
+      return copy.repeat.weekly(listOf(repeat.days.map(weekdayName)));
     case 'unknown':
       return repeat.raw;
   }
@@ -167,7 +174,7 @@ export const repeats = (reminder: Reminder) => reminder.every !== null && remind
 
 // --- Text ----------------------------------------------------------------------------------
 
-/** How a reminder's dates, times and repetition read in French, relative to `today`. */
+/** How a reminder's dates, times and repetition read in the app's language, relative to `today`. */
 export class ReminderText {
   readonly today: string;
 
@@ -181,7 +188,7 @@ export class ReminderText {
     if (offset === 0) return copy.day.today;
     if (offset === 1) return copy.day.tomorrow;
     if (offset === -1) return copy.day.yesterday;
-    if (offset >= 2 && offset <= 6) return new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }).format(dayDate(day));
+    if (offset >= 2 && offset <= 6) return new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(dayDate(day));
     return this.dayAndMonth(day);
   }
 
@@ -194,7 +201,7 @@ export class ReminderText {
   longDay(day: string): string {
     const date = dayDate(day);
     const sameYear = date.getFullYear() === dayDate(this.today).getFullYear();
-    return new Intl.DateTimeFormat(LOCALE, {
+    return new Intl.DateTimeFormat(locale(), {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -217,7 +224,7 @@ export class ReminderText {
       .map(parseClock)
       .filter((clock): clock is Clock => clock !== null)
       .sort((a, b) => a.hour - b.hour || a.minute - b.minute);
-    return listFormat.format(clocks.map((clock) => this.time(clock)));
+    return listOf(clocks.map((clock) => this.time(clock)));
   }
 
   /** A repeating reminder marked done today: checked until its next time. */
@@ -328,7 +335,7 @@ export function soonestFirst(a: Reminder, b: Reminder): number {
   const left = a.next ?? a.on ?? '';
   const right = b.next ?? b.on ?? '';
   if (left !== right) return left < right ? -1 : 1;
-  return a.title.localeCompare(b.title, LOCALE);
+  return compareText(a.title, b.title);
 }
 
 /** "Général" first, then the groups in the order of their first reminder. */
@@ -605,12 +612,37 @@ const DAY_WORDS: Record<string, number> = {
   'aujourd’hui': 0,
   demain: 1,
   'après-demain': 2,
+  today: 0,
+  tomorrow: 1,
 };
+
+/** "9h", "9h30", "09:30", and in English "9am", "9:30pm". */
+function quickClock(word: string): Clock | null {
+  const french = /^(\d{1,2})(?:h(\d{2})?|:(\d{2}))$/.exec(word);
+  if (french) {
+    const hour = Number(french[1]);
+    const minute = Number(french[2] ?? french[3] ?? 0);
+    return hour < 24 && minute < 60 ? { hour, minute } : null;
+  }
+  const english = /^(\d{1,2})(?::(\d{2}))?(am|pm)$/.exec(word);
+  if (!english) return null;
+  const hour = Number(english[1]);
+  const minute = Number(english[2] ?? 0);
+  if (hour < 1 || hour > 12 || minute >= 60) return null;
+  return { hour: (hour % 12) + (english[3] === 'pm' ? 12 : 0), minute };
+}
+
+/** A weekday the quick add line reads, in French or English ("lundi", "monday"), 0 for Monday. */
+function quickWeekday(word: string): number {
+  const french = FRENCH_WEEKDAYS.indexOf(word);
+  return french >= 0 ? french : WEEKDAY_KEYS.indexOf(word);
+}
 
 /**
  * "appeler le comptable demain 9h": a title, then an optional day ("aujourd’hui", "demain",
  * "après-demain", a weekday) and an optional time ("9h", "9h30", "09:30"), as the palette
- * of DESIGN §3.5 reads them. No day means today.
+ * of DESIGN §3.5 reads them; the English words ("tomorrow", "monday", "9am") are read too.
+ * No day means today.
  */
 export function parseQuickAdd(input: string, today: string): QuickReminder | null {
   const words = input.trim().split(/\s+/).filter(Boolean);
@@ -618,22 +650,18 @@ export function parseQuickAdd(input: string, today: string): QuickReminder | nul
   let day: string | null = null;
   for (let i = 0; i < 2 && words.length > 1; i += 1) {
     const last = words[words.length - 1]!.toLowerCase();
-    const clock = /^(\d{1,2})(?:h(\d{2})?|:(\d{2}))$/.exec(last);
-    if (!time && clock) {
-      const hour = Number(clock[1]);
-      const minute = Number(clock[2] ?? clock[3] ?? 0);
-      if (hour < 24 && minute < 60) {
-        time = { hour, minute };
-        words.pop();
-        continue;
-      }
+    const clock: Clock | null = time ? null : quickClock(last);
+    if (clock) {
+      time = clock;
+      words.pop();
+      continue;
     }
     if (!day && last in DAY_WORDS) {
       day = addDays(today, DAY_WORDS[last]!);
       words.pop();
       continue;
     }
-    const weekday = WEEKDAY_NAMES.indexOf(last);
+    const weekday = quickWeekday(last);
     if (!day && weekday >= 0) {
       const gap = (weekday - weekdayFromMonday(today) + 7) % 7 || 7;
       day = addDays(today, gap);

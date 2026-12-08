@@ -56,11 +56,9 @@ import './handoffs.css';
 
 type Guard = { kind: 'cancel' | 'delete'; handoff: Handoff };
 
-const SECTION_TITLE: Record<HandoffSection, string> = {
-  forYou: copy.section.forYou,
-  open: copy.section.open,
-  closed: copy.section.closed,
-};
+function sectionTitle(section: HandoffSection): string {
+  return copy.section[section];
+}
 
 export function HandoffsScreen() {
   const { id } = useParams();
@@ -241,7 +239,7 @@ export function HandoffsScreen() {
           return (
             <section key={section} className="handoffs-section" aria-labelledby={`handoffs-${section}`}>
               <h2 className="handoffs-section__title t-section-header" id={`handoffs-${section}`}>
-                <span>{SECTION_TITLE[section]}</span>
+                <span>{sectionTitle(section)}</span>
                 <span aria-label={copy.count(count)}>{count}</span>
               </h2>
               <ul>{rows(groups)}</ul>
