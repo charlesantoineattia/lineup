@@ -115,6 +115,15 @@ own ("🌙 Last night's dream", the facts under "Worth remembering, if you like:
 chat or as a push. A night with facts and no dream is told the same way. What is older
 than last night is never told.
 
+## In the Lineup app
+
+The app's Dreams screen ([hub-api.md](hub-api.md) §22) shows last night's dream, its
+proposal apart, the facts it would keep and, with [foresight](foresight.md), the idea of the
+morning, then the nights before, day by day. There you keep or drop a dream or an idea (the
+next nights see your answer), turn a proposal or an idea into a reminder with the app's own
+form, and keep a fact (the memory's `remember` writes it, with its guards) or drop it; the
+briefing then no longer asks about it. Nothing there starts a task.
+
 ## Rules
 
 - The dreamer never acts: neither call has tools, and nothing it proposes is started,

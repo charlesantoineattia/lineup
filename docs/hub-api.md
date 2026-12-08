@@ -14,7 +14,8 @@ notes repository), §6 (reminders, handoffs and assistant tasks; signed runs wit
 §9.5 (requests to the assistant), §7 (dev activity, with `HUB_DEV`), §10 (the copy of the
 notes repository, and its GitHub webhook), §11 (push notifications), §14 (the knowledge
 base),
-§16 (the home sentinel), §17 (standing approvals), §18 (follow-ups) and §20 (the chat).
+§16 (the home sentinel), §17 (standing approvals), §18 (follow-ups), §20 (the chat), §21
+(the portrait) and §22 (the dreams).
 A route of the full contract that is not listed in §13 answers `404 not_found`, which the
 app reads as "not set up on this server".
 
@@ -174,8 +175,9 @@ Device = {
   `MEALS_ENABLED`, `location` (§15) with `LOCATION_ENABLED`, `handoff_signing` (signed
   run notes, §6.2) with `HUB_SIGNING` and a notes repository, `sessions` (§8) with
   `HUB_SESSIONS`, `dev` (§7) with `HUB_DEV` and a notes repository, `chat` (§20) with
-  `HUB_CHAT` (on by default), and `autonomy` (§17), `followups` (§18) and `sentinel`
-  (§16) when the server runs them.
+  `HUB_CHAT` (on by default), `portrait` (§21) with a memory or foresight, `dreams`
+  (§22) while the night dreams run, and `autonomy` (§17), `followups` (§18) and
+  `sentinel` (§16) when the server runs them.
 - The app reads it again when it comes to the foreground, after it switches a feature,
   and on a silent push whose `changed` holds `features` (§11.2).
 - `relay_hub`: with `HUB_PUSH=relay`, once the hub is registered with the relay, its id
@@ -228,9 +230,11 @@ FeatureState = {
   the next start), else at the next start. Turned off, it is hidden at once; standing
   approvals stop applying at once, and what the assistant does with the others (its
   tools, its watch) stops at the next start.
-- The assistant's own features, with no screen in the app, are listed too, never in
-  `GET /about`: `dreams`, `foresight` (`DREAMS_ENABLED`, `FORESIGHT_ENABLED`),
-  `mail_realtime` (`MAIL_REALTIME`, new mail told as it arrives), `memory_notes` (`MEMORY_NOTES`, the memory on the knowledge map), `workouts`
+- The assistant's own features are listed too, never in `GET /about` but `dreams`, which
+  has a screen (§22) and is listed there while it runs: `dreams`, `foresight`
+  (`DREAMS_ENABLED`, `FORESIGHT_ENABLED`), `mail_realtime` (`MAIL_REALTIME`, new mail
+  told as it arrives), `memory_notes` (`MEMORY_NOTES`, the memory on the knowledge map),
+  `workouts`
   (Withings), `investments` (Trade Republic), `car`, `cameras`, `router`, `leaving_home`
   and `leaving_home_wifi` (the departure check started by the home zone or the Wi-Fi,
   `DEPARTURE_ON_LEAVING_HOME`, `DEPARTURE_WIFI_MINUTES`), `voice_replies` (ElevenLabs) and
@@ -1706,6 +1710,8 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `GET /followups/settings`, `PUT /followups/settings` | `app` | §18 |
 | `GET /chat`, `GET`/`POST /chat/messages`, `GET /chat/turns/{id}`, `POST /chat/turns/{id}/cancel`, `GET /chat/events` | `app` | §20 |
 | `GET /chat/proposals`, `POST /chat/proposals/approve`, `/decline`, `POST /chat/choices/{id}`, `GET /chat/files/{sha256}` | `app` | §20 |
+| `GET /portrait`, `POST /portrait/adopt`, `/drop`, `DELETE /portrait/adopted`, `PATCH`/`DELETE /portrait/items/{id}`, `PATCH`/`DELETE /portrait/facts/{id}` | `app` | §21 |
+| `GET /dreams`, `POST /dreams/{night}/answer`, `/facts/{id}`, `/idea` | `app` | §22 |
 
 ## 14. Knowledge base
 
@@ -2291,3 +2297,117 @@ is always there. One answer per choice (`409 answered`);
   their files in `HUB_DIR/chat-files/` by hash (mode 600), for `FILES_KEEP_DAYS`. The
   model's conversation is the chat's (`DATA_DIR/conversations`), with its own lifetime:
   older messages stay readable in the app after the assistant has forgotten them.
+
+## 21. Portrait
+
+What the assistant learned about the user, read whole on one screen (`hub_portrait.py`):
+the portrait the night writes once a week ([foresight.md](foresight.md)), the one adopted
+and the one that waits, line by line; the memory's facts ([memory.md](memory.md)); the
+facts a night would keep that wait for the user's yes ([dreams.md](dreams.md)); and how
+well the night guesses the user's days. Feature `portrait` (§2.5), served while the server
+keeps a memory (`MEMORY_STORE`, local by default) or runs foresight (`FORESIGHT_ENABLED`).
+The standing approvals the user gave are §17's: the app shows them on this screen too,
+from `GET /autonomy`, when `autonomy` is served.
+
+Every write is the user's tap and goes through the stores the assistant's own tools use,
+with their guards: a portrait is adopted only with the `rev` of the text the app showed
+whole (the user read it), a line of it keeps no link nor address, a fact keeps no
+password, key or token. Nothing the model wrote becomes a fact here: a night's facts are
+kept or dropped on §22's route.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /portrait` | | `Portrait` |
+| `POST /portrait/adopt` | `{"rev": string, "drop"?: [id], "edits"?: {id: string}}` | `Portrait`. The waiting portrait becomes the one every request reads, without the lines `drop` names and with those `edits` names reworded (1 to 300 characters, one line, no link nor address: else `422`). `rev` is `waiting.rev` as shown: another is `412 changed_elsewhere` with `current` (the `portrait` object as it is now). `409 nothing_waiting` when none waits; every line dropped is `422` (drop it instead) |
+| `POST /portrait/drop` | `{"rev": string}` | `Portrait`. The waiting portrait is refused; `412` as above. Nothing waiting: the same answer, nothing changes |
+| `DELETE /portrait/adopted` | | `Portrait`. No portrait read by the requests any more; one that waits stays |
+| `PATCH /portrait/items/{id}` | `{"text": string}` | `Portrait`. A line of the adopted portrait reworded (same rules as `edits`) |
+| `DELETE /portrait/items/{id}` | | `Portrait`. A line of the adopted portrait forgotten; the last one forgets the portrait |
+| `PATCH /portrait/facts/{id}` | `{"text": string (1-300)}` | `Portrait`. A fact of the memory reworded, dated today, its last day kept. A password, key or token is `422` |
+| `DELETE /portrait/facts/{id}` | | `Portrait`. Exactly that fact leaves the memory |
+
+```json
+Portrait = {
+  "portrait": {                         // null without foresight
+    "adopted": {                        // null: none adopted
+      "since": "2026-11-30" | null,     // local day it was adopted
+      "rev": "9f2c4e1a0b7d3c55",
+      "sections": [Section]
+    } | null,
+    "waiting": {                        // null: none waits for the user's word
+      "night": "2026-12-07",            // the night that wrote it
+      "what_moved": "Tu cuisines plus le soir." | null,
+      "rev": "1b9e0c4d2a8f7e63",
+      "sections": [Section]
+    } | null
+  } | null,
+  "memory": {                           // null with the memory off
+    "facts": [{"id": "f_2b1c0e9d4a7f", "text": "Has a cat named Miso",
+               "since": "2026-10-02" | null, "until": "2026-12-20" | null}],
+    "unavailable": false                // true: the memory could not be read (a repository down)
+  } | null,
+  "to_keep": [                          // facts the last 14 nights would keep, not answered yet
+    {"id": "k_7d0a3c9b1e2f", "night": "2026-12-07", "text": "Cooks with friends on Sundays"}
+  ],
+  "guesses": {                          // null without foresight running
+    "days": 14, "checked": 20, "came_true": 13,
+    "sure_checked": 9, "sure_came_true": 7, "sure_from": 0.7,
+    "told_in_the_briefing": true,       // sure guesses are told once they proved right
+    "today": [{"what": "Asks for the weather in the afternoon", "confidence": 0.8}],
+    "recent": [{"day": "2026-12-07", "what": "…", "confidence": 0.6, "came_true": true | false | null}]
+  } | null
+}
+Section = {"title": "How you work" | null, "items": [{"id": "p_4e2a9c0b1d3f", "text": "…"}]}
+```
+
+- **Ids** are drawn from the words (and a line's heading): a line or a fact reworded gets
+  a new id. An id no longer there is `404` (it changed meanwhile: read again).
+- `to_keep` is empty while `dreams` is not served (§22 keeps or drops them).
+- `recent` lists the last 7 days' guesses, newest first; `came_true` is `null` until the
+  night after checks it.
+- **Kept** where the assistant keeps them: `DATA_DIR/profile.json`, the memory's file
+  (`MEMORY_STORE`), `DATA_DIR/foresight.json`.
+- **Limits**: 30 writes a minute per device (`429` with `Retry-After`). Each write sends
+  the other devices a silent refresh naming `portrait`.
+
+## 22. Dreams
+
+What the assistant thought about at night (`hub_dreams.py`, [dreams.md](dreams.md)):
+last night's dream, the nights before, the facts a night would keep and, with foresight
+on, the idea proposed for the morning after ([foresight.md](foresight.md)). Feature
+`dreams` (§2.5, `DREAMS_ENABLED`), served while the night dreams run. A night that left
+nothing is not listed: nothing here is made up.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /dreams?days=30` | `days`: 1-90, how far back | `{"today": "2026-12-08", "last_night": Night \| null, "nights": [Night], "ideas": bool}`: newest first; `last_night` is the night before `today` when it left something; `ideas`: foresight runs |
+| `POST /dreams/{night}/answer` | `{"answer": "kept" \| "dropped"}` | `{"night": Night}`. The user keeps the night's dream or drops it; the next nights see the answer. `404` without a dream that night |
+| `POST /dreams/{night}/facts/{id}` | `{"answer": "kept" \| "dropped"}` | `{"night": Night}`. `kept`: the memory remembers the fact, with its own guards (`422` for a password, key or token; `409 not_set_up` with the memory off); `dropped`: left out. Either way the briefing no longer asks about it. `409 answered` when it was |
+| `POST /dreams/{night}/idea` | `{"answer": "kept" \| "dropped"}` | `{"night": Night}`. The idea of the morning after `night`, kept or dropped; the next ideas see it. `404` without one |
+
+```json
+Night = {
+  "night": "2026-12-07",                // the day the assistant slept on
+  "text": "Tu reviens souvent au jardin le dimanche…" | null,  // the dream, its proposal apart
+  "proposal": "Un rappel pour semer les tomates ?" | null,     // what could follow, as a question
+  "told_at": instant | null,            // when the briefing or a message told it
+  "answer": "kept" | "dropped" | null,  // the user's, on the dream
+  "facts": [{"id": "k_7d0a3c9b1e2f", "text": "Cooks with friends on Sundays",
+             "answer": "kept" | "dropped" | null}],
+  "idea": {                             // with foresight on, when the night proposed one
+    "morning": "2026-12-08",
+    "text": "Je peux te préparer la liste de courses du dimanche ?",
+    "told_at": instant | null,
+    "taken": true | false | null,       // what the next night read in the journal
+    "answer": "kept" | "dropped" | null
+  } | null
+}
+```
+
+- **What the app offers**: keep or drop a dream and an idea; turn a proposal or an idea
+  into a reminder with its own reminder form, prefilled with the words, which the user
+  saves (§6.1, when `reminders` is served). Nothing here starts a task: a dream reads
+  titles others wrote (an invitation), so its words never run by themselves.
+- **Kept** in `DATA_DIR/dreams.json` (90 nights) and `DATA_DIR/foresight.json` (120 days).
+- **Limits**: 30 writes a minute per device (`429` with `Retry-After`). Each write sends
+  the other devices a silent refresh naming `dreams` and `portrait`.

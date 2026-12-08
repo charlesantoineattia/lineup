@@ -334,8 +334,62 @@ class Memory:
 
         return await self.update(remove, f"chore(memory): {self._assistant} forgets a fact")
 
+    async def lines(self) -> list[str]:
+        """The fact lines as the file holds them now (``- fact (day)``), for the app."""
+        text = await self.text() or ""
+        return [line.rstrip() for line in text.splitlines() if line.startswith("- ")]
+
+    async def forget_line(self, line: str) -> bool:
+        """Removes exactly this fact line, as the user chose it in the app; False when the
+        file no longer holds it."""
+
+        def remove(text: str) -> tuple[str, bool]:
+            lines = text.splitlines(keepends=True)
+            kept = [ln for ln in lines if ln.rstrip() != line]
+            return "".join(kept), len(kept) != len(lines)
+
+        return await self.update(remove, f"chore(memory): {self._assistant} forgets a fact")
+
+    async def replace_line(self, line: str, fact: str) -> str | None:
+        """The fact line reworded by the user in the app, dated today and with the same
+        guards as ``remember``; None when the file no longer holds the line."""
+        fact = " ".join(fact.split())[:MAX_FACT_CHARS]
+        if not fact:
+            raise ToolError("fact is required.")
+        if SECRET.search(fact) or PASSWORD.search(fact):
+            raise ToolError("Never keep passwords, keys or tokens in memory.")
+        _text, _since, until = fact_parts(line)
+        today = self._today()
+        new = f"- {fact} ({today}, until {until})" if until else f"- {fact} ({today})"
+
+        def change(text: str) -> tuple[str, str | None]:
+            lines = text.splitlines(keepends=True)
+            for n, existing in enumerate(lines):
+                if existing.rstrip() == line:
+                    lines[n] = new + "\n"
+                    return "".join(lines), new
+            return text, None
+
+        return await self.update(change, f"chore(memory): {self._assistant} rewords a fact")
+
 
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# The day ``remember`` adds at the end of a line: "(2026-01-05)" or "(2026-01-05, until …)".
+_WRITTEN = re.compile(r"\s*\((\d{4}-\d{2}-\d{2})(?:, until (\d{4}-\d{2}-\d{2}))?\)\s*$")
+
+
+def fact_parts(line: str) -> tuple[str, str | None, str | None]:
+    """A fact line's words, the day it was written and its last day, when it says them."""
+    text = line.removeprefix("- ").strip()
+    written = _WRITTEN.search(text)
+    if written:
+        return text[: written.start()].strip(), written.group(1), written.group(2)
+    until = _UNTIL.search(text)
+    if until:
+        return text[: until.start()].rstrip(" (").strip(), None, until.group(1)
+    return text, None, None
+
+
 # "(2026-01-05, until 2026-01-20)" as remember writes it, or "(until 2026-01-20)" typed by
 # the user, at the end of the line.
 _UNTIL = re.compile(r"\buntil (\d{4}-\d{2}-\d{2})\)\s*$")

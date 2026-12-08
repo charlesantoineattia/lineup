@@ -88,6 +88,16 @@ briefing says in a line or two what moved and asks whether to adopt it:
 
 A portrait you never answered is replaced by the next week's.
 
+## In the Lineup app
+
+The app's Portrait screen ([hub-api.md](hub-api.md) §21) reads it all at once: the
+portrait you adopted and the one that waits, line by line, the memory's facts with the day
+each was written, the facts a night would keep, and how well the guesses did. There you
+adopt the waiting portrait after dropping or rewording lines of it, refuse it, reword or
+forget a line of the adopted one or a fact of the memory. Each change is your tap; a
+portrait is adopted only as the app showed it whole, and a line you write keeps no link nor
+address, as the night's own.
+
 ## Rules
 
 - No call has tools, and nothing is done, written to the memory or read by your requests

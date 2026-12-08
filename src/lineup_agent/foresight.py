@@ -365,8 +365,10 @@ class Profile:
             data["pending"][field] = at
             self._save(data)
 
-    def adopt(self, day: str) -> str:
-        """The waiting portrait becomes the one every request reads."""
+    def adopt(self, day: str, text: str | None = None) -> str:
+        """The waiting portrait becomes the one every request reads. ``text``: the user's
+        own reading of it, lines dropped or reworded in the app (hub_portrait.py); the
+        model never passes one."""
         data = self._read()
         pending = data.get("pending")
         if not isinstance(pending, dict) or not pending.get("text"):
@@ -376,9 +378,19 @@ class Profile:
                 "The portrait that waits was never shown to the user: show it first "
                 "(read_my_portrait), then ask."
             )
-        data.update(text=pending["text"], since=day, pending=None)
+        adopted = str(pending["text"]) if text is None else text
+        data.update(text=adopted, since=day, pending=None)
         self._save(data)
-        return str(pending["text"])
+        return adopted
+
+    def edit(self, text: str) -> None:
+        """The adopted portrait as the user reworded it in the app; empty forgets it."""
+        data = self._read()
+        if not text:
+            data.update(text="", since="")
+        else:
+            data["text"] = text
+        self._save(data)
 
     def drop_pending(self) -> bool:
         data = self._read()
@@ -454,6 +466,16 @@ class ForesightBook:
         ]
         return found[-SHOWN_IDEAS:]
 
+    def answer_idea(self, day: date, answer: str, at: str) -> dict[str, Any]:
+        """The user kept or dropped the idea of the morning ``day`` in the app: the next
+        ideas see it, as they see one taken up or not."""
+        idea = self.day(day).get("idea")
+        if not isinstance(idea, dict) or not idea.get("text"):
+            raise KeyError(day)
+        idea = {**idea, "answer": answer, "answered_at": at}
+        self.update(day, idea=idea)
+        return idea
+
 
 class Foresight:
     def __init__(
@@ -479,6 +501,18 @@ class Foresight:
         self._user = user_name
         self._language = strings(language).name
         self._leave_out = leave_out
+
+    @property
+    def book(self) -> ForesightBook:
+        return self._book
+
+    @property
+    def profile(self) -> Profile:
+        return self._profile
+
+    @property
+    def timezone(self) -> ZoneInfo:
+        return self._tz
 
     def _names(self) -> dict[str, str]:
         return {"assistant": self._assistant, "user": self._user, "language": self._language}
@@ -533,9 +567,16 @@ class Foresight:
 
     def _ideas_text(self, until: date) -> str:
         outcome = {True: "taken up", False: "not taken up", None: "no answer seen"}
+        answered = {"kept": "kept by the user", "dropped": "dropped by the user"}
         lines = [
             f"- ({name}) {idea['text']}: "
-            f"{outcome[idea.get('taken')] if idea.get('told') else 'not told'}"
+            + (
+                answered[idea["answer"]]
+                if idea.get("answer") in answered
+                else outcome[idea.get("taken")]
+                if idea.get("told")
+                else "not told"
+            )
             for name, idea in self._book.ideas(until)
         ]
         return "\n".join(lines) or "(none yet)"
@@ -650,7 +691,7 @@ class Foresight:
             lines = "\n".join(f"- {guess['what']}" for guess in sure)
             note += EXPECTED_NOTE.format(user=self._user, hits=hits, checked=checked, lines=lines)
         idea = record.get("idea") or {}
-        if idea.get("text") and not idea.get("told"):
+        if idea.get("text") and not idea.get("told") and not idea.get("answer"):
             note += IDEA_NOTE.format(user=self._user, text=idea["text"])
         pending = self._profile.pending()
         if pending and not pending.get("asked") and not pending.get("announced"):

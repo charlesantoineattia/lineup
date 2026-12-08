@@ -67,9 +67,9 @@ class Feature:
     - ``switch``: false when the app has its own place for it (push, per device), or when
       only the server's ``.env`` may turn it on or off (the hub's handoff signing); the app
       then only sees it, and ``features.json`` never changes it.
-    - ``runs``: for a feature of the assistant alone, with no screen in the app (dreams, the
-      car): whether it runs with these settings. It is never in ``GET /about``; a switch
-      applies at the server's next start.
+    - ``runs``: for a feature of the assistant (dreams, the car): whether it runs with these
+      settings; a switch applies at the server's next start. It is in ``GET /about`` only
+      when it has a screen (``paths``, the dreams) and its module serves it.
     - ``off``: for such a feature whose setting is not a plain on/off (``CAR_PROVIDER``), the
       settings that turn it off at startup; turned on again, ``.env`` applies.
     """
@@ -88,7 +88,7 @@ class Feature:
     @property
     def in_app(self) -> bool:
         """Shown by the app: listed in ``GET /about`` while it runs."""
-        return self.runs is None
+        return self.runs is None or bool(self.paths)
 
     @property
     def field(self) -> str | None:
@@ -276,12 +276,24 @@ FEATURES: tuple[Feature, ...] = (
         paths=("/sentinel",),
         requires=_sentinel_ready,
     ),
-    # The assistant's own: no screen in the app, switched for the next start.
+    Feature(
+        "portrait",
+        "MEMORY_STORE or FORESIGHT_ENABLED",
+        {"en": "What the assistant knows of you", "fr": "Ce que l'assistant sait de toi"},
+        _wizard(
+            "Needs the memory (MEMORY_STORE) or foresight (FORESIGHT_ENABLED)",
+            "Il faut la mémoire (MEMORY_STORE) ou les prévisions (FORESIGHT_ENABLED)",
+        ),
+        paths=("/portrait",),
+    ),
+    # The assistant's own, switched for the next start. The dreams have a screen too
+    # (hub_dreams.py), listed in GET /about while they run.
     Feature(
         "dreams",
         "DREAMS_ENABLED",
         {"en": "Night dreams", "fr": "Rêves de la nuit"},
         _wizard("Needs DREAMS_ENABLED", "Il faut DREAMS_ENABLED"),
+        paths=("/dreams",),
         runs=lambda s: s.dreams_enabled,
     ),
     Feature(
