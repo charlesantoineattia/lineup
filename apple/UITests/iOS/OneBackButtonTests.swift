@@ -10,7 +10,11 @@ final class OneBackButtonTests: XCTestCase {
 
     private func launch(tab: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-HubMock", "1", "-HubMockClock", "fixed", "-HubTab", tab]
+        // In French whatever the simulator's language, so the system's own "Autre" is named so.
+        app.launchArguments = [
+            "-HubMock", "1", "-HubMockClock", "fixed", "-HubTab", tab,
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+        ]
         app.launch()
         return app
     }
@@ -25,8 +29,13 @@ final class OneBackButtonTests: XCTestCase {
         XCTAssertEqual(backButtons(app).count, 1, "\(screen): \(bars)", file: file, line: line)
     }
 
-    /// Opens `row` from where the app is, checks the pushed screen titled `title`.
+    /// Opens `row` from where the app is, checks the pushed screen titled `title`. With the chat,
+    /// the assistant's tab opens on the conversation and its screens sit in the bar's menu.
     private func open(_ app: XCUIApplication, row: String, title: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
+        let menu = app.navigationBars.buttons["Ce qu’il sait et fait seul"].firstMatch
+        if !app.buttons[row].firstMatch.exists, menu.waitForExistence(timeout: 5) {
+            menu.tap()
+        }
         let cell = app.buttons[row].firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "no row \(row)", file: file, line: line)
         cell.tap()
