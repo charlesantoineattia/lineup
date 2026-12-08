@@ -21,6 +21,7 @@ page's container.
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import os
 import platform
@@ -72,7 +73,11 @@ _KEPT = re.compile(
 )
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
-_IPV6 = re.compile(r"\b(?:[0-9A-Fa-f]{1,4}:){2,7}[0-9A-Fa-f]{0,4}\b")
+# Anything shaped like an IPv6 address, glued to other text or not, with a ":port" or a
+# "%zone": all go (_ipv6) but a clock time (17:44:20,968), which looks the same.
+_IPV6 = re.compile(r"[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,8}(?:%[0-9A-Za-z_.-]+)?")
+_CLOCK = re.compile(r"\d{1,2}:\d{2}(?::\d{2})?(?:[,.]\d+)?")
+_MAC = re.compile(r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b")
 _QUOTED = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'|«[^»\n]*»|“[^”\n]*”")
 _QUERY = re.compile(r"(https?://[^\s?#]+)[?#]\S*")
 _LONG = re.compile(r"\b[A-Za-z0-9_\-+/=.]{24,}\b")
@@ -134,6 +139,26 @@ def secret_values(env: dict[str, str]) -> list[str]:
     return sorted(found, key=len, reverse=True)
 
 
+def _is_ipv6(text: str) -> bool:
+    try:
+        ipaddress.IPv6Address(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _ipv6(found: re.Match[str]) -> str:
+    """Fails closed: what is not a clock time goes, an address or not; only a port after an
+    address that is one without it stays, as it says how the agent is reached."""
+    text = found.group()
+    if _CLOCK.fullmatch(text):
+        return text
+    address, _, port = text.rpartition(":")
+    if port.isdigit() and not _is_ipv6(text) and _is_ipv6(address):
+        return f"[address]:{port}"
+    return "[address]"
+
+
 def clean_line(line: str, hidden: Iterable[str]) -> str:
     for value in hidden:
         if value in line:
@@ -144,7 +169,8 @@ def clean_line(line: str, hidden: Iterable[str]) -> str:
     line = _EMAIL.sub("[email]", line)
     line = _QUOTED.sub('"[…]"', line)
     line = _IPV4.sub("[address]", line)
-    line = _IPV6.sub("[address]", line)
+    line = _MAC.sub("[address]", line)
+    line = _IPV6.sub(_ipv6, line)
     line = _PAIRING.sub("[code]", line)
     line = _LONG.sub("[hidden]", line)
     return line[:400]

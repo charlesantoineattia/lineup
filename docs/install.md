@@ -263,8 +263,8 @@ versions, the containers), every setting's name with a value only for the choice
 provider, the model, on or off), and the log lines that say how it runs: errors,
 warnings, what is on and off. No secret by construction: a value of `.env` is never
 shown, the logs keep no line about what the assistant read or was told, and what is left
-loses anything that looks like a key or token, e-mail and IP addresses, URL queries and
-anything in quotes. It is plain text: read it before you send it.
+loses anything that looks like a key or token, e-mail, IP and hardware (MAC) addresses,
+URL queries and anything in quotes; the times of the log lines stay. It is plain text: read it before you send it.
 
 **To remove it**: `sudo lineup stop`, `sudo systemctl disable lineup.service
 lineup-apply.path`, then delete `/opt/lineup`, `/etc/lineup`, `/var/lib/lineup`,
