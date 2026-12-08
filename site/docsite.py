@@ -603,6 +603,7 @@ def nav_topics() -> list[dict]:
 
 
 COMMUNITY = ("CONTRIBUTING.md", "SECURITY.md")
+DOC_NAME = re.compile(r"[a-z0-9-]+")
 
 
 def doc_sources() -> dict[str, str]:
@@ -611,6 +612,9 @@ def doc_sources() -> dict[str, str]:
     sources = {"README": "README.md"}
     for path in sorted(DOCS.glob("*.md")):
         if path.name not in {Path(p).name for p in FEATURE_SOURCES.values()}:
+            # The name becomes a path and a link of the site.
+            if not DOC_NAME.fullmatch(path.stem):
+                raise DocsError(f"docs/{path.name}: a page's name is lowercase words and dashes")
             sources[path.stem] = f"docs/{path.name}"
     for name in COMMUNITY:
         if (ROOT / name).is_file():
@@ -681,7 +685,8 @@ def nav_html(docs: list[Doc], current: Doc | None) -> str:
             topic = doc.topic
             out.append(f"<h2>{html.escape(topic)}</h2><ul>")
         mark = ' aria-current="page"' if doc is current else ""
-        out.append(f'<li><a href="{doc.url}"{mark}>{html.escape(doc.label)}</a></li>')
+        url = html.escape(doc.url, quote=True)
+        out.append(f'<li><a href="{url}"{mark}>{html.escape(doc.label)}</a></li>')
     out.append("</ul>")
     return "\n".join(out)
 
@@ -707,12 +712,14 @@ def pager_html(docs: list[Doc], index: int) -> str:
     if index > 0:
         prev = docs[index - 1]
         parts.append(
-            f'<a class="prev" href="{prev.url}"><span>Previous</span>{html.escape(prev.label)}</a>'
+            f'<a class="prev" href="{html.escape(prev.url, quote=True)}"><span>Previous</span>'
+            f"{html.escape(prev.label)}</a>"
         )
     if index + 1 < len(docs):
         nxt = docs[index + 1]
         parts.append(
-            f'<a class="next" href="{nxt.url}"><span>Next</span>{html.escape(nxt.label)}</a>'
+            f'<a class="next" href="{html.escape(nxt.url, quote=True)}"><span>Next</span>'
+            f"{html.escape(nxt.label)}</a>"
         )
     return f'<nav class="pager" aria-label="Pages">{"".join(parts)}</nav>'
 
