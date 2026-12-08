@@ -1,6 +1,6 @@
 ---
 source: docs/setup.md
-source-sha256: cccf3bfe22d0c14f0a088db89fd0b0f3b3fdf998bf1967029798b7cafd2cdf50
+source-sha256: 33d8c5995ebb2b562f8703b0054e4f9f504b769b939a564c733a6a784e504644
 ---
 
 # L'installation, pas à pas
@@ -24,7 +24,7 @@ La dernière ligne attend que l'agent démarre, puis affiche `{"status":"ok",...
 [clean-install.md](clean-install.md) montre ce parcours fait de zéro sur un Ubuntu 24.04
 tout neuf, avec ce qu'il a affiché.
 
-Sur un nouveau serveur Debian ou Ubuntu, [install.md](../install.md) fait tout cela en une
+Sur un nouveau serveur Debian ou Ubuntu, [install.md](install.md) fait tout cela en une
 commande, Docker compris, et démarre Lineup à chaque démarrage ; ou d'un seul bloc collé
 dans le formulaire de l'hébergeur à la création du serveur.
 
@@ -121,10 +121,10 @@ AGENT_IMAGE=ghcr.io/robinalexandre/lineup:1.2.3
 La commande reste `scripts/dc up -d --build` : l'agent est téléchargé au lieu d'être
 construit, les autres conteneurs comme avant. Attention :
 
-- L'image n'a que les parties par défaut (`EXTRAS=documents`, pas de `SYSTEM_PACKAGES`).
-  Pour Claude sur votre abonnement, les messages vocaux, les bibliothèques des appareils de
-  la maison, iCloud ou les placements, construisez-la ici ; l'assistant d'installation le
-  dit quand il voit les deux.
+- L'image a les documents et Claude sur votre abonnement
+  (`EXTRAS=documents,subscription`, pas de `SYSTEM_PACKAGES`). Pour les messages vocaux,
+  les bibliothèques des appareils de la maison, iCloud ou les placements, construisez-la
+  ici ; l'assistant d'installation le dit quand il voit les deux.
 - Gardez le code récupéré et l'image sur la même version (`git checkout v1.2.3` et
   `:1.2.3`) : les fichiers Compose et les scripts viennent du code récupéré. `:latest`
   suit la version la plus récente, à chaque `up`.

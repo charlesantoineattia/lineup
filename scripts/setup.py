@@ -61,6 +61,8 @@ SUBSCRIPTION = "claude-subscription"
 SUBSCRIPTION_HELP = (
     "Claude, on your Claude subscription through Claude Code: no API bill, slower replies"
 )
+# What the published image is built with (.github/workflows/images.yml).
+PUBLISHED_EXTRAS = {"documents", "subscription"}
 DISPLAYS = {
     "chat": "replies read in a chat: the wait is fine",
     "notification": "briefings and other notifications: a few seconds more",
@@ -1811,11 +1813,13 @@ def closing(
         p.say("  Start: scripts/dc up -d --build (the first build takes a few minutes)")
         if "compose/ollama.yml" in files:
             p.say(f"  Then: scripts/dc exec ollama ollama pull {env['LLM_MODEL']}")
+        extras = set(env.get("EXTRAS", "documents").split(","))
         if "compose/prebuilt.yml" in files and (
-            env.get("EXTRAS", "documents") != "documents" or env.get("SYSTEM_PACKAGES")
+            not extras <= PUBLISHED_EXTRAS or env.get("SYSTEM_PACKAGES")
         ):
-            p.say("  The prebuilt image has the default parts only: take compose/prebuilt.yml")
-            p.say("  out of COMPOSE_FILE to build with EXTRAS and SYSTEM_PACKAGES here.")
+            p.say("  The prebuilt image has documents and the subscription only: take")
+            p.say("  compose/prebuilt.yml out of COMPOSE_FILE to build with EXTRAS and")
+            p.say("  SYSTEM_PACKAGES here.")
         if address:
             p.say(f"  The agent will answer at {address} (/health once it has started)")
         if "BROWSER_DOMAIN" in env:

@@ -90,8 +90,8 @@ PROVIDERS = [
     "openai-compatible",
 ]
 # A Compose-only deploy (deploy/hostinger.yml) runs the published image and nothing else:
-# no Ollama next to it, no Claude Code inside it.
-COMPOSE_ONLY_PROVIDERS = [p for p in PROVIDERS if p not in {wizard.SUBSCRIPTION, "ollama"}]
+# Claude Code is inside it (the subscription), but no Ollama runs next to it.
+COMPOSE_ONLY_PROVIDERS = [p for p in PROVIDERS if p != "ollama"]
 STATIC = {
     "/setup": ("index.html", "text/html; charset=utf-8"),
     "/setup/": ("index.html", "text/html; charset=utf-8"),
@@ -916,8 +916,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--compose-only",
         action="store_true",
-        help="deploy/hostinger.yml: only the models the published image runs by itself; a "
-        "restart of this container is the owner's way to a new code",
+        help="deploy/hostinger.yml: only the models the published image runs by itself (no "
+        "Ollama); a restart of this container is the owner's way to a new code",
     )
     parser.add_argument("--address-file", type=Path, help="read the address from this file")
     args = parser.parse_args(argv)
