@@ -26,6 +26,7 @@ export const FEATURES = [
   'chat',
   'portrait',
   'dreams',
+  'location',
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];

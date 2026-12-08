@@ -559,6 +559,7 @@ const PLACE_ALIASES: Partial<Record<PlaceId, string[]>> = {
   meals: ['repas'],
   recipes: ['cuisine'],
   tasks: ['assistant', 'tâches'],
+  places: ['zones', 'positions', 'maison', 'spots'],
   settings: ['préférences', 'paramètres'],
 };
 

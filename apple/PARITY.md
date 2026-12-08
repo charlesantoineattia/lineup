@@ -36,7 +36,7 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | Onboarding: welcome, pairing (code, QR, link), confirmation, permissions, first space | same; here also **the hub's address** step and the `lineup://` scheme, so any hub pairs |
 | Demo mode ("Essayer sans hub", banner, "Quitter la démo") | same |
 | Aujourd'hui: sentence, sections, "Réorganiser les sections", Perso hero, Now bar | same; a feature off on the hub leaves it (hub-driven) |
-| Pro: pull requests, reviews, pipelines, issues, "Confier à Claude" sheet, host actions | same |
+| Pro: pull requests, reviews, pipelines, issues, "Confier à Claude" sheet, host actions | same; the Pro and Perso tabs (and Mac sidebar sections) leave when the hub serves nothing of that space, a link into it landing on Aujourd'hui (hub-driven) |
 | Rappels (Pro and Perso): list, detail, form, done / snooze / stop / restore / delete | same |
 | Handoffs: list, detail, edit, reply, new, launch, re-scope, send to the assistant | same; "send to the assistant" only while the hub serves `jobs` (hub-driven) |
 | Tâches de l'assistant | same |
@@ -45,7 +45,7 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | Recettes and guides: lists, overview, stepper, timers, "Demander à l'assistant" | same; asking only while the hub serves `requests` (hub-driven) |
 | Journal alimentaire: day, meal sheet with camera, estimates, the assistant's advice | same |
 | Savoir: map, list, note, search | same |
-| Lieux: position, places, tasks per place, "Mes positions" behind Face ID; on iPhone the last row of Perso, on Mac a sidebar item | same |
+| Lieux (`hub://places`): position, places, tasks per place, "Mes positions" behind Face ID; on iPhone the last row of Perso, on Mac a sidebar item | same; the web app has Lieux at `/places` too, without "Mes positions", which opens in the iPhone or Mac app only (the web has no owner lock) |
 | The assistant's tab (iPhone, second of the five: Aujourd'hui, the assistant, Pro, Perso, Recherche) and sidebar item (Mac): follow-ups, sentinel, approvals | hub-driven: titled with `assistant_name` |
 | Portrait (`hub://portrait`): what the assistant knows of the user today; the portrait the night proposes, adopted line by line; the adopted one, the memory's facts, the habits guessed then checked, and a row to Rêves for what the nights learned, right under the portrait to read (the standing approvals are on Autorisations); the facts and the guesses checked show their five newest, then "Tout voir" opens the whole list (searchable past 20 facts) | here only; hub-driven: listed while the hub serves `portrait` (hub-api.md §21). Not in the earlier build: there the portrait was read and adopted in the chat only |
 | Rêves (`hub://dreams`): each night named in words, last night first: its dream, its proposal, what it learned about the user (Retenir or Pas besoin) and the idea of the morning; Utile or Pas utile (it only steers the next nights), or turn into a reminder; answering is optional | here only; hub-driven: listed while the hub serves `dreams` (§22). Not in the earlier build: there the dream came in the briefing only |

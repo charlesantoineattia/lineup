@@ -31,7 +31,10 @@ Low Power Mode off, which holds back background updates.
   18:00, 500 positions"). Past that many days a position is deleted, every hour and at once
   when you lower the setting; 0 keeps the last position only.
 - The places you add in the app (Lieux: the last row of Perso on iPhone, in the sidebar on
-  Mac), in `places.json`.
+  Mac, `/lineup/places` in the web app; the link `hub://places` opens it), in `places.json`.
+  The web app shows the places, their tasks and how long positions are kept, but not the
+  positions themselves: those open in the iPhone or Mac app only, behind Face ID, Touch ID
+  or the device's code.
 - Turning sharing off in the app deletes the position and the whole history.
 
 Nothing else reads them: not the memory, the notes, nor the journal the nightly review

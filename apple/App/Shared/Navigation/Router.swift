@@ -25,10 +25,14 @@ final class Router {
         static let barCapacity = 5
 
         /// The tabs a hub gets: the assistant's only when the hub serves its chat or one of its
-        /// screens.
+        /// screens, Pro and Perso only when it serves something of that space.
         @MainActor static func shown(by capabilities: HubCapabilities) -> [Tab] {
             allCases.filter { tab in
-                tab != .assistant || capabilities.offers(Place.chat) || capabilities.offers(Place.assistant)
+                switch tab {
+                case .assistant: capabilities.offers(Place.chat) || capabilities.offers(Place.assistant)
+                case .pro, .perso: tab.space.map { capabilities.offers($0) } ?? true
+                case .today, .search: true
+                }
             }
         }
 
@@ -224,6 +228,25 @@ final class Router {
             sheet = nil
         } else {
             dismiss()
+        }
+    }
+
+    /// A space the hub serves nothing of has no tab, nor a sidebar section on Mac: what was
+    /// opened there (a link, a notification) lands on Aujourd'hui instead, its deepest screen
+    /// above it, which says the feature is off on the hub.
+    func leave(hidden spaces: Set<Space>) {
+        switch layout {
+        case .tabs:
+            guard let space = tab.space, spaces.contains(space) else { return }
+            let deepest = stacks[tab]?.last
+            stacks[tab] = []
+            tab = .today
+            stacks[.today] = deepest.map { [$0] } ?? []
+        case .columns:
+            guard let place = sidebar, let space = place.space, spaces.contains(space) else { return }
+            let deepest = detailPath.last ?? detail ?? contentPath.last ?? place.route()
+            sidebar = .today
+            showDetail(deepest)
         }
     }
 

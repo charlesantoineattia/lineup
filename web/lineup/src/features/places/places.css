@@ -1,0 +1,126 @@
+/* Lieux: the grouped rows of Réglages (settings.css), with a task's switch and the add rows. */
+
+.places {
+  max-width: 720px;
+}
+.places-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-m);
+  padding: var(--space-s) var(--space-m);
+}
+.places-row__icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--tint);
+}
+.places .form-row > label {
+  white-space: nowrap;
+}
+.places-row__text {
+  display: grid;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+.places-zone__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  min-height: 28px;
+}
+.places-zone__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.places-zone__title .icon {
+  flex: none;
+  color: var(--tint);
+}
+.places-task {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  padding: 0 var(--space-m);
+}
+.places-task__text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-s) 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.places-task__open {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.places-task__open:hover .places-task__title {
+  color: var(--tint);
+}
+.places-task__title {
+  font-weight: 500;
+}
+.places-task__note {
+  color: var(--label-tertiary);
+}
+.places-task--off .places-task__text {
+  opacity: 0.5;
+}
+.places-task input[role='switch'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--tint);
+}
+.places-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-xs) var(--space-m);
+  border: 0;
+  background: transparent;
+  color: var(--tint);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.places-action:hover:not(:disabled) {
+  background: var(--fill-quaternary);
+}
+.places-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.places-action--destructive {
+  color: var(--status-attention-text);
+}
+.places-kind {
+  flex-wrap: wrap;
+  padding-block: var(--space-xs);
+}
+.places-kind .segmented__item {
+  white-space: nowrap;
+}
+.places-coordinate {
+  width: 140px;
+  font-variant-numeric: tabular-nums;
+}
+.places-radius__value {
+  font-variant-numeric: tabular-nums;
+}
+.places-range {
+  width: 100%;
+  margin: var(--space-xs) 0;
+  accent-color: var(--tint);
+}

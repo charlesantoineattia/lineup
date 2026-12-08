@@ -68,7 +68,10 @@ with scaled ingredients, the cooking stepper, and the recipe actions: add as a m
 delete, ask the assistant), `meals` (Journal alimentaire), `timers` (Minuteurs) and `tasks`
 (the assistant's tasks). Under Savoir in the sidebar, `night`: Portrait (what the assistant
 learned about the user, docs/hub-api.md §21) and Rêves (its nights, §22), each shown while
-`/about` lists `portrait` or `dreams`.
+`/about` lists `portrait` or `dreams`. Below them, `places`: Lieux (the places the phone
+watches and the tasks run on arriving or leaving, docs/hub-api.md §15), shown while `/about`
+lists `location`. The position history is never read on the web: the native app opens it
+behind Face ID or Touch ID, and Lieux says so.
 
 Shared and free for every feature: `design/Dialog.tsx` (sheet, confirmation, field error,
 the grouped form classes of `dialog.css`), `design/Menu.tsx` (the « Plus » menu),
@@ -93,6 +96,7 @@ app anywhere else, so the paths are the native app's deep links (`hub://…`):
 | `hub://meals[/<YYYY-MM-DD>][?new=photo\|text]` | `/lineup/meals[/<day>][?new=…]` |
 | `hub://today`, `hub://timers` | `/lineup/today`, `/lineup/timers` |
 | `hub://portrait`, `hub://dreams` | `/lineup/portrait`, `/lineup/dreams` |
+| `hub://places` | `/lineup/places` |
 | `hub://pair?host=…&code=…` | `/lineup/pair?host=…&code=…` (fills the code in; the person confirms) |
 
 The lists have the kind's root (`/lineup/pr`, `/lineup/reminder?space=pro`…) and the

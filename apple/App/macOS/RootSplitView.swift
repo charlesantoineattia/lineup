@@ -58,6 +58,12 @@ struct RootSplitView: View {
             if case .onboarding = cover { return }
             openWindow(id: CoverWindow.id)
         }
+        .onChange(of: router.sidebar) {
+            router.leave(hidden: model.capabilities.hiddenSpaces)
+        }
+        .onChange(of: model.capabilities.hiddenSpaces, initial: true) { _, hidden in
+            router.leave(hidden: hidden)
+        }
         .onChange(of: model.scope) { _, scope in
             Task { await model.overview.refresh(scope: scope) }
         }
@@ -182,13 +188,13 @@ struct ShellSidebar: View {
         @Bindable var router = model.router
         List(selection: $router.sidebar) {
             ForEach([Place.today, .chat, .knowledge, .assistant, .places].filter(isShown), id: \.self, content: row)
-            let pro = Place.proSidebar.filter(isShown)
+            let pro = model.capabilities.offers(Space.pro) ? Place.proSidebar.filter(isShown) : []
             if !pro.isEmpty {
                 Section(ShellCopy.hub(.pro), isExpanded: $proExpanded) {
                     ForEach(pro, id: \.self, content: row)
                 }
             }
-            let perso = Place.persoSidebar.filter(isShown)
+            let perso = model.capabilities.offers(Space.perso) ? Place.persoSidebar.filter(isShown) : []
             if !perso.isEmpty {
                 Section(ShellCopy.hub(.perso), isExpanded: $persoExpanded) {
                     ForEach(perso, id: \.self, content: row)

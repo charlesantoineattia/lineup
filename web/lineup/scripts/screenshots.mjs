@@ -65,6 +65,10 @@ const API = {
   // Portrait and Rêves
   'GET /hub/v1/portrait': () => fixture('portrait'),
   'GET /hub/v1/dreams': () => fixture('dreams'),
+  // Lieux (never the position history: the web does not show it)
+  'GET /hub/v1/location/zones': () => fixture('location-zones'),
+  'GET /hub/v1/location/tasks': () => fixture('location-tasks'),
+  'GET /hub/v1/location/settings': () => fixture('location-history-settings'),
   ...persoApi(fixture),
 };
 
@@ -100,6 +104,14 @@ const NIGHT_SCREENS = [
   { name: 'portrait-facts', path: '/lineup/portrait/facts', api: LONG_PORTRAIT },
   { name: 'dreams', path: '/lineup/dreams' },
   { name: 'dreams-end', path: '/lineup/dreams', scrollToEnd: true },
+];
+
+// Lieux, wide and at an iPhone's width: the list, its end, a task's form and a new place's.
+const PLACES_SCREENS = [
+  { name: 'places', path: '/lineup/places' },
+  { name: 'places-end', path: '/lineup/places', scrollToEnd: true },
+  { name: 'places-task', path: '/lineup/places', act: (page) => page.getByRole('button', { name: /Vent au spot/ }).first().click() },
+  { name: 'places-new', path: '/lineup/places', click: 'Ajouter un lieu' },
 ];
 
 // Réglages and the assistant's three screens.
@@ -273,6 +285,10 @@ try {
       if (screen.name === 'assistant-card') files.push(await shoot(browser, base, { ...wide, ...screen, width: 390, height: 844 }));
     }
     for (const screen of NIGHT_SCREENS) {
+      files.push(await shoot(browser, base, { ...wide, ...screen }));
+      files.push(await shoot(browser, base, { ...wide, ...screen, width: 390, height: 844 }));
+    }
+    for (const screen of PLACES_SCREENS) {
       files.push(await shoot(browser, base, { ...wide, ...screen }));
       files.push(await shoot(browser, base, { ...wide, ...screen, width: 390, height: 844 }));
     }

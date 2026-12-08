@@ -10,7 +10,9 @@ import os
 /// - `-HubSheet <name>`: starts with a sheet or cover presented (`Sheet` below).
 /// - `-HubFeature <name>`: opens a feature's root (`today`, `dev`, `reminders`… as in `Feature`).
 /// - `-HubTab today|assistant|pro|perso|search`: the iPhone tab, or the Mac sidebar's matching item;
-///   `places` opens Lieux, in Perso on iPhone.
+///   `places` opens Lieux, in Perso on iPhone (as `-HubRoute hub://places`).
+/// - `-HubFeaturesOff dev,kb,…`: features the mock hub serves as turned off (`HubFeature`'s
+///   raw values), as a hub whose `/about` leaves them out.
 struct LaunchOptions: Equatable {
     enum Sheet: String, CaseIterable {
         case settings
@@ -46,8 +48,9 @@ struct LaunchOptions: Equatable {
     var sheet: Sheet?
     var feature: Feature?
     var tab: Router.Tab?
+    var featuresOff: [HubFeature] = []
 
-    static let keys = ["HubRoute", "HubSheet", "HubFeature", "HubTab"]
+    static let keys = ["HubRoute", "HubSheet", "HubFeature", "HubTab", "HubFeaturesOff"]
 
     static func from(arguments: [String]) -> LaunchOptions {
         var options = LaunchOptions()
@@ -75,12 +78,22 @@ struct LaunchOptions: Equatable {
                 if options.tab == nil { logger.error("-HubTab \(raw, privacy: .public): unknown, ignored") }
             }
         }
+        if let raw = value("HubFeaturesOff", in: arguments) {
+            for name in raw.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) where !name.isEmpty {
+                if let feature = HubFeature(rawValue: name) {
+                    options.featuresOff.append(feature)
+                } else {
+                    logger.error("-HubFeaturesOff \(name, privacy: .public): unknown feature, ignored")
+                }
+            }
+        }
         return options
     }
 
     /// Puts the router where the options say. A sheet is applied last, over the route.
     @MainActor
     func apply(to model: AppModel) {
+        for feature in featuresOff { model.capabilities.record(feature, served: false) }
         let router = model.router
         if let tab {
             router.tab = tab

@@ -138,13 +138,17 @@ for refs. Nothing else differs.
 kept when switching tabs). Five is what the bar holds: with more, the system folds the last
 ones under its own "Autre" tab, whose bar stacks above the tab's own. `Router.Tab.shown` gives
 the tabs a hub gets, and a test checks that no combination of the hub's features exceeds five.
+Pro and Perso show only while the hub serves one of the places of their hub (`HubCapabilities
+.offers(Space)`); the Mac drops the sidebar section the same way. A link or a route into a
+space the hub serves nothing of lands on Aujourd'hui instead (`Router.leave(hidden:)`), its
+screen pushed there: the feature-off screen, which says so and leads to the hub's features.
 
 | Tab | SF Symbol | Root content |
 |---|---|---|
 | **Aujourd'hui** | `tray.full` | The sentence and the inbox, scoped. Badge = "À traiter" count in the launch scope |
 | **Assistant** (the name set on the hub) | `sparkles` | While the hub serves `chat`: the conversation with the assistant (§7.13), whose title (the assistant's initial and name, a chevron, a dot when something waits) opens the assistant's card, as a contact's in a messaging app: "Ce qu'il sait de toi" (Portrait), "Ses nuits" (Rêves), Relances, "Ce qu'il surveille" (Sentinelle), "Ce qu'il fait seul" (Autorisations), each with a one-line summary from the page it opens, and "Parler avec Siri" (on Mac too, where the chat is the detail column). The card opens above the chat and each screen above the card, on the tab's own path: one Back leads to the card, then one to the chat. The card is a list (`Route.isList`): on the open Duo it takes the list pane, Back to the chat in its bar, and the screen it opens shows beside it. The title's VoiceOver label is "Fiche de <name>", its value "Quelque chose t'attend" while the dot shows. Otherwise what the assistant knows of you and does by herself: Portrait, Rêves, Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3). Shown while the hub serves the chat or one of those screens |
 | **Pro** | `chevron.left.forwardslash.chevron.right` | Hub list: Pull requests, Revues demandées, Pipelines, Issues, Rappels, Handoffs, Sessions, Savoir |
-| **Perso** | `figure.run` | Hero card, then Sport, Journal alimentaire, Recettes, Guides, Rappels, Tâches de l’assistant, Savoir, Lieux. Lieux: "Position" (this iPhone's location sharing), then the places it watches with their tasks (Lieux surveillés); every way in (a notification, a launch argument, a route revealed from outside) lands there, one Back leading to Perso |
+| **Perso** | `figure.run` | Hero card, then Sport, Journal alimentaire, Recettes, Guides, Rappels, Tâches de l’assistant, Savoir, Lieux. Lieux: "Position" (this iPhone's location sharing), then the places it watches with their tasks (Lieux surveillés); every way in (`hub://places`, a notification, a launch argument, a route revealed from outside) lands there, one Back leading to Perso |
 | **Recherche** | `magnifyingglass` (system search tab role) | One field over everything, scope-aware |
 
 ```
@@ -321,7 +325,8 @@ trapped and restored on close.
 `hub://workout/<guideId>/<sessionIndex>`, `hub://meals/<date>?new=photo|text`,
 `hub://timers`, `hub://note/<id>` (a fiche of Savoir, §7.12),
 `hub://portrait` (what the assistant knows of you) and `hub://dreams` (its nights), both
-under the assistant's tab (§3.1),
+under the assistant's tab (§3.1), `hub://places` (Lieux: the last row of Perso on iPhone,
+its sidebar item on Mac, `/places` on the web),
 `hub://pair?host=<host>&code=<code>`.
 
 Each one but `pair` is also a universal link, the one the assistant sends:

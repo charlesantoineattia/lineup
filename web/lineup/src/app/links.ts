@@ -41,6 +41,8 @@ export const DEEP_LINKS = {
   dreams: 'dreams',
   /** The chat with the assistant (the `chat.reply` and `chat.proposal` pushes link here). */
   chat: 'chat',
+  /** Lieux: the places the phone watches and their tasks (§15). */
+  places: 'places',
 } as const;
 
 export type DeepLinkKind = keyof typeof DEEP_LINKS;
@@ -108,6 +110,7 @@ export const paths = {
   pair: () => '/pair',
   portrait: () => '/portrait',
   dreams: () => '/dreams',
+  places: () => '/places',
 
   pullRequests: () => '/pr',
   reviews: () => '/review',

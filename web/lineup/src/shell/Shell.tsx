@@ -29,6 +29,7 @@ import {
   KNOWLEDGE,
   offered,
   PERSO_PLACES,
+  PLACES,
   PORTRAIT,
   PRO_PLACES,
   SEARCH,
@@ -110,6 +111,7 @@ export function Shell() {
             {offered(KNOWLEDGE) ? <SidebarItem place={KNOWLEDGE} scope={scope} /> : null}
             {offered(PORTRAIT) ? <SidebarItem place={PORTRAIT} scope={scope} /> : null}
             {offered(DREAMS) ? <SidebarItem place={DREAMS} scope={scope} /> : null}
+            {offered(PLACES) ? <SidebarItem place={PLACES} scope={scope} /> : null}
           </ul>
           {proPlaces.length > 0 ? (
             <SidebarGroup title={shellCopy.groups.pro} places={proPlaces} scope={scope} collapsed={scope === 'perso'} />

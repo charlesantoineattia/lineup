@@ -106,6 +106,18 @@ export const DREAMS: Place = {
   matches: under('/dreams'),
 };
 
+/** The places the phone watches and their tasks (the Mac sidebar's Lieux). */
+export const PLACES: Place = {
+  id: 'places',
+  feature: 'location',
+  title: shellCopy.place.places,
+  icon: 'places',
+  color: 'var(--tint)',
+  to: paths.places(),
+  space: null,
+  matches: under('/places'),
+};
+
 export const PRO_PLACES: Place[] = [
   {
     id: 'pullRequests',
@@ -280,7 +292,7 @@ export const TIMERS: Place = {
   matches: under('/timers'),
 };
 
-export const ALL_PLACES: Place[] = [TODAY, CHAT, KNOWLEDGE, PORTRAIT, DREAMS, ...PRO_PLACES, ...PERSO_PLACES, SEARCH, SETTINGS, TIMERS];
+export const ALL_PLACES: Place[] = [TODAY, CHAT, KNOWLEDGE, PORTRAIT, DREAMS, PLACES, ...PRO_PLACES, ...PERSO_PLACES, SEARCH, SETTINGS, TIMERS];
 
 /** Whether the server offers what the place shows. */
 export function offered(place: Place): boolean {

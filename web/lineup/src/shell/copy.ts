@@ -14,6 +14,7 @@ export const shellCopy = {
     knowledge: 'Savoir',
     portrait: 'Portrait',
     dreams: 'Rêves',
+    places: 'Lieux',
     pullRequests: 'Pull requests',
     reviews: 'Revues demandées',
     pipelines: 'Pipelines',

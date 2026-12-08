@@ -75,6 +75,28 @@ final class OneBackButtonTests: XCTestCase {
         keep(app.screenshot(), named: "tab bar")
     }
 
+    /// A hub that serves nothing of Pro: no Pro tab, and a link to a pull request lands on
+    /// Aujourd'hui with the feature-off screen above it.
+    func testTheBarLeavesOutASpaceTheHubDoesNotServe() {
+        let off = ["-HubFeaturesOff", "dev,reminders,handoffs,sessions,kb"]
+        let app = launch(tab: "today", extra: off)
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 10))
+        let labels = bar.buttons.allElementsBoundByIndex.map { $0.label }
+        XCTAssertEqual(labels, ["Aujourd’hui", "Assistant", "Perso", "Recherche"], bar.debugDescription)
+        keep(app.screenshot(), named: "tab bar without Pro")
+        app.terminate()
+
+        let linked = launch(tab: "today", extra: off + ["-HubRoute", "hub://pr/widgets-412-117f2240"])
+        let today = linked.tabBars.buttons["Aujourd’hui"].firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 10))
+        XCTAssertTrue(today.isSelected, linked.tabBars.debugDescription)
+        XCTAssertEqual(backButtons(linked).count, 1, linked.navigationBars.debugDescription)
+        keep(linked.screenshot(), named: "link into Pro without Pro")
+        backButtons(linked).firstMatch.tap()
+        XCTAssertEqual(backButtons(linked).count, 0, linked.navigationBars.debugDescription)
+    }
+
     /// Lieux is a row of Perso: one Back to the hub.
     func testPlacesOpenFromPersoWithOneBackButton() {
         let app = launch(tab: "perso")

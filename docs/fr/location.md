@@ -1,6 +1,6 @@
 ---
 source: docs/location.md
-source-sha256: 55b3079b098b4a581fc290d4bee1fb9abcd4409f049d6b8e6eb6d5df4123a69e
+source-sha256: a633646883478a48eafd8bc60b3e6ad3a40244362dd9dee80e70b005032f46e0
 ---
 
 # Où vous êtes
@@ -39,7 +39,10 @@ les mises à jour en arrière-plan.
   position est supprimée, toutes les heures, et aussitôt quand vous baissez le réglage ; 0 ne
   garde que la dernière position.
 - Les lieux que vous ajoutez dans l'app (Lieux : la dernière ligne de Perso sur iPhone, dans
-  la barre latérale sur Mac), dans `places.json`.
+  la barre latérale sur Mac, `/lineup/places` dans l'app web ; le lien `hub://places` l'ouvre),
+  dans `places.json`. L'app web montre les lieux, leurs tâches et la durée de conservation des
+  positions, mais pas les positions elles-mêmes : elles s'ouvrent seulement dans l'app iPhone
+  ou Mac, derrière Face ID, Touch ID ou le code de l'appareil.
 - Éteindre le partage dans l'app supprime la position et tout l'historique.
 
 Rien d'autre ne les lit : ni la mémoire, ni les notes, ni le journal que lit la revue de nuit
