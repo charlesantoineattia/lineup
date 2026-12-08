@@ -12,7 +12,8 @@
         ["settings", "Settings", "Réglages"],
         ["deployment", "Deployment", "Déploiement"],
         ["secrets", "Secrets", "Secrets"],
-        ["subscription", "Claude subscription", "Abonnement Claude"]
+        ["subscription", "Claude subscription", "Abonnement Claude"],
+        ["chatgpt-subscription", "ChatGPT subscription", "Abonnement ChatGPT"]
       ]
     },
     {

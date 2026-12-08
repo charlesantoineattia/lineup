@@ -37,7 +37,10 @@ src/lineup_agent/
                     subscription_first and SubscriptionFirst for the server's own model
                     calls; engines.py builds one engine per model (docs/subscription.md);
                     engine_cli.py installs the program it runs at the first start, pinned
-                    (version and SHA-256) and checked (scripts/engine_pins.py bumps a pin)
+                    (version and SHA-256) and checked (scripts/engine_pins.py bumps a pin);
+                    engine_codex.py is the same on a ChatGPT plan (ENGINE=
+                    chatgpt-subscription): Codex's app-server, every tool of its own off,
+                    the agent's tools as its dynamic tools (docs/chatgpt-subscription.md)
   prompts.py        system prompt, built from what is configured
   i18n.py           every word the code says to the user, per language
   when.py           dates and times as people say them ("tomorrow at 9:00", "samedi 28
@@ -365,7 +368,8 @@ are built: `hub_features.with_choices`).
 `icloud-web/` (the iCloud session), `trade-republic.session` (the
 broker's session, encrypted), `whisper/` (the speech model),
 `claude/` (Claude Code's own files with `ENGINE=subscription`), `engines/` (the program a
-subscription engine runs, fetched at the first start: engine_cli.py), `drive-trash/` (copies of
+subscription engine runs, fetched at the first start: engine_cli.py), `codex/` (Codex's own
+files and the ChatGPT login with `ENGINE=chatgpt-subscription`), `drive-trash/` (copies of
 what was deleted from a drive). docs/settings.md lists them for the user: add yours there.
 A feature that keeps a file follows the same pattern: written through a temporary file,
 mode 600, named by the code and never by what a client or a model sent. What must reach
@@ -435,6 +439,12 @@ decide exactly as on the API, so a tool needs nothing special. Two things to kno
 
 Tests use a scripted stand-in for the SDK (`tests/test_engine.py`), so they pass without
 the `subscription` extra installed.
+
+`ENGINE=chatgpt-subscription` is the same on a ChatGPT plan: `engine_codex.CodexEngine`
+starts Codex's app-server per turn with every tool of its own switched off (`CONFIG`) and
+hands it the agent's tools as dynamic tools, which come back through the same
+`Agent._run_tool`. Codex asking to run a command or edit a file turns the engine off: never
+allow one. Its tests run `tests/fake_codex.py` in place of the app-server.
 
 ## Adding an outdoor activity
 

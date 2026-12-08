@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: f0b153f5cd3312c9ea90989933320f9f6fa85f9ee00103a1bdebe92317f0b08f
+source-sha256: 9fe0b61f9dd1c727328f4782651feb293d4f25c549cca8f2ec7d95e2cffbe17b
 ---
 
 # Lineup
@@ -107,7 +107,8 @@ dans un seul menu, que vous pouvez laisser vide. Relancez-le plus tard pour en a
 
 **[L'installation, pas à pas](setup.md)** passe en revue chaque choix avec ses
 alternatives : où il tourne (un serveur à la maison, un Raspberry Pi, un VPS, avec ou sans
-Docker), quel modèle (Claude avec une clé d'API ou sur votre abonnement Claude, OpenAI,
+Docker), quel modèle (Claude avec une clé d'API ou sur votre abonnement Claude, OpenAI avec une clé ou sur
+votre abonnement ChatGPT,
 Mistral, Gemini, un modèle local avec Ollama…), comment il joint vos appareils
 (directement, avec un routeur de sous-réseau Tailscale à la maison quand il tourne
 ailleurs) ou Home Assistant, comment vous le joignez (réseau de la maison, Tailscale,
@@ -124,7 +125,7 @@ Tout est éteint tant que vous ne l'avez pas configuré, et l'assistant ne conna
 qui est allumé.
 
 <!-- features:start -->
-220 fonctions en 18 catégories, chacune en une ligne ici :
+221 fonctions en 18 catégories, chacune en une ligne ici :
 
 - **Il apprend à vous connaître** (12) : Avec le temps, il apprend comment vous vivez et travaillez, en fait plus avant que vous demandiez et vous demande moins : une pensée chaque matin, des habitudes qu'il vérifie face à ce que vous avez vraiment fait, des idées, de petites tâches qu'il propose de faire seul quand vous dites toujours oui, un portrait de vous que vous lisez puis adoptez ou écartez. Tout reste sur votre ordinateur.<br><img src="../images/features/learns.webp" width="420" alt="Il apprend à vous connaître">
 - **Il se souvient, et vous voyez tout** (14) : Il retient ce que vous lui dites, garde la trace de vos conversations passées et cherche dans vos propres notes avant de dire qu'il ne sait pas. Tout ce qu'il sait tient dans des fichiers que vous pouvez lire et ranger, et dans l'app sous forme de carte.<br><img src="../images/features/memory.webp" width="420" alt="Il se souvient, et vous voyez tout">
@@ -143,9 +144,9 @@ qui est allumé.
 - **Argent** (3) : Vos placements, en lecture seule, et toute banque ou outil de comptabilité doté d'un serveur MCP.
 - **Apps et services** (3) : Notes d'Apple et la connexion iCloud, tout service doté d'un serveur MCP.
 - **Sécurité** (10) : Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire agir, chaque écriture est montrée d'abord, mot pour mot, et serrures, suppressions et monde extérieur attendent votre oui.<br><img src="../images/features/security.webp" width="420" alt="Sécurité">
-- **Auto-hébergement** (17) : Un assistant d'installation, n'importe quel modèle ou votre abonnement Claude, Docker partout, Tailscale ou votre propre domaine, les secrets dans Doppler, mises à jour et sauvegardes en une commande.
+- **Auto-hébergement** (18) : Un assistant d'installation, n'importe quel modèle ou votre abonnement Claude, Docker partout, Tailscale ou votre propre domaine, les secrets dans Doppler, mises à jour et sauvegardes en une commande.
 
-**[Les 220 fonctions, une ligne chacune](../features.fr.md)**, aussi sur [lineup-agent.tech](https://lineup-agent.tech/fr/features/).
+**[Les 221 fonctions, une ligne chacune](../features.fr.md)**, aussi sur [lineup-agent.tech](https://lineup-agent.tech/fr/features/).
 <!-- features:end -->
 
 L'app native sur l'iPhone et le Mac : [construisez-la vous-même](#lapp-native-lineup)
@@ -254,6 +255,7 @@ Chaque fonction ajoute ses propres règles par-dessus, décrites sur sa page :
 | [Activité de dev](../dev-activity.md#what-it-may-not-do) | Éteint par défaut. Le webhook de GitHub est vérifié d'après sa signature sur le corps brut, et une adresse qui en envoie de mauvaises est mise à l'écart sans retarder les envois signés. Approuver, fusionner et relancer demandent leur propre réglage ; une fusion est refusée si la PR ne l'attend pas. Azure DevOps n'est jamais appelé. Le texte des tiers est de la simple donnée, et ce qui ressemble à une clé ou à un jeton est masqué dans les enregistrements et les journaux qu'il garde. |
 | [Tâches de code](../jobs.md#guardrails), [revue de nuit](../review.md) | Le coder n'a aucun des secrets de l'agent et ne peut toucher que ce que son jeton GitHub permet. Ce que disent ses sessions, ce sont des données, et seul votre propre message est transmis à l'une d'elles. La revue confie une journée de vos conversations au coder, et seulement à un dépôt privé. |
 | [Abonnement Claude](subscription.md#ce-que-claude-code-a-le-droit-de-faire-ici) | Claude Code ne sert que de modèle : ses propres outils sont coupés, les outils et les règles de l'agent s'appliquent. |
+| [Abonnement ChatGPT](chatgpt-subscription.md#ce-que-codex-a-le-droit-de-faire-ici) | Codex ne sert que de modèle : chacun de ses propres outils est coupé, une demande de lancer une commande le coupe, les outils et les règles de l'agent s'appliquent ; la connexion reste sur le serveur. |
 
 Ce qui sort de votre serveur, et vers qui : [docs/deployment.md](../deployment.md#data-that-leaves-the-server).
 
@@ -273,7 +275,7 @@ plus courantes, [.env.example](../../.env.example) les liste toutes avec un comm
 | `LLM_API_KEY` | obligatoire, sauf serveurs locaux et abonnement | La clé du fournisseur. |
 | `LLM_MODEL` | `claude-sonnet-5-5` avec Anthropic, sinon obligatoire | Il doit savoir appeler des outils. |
 | `LLM_BASE_URL` | celle du fournisseur | L'adresse d'un serveur compatible OpenAI. |
-| `ENGINE`, `CLAUDE_CODE_OAUTH_TOKEN` | `api`, vide | `subscription` : Claude répond sur votre forfait Claude ([docs/subscription.md](subscription.md)). |
+| `ENGINE`, `CLAUDE_CODE_OAUTH_TOKEN` | `api`, vide | `subscription` : Claude répond sur votre forfait Claude ([docs/subscription.md](subscription.md)) ; `chatgpt-subscription` : ChatGPT sur votre forfait ChatGPT par Codex ([docs/chatgpt-subscription.md](chatgpt-subscription.md)). |
 | `ASSISTANT_NAME`, `USER_NAME` | `Assistant`, vide | Comment il s'appelle, et comment il vous appelle. |
 | `LANGUAGE`, `TIMEZONE` | `en`, `UTC` | `en` ou `fr` ; un fuseau horaire IANA. |
 | `HOME_LATITUDE`, `HOME_LONGITUDE`, `HOME_CITY`, `HOME_COUNTRY` | vide | La maison : météo, temps de trajet, résultats locaux. |
@@ -320,7 +322,8 @@ modèle par une petite interface (`LLMClient` dans `llm.py`). Deux clients sont 
 **Anthropic**, et **compatible OpenAI** pour tous les serveurs qui parlent l'API Chat
 Completions (OpenAI, Mistral, Gemini, Groq, OpenRouter, Ollama, LM Studio, llama.cpp, vLLM,
 une passerelle). Avec `ENGINE=subscription`, Claude Code répond sur votre forfait Claude
-avec les mêmes outils et les mêmes règles. Un fournisseur avec une autre API, c'est une
+avec les mêmes outils et les mêmes règles ; avec `ENGINE=chatgpt-subscription`, Codex sur
+votre forfait ChatGPT. Un fournisseur avec une autre API, c'est une
 classe ([AGENTS.md](../../AGENTS.md)).
 
 Quelques fonctions ont besoin de ce que seuls certains fournisseurs ont, et le disent : la
@@ -384,6 +387,9 @@ encore été essayé avec le vrai service**, repris des pages des fonctions :
 
 - **Telegram** : écrit d'après la documentation de la Bot API, testé seulement face à une
   imitation.
+- **Abonnement ChatGPT** : Codex a été installé et piloté pour de vrai face à un remplaçant
+  de l'API d'OpenAI ; un vrai forfait ChatGPT et sa connexion par code d'appareil n'ont pas
+  encore été essayés.
 - **Réponses vocales** : ElevenLabs et les messages vocaux de WhatsApp ont tourné dans une
   version antérieure de ce code, réservée à WhatsApp ; les messages vocaux de Telegram et
   la préparation du texte en anglais n'ont pas été essayés pour de vrai.

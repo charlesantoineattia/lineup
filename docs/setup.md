@@ -37,7 +37,7 @@ in the same order as this page, and [settings.md](settings.md) is the reference 
 | Step | Choices |
 |---|---|
 | [1. Where it runs](#1-where-it-runs) | a computer or home server, a Raspberry Pi or NAS, a VPS; with Docker or plain Python |
-| [2. The model](#2-the-model) | Claude (API key, or your Claude subscription), OpenAI, Mistral, Gemini, Groq, OpenRouter, a local model (Ollama, LM Studio), any OpenAI-compatible server |
+| [2. The model](#2-the-model) | Claude (API key, or your Claude subscription), OpenAI (API key, or your ChatGPT subscription), Mistral, Gemini, Groq, OpenRouter, a local model (Ollama, LM Studio), any OpenAI-compatible server |
 | [3. The home](#3-the-home) | where you live; home control with the devices driven directly (no extra box), through Home Assistant, both, or none |
 | [4. Reaching the agent](#4-reaching-the-agent) | this machine only, the home network, Tailscale, Tailscale Funnel, Cloudflare Tunnel, your own domain (Caddy, Traefik, another proxy) |
 | [5. Talking to it](#5-talking-to-it) | Siri, Home Assistant Assist, Google Home, Alexa, the Lineup app's chat, WhatsApp, Telegram, push notifications, a scheduler, your own client |
@@ -134,6 +134,7 @@ calendar or switches a light.
 | Claude, API key | `LLM_PROVIDER=anthropic`, `LLM_API_KEY=` (console.anthropic.com) | The default. `LLM_MODEL` defaults to `claude-sonnet-5-5`. |
 | Claude, your Claude subscription | `LLM_PROVIDER=anthropic`, `ENGINE=subscription`, `CLAUDE_CODE_OAUTH_TOKEN=`, `EXTRAS=documents,subscription` | No API bill; a few seconds slower per reply. See below. |
 | OpenAI | `LLM_PROVIDER=openai`, `LLM_API_KEY=`, `LLM_MODEL=` | |
+| OpenAI, your ChatGPT subscription | `LLM_PROVIDER=openai`, `ENGINE=chatgpt-subscription` | No API bill; a few seconds slower per reply; you sign in from the chat. [chatgpt-subscription.md](chatgpt-subscription.md). |
 | Mistral | `LLM_PROVIDER=mistral`, `LLM_API_KEY=`, `LLM_MODEL=` | |
 | Google Gemini | `LLM_PROVIDER=gemini`, `LLM_API_KEY=`, `LLM_MODEL=` | Through Google's OpenAI-compatible endpoint. |
 | Groq | `LLM_PROVIDER=groq`, `LLM_API_KEY=`, `LLM_MODEL=` | |

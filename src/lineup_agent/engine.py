@@ -96,6 +96,15 @@ class EngineNotReady(SubscriptionUnavailable):
         self.failed = failed
 
 
+class EngineNeedsLogin(SubscriptionUnavailable):
+    """The plan has no sign-in yet (Codex's ChatGPT login): the user opens ``url`` and
+    types ``code``; or the sign-in could not start (``error``)."""
+
+    def __init__(self, url: str = "", code: str = "", error: str = "") -> None:
+        super().__init__(f"sign in at {url}" if url else f"the sign-in failed: {error}")
+        self.url, self.code, self.error = url, code, error
+
+
 def not_ready(program: Program | None) -> EngineNotReady | None:
     """Why the engine's program can't run yet, after asking its install to go on (or to
     try again, after a download that didn't go through)."""
@@ -237,6 +246,8 @@ class ClaudeCodeEngine:
         self._clock = clock
         self._paused_until = 0.0
         self._broken = False
+        # Whose plan answers, in what the user is told (i18n).
+        self.plan = "Claude"
 
     @property
     def available(self) -> bool:
@@ -583,24 +594,25 @@ def _mcp_content(content: Any) -> list[dict[str, Any]]:
     return blocks or [{"type": "text", "text": ""}]
 
 
-def render_prompt(messages: list[dict[str, Any]]) -> str:
+def render_prompt(messages: list[dict[str, Any]], prefix: str = PREFIX) -> str:
     """The history and the new message as one prompt. A file in the new message can't be
-    read here: the turn goes to the API."""
+    read here: the turn goes to the API. prefix: how the engine names the agent's tools
+    (Claude Code's MCP prefix; none for Codex)."""
     if not messages:
         raise SubscriptionUnavailable("nothing to say")
     *history, current = messages
-    text = _plain_text(current["content"], current_turn=True)
+    text = _plain_text(current["content"], current_turn=True, prefix=prefix)
     lines = []
     for message in history:
         who = "User" if message["role"] == "user" else "Assistant"
-        if rendered := _plain_text(message["content"], current_turn=False):
+        if rendered := _plain_text(message["content"], current_turn=False, prefix=prefix):
             lines.append(f"{who}: {rendered}")
     if not lines:
         return text
     return PROMPT.format(history="\n\n".join(lines), text=text)
 
 
-def _plain_text(content: Any, *, current_turn: bool) -> str:
+def _plain_text(content: Any, *, current_turn: bool, prefix: str = PREFIX) -> str:
     if isinstance(content, str):
         return content.strip()
     parts = []
@@ -610,7 +622,7 @@ def _plain_text(content: Any, *, current_turn: bool) -> str:
             parts.append(block["text"].strip())
         elif kind == "tool_use":
             args = json.dumps(block.get("input") or {}, ensure_ascii=False)[:MAX_RESULT_CHARS]
-            parts.append(f"[called {PREFIX}{block['name']} with {args}]")
+            parts.append(f"[called {prefix}{block['name']} with {args}]")
         elif kind == "tool_result":
             result = block.get("content") or ""
             if not isinstance(result, str):

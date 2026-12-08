@@ -1027,6 +1027,32 @@ def test_claude_on_a_subscription_with_or_without_an_api_key(tmp_path):
     assert queue == [] and "CODE_EXECUTION_ENABLED" not in env
 
 
+def test_chatgpt_on_a_plan_asks_no_secret_and_names_no_model_without_a_key(tmp_path):
+    # The plan alone: nothing pasted, Codex picks the plan's model.
+    answers = essentials(model=("chatgpt-subscription", ""))
+    env, output = run_with(tmp_path, answers, [""])
+    assert (env["LLM_PROVIDER"], env["ENGINE"]) == ("openai", "chatgpt-subscription")
+    assert not {"LLM_API_KEY", "LLM_MODEL", "SUBSCRIPTION_MODEL", "EXTRAS"} & set(env)
+    assert "CLAUDE_CODE_OAUTH_TOKEN" not in env and "Still empty" not in output
+    assert "device code" in output and "docs/chatgpt-subscription.md" in output
+
+    # With an API key: where the plan answers, the API's model, the plan's model.
+    answers = essentials(
+        model=("chatgpt-subscription", "chat, notification", "", "gpt-test", "gpt-plan")
+    )
+    env, output = run_with(tmp_path / "key", answers, ["sk-secret"])
+    assert env["LLM_API_KEY"] == "sk-secret" and env["LLM_MODEL"] == "gpt-test"
+    assert env["SUBSCRIPTION_MODEL"] == "gpt-plan"
+    assert env["SUBSCRIPTION_DISPLAYS"] == "chat,notification"
+    assert "sk-secret" not in output
+
+    # Not Anthropic: no code sandbox offered.
+    read, queue = scripted(["", ""])
+    env = {"LLM_PROVIDER": "openai", "ENGINE": "chatgpt-subscription"}
+    setup.ask_documents(setup.Prompter(read, lambda _: "", lambda _line: None), env)
+    assert queue == [] and "CODE_EXECUTION_ENABLED" not in env
+
+
 def test_alerts_are_offered_only_with_a_push_and_for_what_can_be_judged():
     from lineup_agent.config import LIVE_WIND_SOURCES
 

@@ -1,6 +1,6 @@
 ---
 source: docs/subscription.md
-source-sha256: 66b3f81303c739605afb404c869c389309c62df1b720dac017e76a5ccdf06564
+source-sha256: 5ed7ebe03bf82087e05f6fe447257230e1a2c2c157e95e50e69fb87f2a83eafb
 ---
 
 # Claude avec votre abonnement Claude
@@ -36,9 +36,12 @@ modèle.
 | Bac à sable de code (`CODE_EXECUTION_ENABLED`) | oui | API seulement |
 
 C'est votre propre abonnement, utilisé par votre propre agent, pour vous-même. Anthropic
-décide de ce à quoi un abonnement peut servir et peut le changer : lisez les conditions de
-votre abonnement, et utilisez une clé d'API pour tout ce que vous partagez avec d'autres
-personnes.
+décide de ce à quoi un abonnement peut servir et peut le changer ; c'est à vous de
+l'utiliser comme ses conditions le permettent : lisez les
+[conditions d'utilisation d'Anthropic](https://www.anthropic.com/legal/consumer-terms) et
+celles de votre abonnement, et utilisez une clé d'API pour tout ce que vous partagez avec
+d'autres personnes. Avec un abonnement ChatGPT à la place :
+[chatgpt-subscription.md](chatgpt-subscription.md).
 
 ## L'installer
 

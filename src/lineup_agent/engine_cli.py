@@ -1,4 +1,4 @@
-"""The programs a subscription engine runs (Claude Code), fetched at the agent's first
+"""The programs a subscription engine runs (Claude Code, Codex), fetched at the agent's first
 start into DATA_DIR/engines/<name>/<version>/ instead of being baked into the image.
 
 Each is pinned here: an exact version and, per platform, the SHA-256 of the download and
@@ -113,6 +113,77 @@ CLAUDE_CODE = _claude_code(
         "darwin-x64": (
             "c42fbaf51be2563b983cc7ec7926688fa1dc994857c1c550220b0099fcdf4d8f",
             426648368,
+        ),
+    },
+)
+
+
+# The vendor's name for each platform's build of Codex: Linux builds are static (musl),
+# so one serves glibc and musl alike.
+CODEX_TARGETS = {
+    "linux-x64": "x86_64-unknown-linux-musl",
+    "linux-x64-musl": "x86_64-unknown-linux-musl",
+    "linux-arm64": "aarch64-unknown-linux-musl",
+    "linux-arm64-musl": "aarch64-unknown-linux-musl",
+    "darwin-arm64": "aarch64-apple-darwin",
+    "darwin-x64": "x86_64-apple-darwin",
+}
+
+
+def _codex(version: str, pins: dict[str, tuple[str, int, str]]) -> Cli:
+    """pins: per vendor target, the archive's SHA-256 (GitHub's own digest of the release
+    asset), its size, and the SHA-256 of the program inside."""
+    base = f"https://github.com/openai/codex/releases/download/rust-v{version}"
+    return Cli(
+        name="codex",
+        label="Codex",
+        version=version,
+        program="codex",
+        # github.com answers with a redirect to its release storage.
+        hosts=frozenset(
+            {
+                "github.com",
+                "release-assets.githubusercontent.com",
+                "objects.githubusercontent.com",
+            }
+        ),
+        downloads={
+            key: Download(
+                f"{base}/codex-{target}.tar.gz",
+                pins[target][0],
+                pins[target][1],
+                pins[target][2],
+                member=f"codex-{target}",
+            )
+            for key, target in CODEX_TARGETS.items()
+        },
+    )
+
+
+# https://github.com/openai/codex/releases/tag/rust-v<version>; scripts/engine_pins.py
+# prints a new pin.
+CODEX = _codex(
+    "0.174.0",
+    {
+        "x86_64-unknown-linux-musl": (
+            "f724403204e9c42ce4d4f7d4a3de15b1d7aadb267cd0dd86e1f8d6e6da54aca1",
+            116702170,
+            "3ad531ae35b6619a9a6545d8d337aefb6efe9a63c7595da813a2c1e837944c1f",
+        ),
+        "aarch64-unknown-linux-musl": (
+            "0e9d1672dababe7ff0acdb78126d44faefaba7481805e7f1adad6f96e371275f",
+            118341914,
+            "33a9518a5c8a23bb9e6706f57dae81db0dd48c2f7defd024edb3e060411806f7",
+        ),
+        "aarch64-apple-darwin": (
+            "129aec211a2fcaffc7292fca4b7d9a413daa87b1cb562b83b31ed3058bb222d0",
+            111757402,
+            "5a636cfee64f3f39399a37ba9808fdeb737c6d90c5534dfa90deab7b8b9126c7",
+        ),
+        "x86_64-apple-darwin": (
+            "aa52912c59d71e6bfd61ec8af2b5da193a36a333fb54bb81cc2a51da45d5957c",
+            121166866,
+            "eb2f2f803a94c7e2299f79c4fbd08c465bba0c09c6ab9e084f88e43cb4e054a8",
         ),
     },
 )

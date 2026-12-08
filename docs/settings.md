@@ -54,9 +54,9 @@ Two kinds of settings share `.env`:
 | `LLM_BASE_URL` | the provider's | The server's address, usually ending in `/v1`; required for `openai-compatible`. |
 | `MAX_TOKENS`, `MAX_TOOL_ITERATIONS` | `1024`, `8` | Length of a spoken reply, and how many rounds of tools one request may take. |
 | `MAX_CHAT_TOKENS`, `MAX_CHAT_TOOL_ITERATIONS` | `4096`, `30` | The same for a reply read in a chat (`"display": "chat"`). |
-| `ENGINE` | `api` | `subscription`: Claude Code answers on your Claude plan (only with `LLM_PROVIDER=anthropic`, needs the `subscription` extra). |
+| `ENGINE` | `api` | `subscription`: Claude Code answers on your Claude plan (only with `LLM_PROVIDER=anthropic`, needs the `subscription` extra). `chatgpt-subscription`: Codex answers on your ChatGPT plan (only with `LLM_PROVIDER=openai`; [chatgpt-subscription.md](chatgpt-subscription.md)). |
 | `CLAUDE_CODE_OAUTH_TOKEN` | unset | The token `claude setup-token` prints; also the coder's login for [coding jobs](jobs.md). |
-| `SUBSCRIPTION_MODEL` | `LLM_MODEL` | The model the subscription answers with. |
+| `SUBSCRIPTION_MODEL` | `LLM_MODEL` | The model the subscription answers with. On a ChatGPT plan with neither set, Codex picks the plan's own. |
 | `SUBSCRIPTION_DISPLAYS` | `chat` | Where the subscription answers, among `voice`, `notification`, `chat`; the API answers the rest. Without an API key it answers everywhere. |
 
 ### The assistant
@@ -293,7 +293,8 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `guides/` | The guides (unless `GUIDES_DIR`): `guides.json`, `logs.json` (the sessions logged), `trash.json` (guides deleted in the last 30 days), `images/`. |
 | `meals/` | The food journal (unless `MEALS_DIR`): `meals.json`, `advice.json` (each day's advice), `photos/`. |
 | `icloud-web/`, `whisper/`, `claude/`, `drive-trash/` | The iCloud session, the speech model, Claude Code's transcripts, copies of files deleted from a drive. |
-| `engines/` | With a subscription engine: the program it runs (Claude Code), downloaded at the first start and checked against its pin ([subscription.md](subscription.md#claude-code-downloaded-at-the-first-start)). |
+| `engines/` | With a subscription engine: the program it runs (Claude Code or Codex), downloaded at the first start and checked against its pin ([subscription.md](subscription.md#claude-code-downloaded-at-the-first-start)). |
+| `codex/` | With `ENGINE=chatgpt-subscription`: Codex's own folder, with your ChatGPT login (`auth.json`, refreshed by Codex). |
 
 ### Tasks and alerts
 

@@ -21,6 +21,10 @@ class Strings:
     stopped_reply: str
     subscription_no_file: str
     subscription_unavailable: str
+    # Codex's ChatGPT sign-in (engine_codex.py): the address and code to type, or why it
+    # couldn't start.
+    engine_sign_in: str
+    engine_sign_in_failed: str
     # The engine's program ({engine}, e.g. Claude Code) is downloaded at the first start
     # (engine_cli.py): still on its way, or it failed (the log says why).
     engine_installing: str
@@ -555,10 +559,14 @@ LANGUAGES: dict[str, Strings] = {
         fallback_reply="Sorry, I couldn't finish that request.",
         stopped_reply='I stopped there: too many steps for one request. Say "continue" and '
         "I'll pick up where I left off.",
-        subscription_no_file="I can't read a file sent to me on the Claude subscription "
-        "alone: that takes an Anthropic API key (LLM_API_KEY).",
-        subscription_unavailable="The Claude subscription can't answer right now (a usage "
+        subscription_no_file="I can't read a file sent to me on your {plan} subscription "
+        "alone: that takes an API key (LLM_API_KEY).",
+        subscription_unavailable="Your {plan} subscription can't answer right now (a usage "
         "limit or an error), and there is no API key to take over. Try again later.",
+        engine_sign_in="To answer on your ChatGPT plan, I need you to sign in once: open "
+        "{url} and enter the code {code} (valid 15 minutes). Then ask me again.",
+        engine_sign_in_failed="I couldn't start the ChatGPT sign-in ({error}). Device code "
+        "sign-in must be allowed in your ChatGPT account's security settings.",
         engine_installing="{engine} is still being installed on the server (its first "
         "start, a few hundred MB). Try again in a minute or two.",
         engine_install_failed="{engine} couldn't be installed on the server, so I can't "
@@ -1413,11 +1421,17 @@ LANGUAGES: dict[str, Strings] = {
         fallback_reply="Désolé, je n'ai pas réussi à terminer cette demande.",
         stopped_reply="Je m'arrête là : trop d'étapes pour une seule demande. Dis "
         "« continue » et je reprends où j'en étais.",
-        subscription_no_file="Je ne peux pas lire un fichier envoyé avec l'abonnement "
-        "Claude seul : il faut une clé d'API Anthropic (LLM_API_KEY).",
-        subscription_unavailable="L'abonnement Claude ne peut pas répondre pour l'instant "
+        subscription_no_file="Je ne peux pas lire un fichier envoyé avec ton abonnement "
+        "{plan} seul : il faut une clé d'API (LLM_API_KEY).",
+        subscription_unavailable="Ton abonnement {plan} ne peut pas répondre pour l'instant "
         "(limite d'usage ou erreur), et aucune clé d'API ne prend le relais. Réessaie "
         "plus tard.",
+        engine_sign_in="Pour répondre avec ton abonnement ChatGPT, il faut te connecter une "
+        "fois : ouvre {url} et saisis le code {code} (valable 15 minutes). Puis "
+        "redemande-moi.",
+        engine_sign_in_failed="Je n'ai pas pu lancer la connexion à ChatGPT ({error}). La "
+        "connexion par code d'appareil doit être autorisée dans les réglages de sécurité de "
+        "ton compte ChatGPT.",
         engine_installing="{engine} est encore en cours d'installation sur le serveur "
         "(premier démarrage, quelques centaines de Mo). Réessaie dans une minute ou deux.",
         engine_install_failed="{engine} n'a pas pu être installé sur le serveur : je ne "

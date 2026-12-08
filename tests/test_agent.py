@@ -1245,11 +1245,15 @@ async def test_without_an_api_key_the_subscription_answers_everywhere_and_says_w
     words = strings("en")
     conv = Conversation(id="c")
     engine.available = False
-    assert (await agent.ask(conv, "Hi")).text == words.subscription_unavailable
+    assert (await agent.ask(conv, "Hi")).text == words.subscription_unavailable.format(
+        plan="Claude"
+    )
     assert [m["role"] for m in conv.messages] == ["user", "assistant"]
     limited = FakeEngine([], "", fail_after=0)
     agent = make_agent(NoApi(), guarded_registry(), engine=limited, api_fallback=False)
-    assert (await agent.ask(conv, "Again")).text == words.subscription_unavailable
+    assert (await agent.ask(conv, "Again")).text == words.subscription_unavailable.format(
+        plan="Claude"
+    )
 
     # A file: the real engine refuses it before anything starts, and the user hears why.
     real = ClaudeCodeEngine(model="m", token="t", config_dir=None, sdk=object())
@@ -1257,7 +1261,7 @@ async def test_without_an_api_key_the_subscription_answers_everywhere_and_says_w
     conv = Conversation(id="f")
     scan = Attachment("scan.pdf", "application/pdf", b"%PDF-1.4")
     reply = await agent.ask(conv, "Read this", files=[scan])
-    assert reply.text == words.subscription_no_file
+    assert reply.text == words.subscription_no_file.format(plan="Claude")
     assert conv.messages[0]["content"] == "Read this\n\n[Files sent and read: scan.pdf]"
     assert "scan.pdf" in conv.files  # kept by name all the same
 
@@ -1285,6 +1289,34 @@ async def test_without_an_api_key_the_user_hears_that_claude_code_is_still_insta
     reply = await agent.ask(conv, "Hi again", display="chat")
     assert reply.text == words.engine_install_failed.format(engine="Claude Code")
     assert [m["role"] for m in conv.messages] == ["user", "assistant"] * 2
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+async def test_the_plan_s_sign_in_code_is_said_even_when_the_api_could_answer(language):
+    from lineup_agent.engine import EngineNeedsLogin
+
+    class SignIn(FakeEngine):
+        plan = "ChatGPT"
+
+        async def run_turn(self, *args, **kwargs):
+            raise EngineNeedsLogin("https://auth.example.com/device", "ABCD-1234")
+
+    fake = FakeLLM([text_response("By the API.")])
+    agent = make_agent(fake, guarded_registry(), language=language, engine=SignIn([], ""))
+    reply = await agent.ask(Conversation(id="c"), "Hi", display="chat")
+    words = strings(language)
+    assert reply.text == words.engine_sign_in.format(
+        url="https://auth.example.com/device", code="ABCD-1234"
+    )
+    assert "ABCD-1234" in reply.text and fake.requests == []
+
+    class Refused(FakeEngine):
+        async def run_turn(self, *args, **kwargs):
+            raise EngineNeedsLogin(error="device code login is disabled")
+
+    agent = make_agent(fake, guarded_registry(), language=language, engine=Refused([], ""))
+    reply = await agent.ask(Conversation(id="d"), "Hi", display="chat")
+    assert reply.text == words.engine_sign_in_failed.format(error="device code login is disabled")
 
 
 async def test_a_proof_the_user_gave_is_not_written_to_the_log(caplog):

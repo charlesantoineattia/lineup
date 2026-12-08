@@ -256,15 +256,17 @@ function provider() {
 function providerChanged() {
   const name = provider();
   const subscription = name === config.subscription;
+  const chatgpt = name === config.chatgpt;
   const keyless = config.keyless.includes(name);
   $('model-subscription').hidden = !subscription;
+  $('model-chatgpt').hidden = !chatgpt;
   $('model-url').hidden = name !== 'openai-compatible';
-  $('api-key-label').textContent = t(subscription || keyless ? 'model_key_optional' : 'model_key');
-  const page = KEY_PAGES[subscription ? 'anthropic' : name];
+  $('api-key-label').textContent = t(subscription || chatgpt || keyless ? 'model_key_optional' : 'model_key');
+  const page = KEY_PAGES[subscription ? 'anthropic' : chatgpt ? 'openai' : name];
   $('key-link').hidden = !page;
   if (page) $('key-link').href = page;
   $('model_name').placeholder = DEFAULT_MODEL[name] || '';
-  $('model-name-hint').hidden = Boolean(DEFAULT_MODEL[name]);
+  $('model-name-hint').hidden = Boolean(DEFAULT_MODEL[name]) || chatgpt;
   error('model-error', '');
 }
 
@@ -307,6 +309,7 @@ function checkModel() {
   const keyless = config.keyless.includes(a.provider);
   if (a.provider === config.subscription && !a.subscription_token) return 'subscription_token';
   if (a.provider === 'openai-compatible' && !/^https?:\/\/\S+$/.test(a.base_url)) return 'base_url';
+  if (a.provider === config.chatgpt) return a.api_key && !a.model ? 'model_name' : '';
   if (a.provider !== config.subscription && !keyless && !a.api_key) return 'api_key';
   if (!DEFAULT_MODEL[a.provider] && !a.model) return 'model_name';
   return '';

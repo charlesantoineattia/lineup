@@ -340,6 +340,7 @@ Un assistant d'installation, n'importe quel modèle ou votre abonnement Claude, 
 - **N'importe quel modèle** : Claude, OpenAI, Mistral, Gemini, Groq, OpenRouter, un modèle local avec Ollama ou LM Studio, tout serveur compatible OpenAI. _Intégré._ [En savoir plus](setup.md#2-the-model)
 - **Un modèle local à côté** : Ollama dans un conteneur près de l'agent, rien ne quitte la machine. _En option : Docker et assez de mémoire._ [En savoir plus](setup.md#2-the-model)
 - **Votre abonnement Claude** : Claude répond sur votre propre abonnement via Claude Code au lieu de l'API. _En option : un abonnement Claude._ [En savoir plus](subscription.md)
+- **Votre abonnement ChatGPT** : ChatGPT répond sur votre propre abonnement via Codex au lieu de l'API, connecté depuis la discussion. _En option : un abonnement ChatGPT._ [En savoir plus](chatgpt-subscription.md)
 - **Tourne partout** : Docker Compose ou Python simple, sur un serveur à la maison, un Raspberry Pi, un NAS ou un VPS. _Intégré._ [En savoir plus](deployment.md)
 - **Le joindre en sécurité** : le réseau de la maison, Tailscale ou Tailscale Funnel, Cloudflare Tunnel, ou votre propre domaine derrière Caddy ou Traefik. _En option : l'un d'eux._ [En savoir plus](setup.md#4-reaching-the-agent)
 - **Les secrets dans un coffre** : les réglages dans Doppler ou un autre gestionnaire de secrets plutôt que dans un fichier en clair. _En option : un gestionnaire de secrets._ [En savoir plus](secrets.md)
