@@ -61,6 +61,8 @@ public enum HubFeature: String, CaseIterable, Codable, Hashable, Sendable {
     case jobs
     /// The chat with the assistant inside the app (§20).
     case chat
+    /// Choosing the main chats, where the assistant writes by itself (Réglages › Assistant).
+    case mainChannels = "main_channels"
 
     /// The feature whose list or root a request path reads (`/dev`, `/kb/graph`), or `nil` for
     /// paths that are not a feature's root (an item, a write, the core routes).
@@ -81,6 +83,7 @@ public enum HubFeature: String, CaseIterable, Codable, Hashable, Sendable {
         case "/portrait": self = .portrait
         case "/dreams": self = .dreams
         case "/chat": self = .chat
+        case "/main-channels": self = .mainChannels
         default: return nil
         }
     }

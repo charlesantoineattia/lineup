@@ -17,8 +17,9 @@ pr-watch samples of ``tests/samples/pr_watch``, rewritten with realistic titles)
 is invented: no real note, PR or session. The clock is 2026-11-26 14:30 UTC (15:30 in
 Paris, a Thursday). A second, empty world gives the empty answers.
 
-The fixtures of autonomy, chat, followups, kb, location, sentinel, portrait and dreams are
-written by hand (kb-graph by make_kb_fixtures.py): this script leaves them as they are.
+The fixtures of autonomy, chat, followups, kb, location, main-channels, sentinel, portrait
+and dreams are written by hand (kb-graph by make_kb_fixtures.py): this script leaves them
+as they are.
 """
 
 from __future__ import annotations

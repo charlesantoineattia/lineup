@@ -68,13 +68,14 @@ the settings.
   `POST /v1/reset?conversation_id=chat-whatsapp` forgets one).
 - **Messages written while the agent was down** are not answered afterwards; one it was
   answering when it stopped gets a line asking you to send it again.
-- **What the agent says by itself** goes to the chat first: the tasks it runs
+- **What the agent says by itself** goes to the main chats: the tasks it runs
   ([tasks.md](tasks.md)), the briefing and the recap at their hours, pet supplies
   and activity alerts, coding jobs' reports. There you can answer a report and approve what a task proposes. With several
-  channels, WhatsApp comes first, then Telegram, then the Lineup app's chat, then ntfy if
-  the chat can't be reached.
+  channels and nothing chosen, WhatsApp comes first, then Telegram, then the Lineup app's
+  chat, then ntfy if the chat can't be reached. [Main chats](#main-chats) lets you pick
+  several.
 - **From elsewhere into the chat**: `POST /v1/ask`, `/v1/briefing` and `/v1/departure`
-  take `"deliver": "chat"` (the first channel) or a channel's name (`"whatsapp"`,
+  take `"deliver": "chat"` (the first main chat) or a channel's name (`"whatsapp"`,
   `"telegram"`): the reply is also sent in the chat and the conversation goes on there.
   That is how a voice Shortcut's briefing can be answered in writing later.
 - **The remote browser** ([browser.md](browser.md)): when a site asks you to log in, the
@@ -112,7 +113,8 @@ iPhone shows on the Mac. Its contract is [hub-api.md §20](hub-api.md#20-chat).
 - **Pushes** (`chat.reply`, `chat.proposal`) come only when no app has the chat open;
   their text stays hidden for a Pro chat or through the relay, as every push's.
 - With WhatsApp or Telegram set up too, they stay first for what the assistant says by
-  itself; with the app alone, it all arrives in the app.
+  itself unless you choose otherwise ([Main chats](#main-chats)); with the app alone, it
+  all arrives in the app.
 - **The assistant's card**: its name at the top of the chat opens it, as a contact's in a
   messaging app: what it knows of you (Portrait), its nights (Dreams), the follow-ups,
   what it watches (the sentinel) and what it does by itself (standing approvals), each with
@@ -123,6 +125,31 @@ iPhone shows on the Mac. Its contract is [hub-api.md §20](hub-api.md#20-chat).
 
 Run against the real service: nothing yet; the routes, the turns and the end-to-end go
 were tested with a fake model (`tests/test_hub_chat.py`).
+
+## Main chats
+
+The main chats are where the assistant writes to you by itself and asks its own
+questions: task reports, the briefing, alerts, coding jobs' news, and the questions the
+code asks (a standing approval, a follow-up, a new device on the network). Pick them in the
+app (Settings › Main chat, shown when at least two chats are set up), or set
+`MAIN_CHANNELS` (`lineup`, `whatsapp`, `telegram`, comma-separated, or `both` for WhatsApp
+and the app, or `all`); the app's choice wins over the setting and applies at once.
+
+- **Every main chat gets the message.** One that can't be reached never stops the others;
+  ntfy only takes it when none of them could.
+- **A question is answered once.** It is asked in every main chat, and the first answer,
+  wherever you give it, is the one that counts: the other copies are closed (marked done,
+  the app's choice shows the answer), and an answer given later in another chat changes
+  nothing and says so.
+- **What waits for your go** stays in the conversation it was parked in: a task runs in
+  the first main chat (WhatsApp, then Telegram, then the app, among the ones chosen), and
+  the app lists every chat's.
+- **Your own messages** are answered in the chat you wrote them in, nowhere else.
+- At least one main chat stays on, and only chats set up on the server can be chosen. Only
+  the app's own paired devices can change it, never the assistant.
+
+Run against the real service: nothing yet; tested with fake chats
+(`tests/test_main_channels.py`).
 
 ## Voice replies
 
@@ -316,6 +343,7 @@ before anything else looks at it.
 | `TELEGRAM_CHAT_IDS` | empty | The private chats that may talk to the bot. Telegram is on with both. |
 | `TELEGRAM_API_URL` | `https://api.telegram.org` | Another Bot API server. |
 | `CHAT_VOTE_GRACE_SECONDS` | `5` | How long a one-tap answer can still be changed. |
+| `MAIN_CHANNELS` | empty | The [main chats](#main-chats); empty: the first chat set up. The app's choice wins. |
 | `WHISPER_MODEL`, `WHISPER_LANGUAGES` | empty, `LANGUAGE` | Voice messages transcribed on this machine (`voice` extra); the languages you speak in them. |
 | `ELEVENLABS_API_KEY` | unset | Voice messages answered by a voice note (ElevenLabs); needs `WHISPER_MODEL`. |
 | `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL` | Sarah (`EXAVITQu4vr4xnSDxMaL`), `eleven_flash_v2_5` | The voice and the model. |

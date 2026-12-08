@@ -105,6 +105,19 @@
 .assistant-rule__note {
   padding: 0 var(--space-m) var(--space-s);
 }
+/* Réglages › Discussion principale */
+.main-channel__reason {
+  padding: 0 var(--space-m) var(--space-s);
+}
+.main-channel--off {
+  display: grid;
+  gap: var(--space-xxs);
+  padding: var(--space-s) var(--space-m);
+  color: var(--label-tertiary);
+}
+.main-channel--off .t-headline {
+  color: var(--label-secondary);
+}
 .assistant-status {
   font-size: var(--text-caption);
   font-weight: 600;

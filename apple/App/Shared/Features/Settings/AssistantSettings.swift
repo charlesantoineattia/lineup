@@ -6,12 +6,15 @@ import SwiftUI
 /// The assistant: what she knows of the user and does by herself, each on its own screen.
 /// Portrait (what she learned), Rêves (her nights), Relances (the emails she follows up),
 /// Sentinelle (the home's rules and the devices on the Wi-Fi) and Autorisations (the writes she
-/// makes without asking).
+/// makes without asking). Above them, the main chats she writes in by herself.
 struct AssistantSettings: View {
     @Environment(HubCapabilities.self) private var capabilities
+    @Environment(AppModel.self) private var model
+    @State private var mainChannels: MainChannels?
 
     var body: some View {
         Form {
+            MainChannelsSection(state: $mainChannels)
             ForEach(AssistantScreen.offered(by: capabilities), id: \.self) { screen in
                 Section {
                     NavigationLink(value: screen.route) { screen.label }
@@ -20,6 +23,8 @@ struct AssistantSettings: View {
                 }
             }
         }
+        .task { mainChannels = await MainChannelsSection.load(model: model) }
+        .refreshable { mainChannels = await MainChannelsSection.load(model: model) }
     }
 }
 

@@ -60,6 +60,16 @@ struct MockDatabase: Sendable {
     var notesSource: SourceFreshness
     var counter = 0
     var chat = MockChat()
+    /// The app and WhatsApp set up and main, Telegram not set up.
+    var mainChannels = MainChannels(
+        channels: [
+            MainChannel(id: "lineup", label: "Lineup", configured: true, main: true),
+            MainChannel(id: "whatsapp", label: "WhatsApp", configured: true, main: true),
+            MainChannel(
+                id: "telegram", label: "Telegram", configured: false, main: false,
+                missing: "Il faut TELEGRAM_BOT_TOKEN sur le serveur."),
+        ],
+        defaultMain: ["whatsapp", "lineup"])
 
     let targets = MealTargets(proteinG: Band(low: 100, high: 125), kcal: Band(low: 2300, high: 2500))
     let moments: [String: String] = [

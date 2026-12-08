@@ -48,6 +48,8 @@ nonisolated(unsafe) private let models: [String: any Codable.Type] = [
     "chat-turn": ChatTurnResponse.self,
     "chat-proposals": ChatProposalsResponse.self,
     "chat-outcome": ChatOutcomeResponse.self,
+    // Written by hand from the main channels of docs/hub-api.md.
+    "main-channels": MainChannels.self,
     "refresh": RefreshResponse.self,
     "overview": Overview.self,
     "overview-pro": Overview.self,

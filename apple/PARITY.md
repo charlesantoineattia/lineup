@@ -63,6 +63,7 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | Séances, Journal alimentaire, Sessions | same |
 | Assistant: Relances, Sentinelle, Autorisations | hub-driven: the section takes `assistant_name` |
 | Assistant: Portrait, Rêves | here only, hub-driven (`portrait`, `dreams` in `GET /about`) |
+| Assistant: Discussion principale (the main chats: where the assistant writes by itself and asks its questions, several at once, at least one) | here only, hub-driven (`main_channels` in `GET /about`, `GET/PUT /main-channels`; hidden with one chat set up). The web app has it in Réglages, above the assistant's screens |
 | Sécurité (Pro lock, Face ID) | same |
 | Appareils (devices, position sharing, pair another device) | same |
 | Données (sources, storage, retention, outbox) | same |

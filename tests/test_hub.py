@@ -1085,8 +1085,16 @@ def test_about_answers_without_a_token_and_with_one(client):
         "assistant_name": "Nova",
         "languages": ["en", "fr"],
         # The app's chat comes with the hub, and the requests answered in it; the
-        # portrait with the memory, local by default.
-        "features": ["chat", "devices", "overview", "portrait", "requests", "settings"],
+        # portrait with the memory, local by default; the main chats with the hub.
+        "features": [
+            "chat",
+            "devices",
+            "main_channels",
+            "overview",
+            "portrait",
+            "requests",
+            "settings",
+        ],
     }
     _, token = pair(client)
     assert client.get(f"{BASE}/about", headers=bearer(token)).json() == public.json()
@@ -1104,6 +1112,7 @@ def test_about_names_the_server_language_first_and_push_when_it_is_on(env, monke
     assert about["features"] == [
         "chat",
         "devices",
+        "main_channels",
         "overview",
         "portrait",
         "push",

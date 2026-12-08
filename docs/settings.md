@@ -117,6 +117,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `WHATSAPP_POLL_SECONDS` | `5` | How often the chat is read. |
 | `WHATSAPP_READABLE_CHATS` | empty | Groups and communities the agent may sum up on request. |
 | `CHAT_VOTE_GRACE_SECONDS` | `5` | How long a one-tap answer in a chat can still be changed. |
+| `MAIN_CHANNELS` | empty | The main chats, where what the agent says by itself and its own questions go: `lineup`, `whatsapp`, `telegram`, comma-separated, or `both` (`whatsapp,lineup`) or `all`. A question asked in several is answered once, in whichever you answer first ([chat.md](chat.md#main-chats)). Empty: the first chat set up. The choice made in the app (`HUB_DIR/main-channels.json`) wins over it. |
 | `WHISPER_MODEL`, `WHISPER_LANGUAGES` | empty, `LANGUAGE` | Voice messages sent in a chat, transcribed on this machine (`voice` extra); the languages you speak in them. |
 | `ELEVENLABS_API_KEY` | unset | Voice messages in a chat answered by a voice note, spoken by ElevenLabs; needs `WHISPER_MODEL` ([chat.md](chat.md#voice-replies)). |
 | `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL` | `EXAVITQu4vr4xnSDxMaL` (Sarah), `eleven_flash_v2_5` | The voice (a premade one, or your own from Voice Design) and the model. |
@@ -281,13 +282,14 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `foresight.json`, `profile.json` | The guesses of your days and their score, the ideas, the portrait adopted and the one that waits. |
 | `conversations/`, `files/` | Chats in progress and their files. |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |
+| `main-chat-questions.json` | The code's questions asked in several main chats: each one's copy per chat and the chat that answered first. |
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |
 | `departure.json` | The departure under way and Lineup's switch of the departure check. |
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |
 | `car.json` | The car's renewed login. |
 | `trade-republic.session` | With `TRADE_REPUBLIC_SESSION_KEY`: the Trade Republic session, encrypted with that key. |
 | `withings.json` | Withings' current refresh token (it rotates on each use), and the `.env` one it descends from. |
-| `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `features.json` (the features turned off or on in the app, which win over their settings), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret); with `HUB_SIGNING`, `handoff-key` (the hub's private signing key); with `LOCATION_ENABLED`, `location.json` (the last position and zone crossings), `places.json` (the places added in the app), `location-history.sqlite` (the positions of the days kept) and `location-settings.json` (how many days); with `HUB_SESSIONS`, `sessions.sqlite` (the coding sessions); with `HUB_CHAT`, `chat.sqlite` and `chat-files/` (the app's chat as it shows it). |
+| `hub/` | The hub (unless `HUB_DIR`): `hub.sqlite` (paired devices, token hashes, push registrations, the last week's notification texts), `settings.json` (the rule set), `features.json` (the features turned off or on in the app, which win over their settings), `main-channels.json` (the main chats chosen in the app, which win over `MAIN_CHANNELS`), `cache.json` (the copy of the notes repository), `push-relay.json` (the relay's secret); with `HUB_SIGNING`, `handoff-key` (the hub's private signing key); with `LOCATION_ENABLED`, `location.json` (the last position and zone crossings), `places.json` (the places added in the app), `location-history.sqlite` (the positions of the days kept) and `location-settings.json` (how many days); with `HUB_SESSIONS`, `sessions.sqlite` (the coding sessions); with `HUB_CHAT`, `chat.sqlite` and `chat-files/` (the app's chat as it shows it). |
 | `guides/` | The guides (unless `GUIDES_DIR`): `guides.json`, `logs.json` (the sessions logged), `trash.json` (guides deleted in the last 30 days), `images/`. |
 | `meals/` | The food journal (unless `MEALS_DIR`): `meals.json`, `advice.json` (each day's advice), `photos/`. |
 | `icloud-web/`, `whisper/`, `claude/`, `drive-trash/` | The iCloud session, the speech model, Claude Code's transcripts, copies of files deleted from a drive. |

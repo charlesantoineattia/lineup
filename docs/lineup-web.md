@@ -50,7 +50,10 @@ The hub API is described in `docs/hub-api.md`. Beyond it, the app reads one smal
   `handoffs`, `sessions`, `knowledge`, `tasks` (the assistant's tasks), `guides`
   (programmes, recipes, guides), `meals`, `requests` (« Envoyer à… », « Demander à… »),
   `jobs` (a handoff sent to a coding job), `followups`, `sentinel` and `autonomy` (the
-  three screens of Réglages), and `chat` (Discussion). Without the field, every part shows. A feature the user
+  three screens of Réglages), `chat` (Discussion), and `main_channels` (Réglages ›
+  Discussion principale: the chats where the assistant writes by itself and asks its
+  questions, `GET`/`PUT /main-channels`, shown only with two chats set up at least). Without
+  the field, every part shows. A feature the user
   turned off in Réglages › Fonctionnalités is not listed either
   ([hub-api.md](hub-api.md#25-optional-features)): its sidebar places, Aujourd’hui rows,
   palette verbs and search results go, and a link to one of its screens says it is off,

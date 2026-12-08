@@ -60,6 +60,9 @@ src/lineup_agent/
   chat_session.py   the agent in such a chat, the same for every channel: answers,
                     what waits for the user's go sent as a choice to tick, the votes
                     that run it; ChatReports plugs a chat into deliver.py
+  main_channels.py  the main chats (MAIN_CHANNELS, chosen in the app: GET/PUT
+                    /main-channels): every one gets what the agent says by itself, and a
+                    code question asked in several is answered once (MainChats.ask/answers)
   transcription.py  voice messages as text, on the server (the "voice" extra)
   progress.py       news of work running in the background, said in the chat
   jobs.py           coding jobs handed to a subagent (docs/jobs.md): JobStore, JobRunner,
@@ -347,6 +350,8 @@ and `profile.json` (the guesses, ideas and the portrait).
 `coder-sessions.json` (what was already told of the coder's sessions).
 `HUB_DIR/features.json` (the features switched in the Lineup app, read before the tools
 are built: `hub_features.with_choices`).
+`HUB_DIR/main-channels.json` (the main chats chosen in the app, over `MAIN_CHANNELS`) and
+`main-chat-questions.json` (each code question's copy per main chat, and who answered).
 `standing-approvals.json`, `memory-copy/`, `followups.json`, `mail-watch.json` and
 `mail-told.json` (the mail watch: last message seen, emails already handled), `guides/` (unless `GUIDES_DIR`), `meals/` (unless
 `MEALS_DIR`). In the hub's folder, with `LOCATION_ENABLED`: `location.json`, `places.json`,

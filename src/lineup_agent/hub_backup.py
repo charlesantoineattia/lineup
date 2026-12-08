@@ -26,6 +26,7 @@ DATABASES = ("hub.sqlite", "sessions.sqlite", "chat.sqlite")
 FILES = (
     "settings.json",
     "features.json",
+    "main-channels.json",
     "github.json",
     "push-relay.json",
     "location.json",

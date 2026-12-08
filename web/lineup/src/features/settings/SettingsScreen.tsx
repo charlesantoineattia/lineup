@@ -1,4 +1,7 @@
-/** Réglages (DESIGN §9.3): this device and "Déconnecter", then the assistant's three screens. */
+/**
+ * Réglages (DESIGN §9.3): this device and "Déconnecter", the features, the main chats, then
+ * the assistant's three screens.
+ */
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -7,6 +10,7 @@ import { useSession } from '../../auth/session';
 import { Icon } from '../../design/Icon';
 import { offers } from '../../shared/assistant';
 import { settingsCopy as copy } from './copy';
+import { MainChannelsSection } from './MainChannelsSection';
 import './settings.css';
 
 export function SettingsScreen() {
@@ -55,6 +59,7 @@ export function SettingsScreen() {
           </Link>
         </nav>
       </div>
+      <MainChannelsSection />
       {links.length > 0 ? (
         <div className="settings__group">
           <h2 className="t-section-header">{copy.assistant.title}</h2>

@@ -147,6 +147,8 @@ from lineup_agent.lineup_web import router as lineup_web_router
 from lineup_agent.llm import ANTHROPIC, LLMClient, LLMError, build_llm_client
 from lineup_agent.loop_watchdog import LoopWatchdog
 from lineup_agent.mail_watch import Arrival, MailTold, MailWatch, new_mail_request
+from lineup_agent.main_channels import MainChats, MainReports, open_main_chats
+from lineup_agent.main_channels import router as main_channels_router
 from lineup_agent.meals import MealStore, llm_meal_adviser, llm_meal_estimator
 from lineup_agent.notify import NotifyError, Ntfy
 from lineup_agent.pet_alerts import PetAlerts
@@ -1180,37 +1182,36 @@ def build_sentinel(
 
 
 def sentinel_outbox(app: FastAPI, sentinel: Sentinel) -> SentinelOutbox:
-    """How the sentinel's alerts leave: in the first chat, where a new device's choice can
+    """How the sentinel's alerts leave: in the main chats, where a new device's choice can
     be tapped and a picture shown, else as a push (tell_user)."""
     settings: Settings = app.state.settings
     title = strings(settings.language).sentinel_title
-    session = next(iter(app.state.chats.values()), None)
+    main = main_chats(app)
 
     async def text(line: str) -> None:
         await tell_user(app, title, line)
 
     async def poll(question: str, options: list[str]) -> str | None:
-        if session is None:
+        if main.first is None:
             await tell_user(app, title, question)
             return None
-        return await session.channel.send_choices(question, options, multiple=False)
+        return await main.ask(question, options)
 
     async def picture(file: Attachment, caption: str) -> None:
-        if session is None:
+        if main.first is None:
             await tell_user(app, title, caption)
             return
-        await session.channel.send(caption)
         try:
-            await session.channel.send_file(file)
+            await main.send_file(file, caption)
         except httpx.HTTPError as exc:
             log.warning("Could not send the sentinel's picture: %s", exc)
 
-    if session is not None:
+    async def answer(
+        session: ChatSession, question_id: str, choice_id: str, selected: list[str]
+    ) -> str | None:
+        return sentinel.answer(question_id, selected)
 
-        async def answer(choice_id: str, selected: list[str]) -> str | None:
-            return sentinel.answer(choice_id, selected)
-
-        session.code_answers.append(answer)
+    main.answers(answer)
     return SentinelOutbox(text, poll, picture)
 
 
@@ -1539,11 +1540,20 @@ def alerts_reach(settings: Settings) -> str | None:
 
 
 def build_delivery(
-    settings: Settings, ntfy: Ntfy | None, chats: dict[str, ChatSession] | None = None
+    settings: Settings,
+    ntfy: Ntfy | None,
+    chats: dict[str, ChatSession] | None = None,
+    *,
+    main: MainChats | None = None,
 ) -> Delivery:
-    """A chat first, where the user can answer and approve; ntfy after it, for a report
-    the chat could not take."""
-    channels: list[ReportChannel] = [ChatReports(session) for session in (chats or {}).values()]
+    """The main chats first (``main``: every one of them gets the report, and the user can
+    answer and approve in the first), else each chat in turn; ntfy after them, for a report
+    no chat could take."""
+    channels: list[ReportChannel]
+    if main is not None:
+        channels = [MainReports(main)] if main.chats else []
+    else:
+        channels = [ChatReports(session) for session in (chats or {}).values()]
     if ntfy is not None:
         channels.append(NtfyReports(ntfy, settings.assistant_name))
     return Delivery(channels, Outbox(Path(settings.data_dir) / "task-outbox.json"))
@@ -1928,17 +1938,15 @@ def start_jobs(app: FastAPI, http: httpx.AsyncClient, background: list) -> JobRu
         return None
     s = strings(settings.language)
     delivery: Delivery = app.state.delivery
-    chat = next(iter(getattr(app.state, "chats", {}).values()), None)
-    if chat is not None and chat.tracker is not None:
-        # The chat's own tracker, already running: the news go where the user talks.
-        tracker = chat.tracker
-    else:
-        tracker = Tracker(
-            lambda text: delivery.deliver(s.job_news_title, text),
-            Path(settings.data_dir) / "progress-durations.json",
-            settings.language,
-        )
-        background.append(tracker.run)
+    main = main_chats(app)
+
+    async def news(text: str) -> None:
+        # The main chats, where the user talks; else as a report would go.
+        if not await main.send(text):
+            await delivery.deliver(s.job_news_title, text)
+
+    tracker = Tracker(news, Path(settings.data_dir) / "progress-durations.json", settings.language)
+    background.append(tracker.run)
     runner.attach(
         report=lambda job, text: report_job(app, job, text),
         tracker=tracker,
@@ -2002,14 +2010,10 @@ def start_jobs(app: FastAPI, http: httpx.AsyncClient, background: list) -> JobRu
 
 
 async def tell_user(app: FastAPI, title: str, text: str) -> None:
-    """A line the code writes by itself (an alert): in the chat when there is one, else
-    as a push notification."""
-    for session in app.state.chats.values():
-        try:
-            await session.channel.send(text)
-            return
-        except httpx.HTTPError as exc:
-            log.warning("Could not say it in the chat (%s): %s", session.name, exc)
+    """A line the code writes by itself (an alert): in every main chat, else (none took
+    it) as a push notification."""
+    if await main_chats(app).send(text):
+        return
     if app.state.ntfy is not None:
         await app.state.ntfy.send(title, text)
 
@@ -2326,9 +2330,10 @@ async def run_digest(
 
 async def ask_from_app(app: FastAPI, text: str) -> None:
     """A request the user wrote in the Lineup app (hub_assistant.py): answered in the
-    first chat as a message they typed there, under a copy of it, since the chat never
-    showed it."""
-    session: ChatSession | None = next(iter(app.state.chats.values()), None)
+    first main chat as a message they typed there, under a copy of it, since the chat
+    never showed it; the other main chats get the copy and the answer."""
+    main = main_chats(app)
+    session = main.first
     if session is None:
         return
     if isinstance(session.channel, AppChat):
@@ -2341,7 +2346,14 @@ async def ask_from_app(app: FastAPI, text: str) -> None:
         await session.channel.send(f"{heading}\n{quoted}")
     except httpx.HTTPError as exc:
         log.warning("Could not show the app's request in the chat (%s): %s", session.name, exc)
-    await session.request(text)
+    reply = await session.request(text)
+    for other in main.sessions()[1:]:
+        try:
+            await other.channel.send(f"{heading}\n{quoted}")
+            if reply:
+                await other.channel.send(reply)
+        except Exception as exc:
+            log.warning("Could not copy the app's request in the chat (%s): %s", other.name, exc)
 
 
 def build_hub_push(settings: Settings, app: FastAPI) -> PushCenter:
@@ -2828,48 +2840,67 @@ def chat_conversation(app: FastAPI, channel: str) -> Conversation:
     return conv
 
 
-def ask_about_standing_approvals(sessions: dict[str, ChatSession], autonomy: Autonomy) -> None:
+def _main(chats: MainChats | dict[str, ChatSession]) -> MainChats:
+    """``chats`` as main chats; a bare dict of chats has only its first one."""
+    return chats if isinstance(chats, MainChats) else MainChats.of(chats)
+
+
+def main_chats(app: FastAPI) -> MainChats:
+    """The main chats (main_channels.py); without them, the first chat set up."""
+    found = getattr(app.state, "main_chats", None)
+    chats = getattr(app.state, "chats", {})
+    return found if isinstance(found, MainChats) and found.chats is chats else MainChats.of(chats)
+
+
+def ask_about_standing_approvals(
+    chats: MainChats | dict[str, ChatSession], autonomy: Autonomy
+) -> None:
     """The code's own question once a kind of write reached the threshold of approvals,
-    whether to do it without asking from now on (autonomy.py): asked in the first chat once
-    a reply's choices went out, and the user's tap taken there, no turn of the agent."""
-    session = next(iter(sessions.values()), None)
-    if session is None:
+    whether to do it without asking from now on (autonomy.py): asked in the main chats once
+    a reply's choices went out, and the user's first tap in one of them taken, no turn of
+    the agent."""
+    main = _main(chats)
+    if not main.chats:
         return
 
     async def ask() -> None:
         for pending in autonomy.pending_asks():
             try:
-                choice = await session.channel.send_choices(
-                    autonomy.question(pending), autonomy.options(), multiple=False
-                )
+                choice = await main.ask(autonomy.question(pending), autonomy.options())
             except httpx.HTTPError as exc:
                 log.warning("Could not ask about a standing approval: %s", exc)
                 return
             autonomy.asked(pending, choice or "")
 
-    async def answer(choice_id: str, selected: list[str]) -> str | None:
-        return autonomy.answer(choice_id, selected)
+    async def answer(
+        session: ChatSession, question_id: str, choice_id: str, selected: list[str]
+    ) -> str | None:
+        return autonomy.answer(question_id, selected)
 
-    session.after_choices.append(ask)
-    session.code_answers.append(answer)
+    for session in main.chats.values():
+        session.after_choices.append(ask)
+    main.answers(answer)
 
 
 def follow_ups_in_chat(
-    sessions: dict[str, ChatSession], followups: FollowUps, timezone: str
+    chats: MainChats | dict[str, ChatSession], followups: FollowUps, timezone: str
 ) -> Callable[[], Awaitable[None]] | None:
-    """The emails followed up (followups.py), asked about in the first chat: the watch to
-    run in the background, None without a chat. The user's tap is taken there, and "draft
-    a follow-up" runs as a request the code writes from what it stored."""
-    session = next(iter(sessions.values()), None)
-    if session is None:
+    """The emails followed up (followups.py), asked about in the main chats: the watch to
+    run in the background, None without a chat. The user's first tap is taken in the chat
+    it was made in, and "draft a follow-up" runs there as a request the code writes from
+    what it stored."""
+    main = _main(chats)
+    if not main.chats:
         return None
 
     async def ask(question: str, options: list[str]) -> str | None:
-        # A choice that could not be sent raises: the follow-up is asked again next round.
-        return await session.channel.send_choices(question, options, multiple=False)
+        # A choice no chat could take raises: the follow-up is asked again next round.
+        return await main.ask(question, options)
 
-    async def answer(choice_id: str, selected: list[str]) -> str | None:
-        vote = followups.answer(choice_id, selected)
+    async def answer(
+        session: ChatSession, question_id: str, choice_id: str, selected: list[str]
+    ) -> str | None:
+        vote = followups.answer(question_id, selected)
         if vote is None:
             return None
         if vote.said:
@@ -2887,7 +2918,7 @@ def follow_ups_in_chat(
             await session.after_reply()
         return ""
 
-    session.code_answers.append(answer)
+    main.answers(answer)
 
     async def watch() -> None:
         await followups.watch(ask)
@@ -2952,11 +2983,11 @@ def build_sessions(app: FastAPI, channels: list[ChatChannel]) -> dict[str, ChatS
 
 def chat_session(request: Request, deliver: str) -> ChatSession | None:
     """The chat a request asks its reply to be sent in: None for "response"; "chat" is
-    the first channel set up, anything else a channel's name."""
+    the first main chat (main_channels.py), anything else a channel's name."""
     if deliver == "response":
         return None
     sessions: dict[str, ChatSession] = request.app.state.chats
-    session = next(iter(sessions.values()), None) if deliver == "chat" else sessions.get(deliver)
+    session = main_chats(request.app).first if deliver == "chat" else sessions.get(deliver)
     if session is None:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, f"No chat channel is set up for {deliver!r}"
@@ -3108,23 +3139,30 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # The chat channels (docs/chat.md): each listens for the user's messages, and is where
     # what the agent says by itself goes first.
     built = build_channels(settings, http)
-    # The app's own chat comes last: WhatsApp and Telegram stay first for what the
-    # assistant says by itself (docs/hub-api.md §20).
+    # The app's own chat comes last: with MAIN_CHANNELS empty, WhatsApp or Telegram stays
+    # first for what the assistant says by itself (main_channels.py).
     app_chat = start_app_chat(app, settings, http)
     app.state.chats = build_sessions(app, [*built.channels, *([app_chat] if app_chat else [])])
     listening = [asyncio.create_task(loop) for loop in built.loops]
     listening += [asyncio.create_task(s.tracker.run()) for s in app.state.chats.values()]
     if app.state.chats:
         log.info("chat channels: %s", ", ".join(app.state.chats))
-    app.state.delivery = build_delivery(settings, app.state.ntfy, app.state.chats)
+    # Where what the agent says by itself and the code's questions go (main_channels.py).
+    main_chats = open_main_chats(settings, app.state.chats, app.state.hub is not None)
+    app.state.main_chats = main_chats
+    if app.state.hub is not None:
+        app.state.hub_features.add("main_channels")
+    if app.state.chats:
+        log.info("main chats: %s", ", ".join(main_chats.choice.main()))
+    app.state.delivery = build_delivery(settings, app.state.ntfy, main=main_chats)
     if isinstance(autonomy, Autonomy):
-        ask_about_standing_approvals(app.state.chats, autonomy)
+        ask_about_standing_approvals(main_chats, autonomy)
     # What the tools keep doing in the background (a drive's index kept fresh), and the
     # tasks the agent starts by itself.
     background = list(getattr(registry, "jobs", []))
     watching_follow_ups = None
     if isinstance(followups := getattr(registry, "followups", None), FollowUps):
-        watching_follow_ups = follow_ups_in_chat(app.state.chats, followups, settings.timezone)
+        watching_follow_ups = follow_ups_in_chat(main_chats, followups, settings.timezone)
         if watching_follow_ups is not None:
             background.append(watching_follow_ups)
     sentinel = getattr(registry, "sentinel", None)
@@ -3279,6 +3317,7 @@ _bearer = HTTPBearer(auto_error=False)
 install_hub(app)
 app.include_router(hub_space_router)
 app.include_router(hub_features_router)
+app.include_router(main_channels_router)
 app.include_router(hub_cache_router)
 app.include_router(hub_notes_router)
 app.include_router(hub_assistant_router)
@@ -3762,7 +3801,7 @@ def _departure_check_done(task: asyncio.Task) -> None:
 async def tell_departure(app: FastAPI, check: Departure, source: str) -> None:
     """A departure no client called about: the home is checked in the chat, else through
     ntfy, each fix waiting for the user's yes there; nothing reaches the user without one."""
-    chat: ChatSession | None = next(iter(app.state.chats.values()), None)
+    chat: ChatSession | None = main_chats(app).first
     push = chat is None and app.state.ntfy is not None
     if chat is None and not push:
         log.warning("Departure (%s): nothing reaches the user (a chat, NTFY_URL)", source)
@@ -3800,7 +3839,7 @@ async def left_car(
     push = body.push
     if chat is None and not push:
         # The answer comes minutes later: it needs a way to reach the user by itself.
-        chat = next(iter(request.app.state.chats.values()), None)
+        chat = main_chats(request.app).first
         push = chat is None and ntfy is not None
         if chat is None and not push:
             raise HTTPException(
