@@ -46,15 +46,14 @@ final class MainChannelsTests: XCTestCase {
         snapshot("main-channels-iphone-light")
 
         flip(whatsapp)
-        let locked = NSPredicate(format: "value == '0'")
-        expectation(for: locked, evaluatedWith: whatsapp)
-        waitForExpectations(timeout: 10)
+        let reason = app.staticTexts["Il en faut au moins une."].firstMatch
+        XCTAssertTrue(reason.waitForExistence(timeout: 10), "no reason under the last main chat")
+        XCTAssertEqual(whatsapp.value as? String, "0")
         XCTAssertFalse(lineup.isEnabled, "the last main chat can still be turned off")
-        XCTAssertTrue(app.staticTexts["Il en faut au moins une."].exists)
         snapshot("main-channels-iphone-last-one-light")
 
         flip(whatsapp)
-        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: lineup)
-        waitForExpectations(timeout: 10)
+        XCTAssertTrue(reason.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(lineup.isEnabled)
     }
 }
