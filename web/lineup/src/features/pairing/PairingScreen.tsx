@@ -3,7 +3,7 @@
  * another device's Réglages › Appareils, the name of this device, then `POST /devices/pair`.
  * A `hub://pair` link, or its web twin `/lineup/pair?host=…&code=…`, fills the code in; the
  * person still confirms, as on the native apps, and the code leaves the address bar at once.
- * Paired, the browser is offered its passkey (`PasskeyEnrollment`, §2.6): the one moment it
+ * Paired, the browser is offered its passkey (`PasskeyEnrollment`, §2.7): the one moment it
  * can make the lock of « Mes positions ».
  */
 
@@ -72,7 +72,7 @@ export function PairingScreen() {
   const host = window.location.host;
   const notice = reasonText(reason);
 
-  /** Right after pairing, the one moment this browser may make its passkey (§2.6). */
+  /** Right after pairing, the one moment this browser may make its passkey (§2.7). */
   const offersPasskey = async (): Promise<boolean> => {
     if (!passkeysSupported()) return false;
     try {

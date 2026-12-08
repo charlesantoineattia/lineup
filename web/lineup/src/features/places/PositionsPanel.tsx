@@ -1,5 +1,5 @@
 /**
- * « Mes positions » in a browser (docs/hub-api.md §2.6, §15): locked until this browser's
+ * « Mes positions » in a browser (docs/hub-api.md §2.7, §15): locked until this browser's
  * passkey is checked, the way the native app asks for Face ID or Touch ID. The stays live in
  * this component's state only, never in a cache; they go when the page is hidden, when the
  * step-up token runs out or on « Verrouiller ». Without a passkey, a domain name or WebAuthn,

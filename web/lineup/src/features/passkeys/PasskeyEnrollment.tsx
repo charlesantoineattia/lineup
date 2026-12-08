@@ -1,5 +1,5 @@
 /**
- * The step right after pairing a browser (docs/hub-api.md §2.6): make this browser's passkey,
+ * The step right after pairing a browser (docs/hub-api.md §2.7): make this browser's passkey,
  * the lock on « Mes positions », now or never. Skipping closes the hub's window at once.
  */
 

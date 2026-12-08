@@ -1,4 +1,4 @@
-"""The chat and the web's passkey lock on positions (hub_passkeys.py, docs/hub-api.md §2.6):
+"""The chat and the web's passkey lock on positions (hub_passkeys.py, docs/hub-api.md §2.7):
 a browser without a passkey check gets no position from the assistant, and earlier replies
 that told one are hidden from it; the Apple app and the other chats are unchanged."""
 

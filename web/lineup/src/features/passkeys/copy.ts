@@ -1,5 +1,5 @@
 /**
- * The words of the web's passkeys (docs/hub-api.md §2.6): the step after pairing, the lock
+ * The words of the web's passkeys (docs/hub-api.md §2.7): the step after pairing, the lock
  * on « Mes positions » in Lieux, and the list in Réglages, in French and English.
  */
 

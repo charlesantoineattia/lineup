@@ -1,4 +1,4 @@
-"""The web app's passkeys (hub_passkeys.py, docs/hub-api.md §2.6): enrollment right after
+"""The web app's passkeys (hub_passkeys.py, docs/hub-api.md §2.7): enrollment right after
 pairing only, the check that gives a step-up token, and the position history it unlocks.
 
 A software authenticator signs as a browser would: ES256, its client data with the page's

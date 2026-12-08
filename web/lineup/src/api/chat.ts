@@ -58,7 +58,7 @@ export interface ChatMessage {
   choice: Choice | null;
   /** What the request that wrote it had read; missing from an older hub (§20.2). */
   read?: ReadKind;
-  /** Said after a location tool: hidden from this browser until a passkey check (§2.6). */
+  /** Said after a location tool: hidden from this browser until a passkey check (§2.7). */
   positions?: boolean;
 }
 

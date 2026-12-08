@@ -1,4 +1,4 @@
-"""Passkeys for the web app (docs/hub-api.md §2.6): the web's lock on past positions.
+"""Passkeys for the web app (docs/hub-api.md §2.7): the web's lock on past positions.
 
 The Apple app shows « Mes positions » behind the device owner's lock (Face ID, Touch ID or
 the passcode). A browser has no such lock, so a web device reads the position history only
@@ -303,7 +303,7 @@ def _refused(device: Device, what: str, error: Exception) -> HubError:
     return invalid("credential", f"The passkey's answer could not be verified ({what}).")
 
 
-# --- Routes (API §2.6) -----------------------------------------------------------------------
+# --- Routes (API §2.7) -----------------------------------------------------------------------
 
 
 @router.get("/passkeys")

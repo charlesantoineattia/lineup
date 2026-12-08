@@ -1,4 +1,4 @@
-/** Réglages › Clés d’accès: every paired browser's passkey (docs/hub-api.md §2.6), to remove one. */
+/** Réglages › Clés d’accès: every paired browser's passkey (docs/hub-api.md §2.7), to remove one. */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';

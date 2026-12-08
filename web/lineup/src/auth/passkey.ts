@@ -1,5 +1,5 @@
 /**
- * The passkey ceremonies in this browser (WebAuthn, docs/hub-api.md §2.6), and the step-up
+ * The passkey ceremonies in this browser (WebAuthn, docs/hub-api.md §2.7), and the step-up
  * token a check gives. The token lives in this tab's memory only, never in storage: a reload,
  * a sign-out or a few minutes, and the history asks for the passkey again.
  */

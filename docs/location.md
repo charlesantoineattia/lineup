@@ -66,7 +66,7 @@ never cached, in the browser or by the app.
   shows there as a locked line until you unlock. WhatsApp, Telegram and the phone app
   answer as before.
 
-How it works, for developers: [hub-api.md §2.6](hub-api.md#26-passkeys-of-the-web-app).
+How it works, for developers: [hub-api.md §2.7](hub-api.md#27-passkeys-of-the-web-app).
 
 Nothing else reads them: not the memory, the notes, nor the journal the nightly review
 reads (a turn that read your position keeps the names of its tools only).

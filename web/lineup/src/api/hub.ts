@@ -14,7 +14,7 @@ const unauthorizedListeners = new Set<UnauthorizedListener>();
 
 export const hub = new HubClient({
   getToken: () => tokenStore.token(),
-  // A live passkey check also lets the chat say where the user is or was (§2.6).
+  // A live passkey check also lets the chat say where the user is or was (§2.7).
   getHeaders: (): Record<string, string> => {
     const stepUp = currentStepUp();
     return stepUp ? { [STEP_UP_HEADER]: stepUp } : {};

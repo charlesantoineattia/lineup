@@ -51,7 +51,7 @@ of each feature's own rules and links to their pages; the tool flags behind them
   revoked, a pairing code that works twice or after it expired, a hub route reachable
   without the right token.
 - The web app's passkey lock on the position history ([docs/hub-api.md
-  §2.6](docs/hub-api.md#26-passkeys-of-the-web-app)): a browser's token reading it without
+  §2.7](docs/hub-api.md#27-passkeys-of-the-web-app)): a browser's token reading it without
   a passkey check, a passkey enrolled outside the minutes after pairing, a step-up token
   used by another device or after it expired, or a code a browser minted pairing a device
   that reads it.

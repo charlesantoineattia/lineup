@@ -1,5 +1,5 @@
 /**
- * Passkeys (docs/hub-api.md §2.6): this browser's lock on the position history. Enrolled
+ * Passkeys (docs/hub-api.md §2.7): this browser's lock on the position history. Enrolled
  * only in the minutes after pairing; a check gives a step-up token the history route asks for.
  */
 

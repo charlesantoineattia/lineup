@@ -28,7 +28,7 @@ export type HubErrorCode =
   | 'proposal_changed'
   | 'busy'
   | 'answered'
-  // Passkeys and the position history (§2.6).
+  // Passkeys and the position history (§2.7).
   | 'passkey_required'
   | 'no_passkey'
   | 'untrusted_pairing'

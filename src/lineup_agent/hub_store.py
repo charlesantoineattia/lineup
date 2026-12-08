@@ -567,7 +567,7 @@ class HubStore:
                     pending.append(child)
         return known == 1
 
-    # --- Passkeys of the web app (API §2.6) ------------------------------------------
+    # --- Passkeys of the web app (API §2.7) ------------------------------------------
 
     def enrollment_open(self, device_id: str) -> bool:
         """The device is a live web app still inside its enrollment window."""

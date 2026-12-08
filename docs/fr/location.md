@@ -1,6 +1,6 @@
 ---
 source: docs/location.md
-source-sha256: 071b3a92137eecbbaf9dfbe5e67af552a1758d0d0d3324264a8e3757761e324c
+source-sha256: 266fffefb5b92e4613f6166212643d51f022dedad51583e2f70eb951ba69f924
 ---
 
 # Où vous êtes
@@ -79,7 +79,7 @@ navigateur ni par l'app.
   verrouillée jusqu'au déverrouillage. WhatsApp, Telegram et l'app du téléphone répondent
   comme avant.
 
-Comment ça marche, pour les développeurs : [hub-api.md §2.6](../hub-api.md#26-passkeys-of-the-web-app).
+Comment ça marche, pour les développeurs : [hub-api.md §2.7](../hub-api.md#27-passkeys-of-the-web-app).
 
 Rien d'autre ne les lit : ni la mémoire, ni les notes, ni le journal que lit la revue de nuit
 (une demande qui a lu votre position ne garde que le nom de ses outils).

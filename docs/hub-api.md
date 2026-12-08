@@ -47,22 +47,22 @@ Every error is `{"detail": string, "code": string, "field"?: string}`.
 |---|---|---|
 | 400 | `bad_request` | Malformed JSON, unknown query value |
 | 401 | `unauthorized` | Missing, unknown or revoked token |
-| 403 | `forbidden` | The token's kind may not call this route (§2.1), a passkey route called by a native app, or a passkey ceremony from another address than the hub's (§2.6) |
-| 403 | `passkey_required` | The position history from a browser without a live step-up token (§2.6) |
-| 403 | `no_passkey` | The position history from a browser that has no passkey (§2.6) |
-| 403 | `untrusted_pairing` | The position history from a native app paired with a browser's code (§2.6) |
+| 403 | `forbidden` | The token's kind may not call this route (§2.1), a passkey route called by a native app, or a passkey ceremony from another address than the hub's (§2.7) |
+| 403 | `passkey_required` | The position history from a browser without a live step-up token (§2.7) |
+| 403 | `no_passkey` | The position history from a browser that has no passkey (§2.7) |
+| 403 | `untrusted_pairing` | The position history from a native app paired with a browser's code (§2.7) |
 | 404 | `not_found` | Unknown route or id, or the feature is not configured or turned off (§2.5) |
 | 409 | `not_set_up` | A feature the app cannot turn on: `missing` says what to do on the server (§2.5) |
-| 409 | `enrollment_closed` | A passkey enrolled outside the minutes after pairing, or a second one (§2.6) |
-| 409 | `challenge_expired` | A passkey answer with no live challenge: expired, already used, or never asked (§2.6) |
-| 409 | `no_passkey` | Passkey check options asked by a browser with no passkey for this address (§2.6) |
-| 409 | `needs_domain`, `needs_https` | A passkey ceremony on a hub reached by an IP address, or over plain http (§2.6) |
+| 409 | `enrollment_closed` | A passkey enrolled outside the minutes after pairing, or a second one (§2.7) |
+| 409 | `challenge_expired` | A passkey answer with no live challenge: expired, already used, or never asked (§2.7) |
+| 409 | `no_passkey` | Passkey check options asked by a browser with no passkey for this address (§2.7) |
+| 409 | `needs_domain`, `needs_https` | A passkey ceremony on a hub reached by an IP address, or over plain http (§2.7) |
 | 409 | `ambiguous_note` | The hub would sign a handoff whose front matter a computer could read otherwise than the apps: a field twice, a line starting with `---` that is not exactly `---`, or a signed field whose spaces differ (§6). Fixed on a computer |
 | 412 | `changed_elsewhere` | `If-Match` does not match. The body also carries `current` (the item as it is now) |
 | 413 | `too_large` | Body over the route's limit |
 | 422 | `invalid` | Validation. `field` names the field when there is one |
 | 428 | `precondition_required` | A route that only takes a write made against the version shown got no `If-Match` (`POST /handoffs/{id}/launch`) |
-| 429 | `rate_limited` | Pairing attempts, passkey checks (§2.6), with `Retry-After` |
+| 429 | `rate_limited` | Pairing attempts, passkey checks (§2.7), with `Retry-After` |
 | 500 | `internal` | An error the server did not plan for (logged on the server) |
 | 502 | `upstream` | GitHub or another service did not answer |
 | 503 | `disabled` | A feature that needs a setting which is not set (push notifications) |
@@ -135,12 +135,12 @@ One bearer token per device: `Authorization: Bearer hub_<43 url-safe characters>
   so, and a request carrying `Origin` or the Fetch metadata headers (`Sec-Fetch-Mode`,
   `Sec-Fetch-Site`), which every browser sends and no script can leave out, is one
   whatever its body says. Anything else is `native`. A web device reads past positions
-  only after a passkey check (§2.6).
+  only after a passkey check (§2.7).
 - A code is **trusted** when the agent minted it, or an `app` device that is native and
   itself paired with a trusted code; a browser's code never is. The device a code pairs
   inherits it (`trusted`). Only a trusted device reads past positions, and only a trusted
   web device may enroll a passkey: a stolen web session cannot pair a native app, or a
-  browser of its own, to read them (§2.6).
+  browser of its own, to read them (§2.7).
 
 ### 2.3 Devices
 
@@ -173,7 +173,7 @@ Device = {
 
 `paired_by` is the id of the device that minted the code this one paired with, or
 `agent` (a code from `AGENT_API_TOKEN` or the pairing tool). `client`, `trusted` and
-`passkeys` (how many it enrolled): §2.2 and §2.6. Revoking a device deletes its passkeys.
+`passkeys` (how many it enrolled): §2.2 and §2.7. Revoking a device deletes its passkeys.
 
 ### 2.4 About the hub
 
@@ -1869,9 +1869,9 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `GET /kb/graph`, `GET /kb/notes/{id}`, `GET /kb/search` | `app` | §14 |
 | `GET /location/zones`, `POST /location/zones`, `PUT`/`DELETE /location/zones/{id}` | `app` | §15 |
 | `PUT /location`, `DELETE /location`, `POST /location/transitions` | `app` | §15 |
-| `GET /location/history`, `GET`/`PUT /location/settings` | `app` (the history: a passkey check from a browser) | §15, §2.6 |
-| `GET /passkeys`, `GET /passkeys/me`, `DELETE /passkeys/enrollment`, `DELETE /passkeys/{id}` | `app` | §2.6 |
-| `POST /passkeys/registration-options`, `POST /passkeys`, `POST /passkeys/assertion-options`, `POST /passkeys/step-up` | `app`, web | §2.6 |
+| `GET /location/history`, `GET`/`PUT /location/settings` | `app` (the history: a passkey check from a browser) | §15, §2.7 |
+| `GET /passkeys`, `GET /passkeys/me`, `DELETE /passkeys/enrollment`, `DELETE /passkeys/{id}` | `app` | §2.7 |
+| `POST /passkeys/registration-options`, `POST /passkeys`, `POST /passkeys/assertion-options`, `POST /passkeys/step-up` | `app`, web | §2.7 |
 | `GET /location/tasks`, `POST /location/tasks`, `PUT`/`DELETE /location/tasks/{id}`, `PUT /location/tasks/{id}/enabled`, `POST /location/tasks/{id}/run` | `app` | §15 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |
 | `GET /notifications/{n}` | `app` | §11.2 |
@@ -2091,7 +2091,7 @@ Stay = {"start": instant, "end": instant, "latitude": 0.21, "longitude": -0.06, 
 - **Auth**: an `app` device, as every route of the app: `401` without a paired device's
   token (the agent's own token included), `403` for an `uploader`. `GET /location/history`
   also needs, from a browser, a passkey check of the last 5 minutes (`X-Hub-Step-Up`), and
-  from any device a trusted pairing (§2.6); a report from a device without that right is
+  from any device a trusted pairing (§2.7); a report from a device without that right is
   answered with what it sent only.
 - **Failures**: a body refused (`422`) is logged (`PUT /location refused: …`), and each
   position or transition kept is logged without its coordinates. A failed write of

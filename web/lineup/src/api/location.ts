@@ -2,7 +2,7 @@
  * Where the user is (docs/hub-api.md §15): the places the phone watches, the tasks the
  * assistant runs on arriving or leaving there, and how many days of positions the hub keeps.
  * The position history (`GET /location/history`) is read only with a step-up token from a
- * passkey check (`auth/passkey.ts`, §2.6), the web's lock in place of the native app's Face
+ * passkey check (`auth/passkey.ts`, §2.7), the web's lock in place of the native app's Face
  * ID: never cached, neither by react-query, the client's ETag copies nor the service worker.
  * Every route answers `404` while the hub's location is off.
  */

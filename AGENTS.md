@@ -120,7 +120,7 @@ src/lineup_agent/
                     as stays; tools/location.py and tools/place_names.py are its tools
   hub_passkeys.py   the web app's passkeys (WebAuthn): enrolled right after pairing only,
                     the check that gives the step-up token a browser needs to read past
-                    positions (docs/hub-api.md §2.6)
+                    positions (docs/hub-api.md §2.7)
   hub_backup.py     python -m lineup_agent.hub_backup: a consistent tar of
                     HUB_DIR (docs/hub.md); a new file kept there goes in FILES, REBUILT
                     or LEFT_OUT
