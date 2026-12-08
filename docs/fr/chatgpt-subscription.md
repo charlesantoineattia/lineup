@@ -1,6 +1,6 @@
 ---
 source: docs/chatgpt-subscription.md
-source-sha256: 6a96192dcbfaaa4cfb2d5aa9f24651b80b70f491bdc644c606182bb1d738aa96
+source-sha256: 3aa281ed17ab36ba4b404ade6a4ccbd3077270f2c85fbc4ecd9354eaab83e926
 ---
 
 # ChatGPT avec votre abonnement ChatGPT
@@ -11,7 +11,7 @@ source-sha256: 6a96192dcbfaaa4cfb2d5aa9f24651b80b70f491bdc644c606182bb1d738aa96
 | **Ce qu'il vous faut** | `LLM_PROVIDER=openai`, un abonnement ChatGPT qui comprend Codex, la connexion par code d'appareil autorisée dans les réglages de sécurité de ChatGPT. L'agent télécharge Codex lui-même à son premier démarrage (environ 300 Mo de disque). Une clé d'API en plus est facultative. |
 | **Réglages** | `ENGINE=chatgpt-subscription`, `SUBSCRIPTION_MODEL`, `SUBSCRIPTION_DISPLAYS` ; le choix de modèle « chatgpt-subscription » de l'assistant d'installation, « Abonnement ChatGPT (Codex) » sur la page d'installation. |
 | **Vérifier que ça marche** | Le journal de démarrage dit qui répond à quoi, par exemple `engine: ChatGPT subscription (the plan's default) for every display, no API key for the rest` ; votre premier message reçoit en réponse une adresse et un code de connexion. |
-| **Vérifié** | L'installation du premier démarrage a été faite pour de vrai (Codex téléchargé depuis sa version GitHub, vérifié par rapport à son épinglage, `codex --version` depuis le volume de données, dans l'image sous Linux arm64 et sur macOS arm64), et un vrai Codex a été piloté par l'agent face à un remplaçant de l'API d'OpenAI : il n'a reçu que les outils de l'agent, en a lancé un par l'agent, et un appel au terminal venu du modèle a été refusé. Répondre avec un vrai abonnement et la vraie connexion ChatGPT : pas encore essayé, seulement la suite de tests, avec un remplaçant de Codex. |
+| **Vérifié** | L'installation du premier démarrage a été faite pour de vrai (Codex téléchargé depuis sa version GitHub, vérifié par rapport à son épinglage, `codex --version` depuis le volume de données, dans l'image sous Linux arm64 et sur macOS arm64), et un vrai Codex a été piloté par l'agent face à un remplaçant de l'API d'OpenAI : il n'a reçu que les outils de l'agent, en a lancé un par l'agent, et un appel au terminal venu du modèle a été refusé. Répondre avec un vrai abonnement et la vraie connexion ChatGPT : pas encore essayé, seulement la suite de tests, avec un remplaçant de Codex. La recherche web hébergée de Codex et l'image jointe : seulement la suite de tests. |
 
 Avec `ENGINE=chatgpt-subscription`, les réponses sont écrites par
 [Codex](https://developers.openai.com/codex), qui tourne dans l'agent, connecté à votre
@@ -20,7 +20,10 @@ crédit d'API. Ça marche comme [Claude avec votre abonnement Claude](subscripti
 mêmes réglages pour l'endroit où il répond, le même relais par l'API, les mêmes règles pour
 les outils de l'agent.
 
-C'est éteint par défaut et n'existe qu'avec `LLM_PROVIDER=openai`.
+C'est éteint par défaut et n'existe qu'avec `LLM_PROVIDER=openai`. Codex peut aussi être le
+codeur des [tâches de code](../jobs.md#codex-in-the-coder), avec le même abonnement, où il lance
+librement des commandes dans son propre conteneur : un réglage à part (`JOBS_ENGINE=codex`)
+et une connexion à part.
 
 ## Ce que vous gagnez et ce que vous perdez
 
@@ -30,7 +33,9 @@ C'est éteint par défaut et n'existe qu'avec `LLM_PROVIDER=openai`.
 | Délai avant le début d'une réponse | une seconde ou deux | quelques secondes de plus : un processus Codex démarre à chaque échange |
 | Bon pour | tout, la voix comprise | une discussion, un point du matin ; lent pour un assistant vocal |
 | Un fichier que vous envoyez (PDF, photo) | lu | pas lu : l'API prend cet échange, s'il y a une clé |
-| Recherche sur le web, scans lus par le modèle | comme réglé | ceux de l'API, ou aucun sans clé : Codex ne lance ici aucun outil à lui |
+| Recherche sur le web | comme réglé | la recherche hébergée de Codex, dans un échange qui ne voit que la recherche ; les résultats de DuckDuckGo rédigés par l'API quand l'abonnement ne peut pas la prendre |
+| Une image que le serveur montre au modèle (une photo de caméra) | lue | jointe au message de Codex |
+| Scans lus par le modèle | comme réglé | ceux de l'API, ou aucun sans clé |
 | Limites | votre crédit d'API | les limites de votre abonnement, partagées avec votre propre usage de Codex |
 
 **Conditions.** C'est votre propre abonnement, utilisé par votre propre agent, pour
@@ -106,7 +111,9 @@ de Codex est coupée.
 
 ## Ce que Codex a le droit de faire ici
 
-Rien de lui-même. Il sert de modèle, et rien de plus :
+Rien qui tourne sur votre serveur. Il sert de modèle, avec ce que Claude Code reçoit sur un
+abonnement Claude et rien de plus (toute la comparaison, le codeur compris :
+[jobs.md](../jobs.md#what-claude-and-codex-can-do-as-the-assistant-and-as-the-coder)) :
 
 - Chacun de ses propres outils est coupé par la configuration avec laquelle il démarre :
   terminal et exécution de commandes, modification de fichiers et correctifs, images,
@@ -114,6 +121,13 @@ Rien de lui-même. Il sert de modèle, et rien de plus :
   contrôle de l'ordinateur, compétences et leurs instructions, fichiers de projet
   (`AGENTS.md`) et serveurs MCP. Son bac à sable est en lecture seule et il démarre dans un
   dossier vide créé pour l'échange et supprimé ensuite.
+- Deux tâches du serveur lui-même reçoivent l'équivalent de celles de Claude Code : le
+  `web_search` de l'agent lance Codex avec sa recherche web hébergée allumée (OpenAI la fait
+  tourner ; l'échange ne voit que la recherche, déjà vérifiée par les règles de l'agent, et
+  sa réponse compte comme du contenu web lu, comme avec Claude) ; et une image que le serveur
+  demande au modèle de décrire (une photo de caméra) est jointe au message de Codex. Une
+  recherche web dans tout autre échange arrête toujours l'échange et coupe l'abonnement. Un
+  PDF scanné à lire va toujours à l'API.
 - Les outils de l'agent lui parviennent comme les outils côté client de son serveur
   d'application : chaque appel revient à l'agent et passe par son registre d'outils, donc
   chaque règle s'applique comme avec l'API.
@@ -121,7 +135,8 @@ Rien de lui-même. Il sert de modèle, et rien de plus :
   l'agent (avec Codex 0.174.0, même `ls`, `pwd` ou `cat` demandaient), jamais à son propre
   relecteur automatique, et l'agent refuse chacune : rien ne tourne. Aucun serveur MCP n'est
   configuré. Un échange ne peut contenir que le message de l'utilisateur, les mots et la
-  réflexion de Codex, les outils de l'agent et un historique résumé ; tout autre élément (une
+  réflexion de Codex, les outils de l'agent et un historique résumé (et ses recherches, dans
+  un échange de recherche web) ; tout autre élément (une
   commande, un changement de fichier, un appel web ou MCP, un sous-agent, un genre qu'un
   Codex plus récent ajouterait) arrête l'échange dès qu'il commence. Dans les deux cas,
   l'abonnement est coupé jusqu'au redémarrage de l'agent : cela voudrait dire qu'on a proposé

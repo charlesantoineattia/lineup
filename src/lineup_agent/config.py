@@ -921,6 +921,11 @@ class Settings(BaseSettings):
     # LLM_PROVIDER=anthropic and its key). Reports reach the user as the agent's other
     # reports do (NTFY_URL, a chat): without a way to reach them there are no jobs.
     jobs_runner: Literal["off", "claude_code", "managed"] = "off"
+    # claude_code: who codes in the coder container. "claude", Claude Code on a Claude plan
+    # (CLAUDE_CODE_OAUTH_TOKEN); "codex", Codex on a ChatGPT plan (signed in once with a
+    # device code, the login kept in the coder's volume) or on JOBS_OPENAI_API_KEY. Also
+    # read by compose/coder.yml, which hands it to the coder.
+    jobs_engine: Literal["claude", "codex"] = "claude"
     # claude_code: where the coder container is (set by compose/coder.yml) and the secret
     # both share.
     coder_url: str | None = None
@@ -942,7 +947,8 @@ class Settings(BaseSettings):
     jobs_git_name: str | None = None
     jobs_git_email: str | None = None
     # claude_code: the coder's model, chosen by the agent per job from the request's
-    # complexity. managed: the model in agents/coder.md applies.
+    # complexity. managed: the model in agents/coder.md applies. With JOBS_ENGINE=codex a
+    # Claude model left here means Codex's own default for the plan.
     jobs_model_simple: str = "claude-sonnet-5-5"
     jobs_model_normal: str = "claude-opus-5-5"
     jobs_model_complex: str = "claude-fable-5-1"
@@ -1364,6 +1370,15 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
+    def _jobs_models_fit_the_engine(self) -> "Settings":
+        """Codex can't run a Claude model: one left from the defaults means Codex's own."""
+        if self.jobs_engine == "codex":
+            for name in ("jobs_model_simple", "jobs_model_normal", "jobs_model_complex"):
+                if getattr(self, name).startswith("claude-"):
+                    setattr(self, name, "")
+        return self
+
+    @model_validator(mode="after")
     def _memory_is_usable(self) -> "Settings":
         if self.memory_store == "github" and not (self.github_token and self.memory_repo):
             raise ValueError("MEMORY_STORE=github needs GITHUB_TOKEN and MEMORY_REPO")
@@ -1371,7 +1386,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _search_is_usable(self) -> "Settings":
-        native = self.llm_provider in WEB_SEARCH_PROVIDERS
+        # A ChatGPT plan searches with Codex's own hosted search (tools/web.py).
+        native = self.llm_provider in WEB_SEARCH_PROVIDERS or self.chatgpt_enabled
         if self.web_search_backend == "auto":
             self.web_search_backend = "native" if native else "duckduckgo"
         if not self.web_search_enabled:
@@ -1379,7 +1395,8 @@ class Settings(BaseSettings):
         if self.web_search_backend == "native" and not native:
             raise ValueError(
                 f"WEB_SEARCH_BACKEND=native needs a provider with its own search tool "
-                f"({', '.join(sorted(WEB_SEARCH_PROVIDERS))}), not {self.llm_provider}"
+                f"({', '.join(sorted(WEB_SEARCH_PROVIDERS))}) or ENGINE={CHATGPT_ENGINE}, "
+                f"not {self.llm_provider}"
             )
         if self.web_search_backend == "searxng" and not self.web_search_url:
             raise ValueError("WEB_SEARCH_BACKEND=searxng needs WEB_SEARCH_URL")
@@ -1390,7 +1407,7 @@ class Settings(BaseSettings):
         if not self.web_search_model:
             self.web_search_model = (
                 DEFAULT_ANTHROPIC_SEARCH_MODEL
-                if self.web_search_backend == "native"
+                if self.web_search_backend == "native" and self.llm_provider == ANTHROPIC
                 else self.llm_model
             )
         return self

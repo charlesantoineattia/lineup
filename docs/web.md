@@ -26,8 +26,8 @@ None needs an account, except a search engine with an API key if you pick one.
 
 | `WEB_SEARCH_BACKEND` | Needs | Notes |
 |---|---|---|
-| `auto` (default) | nothing | `native` with Anthropic, `duckduckgo` with the others. |
-| `native` | `LLM_PROVIDER=anthropic` | Anthropic's own search tool. |
+| `auto` (default) | nothing | `native` with Anthropic or a ChatGPT plan, `duckduckgo` with the others. |
+| `native` | `LLM_PROVIDER=anthropic`, or `ENGINE=chatgpt-subscription` | Anthropic's own search tool (Claude Code's on a Claude plan); on a ChatGPT plan, Codex's own hosted search, and DuckDuckGo's results answered by the API when the plan can't take a search. |
 | `duckduckgo` | nothing | No account. Best effort: it reads a web page that may change, and refuses many searches in a row. |
 | `searxng` | `WEB_SEARCH_URL`, or `compose/searxng.yml` and `SEARXNG_SECRET` | Your own search engine, no account anywhere. The dependable free choice. |
 | `brave` | `WEB_SEARCH_API_KEY` from brave.com/search/api | |

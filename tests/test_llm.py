@@ -225,6 +225,31 @@ def test_web_search_follows_the_provider(monkeypatch):
     assert "web_search" not in main.build_registry(settings, None, None, None).names()
 
 
+def test_a_chatgpt_plan_searches_with_codex_s_own_search(monkeypatch):
+    settings = provider_env(monkeypatch, LLM_PROVIDER="openai", ENGINE="chatgpt-subscription")
+    # Codex's own default model, not a Claude one.
+    assert (settings.web_search_backend, settings.web_search_model) == ("native", "")
+    assert "web_search" in main.build_registry(settings, None, None, None).names()
+    monkeypatch.delenv("ENGINE")
+    settings = provider_env(
+        monkeypatch, LLM_PROVIDER="openai", LLM_API_KEY="sk-test", LLM_MODEL="gpt-test"
+    )
+    assert settings.web_search_backend == "duckduckgo"
+
+
+def test_codex_as_the_coder_never_gets_a_claude_model(monkeypatch):
+    settings = provider_env(
+        monkeypatch, LLM_API_KEY="sk-test", JOBS_ENGINE="codex", JOBS_MODEL_COMPLEX="gpt-x"
+    )
+    assert (settings.jobs_model_simple, settings.jobs_model_normal) == ("", "")
+    assert settings.jobs_model_complex == "gpt-x"
+    monkeypatch.delenv("JOBS_ENGINE")
+    monkeypatch.delenv("JOBS_MODEL_COMPLEX")
+    settings = provider_env(monkeypatch, LLM_API_KEY="sk-test")
+    assert settings.jobs_engine == "claude"
+    assert settings.jobs_model_simple.startswith("claude-")
+
+
 def test_what_only_the_messages_format_knows_is_carried_as_well_as_chat_allows():
     image = {"type": "base64", "media_type": "image/png", "data": "aW1n"}
     history = [

@@ -14,6 +14,10 @@ they outrank the login, and Claude Code would bill the API instead of the subscr
 Claude Code's transcripts go to CLAUDE_CONFIG_DIR, on the /work volume, so a session can be
 resumed after a restart.
 
+With CODER_ENGINE=codex the jobs are Codex's instead (coder/codex.py): the same endpoints,
+events, folders and limits, on a ChatGPT plan or an OpenAI API key; Remote Control, the
+session list and the relay stay Claude Code's.
+
 With CODER_JOBS_REMOTE_CONTROL on, each job also shows in the Claude app, under the coder's
 Remote Control: the turn opens Remote Control on its own session (the SDK's "remote_control"
 control request, the one /remote-control sends in a terminal), and the next turns reattach
@@ -43,7 +47,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from coder import cleanup, remote_control
+from coder import cleanup, codex, remote_control
 from coder import sessions as claude_sessions
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -51,6 +55,9 @@ log = logging.getLogger("coder")
 
 RUNNING, IDLE, FAILED, STOPPED = "running", "idle", "failed", "stopped"
 QUEUED = "queued"
+# Who codes (JOBS_ENGINE in .env): Claude Code, or Codex (coder/codex.py).
+CLAUDE, CODEX = "claude", "codex"
+ENGINE = CODEX if os.environ.get("CODER_ENGINE", "").strip().lower() == CODEX else CLAUDE
 # Turns that run at once; the next ones wait their turn. Each one is a Claude Code process
 # plus whatever it starts (an npm ci takes 1 GB or more): too many at once can fill a small
 # server's memory and stop the whole host.
@@ -220,17 +227,21 @@ class Jobs:
             self._clients[job.id] = client
 
         remote = None
-        if JOBS_REMOTE_CONTROL and remote_control.ready():
+        if ENGINE == CLAUDE and JOBS_REMOTE_CONTROL and remote_control.ready():
             name = f"{remote_control.NAME} · {job.title}"[:80]
             remote = Remote(name=name, session=job.remote_session)
+        if ENGINE == CODEX:
+            turn = codex.run_turn(
+                prompt, job.cwd, job.session_id, keep, model=job.model, rules=house_rules()
+            )
+        else:
+            turn = run_turn(prompt, job.cwd, job.session_id, keep, model=job.model, remote=remote)
         try:
             # Released before a follow-up turn starts, so a waiting job goes first.
             async with self._slots:
                 job.status = RUNNING
                 self.save(job)
-                async for item in run_turn(
-                    prompt, job.cwd, job.session_id, keep, model=job.model, remote=remote
-                ):
+                async for item in turn:
                     if item["kind"] == "session":
                         job.session_id = item["text"]
                     elif item["kind"] == "remote":

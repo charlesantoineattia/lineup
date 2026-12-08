@@ -9,7 +9,10 @@ might ask for is refused; the agent's tools reach it as the app-server's "dynami
 whose calls come back here and run through the registry, so every guardrail applies
 exactly as on the API. If Codex ever asks to run a command or edit a file anyway, the turn
 is refused and the engine stays off until the agent restarts: something offered it a tool
-it must not have. It starts in an empty folder of its own, with an environment that holds
+it must not have. The server's own runs get what Claude Code's do (engine.BuiltinGuard),
+where nothing runs on the server: a web search run gets Codex's hosted web search (OpenAI
+runs it, and the run sees only the query), a run that looks at a picture gets the picture
+attached to its message. It starts in an empty folder of its own, with an environment that holds
 nothing of the agent's (no key, no token), and only the ChatGPT sign-in is accepted: an API
 key login is refused and turns the engine off.
 
@@ -117,6 +120,16 @@ APPROVALS = {
 # a file change, an MCP or web call, a sub-agent, a kind added in a later Codex) stops the
 # turn as soon as it starts and turns the engine off.
 ALLOWED_ITEMS = {"userMessage", "agentMessage", "reasoning", "dynamicToolCall", "contextCompaction"}
+# Claude Code's own tools a server run may ask for (engine.ClaudeCodeEngine's builtin), and
+# what stands for them here, running nothing on the server: WebSearch is Codex's hosted web
+# search (OpenAI runs it; the run sees only the query, as Claude's does); Read of a picture
+# is the picture attached to the message. Anything else (a PDF to read, WebFetch) goes to
+# the API.
+WEB_SEARCH = "WebSearch"
+READ = "Read"
+WEB_SEARCH_ITEM = "webSearch"
+LIVE_SEARCH = 'web_search="live"'
+PICTURES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 TURN_SECONDS = 600
 LOGIN_SECONDS = 15 * 60
 RPC_LIMIT = 64 * 1024 * 1024
@@ -327,11 +340,14 @@ class CodexEngine:
         files: dict[str, bytes] | None = None,
         max_fetches: int = 20,
     ) -> EngineTurn:
-        """builtin and files are Claude Code's (engine.ClaudeCodeEngine): Codex runs none
-        of its own tools here, so such a run goes to the API."""
-        self._check(builtin, files)
+        """builtin and files are Claude Code's (engine.ClaudeCodeEngine): WebSearch is
+        Codex's hosted search, Read of pictures the pictures attached; anything else goes to
+        the API."""
+        web = self._check(builtin, files)
         prompt = render_prompt(messages, prefix="")
-        return await self._run(system, prompt, tools.definitions(), call, max_turns, progress)
+        return await self._run(
+            system, prompt, tools.definitions(), call, max_turns, progress, web=web, files=files
+        )
 
     async def complete(
         self,
@@ -342,25 +358,35 @@ class CodexEngine:
         files: dict[str, bytes] | None = None,
         max_turns: int = 1,
     ) -> str:
-        self._check(builtin, files)
-        turn = await self._run(system, text, [], None, max_turns, None)
+        web = self._check(builtin, files)
+        turn = await self._run(system, text, [], None, max_turns, None, web=web, files=files)
         if not turn.text:
             raise SubscriptionUnavailable("no answer")
         return turn.text
 
-    def _check(self, builtin: Sequence[str], files: dict[str, bytes] | None) -> None:
+    def _check(self, builtin: Sequence[str], files: dict[str, bytes] | None) -> bool:
+        """Whether the run searches the web; refused when it needs what Codex can't do here
+        without running something."""
         if why := self.not_ready():
             raise why
         if not self.available:
             raise SubscriptionUnavailable("the engine is paused")
-        if builtin or files:
-            raise SubscriptionUnavailable("Codex runs none of its own tools here")
+        if other := set(builtin) - {WEB_SEARCH, READ}:
+            raise SubscriptionUnavailable(f"Codex has nothing here for {sorted(other)}")
+        if READ in builtin and not files:
+            raise SubscriptionUnavailable("Codex has no file to read here")
+        if files and not all(Path(name).suffix.lower() in PICTURES for name in files):
+            raise SubscriptionUnavailable("Codex reads only pictures here")
+        return WEB_SEARCH in builtin
 
-    def _argv(self) -> list[str]:
+    def _argv(self, web: bool = False) -> list[str]:
+        settings = [
+            LIVE_SEARCH if web and item.startswith("web_search=") else item for item in CONFIG
+        ]
+        flags = [arg for item in settings for arg in ("-c", item)]
         if self._command is not None:
-            return self._command()
+            return [*self._command(), *flags]
         assert self._program is not None and self._program.path is not None
-        flags = [arg for item in CONFIG for arg in ("-c", item)]
         return [str(self._program.path), "app-server", *flags]
 
     def _env(self) -> dict[str, str]:
@@ -374,10 +400,10 @@ class CodexEngine:
         }
 
     @contextlib.asynccontextmanager
-    async def _codex(self, folder: Path, seconds: float):
+    async def _codex(self, folder: Path, seconds: float, *, web: bool = False):
         self._home.mkdir(parents=True, exist_ok=True, mode=0o700)
         process = await asyncio.create_subprocess_exec(
-            *self._argv(),
+            *self._argv(web),
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
@@ -418,6 +444,9 @@ class CodexEngine:
         call: ToolCall | None,
         max_turns: int,
         progress: Progress | None,
+        *,
+        web: bool = False,
+        files: dict[str, bytes] | None = None,
     ) -> EngineTurn:
         if not self.signed_in:
             raise await self.sign_in()
@@ -425,8 +454,16 @@ class CodexEngine:
         runs.mkdir(parents=True, exist_ok=True)
         folder = Path(tempfile.mkdtemp(prefix="run-", dir=runs))
         state = _Turn(progress)
+        allowed = ALLOWED_ITEMS | ({WEB_SEARCH_ITEM} if web else set())
+        given: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
         try:
-            async with self._codex(folder, self._turn_seconds) as codex:
+            for name, data in (files or {}).items():
+                # Named by the code, in the run's folder: attached to the message by the
+                # app-server, never opened by a tool of Codex's.
+                picture = folder / f"picture-{len(given)}{Path(name).suffix.lower()}"
+                picture.write_bytes(data)
+                given.append({"type": "localImage", "path": str(picture)})
+            async with self._codex(folder, self._turn_seconds, web=web) as codex:
                 await self._account(codex)
                 started = await codex.call(
                     "thread/start",
@@ -455,15 +492,13 @@ class CodexEngine:
                 outcome: dict[str, Any] = {}
 
                 async def on_message(message: dict[str, Any]) -> None:
-                    await self._take(codex, message, state, call, max_turns, thread, outcome)
+                    await self._take(
+                        codex, message, state, call, max_turns, thread, outcome, allowed
+                    )
                     if "turn" in outcome:
                         done.set()
 
-                await codex.call(
-                    "turn/start",
-                    {"threadId": thread, "input": [{"type": "text", "text": prompt}]},
-                    on_message,
-                )
+                await codex.call("turn/start", {"threadId": thread, "input": given}, on_message)
                 while not done.is_set():
                     message = await codex.read()
                     await on_message(message)
@@ -501,6 +536,7 @@ class CodexEngine:
         max_turns: int,
         thread: str,
         outcome: dict[str, Any],
+        allowed: set[str] = ALLOWED_ITEMS,
     ) -> None:
         method = str(message.get("method") or "")
         params = message.get("params") if isinstance(message.get("params"), dict) else {}
@@ -523,7 +559,7 @@ class CodexEngine:
         if method in {"item/started", "item/completed"}:
             item = params.get("item") or {}
             kind = item.get("type")
-            if kind not in ALLOWED_ITEMS:
+            if kind not in allowed:
                 codex.stop_now = True
                 self._broken = True
                 log.error("Codex started a %s item: turn stopped, engine off", kind)

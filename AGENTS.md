@@ -182,7 +182,8 @@ compose/                 one Compose file per optional container or way to reach
                          remote browser (tools/browser.py, tools/vpn.py,
                          tools/home_exit.py, docs/browser.md)
 coder/                   the coder container (its own image, compose/coder.yml): Claude
-                         Code for the coding jobs; agents/coder.md holds its house rules,
+                         Code for the coding jobs, or Codex with JOBS_ENGINE=codex
+                         (coder/codex.py); agents/coder.md holds its house rules,
                          environments/coder.yaml the Managed Agents sandbox
 clients/session_upload/  the session uploader each computer runs as a Claude Code hook
                          (standard library, Python 3.9+, ruff's target py39 there)
@@ -448,7 +449,10 @@ the `subscription` extra installed.
 starts Codex's app-server per turn with every tool of its own switched off (`CONFIG`) and
 hands it the agent's tools as dynamic tools, which come back through the same
 `Agent._run_tool`. Codex asking to run a command or edit a file turns the engine off: never
-allow one. Its tests run `tests/fake_codex.py` in place of the app-server.
+allow one. Claude Code's `builtin` map to what runs nothing on the server: `WebSearch` to
+Codex's hosted search (`web_search="live"` and `webSearch` items, in that run only), `Read`
+of pictures to `localImage` input; anything else raises `SubscriptionUnavailable`. Its tests
+run `tests/fake_codex.py` in place of the app-server.
 
 ## Adding an outdoor activity
 

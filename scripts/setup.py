@@ -1475,8 +1475,8 @@ def ask_jobs(p: Prompter, env: dict[str, str]) -> None:
         return
     p.say("\n# Coding jobs, for people who code (docs/jobs.md)")
     p.say("  Ask the assistant for a fix or a feature on one of your GitHub repositories:")
-    p.say("  Claude Code does it in a container of its own, on your Claude subscription,")
-    p.say(f"  opens a pull request and reports {where}. Needs a Claude plan and GitHub.")
+    p.say("  Claude Code (or Codex) does it in a container of its own, on your plan,")
+    p.say(f"  opens a pull request and reports {where}. Needs a Claude or ChatGPT plan, GitHub.")
     env["JOBS_RUNNER"] = "claude_code"
     env["CODER_TOKEN"] = secrets.token_urlsafe(32)
     p.say("  The coder can touch what its GitHub token can: make a fine-grained one, limited")
@@ -1487,7 +1487,13 @@ def ask_jobs(p: Prompter, env: dict[str, str]) -> None:
         env["JOBS_GIT_NAME"] = name
     if email := p.ask("Email on the coder's commits (the one of your GitHub account)"):
         env["JOBS_GIT_EMAIL"] = email
-    if "CLAUDE_CODE_OAUTH_TOKEN" not in env:
+    if env.get("ENGINE") == CHATGPT and p.yes(
+        "Have Codex code, on your ChatGPT plan, instead of Claude Code?", True
+    ):
+        env["JOBS_ENGINE"] = "codex"
+        p.say("  Once the coder runs, sign it in on the server (a code to type in a browser):")
+        p.say("  scripts/dc exec coder python -m coder.codex login")
+    elif "CLAUDE_CODE_OAUTH_TOKEN" not in env:
         p.say("  The coder signs in to your Claude plan: on a computer with a browser, install")
         p.say("  Claude Code and run `claude setup-token` (the token is valid a year).")
         if token := p.secret("Token from `claude setup-token`"):
@@ -1705,6 +1711,7 @@ GROUPS = [
         "Coding jobs and the nightly review (docs/jobs.md, docs/review.md)",
         [
             "JOBS_RUNNER",
+            "JOBS_ENGINE",
             "CODER_TOKEN",
             "JOBS_GITHUB_TOKEN",
             "JOBS_GIT_NAME",
@@ -2127,7 +2134,8 @@ def closing(
             ("LLM_API_KEY", provider not in KEYLESS and "ENGINE" not in env),
             (
                 "CLAUDE_CODE_OAUTH_TOKEN",
-                env.get("ENGINE") == "subscription" or "JOBS_RUNNER" in env,
+                env.get("ENGINE") == "subscription"
+                or ("JOBS_RUNNER" in env and env.get("JOBS_ENGINE") != "codex"),
             ),
             ("JOBS_GITHUB_TOKEN", "JOBS_RUNNER" in env),
             ("TELEGRAM_CHAT_IDS", "TELEGRAM_BOT_TOKEN" in env),
