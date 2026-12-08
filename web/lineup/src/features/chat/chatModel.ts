@@ -1,6 +1,7 @@
 /** What the chat screen shows, from what the hub sent: pure functions, tested alone. */
 
 import type { CardItem, ChatMessage, ReadKind } from '../../api/chat';
+import { locale } from '../../shared/i18n';
 import { chatCopy } from './copy';
 
 export const MAX_FILES = 4;
@@ -73,7 +74,10 @@ export function statusWord(status: CardItem['status']): string {
 
 export function size(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} ${chatCopy.sizes.kb}`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} ${chatCopy.sizes.mb}`;
+  const megabytes = new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+    bytes / (1024 * 1024),
+  );
+  return `${megabytes} ${chatCopy.sizes.mb}`;
 }
 
 /** Why these files cannot go with one message, or null. */

@@ -180,7 +180,7 @@ function ChoiceView({ message, onAnswer }: { message: ChatMessage; onAnswer: (id
           {chatCopy.choice.send}
         </button>
       ) : null}
-      {answered ? <p className="t-caption t-secondary">{`${chatCopy.choice.answered} : ${answered.join(', ')}`}</p> : null}
+      {answered ? <p className="t-caption t-secondary">{chatCopy.choice.answered(answered.join(', '))}</p> : null}
     </fieldset>
   );
 }

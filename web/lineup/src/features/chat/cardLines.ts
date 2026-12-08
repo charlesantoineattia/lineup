@@ -31,10 +31,10 @@ export interface CardPages {
   autonomy?: Autonomy | undefined;
 }
 
-const copy = chatCopy.profile;
 const line = (text: string, waits = false): CardLine => ({ text, waits });
 
 export function cardLine(screen: AssistantScreen, pages: CardPages): CardLine | null {
+  const copy = chatCopy.profile;
   switch (screen) {
     case 'portrait': {
       const page = pages.portrait;

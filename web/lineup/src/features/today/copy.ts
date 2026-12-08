@@ -2,12 +2,11 @@
 
 import type { AttentionReason } from '../../api/overview';
 import { assistantName } from '../../shared/assistant';
-
-const plural = (n: number, one: string, other: string) => (Math.abs(n) < 2 ? one : other);
+import { localized, pluralEn, pluralFr } from '../../shared/i18n';
 
 export type TodaySectionId = 'running' | 'attention' | 'news' | 'sinceYesterday' | 'today' | 'resume' | 'ready';
 
-export const todayCopy = {
+const fr = {
   title: 'Aujourd’hui',
 
   sentence: {
@@ -81,9 +80,9 @@ export const todayCopy = {
   },
 
   ready: {
-    prs: (n: number) => `${n} ${plural(n, 'PR prête à fusionner', 'PR prêtes à fusionner')}`,
-    issues: (n: number) => `${n} ${plural(n, 'issue mise à jour', 'issues mises à jour')}`,
-    other: (n: number) => `${n} ${plural(n, 'autre élément prêt', 'autres éléments prêts')}`,
+    prs: (n: number) => `${n} ${pluralFr(n, 'PR prête à fusionner', 'PR prêtes à fusionner')}`,
+    issues: (n: number) => `${n} ${pluralFr(n, 'issue mise à jour', 'issues mises à jour')}`,
+    other: (n: number) => `${n} ${pluralFr(n, 'autre élément prêt', 'autres éléments prêts')}`,
     show: 'Afficher',
     hide: 'Masquer',
   },
@@ -127,7 +126,7 @@ export const todayCopy = {
       done: 'C’est prêt.',
       stop: 'Arrêter',
       all: 'Voir les minuteurs',
-      others: (n: number) => `et ${n} ${plural(n, 'autre', 'autres')}`,
+      others: (n: number) => `et ${n} ${pluralFr(n, 'autre', 'autres')}`,
     },
     cooking: {
       kicker: 'Reprendre pas à pas',
@@ -149,3 +148,139 @@ export const todayCopy = {
     },
   },
 };
+
+const en: typeof fr = {
+  title: 'Today',
+
+  sentence: {
+    none: 'Nothing is waiting for you.',
+    count: (n: number) => (n === 1 ? 'One thing is waiting for you.' : `${n} things are waiting for you.`),
+    checked: (time: string) => `Last checked at ${time}.`,
+    nextReminder: (when: string) => `Next reminder ${when}.`,
+    whenDay: (day: string, time: string) => `${day} at ${time}`,
+    whenDate: (date: string, time: string) => `on ${date} at ${time}`,
+  },
+
+  section: {
+    running: 'Running',
+    attention: 'To handle',
+    news: 'New',
+    sinceYesterday: 'Since yesterday',
+    today: 'Today',
+    resume: 'Resume',
+    ready: 'Ready',
+  },
+
+  reason: {
+    conflict_fix: 'Conflict to resolve',
+    ci_requeue: 'CI to rerun',
+    ci_fix: 'CI to fix',
+    changes_from_us: 'Changes requested',
+    unread_comment: 'New comment',
+    run_failed: 'Failed',
+    review_requested: 'Review requested',
+    due: 'To do',
+    needs_you: 'Waiting for your answer',
+    failed: 'Failing',
+    open_elsewhere: 'Open on another computer',
+    running: 'Running',
+    voted: 'New vote',
+    ci_green: 'CI green',
+    commented: 'New comment',
+    run_done: 'Done',
+    merged: 'Merged',
+    closed: 'Closed',
+    updated: 'Updated',
+    get estimated() {
+      return `${assistantName()} estimated your meals`;
+    },
+    merge: 'Ready to merge',
+  },
+
+  failure: {
+    github: 'Pull requests unavailable',
+    ado: 'Azure DevOps PRs unavailable',
+    notes: 'Reminders and handoffs unavailable',
+  },
+
+  meals: {
+    none: 'Nothing logged today',
+    summary: (meals: number, protein: number) =>
+      `${meals} ${pluralEn(meals, 'meal', 'meals')} · ${protein} g protein`,
+    protein: 'Protein',
+    energy: 'Energy',
+    photo: 'Meal photo',
+    gauge: (label: string, value: string, unit: string, low: string, high: string, band: string) =>
+      `${label}, ${value} ${unit}, ${band} of ${low} to ${high}.`,
+    under: 'under the target',
+    within: 'within the target',
+    over: 'over the target',
+  },
+
+  workout: {
+    last: (day: string, session: string) => `Last session: ${day} · ${session}`,
+    lastUndated: (session: string) => `Last session: ${session}`,
+  },
+
+  ready: {
+    prs: (n: number) => `${n} ${pluralEn(n, 'PR ready to merge', 'PRs ready to merge')}`,
+    issues: (n: number) => `${n} ${pluralEn(n, 'issue updated', 'issues updated')}`,
+    other: (n: number) => `${n} ${pluralEn(n, 'other item ready', 'other items ready')}`,
+    show: 'Show',
+    hide: 'Hide',
+  },
+
+  task: {
+    by: (agent: string) => `By ${agent}`,
+    now: 'now',
+  },
+
+  session: {
+    when: (age: string, machine: string) => `${age} · ${machine}`,
+  },
+
+  running: {
+    since: (elapsed: string) => `for ${elapsed}`,
+  },
+
+  empty: 'Nothing here yet.',
+
+  hero: {
+    label: 'Featured in Perso',
+    resume: 'Resume',
+    start: 'Start',
+    step: (step: number, steps: number) => `step ${step} of ${steps}`,
+    run: {
+      kicker: 'Session in progress',
+      title: (session: string) => `Resume · ${session}`,
+    },
+    timer: {
+      kicker: 'Timer',
+      ringing: 'Timer done',
+      done: 'It’s ready.',
+      stop: 'Stop',
+      all: 'See timers',
+      others: (n: number) => `and ${n} ${pluralEn(n, 'other', 'others')}`,
+    },
+    cooking: {
+      kicker: 'Resume step by step',
+    },
+    meal: {
+      kicker: 'Food journal',
+      title: (moment: string) => `${moment}?`,
+      subtitle: 'Nothing logged for this meal.',
+      text: 'Log a meal',
+    },
+    next: {
+      kicker: 'Next session',
+      title: (session: string, estimate: string) => `${session} · ${estimate}`,
+    },
+    moment: {
+      breakfast: 'Breakfast',
+      lunch: 'Lunch',
+      dinner: 'Dinner',
+    },
+  },
+};
+
+export const todayCopy = localized({ fr, en });
