@@ -20,6 +20,11 @@ LINEUP_ID_PREFIX = lineup
 LINEUP_LINK_HOST = lineup-agent.tech
 LINEUP_UNIVERSAL_LINKS = NO
 
+// The publisher's site, whose /docs/privacy/ and /docs/support/ pages (and /fr/docs/… in
+// French) Réglages › À propos links to. The App Store asks for a privacy policy inside the
+// app (guideline 5.1.1(i)). Empty hides the two links.
+LINEUP_SITE_HOST = lineup-agent.tech
+
 // Optional: the assistant's name as a synonym of the app's name for Siri, so "Dis Siri,
 // demande à <name>" works like "… à Lineup" (Config/assistant-name.sh, INAlternativeAppNames).
 // Siri reads it from the Info.plist, so it is fixed per build; empty leaves it out.

@@ -169,6 +169,21 @@ struct AboutSettings: View {
                 SettingsFooter(SettingsCopy.string("settings.about.diagnostic.footer"))
             }
 
+            if let privacy = SettingsAppInfo.sitePage("privacy"), let support = SettingsAppInfo.sitePage("support") {
+                Section {
+                    Link(destination: privacy) {
+                        Label(AboutCopy.string("about.privacy"), systemImage: "hand.raised")
+                    }
+                    .accessibilityIdentifier("settings.about.privacy")
+                    Link(destination: support) {
+                        Label(AboutCopy.string("about.support"), systemImage: "questionmark.circle")
+                    }
+                    .accessibilityIdentifier("settings.about.support")
+                } footer: {
+                    SettingsFooter(AboutCopy.string("about.data.footer"))
+                }
+            }
+
             if model.mode.isDemo {
                 LeaveDemoSection()
             } else if model.pairing != .unpaired {

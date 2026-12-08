@@ -1,0 +1,42 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "about.data.footer" : {
+      "comment" : "en: Lineup sends your data to your hub only. Your hub passes what you ask on to the AI model provider you chose there, with your own account.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup n’envoie tes données qu’à ton hub. Ton hub transmet ce que tu demandes au fournisseur de modèle d’IA que tu y as choisi, avec ton propre compte."
+          }
+        }
+      }
+    },
+    "about.privacy" : {
+      "comment" : "en: Privacy policy",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique de confidentialité"
+          }
+        }
+      }
+    },
+    "about.support" : {
+      "comment" : "en: Help and contact",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aide et contact"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

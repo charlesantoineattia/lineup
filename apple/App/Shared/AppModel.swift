@@ -376,7 +376,7 @@ final class AppModel {
 
     // MARK: Demo mode
 
-    /// "Essayer sans hub" on the first screen: the app restarts on the fixtures, labelled as a
+    /// "Essayer la démo" on the first screen: the app restarts on the fixtures, labelled as a
     /// demo, and stays there across launches until the person leaves it. Under `-HubMock 1` the
     /// app already runs on the fixtures, so the button only closes the onboarding.
     func enterDemo() {

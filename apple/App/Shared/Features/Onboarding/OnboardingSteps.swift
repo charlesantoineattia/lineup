@@ -153,7 +153,7 @@ struct SymbolTile: View {
 
 struct WelcomeStep: View {
     let next: () -> Void
-    /// "Essayer sans hub": the app on sample data, for App Review and for anyone without a hub.
+    /// "Essayer la démo": the app on sample data, for App Review and for anyone without a hub.
     let tryDemo: () -> Void
 
     var body: some View {

@@ -30,6 +30,12 @@ EOF
   exit 1
 fi
 
+# A build for the App Store is installed by everyone: a name set here would be a Siri name of
+# the app for all of them, and would sit in the binary. Each user's hub names its assistant.
+if [ -n "${LINEUP_ASSISTANT_NAME:-}" ]; then
+  echo "warning: LINEUP_ASSISTANT_NAME is set (workflow ${CI_WORKFLOW:-?}): it becomes a Siri name of the app for everyone who installs this build. Leave it out of a workflow that builds for the App Store." >&2
+fi
+
 team="${LINEUP_TEAM_ID:?set LINEUP_TEAM_ID in the Xcode Cloud workflow environment}"
 
 cd "${CI_PRIMARY_REPOSITORY_PATH:?}/apple"
