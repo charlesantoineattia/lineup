@@ -30,10 +30,12 @@ import { commonCopy, errorMessage } from '../../shared/copy';
 import { agoAge, compactAge, dayKicker, elapsed, number, parseInstant } from '../../shared/format';
 import { bannerText, level, sourceName } from '../../shared/freshness';
 import { useNow } from '../../shared/hooks';
+import { useScreenKeys } from '../../shared/keys';
 import { inScope, useScope } from '../../shared/scope';
 import { useOverview } from '../../shared/useOverview';
 import { todayCopy, type TodaySectionId } from './copy';
 import { PersoHero } from './PersoHero';
+import { readsAsNews, rowKey, useNewsReads, type NewsReads } from './useNewsReads';
 import {
   ATTENTION_LIMIT,
   checkedAt,
@@ -60,7 +62,9 @@ export function TodayScreen() {
   const { scope } = useScope();
   const overview = useOverview();
   const now = useNow(30_000);
+  const reads = useNewsReads();
   const value = overview.data?.data;
+  useScreenKeys(({ key, mod, shift }) => (mod && !shift && key === 'z' ? reads.undoLast() : false));
 
   if (!value) {
     if (overview.error && isHubError(overview.error)) {
@@ -96,6 +100,7 @@ export function TodayScreen() {
       fetchedAt={overview.dataUpdatedAt}
       retry={() => void overview.refetch()}
       hero={<PersoHero lastWorkout={value.today.last_workout} />}
+      reads={reads}
     />
   );
 }
@@ -107,6 +112,7 @@ export function TodayContent({
   fetchedAt = 0,
   retry,
   hero = null,
+  reads,
 }: {
   overview: Overview;
   scope: Scope;
@@ -115,8 +121,11 @@ export function TodayContent({
   retry: () => void;
   /** The Perso hero card, shown outside Pro. */
   hero?: ReactNode;
+  /** « Marquer comme lu » and « Tout marquer lu » in « Nouveautés »; none without it. */
+  reads?: NewsReads;
 }) {
-  const overview = offeredOverview(served);
+  const offered = offeredOverview(served);
+  const overview = reads ? { ...offered, news: offered.news.filter((item) => !reads.hidden.has(rowKey(item))) } : offered;
   const layout = todayLayout(overview, scope, now);
   const sentence = todaySentence(overview, scope, checkedAt(overview, fetchedAt), now);
   const footer = footerSources(overview, scope);
@@ -163,16 +172,33 @@ export function TodayContent({
             ))}
           />
         );
-      case 'news':
+      case 'news': {
+        const news = inScope(overview.news, scope);
+        const readable = news.filter(readsAsNews);
+        const newsRow = (item: AttentionItem) => (
+          <TodayItemRow
+            key={`${item.kind}:${item.id}`}
+            item={item}
+            showsSpace={showsSpace}
+            asLastSeen={adoStale}
+            now={now}
+            onRead={reads && readsAsNews(item) ? () => reads.markRead(item) : undefined}
+            readSlot={reads !== undefined && readable.length > 0}
+          />
+        );
         return (
           <FoldedSection
             key={id}
             id="today-news"
             title={todayCopy.section.news}
-            items={inScope(overview.news, scope)}
-            render={row}
+            items={news}
+            render={newsRow}
+            action={
+              reads && readable.length > 0 ? { label: todayCopy.read.all, onClick: () => reads.markAllRead(readable) } : undefined
+            }
           />
         );
+      }
       case 'sinceYesterday':
         return (
           <FoldedSection
@@ -274,11 +300,17 @@ function TodayItemRow({
   showsSpace,
   asLastSeen,
   now,
+  onRead,
+  readSlot = false,
 }: {
   item: AttentionItem;
   showsSpace: boolean;
   asLastSeen: boolean;
   now: Date;
+  /** « Marquer comme lu », as a button at the row's end. */
+  onRead?: () => void;
+  /** Keeps the button's room on a row without it, so the ages of the section line up. */
+  readSlot?: boolean;
 }) {
   const status = itemStatus(item);
   const context: ContextPart[] = [];
@@ -304,6 +336,15 @@ function TodayItemRow({
       unread={item.unread}
       unreadFeminine={isFeminine(item)}
       capsules={item.host === 'ado' ? [commonCopy.source.ado] : []}
+      accessory={
+        onRead ? (
+          <button type="button" className="today-read" aria-label={todayCopy.read.action} title={todayCopy.read.action} onClick={onRead}>
+            <Icon name="envelopeOpen" size={16} />
+          </button>
+        ) : readSlot ? (
+          <span className="today-read" aria-hidden="true" />
+        ) : undefined
+      }
     />
   );
 }
@@ -333,12 +374,14 @@ function FoldedSection({
   items,
   render,
   before,
+  action,
 }: {
   id: string;
   title: string;
   items: AttentionItem[];
   render: (item: AttentionItem) => ReactNode;
   before?: ReactNode;
+  action?: { label: string; onClick: () => void };
 }) {
   const [unfolded, setUnfolded] = useState(false);
   const shown = unfolded ? items : items.slice(0, ATTENTION_LIMIT);
@@ -347,6 +390,7 @@ function FoldedSection({
     <ListSection
       id={id}
       title={title}
+      action={action}
       footer={
         more ? (
           <button

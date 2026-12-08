@@ -111,6 +111,25 @@ final class TodaySnapshots: XCTestCase {
         model.toasts.performAction()
     }
 
+    /// "Nouveautés" with "Tout marquer lu" at the end of its header, then pressed: its PR and
+    /// issue rows gone behind the undo toast, the handoff's run left.
+    func testNewsReadAll() async throws {
+        HubClock.pin(at: Fixtures.now)
+        let model = AppModel.preview()
+        await prepare(model, scope: .all)
+        let view = NavigationStack { RouteView(route: .today(.inbox)) }
+            .undoToast(model.toasts)
+            .lineupEnvironment(model)
+        try attach(view, named: "today-news", size: CGSize(width: 1280, height: 1100))
+        let actions = TodayActions(router: model.router, overview: model.overview, toasts: model.toasts, open: { model.router.showDetail($0) })
+        actions.markAllNewsRead(try XCTUnwrap(model.overview.state.value?.news))
+        XCTAssertEqual(model.overview.state.value?.news.map(\.kind), [.handoff])
+        XCTAssertEqual(model.toasts.current?.message, TodayCopy.string("today.toast.news_read"))
+        try attach(view, named: "today-news-read-all", size: CGSize(width: 1280, height: 1100))
+        // Nothing is sent from a picture.
+        model.toasts.performAction()
+    }
+
     /// The list column's real width (DESIGN §3.3: 320 to 380 pt), with the clock pinned on the
     /// fixtures' afternoon so the times of "Aujourd'hui" read as they will.
     func testListColumnWidth() async throws {

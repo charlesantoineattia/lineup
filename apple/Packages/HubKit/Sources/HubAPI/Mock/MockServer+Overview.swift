@@ -183,8 +183,11 @@ extension MockServer {
         return Set(newest.values.map(\.id))
     }
 
+    /// A run that succeeded, until it is acked ("Marquer comme lu").
     private func isRunNews(_ build: Build) -> Bool {
-        guard [.succeeded, .partiallySucceeded].contains(build.status), !build.stale, let ended = build.ended else {
+        guard [.succeeded, .partiallySucceeded].contains(build.status), !build.stale, build.ack == nil,
+            let ended = build.ended
+        else {
             return false
         }
         return db.clock.now.timeIntervalSince(ended) <= Self.runNews

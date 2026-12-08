@@ -547,6 +547,58 @@ struct MockHubClientTests {
         #expect(try await mock.send(Routes.Dev.activity()).issues.isEmpty)
     }
 
+    /// The fixtures' runs all ended hours ago: one of them succeeds now, so it is news.
+    private func mockWithRunNews() async throws -> (MockHubClient, Build) {
+        let mock = fixedMock()
+        let run = try #require(try await mock.send(Routes.Dev.activity()).builds.first { $0.status == .succeeded })
+        await mock.server.edit { db in
+            let now = db.clock.now
+            for index in db.dev.builds.indices where db.dev.builds[index].id == run.id {
+                db.dev.builds[index].ended = now.addingTimeInterval(-600)
+                db.dev.builds[index].ack = nil
+            }
+        }
+        return (mock, run)
+    }
+
+    @Test("Dev: \"Tout marquer lu\" reads the news' PRs and issues, acks its runs, skips unknown ids")
+    func newsRead() async throws {
+        let (mock, _) = try await mockWithRunNews()
+        let news = try await mock.send(Routes.overview()).news
+        let ids = { (kind: AttentionKind) in news.filter { $0.kind == kind }.map(\.itemID) }
+        let (prs, issues, builds) = (ids(.pr), ids(.issue), ids(.build))
+        #expect(!prs.isEmpty && !issues.isEmpty && !builds.isEmpty, "the fixtures' news holds each kind")
+
+        let read = try await mock.send(
+            Routes.Dev.markNewsRead(NewsReadRequest(prs: prs + ["nope"], issues: issues, builds: builds)))
+        #expect(read.prs.map(\.id) == prs, "an unknown id is skipped")
+        #expect(read.prs.allSatisfy { $0.unread == 0 && $0.changes.isEmpty })
+        #expect(read.issues.map(\.id) == issues)
+        #expect(read.builds.map(\.id) == builds)
+        #expect(read.builds.allSatisfy { $0.ack != nil })
+
+        let after = try await mock.send(Routes.overview()).news
+        #expect(!after.contains { [.pr, .issue, .build].contains($0.kind) }, "only handoffs and the like are left")
+        #expect(after.count == news.count - prs.count - issues.count - builds.count)
+
+        await #expect(throws: APIError.invalid(field: "builds", detail: "a list of at most 100 ids")) {
+            try await mock.send(Routes.Dev.markNewsRead(NewsReadRequest(builds: (0...100).map { "b\($0)" })))
+        }
+    }
+
+    @Test("Dev: a merged PR's read ends its record; a succeeded run acked leaves the news")
+    func readEndsMergedPR() async throws {
+        let (mock, run) = try await mockWithRunNews()
+        let news = try await mock.send(Routes.overview()).news
+        let ended = try #require(news.first { $0.kind == .pr && ($0.reason == .merged || $0.reason == .closed) })
+        _ = try await mock.send(Routes.Dev.markRead(pr: ended.itemID))
+        #expect(try await !mock.send(Routes.Dev.activity()).prs.contains { $0.id == ended.itemID })
+
+        let row = try #require(news.first { $0.kind == .build && $0.itemID == run.id })
+        _ = try await mock.send(Routes.Dev.ack(build: row.itemID))
+        #expect(try await !mock.send(Routes.overview()).news.contains { $0.id == row.id })
+    }
+
     @Test("Tasks: skip a repeating task, cancel a one-off, move a space")
     func tasks() async throws {
         let mock = fixedMock()

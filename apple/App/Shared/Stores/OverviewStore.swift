@@ -24,8 +24,8 @@ final class OverviewStore {
         /// "Reporter": to `on` (`YYYY-MM-DD HH:MM`).
         case reminderSnooze(on: String)
         case reminderDelete
-        /// A PR, an issue or a finished run of "Nouveautés": read. A run has no read route, so its
-        /// alert is acknowledged instead.
+        /// A PR, an issue or a finished run of "Nouveautés": read. A run is read by its ack, which
+        /// takes a succeeded run out of "Nouveautés".
         case markRead
         /// A failed pipeline run.
         case acknowledgeRun
@@ -193,6 +193,56 @@ final class OverviewStore {
             return .queued
         }
         pending[key]?.phase = .sent(clearsAfter: refreshes + 1)
+        await refresh()
+        return .sent
+    }
+
+    // MARK: "Tout marquer lu"
+
+    /// The rows of "Nouveautés" that "Tout marquer lu" reads: PRs, issues and runs. A handoff's
+    /// run keeps its own "Terminer".
+    static func readsInBulk(_ item: AttentionItem) -> Bool {
+        [.pr, .issue, .build].contains(item.kind)
+    }
+
+    /// Takes the rows away as read, behind one toast. Answers the rows taken: not the ones whose
+    /// read is already on its way.
+    @discardableResult
+    func hideNews(_ items: [AttentionItem]) -> [AttentionItem] {
+        let taken = items.filter { Self.readsInBulk($0) && canHide($0, for: .markRead) }
+        for item in taken { hide(item, for: .markRead) }
+        return taken
+    }
+
+    /// "Annuler" on the toast of "Tout marquer lu".
+    func unhideNews(_ items: [AttentionItem]) {
+        for item in items { unhide(item, for: .markRead) }
+    }
+
+    /// Reads the rows still waiting in one write (`POST /dev/news/read`, cut at the server's
+    /// limit). Offline, it waits in the outbox with the rows away; any other failure brings
+    /// every row back and throws.
+    @discardableResult
+    func sendNewsRead(_ items: [AttentionItem], label: String) async throws(APIError) -> WriteOutcome {
+        let waiting = items.filter { pending[PendingKey(itemID: $0.id, action: .markRead)]?.phase == .waiting }
+        guard !waiting.isEmpty else { return .sent }
+        let keys = waiting.map { PendingKey(itemID: $0.id, action: .markRead) }
+        for key in keys { pending[key]?.phase = .sending }
+        let ids = { (kind: AttentionKind) in waiting.filter { $0.kind == kind }.map(\.itemID) }
+        var queued: Outbox.Entry?
+        do {
+            for request in NewsReadRequest.batches(prs: ids(.pr), issues: ids(.issue), builds: ids(.build)) {
+                queued = try await repository.send(Routes.Dev.markNewsRead(request), label: label).queuedEntry ?? queued
+            }
+        } catch {
+            for key in keys { pending[key] = nil }
+            throw error
+        }
+        if let queued {
+            for key in keys { pending[key]?.phase = .queued(entryID: queued.id) }
+            return .queued
+        }
+        for key in keys { pending[key]?.phase = .sent(clearsAfter: refreshes + 1) }
         await refresh()
         return .sent
     }

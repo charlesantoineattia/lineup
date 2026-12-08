@@ -83,6 +83,10 @@ struct OrderTests {
         #expect(Outbox.sameItem("/dev/prs/ack-all", "/dev/prs/12/ack"), "a bulk route touches every PR")
         #expect(Outbox.sameItem("/dev/issues", "/dev/issues/7/read"))
         #expect(!Outbox.sameItem("/dev/issues", "/dev/prs/7/read"))
+        #expect(Outbox.sameItem("/dev/news/read", "/dev/prs/12/read"), "reading the news touches every PR")
+        #expect(Outbox.sameItem("/dev/issues/7/read", "/dev/news/read"))
+        #expect(Outbox.sameItem("/dev/news/read", "/dev/builds/b1/ack"))
+        #expect(!Outbox.sameItem("/dev/news/read", "/reminders/a/done"))
     }
 
     @Test("In the app, a new write goes after the queued ones")

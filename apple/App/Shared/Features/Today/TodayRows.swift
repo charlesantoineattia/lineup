@@ -285,6 +285,28 @@ struct TodayMealsCameraButton: View {
     }
 }
 
+/// "Tout marquer lu" at the end of the header of "Nouveautés" (and in the toolbar of its "Tout
+/// voir"), shown only while the section lists a PR, an issue or a run.
+struct TodayReadAllButton: View {
+    let items: [AttentionItem]
+    let actions: TodayActions
+
+    var body: some View {
+        let readable = TodayActions.readableNews(items)
+        if !readable.isEmpty {
+            Button(TodayCopy.string("today.action.read_all")) {
+                actions.markAllNewsRead(readable)
+            }
+            .buttonStyle(.borderless)
+            .font(.hub.sectionHeader)
+            .textCase(nil)
+            .foregroundStyle(Color.hub.tint)
+            .hubTouchTarget(width: false)
+            .help(TodayCopy.string("today.action.read_all"))
+        }
+    }
+}
+
 /// The tall row of "En cours" for what runs on this device: the workout, the timers, the
 /// cooking stepper, with a live countdown (the Now bar's data, DESIGN §5, §7.9).
 struct TodayLiveRow: View {

@@ -372,10 +372,10 @@ actions. A full swipe triggers the first action.
 | Item | Leading swipe | Trailing swipe |
 |---|---|---|
 | PR needing attention | Acquitter (A) | Reporter (S), Mettre de côté (P) |
-| PR, other | Lu (E) | Mettre de côté, Ne plus suivre |
+| PR, other | Lu (E); "Marquer comme lu" in Aujourd'hui | Mettre de côté, Ne plus suivre |
 | Review request | Ouvrir (O) | Confier à Claude |
-| Pipeline run | Acquitter | Relancer (dialog) |
-| Issue | Lu | Ne plus suivre |
+| Pipeline run | Acquitter; "Marquer comme lu" when it succeeded (Nouveautés) | Relancer (dialog) |
+| Issue | Lu; "Marquer comme lu" in Aujourd'hui | Ne plus suivre |
 | Reminder, one-off | Fait (E) | Reporter, Supprimer |
 | Reminder, repeating | Fait pour aujourd'hui | Reporter, Arrêter (dialog) |
 | Reminder, past | Restaurer | Supprimer |
@@ -444,7 +444,14 @@ the device has its own (below):
    5. due reminders;
    6. open plain handoffs written on another computer.
 4. **Nouveautés**: unread changes that need no action (a vote, CI went green, an issue
-   comment, a finished run, "L’assistant a estimé tes repas").
+   comment, a finished run, "L’assistant a estimé tes repas"). Every PR (merged and closed
+   ones included), issue and run row carries "Marquer comme lu" (`envelope.open`): the
+   leading swipe and E, the context menu, a button at the row's end on the web; a run is
+   read by its ack. While the section lists one, its header ends with "Tout marquer lu"
+   (plain tint text; in the toolbar of its "Tout voir"): every such row in scope leaves at
+   once behind "Nouveautés marquées comme lues · Annuler", then one
+   `POST /dev/news/read` names exactly those rows, so what arrives meanwhile stays unread.
+   A handoff's run keeps its own "Terminer".
 5. **Depuis hier** (Pro and Tout scopes, before 11:00 only): PRs merged or closed and
    items newly commented since the last visit.
 6. **Aujourd'hui**: reminders due later today with their time, the meal line

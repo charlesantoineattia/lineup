@@ -361,6 +361,46 @@ export function dismissIssue(client: HubClient, id: string, key = newIdempotency
   return client.request<void>(`/dev/issues/${enc(id)}`, { method: 'DELETE', idempotencyKey: key });
 }
 
+/** The ids of `POST /dev/news/read`, as the overview's items give them; a kind may be left out. */
+export interface NewsReadBody {
+  prs?: string[];
+  issues?: string[];
+  builds?: string[];
+}
+
+export interface NewsReadAnswer {
+  prs: PullRequest[];
+  issues: Issue[];
+  builds: Build[];
+}
+
+/** The server reads at most this many ids of each kind in one request. */
+export const NEWS_READ_LIMIT = 100;
+
+/**
+ * "Tout marquer lu": reads the PRs and issues and acks the runs named, in one write. Answers
+ * what it read; an unknown id is skipped.
+ */
+export function markNewsRead(client: HubClient, body: NewsReadBody, key = newIdempotencyKey()) {
+  const sent: NewsReadBody = {};
+  for (const kind of ['prs', 'issues', 'builds'] as const) {
+    const ids = body[kind];
+    if (ids && ids.length > 0) sent[kind] = ids;
+  }
+  return client.request<NewsReadAnswer>('/dev/news/read', { method: 'POST', body: sent, idempotencyKey: key });
+}
+
+/** The ids cut into bodies of at most `NEWS_READ_LIMIT` of each kind. */
+export function newsReadBatches(ids: { prs: string[]; issues: string[]; builds: string[] }): NewsReadBody[] {
+  const count = Math.max(ids.prs.length, ids.issues.length, ids.builds.length);
+  const batches: NewsReadBody[] = [];
+  for (let start = 0; start < count; start += NEWS_READ_LIMIT) {
+    const slice = (list: string[]) => list.slice(start, start + NEWS_READ_LIMIT);
+    batches.push({ prs: slice(ids.prs), issues: slice(ids.issues), builds: slice(ids.builds) });
+  }
+  return batches;
+}
+
 /** `repo` is `owner/name`. */
 export function dismissIssuesOfRepo(client: HubClient, repo: string, key = newIdempotencyKey()) {
   return client.request<void>('/dev/issues', { method: 'DELETE', query: { repo }, idempotencyKey: key });

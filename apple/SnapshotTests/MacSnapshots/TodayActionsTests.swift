@@ -122,6 +122,87 @@ final class TodayActionsTests: XCTestCase {
         XCTAssertFalse(model.overview.isHidden(row), "nothing leaves before a choice")
     }
 
+    // MARK: Marquer comme lu, Tout marquer lu
+
+    private func news(_ model: AppModel) throws -> [AttentionItem] {
+        let news = try XCTUnwrap(model.overview.state.value).news
+        XCTAssertTrue(news.contains { $0.kind == .pr } && news.contains { $0.kind == .issue }, "the fixtures' news")
+        XCTAssertTrue(news.contains { $0.kind == .handoff }, "and a handoff's run, which keeps its own Terminer")
+        return news
+    }
+
+    private func readable(_ value: Overview?) -> [AttentionItem] {
+        (value?.news ?? []).filter { [.pr, .issue, .build].contains($0.kind) }
+    }
+
+    func testEveryNewsRowOffersMarquerCommeLuMergedPRsIncluded() async throws {
+        let (model, _, actions, _) = try await make()
+        let read = TodayCopy.string("today.action.read")
+        XCTAssertEqual(read, "Marquer comme lu")
+        for item in readable(model.overview.state.value) {
+            XCTAssertEqual(actions.leading(for: item).first?.id, read, "\(item.kind) \(item.reason)")
+            XCTAssertNotNil(actions.itemActions(for: item).markDone, "E and the Mac's menu read it too")
+        }
+        let merged = try XCTUnwrap(try news(model).first { $0.kind == .pr && $0.reason == .merged })
+        XCTAssertEqual(actions.all(for: merged).map(\.id), [read], "a merged PR is only read")
+        let run = AttentionItem(kind: .build, itemID: "run-1", space: .pro, title: "CI", reason: .runDone, tone: .ok, host: .github)
+        XCTAssertEqual(actions.leading(for: run).first?.id, read)
+    }
+
+    func testARunIsReadThroughItsAck() async throws {
+        let (model, client, actions, _) = try await make()
+        let run = AttentionItem(kind: .build, itemID: "run-1", space: .pro, title: "CI", reason: .runDone, tone: .ok, host: .github)
+        actions.run(.markRead, on: run)
+        model.toasts.commit()
+        var writes: [MockServer.RecordedRequest] = []
+        for _ in 0..<60 where writes.isEmpty {
+            writes = await client.recordedRequests().filter { $0.method != "GET" }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(writes.map { "\($0.method) \($0.path)" }, ["PUT /dev/builds/run-1/ack"])
+    }
+
+    func testToutMarquerLuTakesTheRowsAwayThenSendsOneWrite() async throws {
+        let (model, client, actions, _) = try await make()
+        let news = try news(model)
+        actions.markAllNewsRead(news)
+        let left = try XCTUnwrap(model.overview.state.value).news
+        XCTAssertTrue(readable(model.overview.state.value).isEmpty, "every PR, issue and run left at once")
+        XCTAssertEqual(left.map(\.kind), [.handoff], "the handoff's run stays")
+        XCTAssertEqual(model.toasts.current?.message, "Nouveautés marquées comme lues")
+        XCTAssertNotNil(model.toasts.current?.actionTitle, "behind an undo toast")
+        let early = await client.recordedRequests().filter { $0.method == "POST" }
+        XCTAssertTrue(early.isEmpty, "nothing sent yet")
+
+        model.toasts.commit()
+        await waitFor { !model.overview.isHidden(news[0]) }
+        let posts = await client.recordedRequests().filter { $0.method == "POST" }
+        XCTAssertEqual(posts.map(\.path), ["/dev/news/read"], "one write for the whole section")
+        XCTAssertTrue(readable(model.overview.state.value).isEmpty, "the server read them")
+    }
+
+    func testToutMarquerLuUndoneSendsNothing() async throws {
+        let (model, client, actions, _) = try await make()
+        let news = try news(model)
+        actions.markAllNewsRead(news)
+        model.toasts.performAction()
+        XCTAssertEqual(model.overview.state.value?.news.map(\.id), news.map(\.id), "the rows are back, in place")
+        try? await Task.sleep(for: .milliseconds(300))
+        let posts = await client.recordedRequests().filter { $0.method == "POST" }
+        XCTAssertTrue(posts.isEmpty)
+    }
+
+    func testAFailedToutMarquerLuBringsTheRowsBackWithRetry() async throws {
+        let (model, client, actions, _) = try await make()
+        let news = try news(model)
+        await client.fail("POST /dev/news/read", with: .rateLimited(retryAfter: nil))
+        actions.markAllNewsRead(news)
+        model.toasts.commit()
+        await waitFor { model.toasts.current?.actionTitle == CommonCopy.retry }
+        XCTAssertEqual(model.toasts.current?.actionTitle, CommonCopy.retry)
+        XCTAssertEqual(model.overview.state.value?.news.map(\.id), news.map(\.id), "every row is back")
+    }
+
     func testRelancerOnlyWhereTheHubCanRunIt() async throws {
         let (model, client, actions, _) = try await make()
         let rerun = TodayCopy.string("today.action.rerun")
