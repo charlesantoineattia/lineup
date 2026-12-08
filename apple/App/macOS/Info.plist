@@ -24,6 +24,8 @@
 	<false/>
 	<key>LineupLinkHost</key>
 	<string>$(LINEUP_LINK_HOST)</string>
+	<key>LineupSiteHost</key>
+	<string>$(LINEUP_SITE_HOST)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Lineup utilise la caméra pour photographier tes repas.</string>
 	<key>NSMicrophoneUsageDescription</key>

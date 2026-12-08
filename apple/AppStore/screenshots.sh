@@ -12,6 +12,8 @@
 # (Config/Signing.xcconfig) works the same.
 # What App Store Connect takes: iPhone 6.9" 1320 x 2868 (or 1290 x 2796) portrait, Mac
 # 2560 x 1600; the script prints each picture's size.
+# LINEUP_SHOT_LANGUAGE=en (or fr, es, zh-Hans…) takes them in that language, when the app
+# speaks it; unset, the app's own default.
 set -eu
 
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
@@ -19,6 +21,13 @@ apple="$(cd "$(dirname "$0")/.." && pwd)"
 out="${1:-$apple/build/appstore-screenshots}"
 device_type="${LINEUP_SHOT_DEVICE:-iPhone 18 Pro Max}"
 dd="$apple/build/DerivedData"
+language="${LINEUP_SHOT_LANGUAGE:-}"
+launch_language=""
+test_language=""
+if [ -n "$language" ]; then
+  launch_language="-AppleLanguages ($language)"
+  test_language="-testLanguage $language"
+fi
 mkdir -p "$out/iphone-6.9" "$out/mac"
 cd "$apple"
 
@@ -47,7 +56,8 @@ shoot() {
   name=$1
   shift
   xcrun simctl terminate "$sim" "$bundle" >/dev/null 2>&1 || true
-  xcrun simctl launch "$sim" "$bundle" -HubMock 1 -HubMockClock fixed "$@" >/dev/null
+  # shellcheck disable=SC2086 # two words, or none
+  xcrun simctl launch "$sim" "$bundle" -HubMock 1 -HubMockClock fixed $launch_language "$@" >/dev/null
   sleep 6
   xcrun simctl io "$sim" screenshot --type=png "$out/iphone-6.9/$name.png" >/dev/null 2>&1
   echo "iphone-6.9/$name.png $(sips -g pixelWidth -g pixelHeight "$out/iphone-6.9/$name.png" | awk '/pixel/ {printf "%s ", $2}')"
@@ -64,8 +74,9 @@ shoot 07-places -HubTab places
 results="$apple/build/appstore-mac.xcresult"
 attachments="$apple/build/appstore-mac-attachments"
 rm -rf "$results" "$attachments"
+# shellcheck disable=SC2086 # two words, or none
 xcodebuild -project Lineup.xcodeproj -scheme Lineup-macOS-Snapshots -destination 'platform=macOS' \
-  -derivedDataPath "$dd" -resultBundlePath "$results" \
+  -derivedDataPath "$dd" -resultBundlePath "$results" $test_language \
   -only-testing:MacSnapshots/ShellSnapshots/testSidebarPlaces \
   -only-testing:MacSnapshots/ShellSnapshots/testDeepLinkLandsUnderItsList test -quiet
 xcrun xcresulttool export attachments --path "$results" --output-path "$attachments" >/dev/null

@@ -6,7 +6,7 @@ import XCTest
 
 @testable import Lineup
 
-/// "Essayer sans hub" (App Review guideline 2.1): the first screen's button runs the app on the
+/// "Essayer la démo" (App Review guideline 2.1): the first screen's button runs the app on the
 /// fixtures, labelled as a demo, across launches, until Réglages or the banner leaves it.
 @MainActor
 final class DemoModeTests: XCTestCase {

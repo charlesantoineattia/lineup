@@ -1,7 +1,7 @@
 import Foundation
 import HubAPI
 
-/// "Essayer sans hub": the app runs on the fixtures (`MockHubClient`), sends nothing anywhere,
+/// "Essayer la démo": the app runs on the fixtures (`MockHubClient`), sends nothing anywhere,
 /// and stays in the demo across launches until the person leaves it from Réglages or the
 /// banner. App Review has no hub to pair with, so this is how it sees the app (guideline 2.1).
 /// The choice lives in the app's own defaults, never in the App Group: the extensions keep

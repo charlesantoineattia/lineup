@@ -22,6 +22,21 @@ enum SettingsAppInfo {
     /// "1.0 (12)", as the server stores `app_version`.
     static var version: String { "\(shortVersion) (\(build))" }
 
+    /// The publisher's site (`LINEUP_SITE_HOST`, Info.plist `LineupSiteHost`).
+    static let siteHost: String? = {
+        guard let host = Bundle.main.object(forInfoDictionaryKey: "LineupSiteHost") as? String,
+            !host.isEmpty, !host.contains("$(")
+        else { return nil }
+        return host
+    }()
+
+    /// A page of the site's docs ("privacy", "support"), in French when the app speaks French.
+    static func sitePage(_ page: String, host: String? = siteHost, locale: Locale = .hub) -> URL? {
+        guard let host else { return nil }
+        let french = locale.language.languageCode == .french
+        return URL(string: "https://\(host)\(french ? "/fr" : "")/docs/\(page)/")
+    }
+
     static var system: String {
         let os = ProcessInfo.processInfo.operatingSystemVersion
         #if os(iOS)

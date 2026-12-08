@@ -166,6 +166,17 @@ final class ShellLinkTests: XCTestCase {
         XCTAssertNil(DeepLink("https://hub.example.com/lineup/pr", linkHost: host))
     }
 
+    /// App Review looks for the privacy policy inside the app (guideline 5.1.1(i)): À propos links it.
+    func testAboutLinksThePrivacyPolicyAndSupportInTheAppsLanguage() {
+        XCTAssertEqual(SettingsAppInfo.siteHost, "lineup-agent.tech", "LINEUP_SITE_HOST reaches Info.plist")
+        XCTAssertEqual(SettingsAppInfo.sitePage("privacy", locale: Locale(identifier: "fr_FR"))?.absoluteString,
+                       "https://lineup-agent.tech/fr/docs/privacy/")
+        XCTAssertEqual(SettingsAppInfo.sitePage("support", locale: Locale(identifier: "en_US"))?.absoluteString,
+                       "https://lineup-agent.tech/docs/support/")
+        XCTAssertNil(SettingsAppInfo.sitePage("privacy", host: nil))
+        XCTAssertFalse(AboutCopy.string("about.privacy").hasPrefix("about."), "About.xcstrings is in the app")
+    }
+
     func testPastedInputReadsAsALinkOrACodeWithItsServer() {
         let pairing = PairingModel()
         pairing.input = "hub://pair?host=hub.example.com&code=K7M4P9X2QF"

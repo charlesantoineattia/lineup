@@ -34,7 +34,7 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | Place | State |
 |---|---|
 | Onboarding: welcome, pairing (code, QR, link), confirmation, permissions, first space | same; here also **the hub's address** step and the `lineup://` scheme, so any hub pairs |
-| Demo mode ("Essayer sans hub", banner, "Quitter la démo") | same |
+| Demo mode ("Essayer la démo", banner, "Quitter la démo") | same |
 | Aujourd'hui: sentence, sections, "Réorganiser les sections", Perso hero, Now bar | same; a feature off on the hub leaves it (hub-driven) |
 | Pro: pull requests, reviews, pipelines, issues, "Confier à Claude" sheet, host actions | same; the Pro and Perso tabs (and Mac sidebar sections) leave when the hub serves nothing of that space, a link into it landing on Aujourd'hui (hub-driven) |
 | Rappels (Pro and Perso): list, detail, form, done / snooze / stop / restore / delete | same |

@@ -34,7 +34,7 @@ public struct MockOptions: Sendable, Hashable {
     public var clock: Clock
     /// Routes that fail, the last matching rule winning.
     public var failures: [MockFailure]
-    /// The demo a person chose on the first screen ("Essayer sans hub"), as opposed to the
+    /// The demo a person chose on the first screen ("Essayer la démo"), as opposed to the
     /// `-HubMock 1` of screenshots and tests: the app labels it and offers a way out.
     public var isDemo: Bool
 
