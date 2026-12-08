@@ -215,6 +215,55 @@ text) to the same run a repeating task gets: it starts *tainted*, reads them wit
 | Outlook.com, Hotmail, Microsoft 365 | yes, but | The server has IDLE, but only takes an OAuth login (XOAUTH2), which the agent does not have yet: not readable at all for now. Microsoft Graph's change notifications would need an app registration, OAuth and a public HTTPS webhook. |
 | A server without `IDLE` | no | Left to your tasks, as before. |
 
+### Folder suggestions
+
+**In plain words.** When you read an email of your inbox, the agent proposes one of your
+own folders for it: "File in « Sam Lee »?", or "Create « Tenants/Jo Park » and file it
+there?" when it clearly belongs to a new person next to folders you already keep for
+others like them. One tap files it (making the folder first), one tap dismisses it;
+nothing moves without your tap, and a dismissed sender gets no suggestion for 30 days.
+Newsletters, notifications and no-reply senders never get one.
+
+**Where you see it.** In the chat, when the agent shows you one email (it read it with
+`read_email` at your request), the suggestion waits under its reply like any action after
+an email: the app's card (Approve all files it, the folder made first), a choice in
+WhatsApp or Telegram, or "yes" in a new message. Turned down there, its sender is
+dismissed. The Lineup app can also ask for an email's suggestion and show it under the
+email's header with Accept and a cross ([hub API §23](hub-api.md#23-mail-folder-suggestions)).
+None of the apps has a screen that shows an email yet: the route is there for one.
+
+**How the folder is picked**, the cheapest way first, and nothing when no step is sure:
+
+1. **The thread**: an earlier email of the same conversation is in a folder.
+2. **The sender**: most (60 %) of the emails from that address you filed are in one folder.
+3. **The domain**, unless it is a public provider's (Gmail, iCloud, Outlook...): at least
+   two of its emails, 70 % of them in one folder.
+4. **A name**: one folder named after the sender ("Sam Lee" for Sam Lee) or their domain
+   ("Acme" for acme.example).
+5. **The model, once**, for the rest: given your folder list and the email's sender,
+   subject and first 300 characters, it answers one of the folders, a new sub-folder of a
+   folder that already holds sub-folders, or none (most emails). `MAIL_FOLDER_MODEL` sets
+   the model, `LLM_MODEL` otherwise; on a Claude subscription the call goes to the plan.
+
+What was filed where is read from your folders themselves, once a day: the `From` and
+`Message-ID` headers of the newest 200 emails of each folder of every account that has
+`"write":true`, kept in `DATA_DIR/mail-folder-index.json`. A Gmail email may be suggested
+an iCloud folder: it is then filed as `move_email` does between accounts (copied, checked,
+archived in Gmail). Only an inbox's emails get a suggestion, never one already filed,
+nor your own.
+
+**What the agent may and may not do.** The suggestion is computed by the code and, for the
+last step only, from what the model answers about the email, which is someone else's
+words: the answer can only name one of your folders or a new sub-folder next to existing
+ones, and it runs only on your tap, exactly as shown. In the chat it is parked like any
+write after a read (`create_email_folder`, then `move_email`): never under a standing
+approval, never in a scheduled task, at most one per request. Every rule of filing stays:
+never the trash, the junk, the sent or the drafts, nothing deleted.
+
+`MAIL_FOLDER_SUGGESTIONS=false` turns it off; with the hub, the Lineup app lists it among
+the features (`mail_folders`) and turns it on or off at once. Dismissals are kept in
+`DATA_DIR/mail-folder-suggestions.json`.
+
 ## Calendar
 
 ```bash

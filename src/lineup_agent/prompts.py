@@ -350,7 +350,9 @@ def _daily_help(cfg: PromptConfig) -> str:
             "create_email_folder: it always waits for their go. Call move_email once it is "
             "created; in a request that read something, propose both at once and they run "
             "in that order on the user's go. flag_email marks an email you acted on, so the "
-            "user sees which ones you handled."
+            "user sees which ones you handled. When read_email gives a folder_suggestion, "
+            "the code already proposed that folder under your reply: mention it in a few "
+            "words at most, and never propose another folder unasked."
         )
     if "send_hub_pairing_link" in t:
         lines.append(

@@ -75,6 +75,10 @@ class Strings:
     mail_flag_summary: str
     mail_create_folder_summary: str
     mail_move_summary: str
+    # A folder suggested for the email the user reads (mail_folders.py), as the app shows
+    # it: {folder} is the folder's own name, {where} " (account)" when it is in another one.
+    mail_folder_suggestion: str
+    mail_folder_suggestion_new: str
     draft_update_summary: str
     draft_delete_summary: str
     draft_change_recipients: str
@@ -610,6 +614,8 @@ LANGUAGES: dict[str, Strings] = {
         mail_move_summary=(
             'File into the folder "{folder}" ({target}) the email of {source} {headline}'
         ),
+        mail_folder_suggestion='File in "{folder}"{where}?',
+        mail_folder_suggestion_new='Create "{folder}"{where} and file it there?',
         draft_update_summary=(
             "Change the draft of {account} {headline}: {what} (the old one goes to the trash)"
         ),
@@ -1476,6 +1482,8 @@ LANGUAGES: dict[str, Strings] = {
         mail_move_summary=(
             "Ranger dans le dossier « {folder} » ({target}) le mail de {source} {headline}"
         ),
+        mail_folder_suggestion="Ranger dans « {folder} »{where} ?",
+        mail_folder_suggestion_new="Créer « {folder} »{where} et y ranger ?",
         draft_update_summary=(
             "Modifier le brouillon de {account} {headline} : {what} (l'ancien va à la corbeille)"
         ),

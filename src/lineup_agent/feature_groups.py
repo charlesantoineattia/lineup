@@ -196,7 +196,7 @@ GROUPS: tuple[Group, ...] = (
             Item(
                 "mail",
                 _l("Mail, new mail and follow-ups", "Mails, nouveaux mails et relances"),
-                hub=("mail_realtime", "followups"),
+                hub=("mail_realtime", "followups", "mail_folders"),
                 connect=("MAIL_ACCOUNTS",),
                 wizard="mail",
                 doc="mail-calendar.md",
