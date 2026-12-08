@@ -94,6 +94,9 @@ class Strings:
     chat_stopped: str
     chat_file_unreadable: str
     chat_voice_unclear: str
+    # In place of a reply that told where the user is or was, for a browser that has not
+    # passed its passkey check (hub_chat.AppChat.hidden_positions).
+    chat_positions_hidden: str
     chat_still_working: str
     chat_reminders_not_created: str
     chat_choice_expired: str
@@ -627,6 +630,10 @@ LANGUAGES: dict[str, Strings] = {
             "only, {megabytes} MB at most."
         ),
         chat_voice_unclear="I couldn't make out this voice message, can you write it?",
+        chat_positions_hidden=(
+            "🔒 This reply says where you are or were: unlock your positions with your "
+            "passkey in Places to read it here, or open it in the iPhone or Mac app."
+        ),
         chat_still_working=(
             "⏳ Still on your request ({minutes} min). I'll be back as soon as it's done."
         ),
@@ -1486,6 +1493,10 @@ LANGUAGES: dict[str, Strings] = {
             "bureautiques seulement, {megabytes} Mo max."
         ),
         chat_voice_unclear="Je n'ai pas réussi à comprendre ce vocal, tu peux me l'écrire ?",
+        chat_positions_hidden=(
+            "🔒 Cette réponse dit où tu es ou étais : déverrouille tes positions avec ta clé "
+            "d'accès dans Lieux pour la lire ici, ou ouvre-la dans l'app iPhone ou Mac."
+        ),
         chat_still_working=(
             "⏳ Toujours sur ta demande ({minutes} min). Je reviens vers toi dès que c'est fini."
         ),

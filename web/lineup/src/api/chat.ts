@@ -7,7 +7,9 @@
  */
 
 import { API_PREFIX, newIdempotencyKey, type HubClient } from './client';
+import { currentStepUp } from '../auth/passkey';
 import { HubError } from './errors';
+import { STEP_UP_HEADER } from './location';
 import type { Instant } from './types';
 
 export type MessageKind = 'text' | 'voice' | 'progress' | 'report' | 'proposals' | 'choice' | 'result' | 'notice';
@@ -56,6 +58,8 @@ export interface ChatMessage {
   choice: Choice | null;
   /** What the request that wrote it had read; missing from an older hub (§20.2). */
   read?: ReadKind;
+  /** Said after a location tool: hidden from this browser until a passkey check (§2.7). */
+  positions?: boolean;
 }
 
 /** A message's read level, an assistant's message from a hub that does not say counting as `others`. */
@@ -242,6 +246,8 @@ export async function readChatStream({ getToken, after, signal, onEvent, fetch: 
   if (!token) throw new HubError({ code: 'unauthorized', status: 401, detail: 'This device is not paired.' });
   const headers = new Headers({ Accept: 'text/event-stream', Authorization: `Bearer ${token}` });
   if (after !== null) headers.set('Last-Event-ID', String(after));
+  const stepUp = currentStepUp();
+  if (stepUp) headers.set(STEP_UP_HEADER, stepUp);
   const response = await (fetcher ?? fetch)(`${API_PREFIX}/chat/events`, {
     headers,
     signal,

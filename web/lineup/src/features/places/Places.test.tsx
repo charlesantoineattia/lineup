@@ -1,10 +1,12 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LocationZone, ZoneTask } from '../../api/location';
+import { forgetStepUp } from '../../auth/passkey';
 import { aboutStore } from '../../shared/assistant';
 import { clone, fixtures } from '../../test/fixtures';
 import { mockFetch, renderApp, signIn, type MockRoutes } from '../../test/renderApp';
+import { b64url, decoded, fakeWebAuthn, notAllowed, type FakeWebAuthn } from '../../test/webauthn';
 import { keptChoices } from './placesModel';
 
 const NNBSP = ' ';
@@ -60,12 +62,13 @@ describe('Lieux', () => {
     expect(screen.queryByText('Lieu introuvable')).toBeNull();
   });
 
-  it('never asks for the position history, says where it opens, and keeps its duration', async () => {
+  it('on a hub without passkeys, never asks for the history, says where it opens, and keeps its duration', async () => {
     const { calls } = open();
     await screen.findByRole('heading', { name: 'Maison' });
     expect(screen.getByTestId('positions').textContent).toContain('Mes positions');
-    expect(screen.getByText('Elles s’ouvrent dans l’app Lineup sur iPhone ou Mac, derrière Face ID ou Touch ID.')).toBeInTheDocument();
+    expect(await screen.findByText('Elles s’ouvrent dans l’app Lineup sur iPhone ou Mac, derrière Face ID ou Touch ID.')).toBeInTheDocument();
     expect(await screen.findByRole('combobox', { name: 'Garder l’historique' })).toHaveValue('3');
+    expect(screen.queryByRole('button', { name: 'Déverrouiller avec une clé d’accès' })).toBeNull();
     expect(calls.some((call) => call.path.startsWith('/hub/v1/location/history'))).toBe(false);
   });
 
@@ -276,6 +279,154 @@ describe('Lieux', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Barre latérale' });
     expect(within(sidebar).queryByRole('link', { name: /Lieux/ })).toBeNull();
     expect(calls.some((call) => call.path.startsWith('/hub/v1/location'))).toBe(false);
+  });
+});
+
+describe('« Mes positions » behind a passkey', () => {
+  let webauthn: FakeWebAuthn;
+  beforeEach(() => {
+    webauthn = fakeWebAuthn();
+  });
+  afterEach(() => {
+    webauthn.restore();
+    forgetStepUp();
+  });
+
+  const passkey = {
+    id: 'pk_1',
+    device: fixtures.devicePair.device.id,
+    device_name: 'PC',
+    rp_id: 'lineup.example.com',
+    backed_up: true,
+    created_at: '2026-11-26T09:00:00Z',
+    last_used_at: null,
+  };
+  const status = (extra: Record<string, unknown> = {}) => ({
+    body: {
+      client: 'web',
+      trusted: true,
+      available: true,
+      reason: null,
+      rp_id: 'lineup.example.com',
+      enroll_until: null,
+      passkeys: [passkey],
+      step_up: false,
+      ...extra,
+    },
+  });
+  const day = new Date();
+  day.setHours(9, 0, 0, 0);
+  const at = (hours: number) => new Date(day.getTime() + hours * 3_600_000).toISOString();
+  const page = {
+    stays: [
+      {
+        start: at(4),
+        end: at(5),
+        latitude: 0.25,
+        longitude: 0.02,
+        accuracy_m: 65,
+        count: 3,
+        zone: null,
+        address: { street: 'Rue de l’Exemple', town: 'Springfield' },
+      },
+      { start: at(0), end: at(3), latitude: 0.23, longitude: 0.02, accuracy_m: null, count: 212, zone: { id: 'bureau', name: 'Bureau' }, address: null },
+    ],
+    from: at(-72),
+    to: at(6),
+    next_to: null,
+    retention_days: 3,
+    pending: 0,
+  };
+  const assertionOptions = {
+    body: {
+      options: {
+        challenge: b64url('challenge-2'),
+        rpId: 'lineup.example.com',
+        allowCredentials: [{ id: b64url('credential-1'), type: 'public-key' }],
+        userVerification: 'required',
+        timeout: 60000,
+      },
+    },
+  };
+  const unlockRoutes: MockRoutes = {
+    'GET /hub/v1/passkeys/me': status(),
+    'POST /hub/v1/passkeys/assertion-options': assertionOptions,
+    'POST /hub/v1/passkeys/step-up': { body: { step_up: 'su_token', expires_at: '2026-11-26T09:05:00Z' } },
+    'GET /hub/v1/location/history': { body: page },
+  };
+  const history = (calls: ReturnType<typeof mockFetch>) => calls.filter((call) => call.path.startsWith('/hub/v1/location/history'));
+
+  it('opens the stays only after the passkey is checked, then locks them again', async () => {
+    const { calls } = open(unlockRoutes);
+    const unlock = await screen.findByRole('button', { name: 'Déverrouiller avec une clé d’accès' });
+    expect(screen.getByTestId('positions').textContent).toContain('Elles s’ouvrent ici avec la clé d’accès de ce navigateur');
+    expect(history(calls)).toEqual([]);
+
+    await userEvent.click(unlock);
+    const list = await within(screen.getByTestId('positions')).findByRole('list');
+    expect(list.textContent).toContain('Rue de l’Exemple, Springfield');
+    expect(screen.getByTestId('positions').textContent).toContain('Bureau');
+    expect(screen.getByTestId('positions').textContent).toMatch(/212\sposition/);
+    expect(screen.getByTestId('positions').textContent).toMatch(/à 65\sm près/);
+
+    const options = webauthn.get.mock.calls[0]![0].publicKey;
+    expect(decoded(options.challenge)).toBe('challenge-2');
+    expect(decoded(options.allowCredentials[0].id)).toBe('credential-1');
+    expect(options.userVerification).toBe('required');
+    const check = calls.find((call) => call.path === '/hub/v1/passkeys/step-up')!;
+    expect(check.body).toMatchObject({
+      credential: { id: b64url('credential-1'), response: { signature: b64url('signature'), authenticatorData: b64url('auth-data') } },
+    });
+    const [read] = history(calls);
+    expect(read!.headers.get('X-Hub-Step-Up')).toBe('su_token');
+    expect(read!.headers.has('If-None-Match')).toBe(false);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Verrouiller' }));
+    expect(screen.queryByText('Bureau')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Déverrouiller avec une clé d’accès' })).toBeInTheDocument();
+  });
+
+  it('locks the stays as soon as the page is hidden', async () => {
+    open(unlockRoutes);
+    await userEvent.click(await screen.findByRole('button', { name: 'Déverrouiller avec une clé d’accès' }));
+    expect(await screen.findByText('Bureau')).toBeInTheDocument();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(screen.queryByText('Bureau')).toBeNull();
+    visibility.mockRestore();
+  });
+
+  it('says the passkey was not checked when the browser’s sheet is closed', async () => {
+    webauthn.get.mockRejectedValueOnce(notAllowed());
+    const { calls } = open(unlockRoutes);
+    await userEvent.click(await screen.findByRole('button', { name: 'Déverrouiller avec une clé d’accès' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Clé d’accès non vérifiée.');
+    expect(calls.some((call) => call.path === '/hub/v1/passkeys/step-up')).toBe(false);
+    expect(history(calls)).toEqual([]);
+  });
+
+  it('without a passkey, says the history stays in the app', async () => {
+    const { calls } = open({ 'GET /hub/v1/passkeys/me': status({ passkeys: [] }) });
+    expect(
+      await screen.findByText(/^Sans clé d’accès, l’historique des positions reste dans l’app\. Pour en créer une, appaire à nouveau ce navigateur/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Déverrouiller avec une clé d’accès' })).toBeNull();
+    expect(history(calls)).toEqual([]);
+  });
+
+  it('on a hub reached by an IP address, says the history needs a domain name', async () => {
+    open({ 'GET /hub/v1/passkeys/me': status({ available: false, reason: 'needs_domain', rp_id: null }) });
+    expect(await screen.findByText(/^L’historique des positions demande d’ouvrir Lineup par un nom de domaine ou un nom Tailscale/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Déverrouiller avec une clé d’accès' })).toBeNull();
+  });
+
+  it('in a browser without WebAuthn, says so', async () => {
+    webauthn.restore();
+    vi.stubGlobal('PublicKeyCredential', undefined);
+    open({ 'GET /hub/v1/passkeys/me': status() });
+    expect(await screen.findByText(/^Ce navigateur ne gère pas les clés d’accès/)).toBeInTheDocument();
   });
 });
 

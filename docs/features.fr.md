@@ -190,7 +190,7 @@ Son état et sa position, verrouillée ou chauffée sur votre oui, déverrouill�
 Où vous êtes et où vous étiez, des tâches à l'arrivée ou au départ, le temps de trajet, une maison qui bouge, Localiser.
 
 - **Où suis-je ?** : votre position, « où est mon téléphone ? », en mots si vous voulez les noms de rue. _En option : la position et Lineup sur votre téléphone._ [En savoir plus](location.md) <!-- tools: location, place_names; hub: location -->
-- **Où étais-je ?** : les jours que vous choisissez gardés en séjours, « où étais-je hier vers 15 h ? », derrière Face ID dans l'app. _En option : la position._ [En savoir plus](location.md) <!-- tools: location -->
+- **Où étais-je ?** : les jours que vous choisissez gardés en séjours, « où étais-je hier vers 15 h ? », derrière Face ID dans l'app et une clé d'accès sur le web. _En option : la position._ [En savoir plus](location.md) <!-- tools: location -->
 - **Lieux et tâches à l'arrivée** : vos lieux (la maison, les spots de saison, ceux que vous nommez) et une tâche qui tourne quand vous arrivez ou partez. _En option : la position, et les tâches dans GitHub pour les modifier dans l'app._ [En savoir plus](location.md#tasks-on-arrival-or-departure)
 - **Temps de trajet** : la durée du trajet en voiture depuis la maison, depuis OpenStreetMap, sans compte. _Intégré._ [En savoir plus](mail-calendar.md) <!-- tools: travel -->
 - **Une maison qui bouge** : vos prochaines maisons avec leurs dates ; la météo, les activités et les alertes vous suivent. _En option : vos prochaines maisons dans les réglages._ [En savoir plus](outdoor.md#ridexp-optional)

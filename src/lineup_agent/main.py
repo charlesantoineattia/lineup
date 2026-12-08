@@ -108,6 +108,7 @@ from lineup_agent.hub_location import router as hub_location_router
 from lineup_agent.hub_meals import router as hub_meals_router
 from lineup_agent.hub_notes import router as hub_notes_router
 from lineup_agent.hub_overview import router as hub_overview_router
+from lineup_agent.hub_passkeys import router as hub_passkeys_router
 from lineup_agent.hub_portrait import router as hub_portrait_router
 from lineup_agent.hub_push import PushCenter
 from lineup_agent.hub_push import router as hub_push_router
@@ -3338,6 +3339,7 @@ app.include_router(hub_sentinel_router)
 app.include_router(hub_guides_router)
 app.include_router(hub_meals_router)
 app.include_router(hub_location_router)
+app.include_router(hub_passkeys_router)
 app.include_router(hub_sessions_router)
 app.include_router(hub_github_router)
 app.include_router(hub_dev_router)

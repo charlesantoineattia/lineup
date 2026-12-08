@@ -28,6 +28,14 @@ export type HubErrorCode =
   | 'proposal_changed'
   | 'busy'
   | 'answered'
+  // Passkeys and the position history (§2.7).
+  | 'passkey_required'
+  | 'no_passkey'
+  | 'untrusted_pairing'
+  | 'enrollment_closed'
+  | 'challenge_expired'
+  | 'needs_domain'
+  | 'needs_https'
   // Client side: the request never got an answer, or not one the client can read.
   | 'offline'
   | 'timeout'
@@ -59,6 +67,13 @@ const SERVER_CODES: ReadonlySet<string> = new Set<HubErrorCode>([
   'proposal_changed',
   'busy',
   'answered',
+  'passkey_required',
+  'no_passkey',
+  'untrusted_pairing',
+  'enrollment_closed',
+  'challenge_expired',
+  'needs_domain',
+  'needs_https',
 ]);
 
 /** The code a status implies when the body is not the envelope (a proxy's HTML page). */

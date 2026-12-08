@@ -1,6 +1,6 @@
 ---
 source: docs/lineup-web.md
-source-sha256: d6cd94e1edaf76fde368121985b2a3f636703e71c8ce6b6d9134301547440d3c
+source-sha256: 513a7ad408b55942f4d37891d23acf19156c21bd1a2f43d4ac7e714e6bf524cd
 ---
 
 # Lineup sur le web
@@ -30,6 +30,11 @@ L'app ne parle qu'à `/hub/v1` sur la même origine, donc elle n'a pas besoin de
 jeton de l'appareil est gardé dans le `localStorage` du navigateur pour cette origine ;
 « Déconnecter » révoque l'appareil sur le serveur et efface le jeton et toutes les copies
 des données.
+
+Juste après l'appairage, l'app propose de créer la clé d'accès de ce navigateur, le verrou de
+« Mes positions » dans Lieux : c'est le seul moment où l'on peut en créer une, et il faut
+ouvrir l'app par un nom de domaine, pas une adresse IP
+([location.md](location.md#vos-positions-dans-un-navigateur)).
 
 Pour travailler sur l'app elle-même, voir [web/lineup/README.md](../../web/lineup/README.md).
 

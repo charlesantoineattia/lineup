@@ -70,6 +70,7 @@ from lineup_agent.hub_notes import (
     who,
     write_note,
 )
+from lineup_agent.hub_passkeys import as_device, positions_locked_for
 from lineup_agent.i18n import strings
 from lineup_agent.jobs import (
     FAILED,
@@ -168,7 +169,9 @@ class AssistantRequests:
             return {}
         return {g["id"]: g.get("updated_at", "") for g in self.guides.guides().values()}
 
-    def submit(self, device_id: str, text: str) -> dict[str, Any]:
+    def submit(self, device_id: str, text: str, positions_locked: bool = False) -> dict[str, Any]:
+        """``positions_locked``: sent by a browser without a passkey check, so the location
+        tools refuse in its answer (hub_passkeys.as_device)."""
         assert self.ask is not None
         request_id = "r_" + secrets.token_hex(6)
         entry: dict[str, Any] = {
@@ -182,7 +185,7 @@ class AssistantRequests:
         self._requests[request_id] = entry
         while len(self._requests) > KEPT:
             self._requests.popitem(last=False)
-        task = asyncio.create_task(self._run(entry, text, device_id))
+        task = asyncio.create_task(as_device(positions_locked, self._run(entry, text, device_id)))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return dict(entry)
@@ -258,7 +261,8 @@ async def send_request(request: Request, me: AppDevice) -> Response:
                 headers={"Retry-After": str(wait)},
             )
         log.info("Hub request to the assistant from %s (%d characters)", me.id, len(text))
-        return 202, {"request": requests.submit(me.id, text)}
+        locked = positions_locked_for(request, me)
+        return 202, {"request": requests.submit(me.id, text, locked)}
 
     return await idempotent(request, me.id, create, body)
 

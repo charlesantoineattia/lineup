@@ -75,6 +75,8 @@ from lineup_agent.hub_notes import (
     upstream,
     write_note,
 )
+from lineup_agent.hub_passkeys import check_positions, positions_refusal
+from lineup_agent.hub_store import Device
 from lineup_agent.i18n import strings
 from lineup_agent.tools.assistant_notes import (
     RepoFile,
@@ -410,21 +412,37 @@ async def put_location(request: Request, me: AppDevice) -> Response:
         log.info("Position from %s (%s, recorded %s)", me.id, fix["source"], fix["recorded_at"])
     else:
         log.info("Position from %s older than the kept one, ignored", me.id)
-    return respond(request, {"location": location.store.read().as_json()})
+    return respond(request, {"location": _location_for(request, me, location, fix)})
+
+
+def _location_for(
+    request: Request,
+    me: Device,
+    location: HubLocation,
+    fix: dict[str, Any] | None,
+    transition: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """What the hub keeps, for a device that may read past positions; for any other (a
+    browser without a passkey check, a device paired with an untrusted code), only what it
+    sent: a report must not read the last position and the latest transitions back."""
+    if positions_refusal(request, me) is None:
+        return location.store.read().as_json()
+    return {"last": fix, "transitions": [transition] if transition else []}
 
 
 @router.post("/location/transitions")
 async def post_transition(request: Request, me: AppDevice) -> Response:
     location = _location(request)
     try:
-        return await _post_transition(request, location, me.id)
+        return await _post_transition(request, location, me)
     except HubError as error:
         if error.status == 422:
             raise _refused("POST /location/transitions", error) from None
         raise
 
 
-async def _post_transition(request: Request, location: HubLocation, device: str) -> Response:
+async def _post_transition(request: Request, location: HubLocation, me: Device) -> Response:
+    device = me.id
     body = await read_json(request)
     kind = choice_field(body, "kind", KINDS)
     zid = body.get("zone")
@@ -439,8 +457,10 @@ async def _post_transition(request: Request, location: HubLocation, device: str)
         "at": _instant(body, "at"),
         "device": device,
     }
+    fix = None
     if isinstance(body.get("position"), dict):
-        location.record(fix_of({**body["position"], "source": "region"}, device))
+        fix = fix_of({**body["position"], "source": "region"}, device)
+        location.record(fix)
     kept = location.store.transition(transition)
     if kept is not None:
         late = datetime.now(UTC) - (_parse(kept["at"]) or datetime.now(UTC)) > LATE_TRANSITION
@@ -449,7 +469,10 @@ async def _post_transition(request: Request, location: HubLocation, device: str)
         )
         if not late:
             await location.store.notify(kept)
-    return respond(request, {"transition": kept, "location": location.store.read().as_json()})
+    return respond(
+        request,
+        {"transition": kept, "location": _location_for(request, me, location, fix, kept)},
+    )
 
 
 @router.delete("/location")
@@ -484,11 +507,13 @@ def _query_limit(request: Request) -> int:
 
 
 @router.get("/location/history")
-async def location_history(request: Request, _me: AppDevice) -> Response:
+async def location_history(request: Request, me: AppDevice) -> Response:
     """The stays of a period (``from``, ``to``; by default the last three days), newest
     first, ``limit`` at a time: ``next_to`` is the ``to`` of the next, older page. Places
-    not named yet are named in the background; ``pending`` says how many."""
+    not named yet are named in the background; ``pending`` says how many. A browser reads
+    them only after a passkey check (hub_passkeys.py)."""
     location = _location(request)
+    check_positions(request, me)
     history = _history(location)
     now = datetime.now(UTC)
     end = _query_instant(request, "to") or now

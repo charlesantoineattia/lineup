@@ -33,6 +33,8 @@ export interface RequestOptions {
   ifMatch?: string;
   /** Keep and send the ETag of this GET (default true). */
   etag?: boolean;
+  /** More headers, such as a step-up token (§2.7). */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   /** Default 20 s. */
   timeoutMs?: number;
@@ -49,6 +51,8 @@ export interface HubResponse<T> {
 
 export interface HubClientOptions {
   getToken: () => string | null;
+  /** Headers every call carries now: the live step-up token of a passkey check (§2.7). */
+  getHeaders?: () => Record<string, string>;
   onUnauthorized?: (error: HubError) => void;
   fetch?: typeof fetch;
   newKey?: () => string;
@@ -94,7 +98,7 @@ export class HubClient {
   async send<T>(path: string, options: RequestOptions = {}): Promise<HubResponse<T>> {
     const method = options.method ?? 'GET';
     const url = this.url(path, options.query);
-    const headers = new Headers({ Accept: 'application/json' });
+    const headers = new Headers({ ...this.options.getHeaders?.(), ...options.headers, Accept: 'application/json' });
     const auth = options.auth ?? true;
     if (auth) {
       const token = this.options.getToken();

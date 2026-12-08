@@ -50,6 +50,11 @@ of each feature's own rules and links to their pages; the tool flags behind them
 - Authentication and pairing: the API without its token, a device token used after it was
   revoked, a pairing code that works twice or after it expired, a hub route reachable
   without the right token.
+- The web app's passkey lock on the position history ([docs/hub-api.md
+  §2.7](docs/hub-api.md#27-passkeys-of-the-web-app)): a browser's token reading it without
+  a passkey check, a passkey enrolled outside the minutes after pairing, a step-up token
+  used by another device or after it expired, or a code a browser minted pairing a device
+  that reads it.
 - A secret (an API key, a token, a password) written to a log, the journal, a note or a
   push, or a file the agent keeps readable by other users.
 - The site (`site/`) and the shared-link page sending a visitor somewhere it should not.

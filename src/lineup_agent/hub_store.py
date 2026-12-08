@@ -41,6 +41,10 @@ CODE_LIFETIME = timedelta(minutes=10)
 # about 2.4e-10 against 29^10 codes). Kept high, as a flood of wrong codes locks them all:
 # at 5 codes a minute per address, that takes about 2000 addresses for a code's 10 minutes.
 CODE_FAILED_ATTEMPTS = 100_000
+# How long a browser just paired may enroll its passkey (hub_passkeys.py): the first
+# minutes after pairing, never from a session later on.
+ENROLLMENT_WINDOW = timedelta(minutes=10)
+CLIENTS = ("native", "web")
 IDEMPOTENCY_LIFETIME = timedelta(hours=24)
 SEEN_EVERY = timedelta(minutes=1)
 # Revoked devices stay in the list this long, so the user sees what was unpaired.
@@ -113,6 +117,29 @@ _SCHEMA = (
     """
     ALTER TABLE pairing_codes ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0;
     """,
+    # The web app's passkeys (hub_passkeys.py). A device paired before this step from the
+    # web app said so in its app_version only; every device then was paired from a trusted
+    # code, as nothing told the codes apart.
+    """
+    ALTER TABLE devices ADD COLUMN client TEXT NOT NULL DEFAULT 'native';
+    ALTER TABLE devices ADD COLUMN trusted INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE devices ADD COLUMN passkey_until TEXT;
+    ALTER TABLE pairing_codes ADD COLUMN trusted INTEGER NOT NULL DEFAULT 1;
+    UPDATE devices SET client = 'web' WHERE app_version LIKE 'web %';
+    CREATE TABLE passkeys (
+        id TEXT PRIMARY KEY,
+        device_id TEXT NOT NULL,
+        credential_id TEXT NOT NULL UNIQUE,
+        public_key BLOB NOT NULL,
+        sign_count INTEGER NOT NULL,
+        rp_id TEXT NOT NULL,
+        origin TEXT NOT NULL,
+        backed_up INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        last_used_at TEXT
+    );
+    CREATE INDEX passkeys_device ON passkeys (device_id);
+    """,
 )
 # A notification's real text, fetched by the app when the push itself carried none
 # (relayed pushes, hidden titles: API §11.2).
@@ -162,6 +189,14 @@ class Device:
     push_environment: str | None
     # The device that minted the code this one paired with, or ``agent``.
     paired_by: str | None = None
+    # ``web`` when it paired from a browser (the web app), ``native`` otherwise.
+    client: str = "native"
+    # Paired with a code from the agent or from a trusted native device: only such a
+    # device reads past positions, a web one after a passkey check (hub_passkeys.py).
+    trusted: bool = True
+    # Until when a web device just paired may enroll its passkey; None once closed.
+    passkey_until: datetime | None = None
+    passkeys: int = 0
 
     def as_json(self, me: str | None = None) -> dict[str, Any]:
         return {
@@ -179,6 +214,9 @@ class Device:
                 "registered": self.push_environment is not None,
                 "environment": self.push_environment,
             },
+            "client": self.client,
+            "trusted": self.trusted,
+            "passkeys": self.passkeys,
             "is_me": self.id == me,
         }
 
@@ -213,6 +251,60 @@ class Notification:
     created_at: datetime
 
 
+class KnownCredential(Exception):
+    """A passkey whose credential id is kept already."""
+
+
+@dataclass(frozen=True, slots=True)
+class Passkey:
+    """A web device's passkey: its public key only, bound to that device's pairing."""
+
+    id: str
+    device_id: str
+    device_name: str
+    credential_id: str
+    public_key: bytes
+    sign_count: int
+    rp_id: str
+    origin: str
+    backed_up: bool
+    created_at: datetime
+    last_used_at: datetime | None
+
+    def as_json(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "device": self.device_id,
+            "device_name": self.device_name,
+            "rp_id": self.rp_id,
+            "backed_up": self.backed_up,
+            "created_at": iso(self.created_at),
+            "last_used_at": iso(self.last_used_at) if self.last_used_at else None,
+        }
+
+
+_PASSKEY_COLUMNS = (
+    "p.id, p.device_id, d.name, p.credential_id, p.public_key, p.sign_count, p.rp_id, "
+    "p.origin, p.backed_up, p.created_at, p.last_used_at"
+)
+
+
+def _passkey(row: tuple[Any, ...]) -> Passkey:
+    return Passkey(
+        id=row[0],
+        device_id=row[1],
+        device_name=row[2],
+        credential_id=row[3],
+        public_key=bytes(row[4]),
+        sign_count=row[5],
+        rp_id=row[6],
+        origin=row[7],
+        backed_up=bool(row[8]),
+        created_at=datetime.fromisoformat(row[9]),
+        last_used_at=_parse(row[10]),
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class Remembered:
     method: str
@@ -224,7 +316,8 @@ class Remembered:
 
 _DEVICE_COLUMNS = (
     "id, name, kind, platform, machine, app_version, created_at, last_seen_at, revoked_at, "
-    "CASE WHEN apns_token IS NULL THEN NULL ELSE apns_environment END, paired_by"
+    "CASE WHEN apns_token IS NULL THEN NULL ELSE apns_environment END, paired_by, client, "
+    "trusted, passkey_until, (SELECT COUNT(*) FROM passkeys WHERE device_id = devices.id)"
 )
 
 
@@ -241,6 +334,10 @@ def _device(row: tuple[Any, ...]) -> Device:
         revoked_at=_parse(row[8]),
         push_environment=row[9],
         paired_by=row[10],
+        client=row[11],
+        trusted=bool(row[12]),
+        passkey_until=_parse(row[13]),
+        passkeys=row[14],
     )
 
 
@@ -282,7 +379,11 @@ class HubStore:
 
     # --- Pairing ---------------------------------------------------------------------
 
-    def mint_code(self, kind: Kind, name: str | None, created_by: str) -> PairingCode:
+    def mint_code(
+        self, kind: Kind, name: str | None, created_by: str, *, trusted: bool = True
+    ) -> PairingCode:
+        """``trusted``: minted by the agent or a trusted native device, so the device it
+        pairs may read past positions (hub_passkeys.py)."""
         code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
         now = self.now()
         expires = now + CODE_LIFETIME
@@ -290,8 +391,8 @@ class HubStore:
             self._db.execute("DELETE FROM pairing_codes WHERE expires_at < ?", (iso(now),))
             self._db.execute(
                 "INSERT INTO pairing_codes (code_hash, kind, name, created_by, created_at, "
-                "expires_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (digest(code), kind, name, created_by, iso(now), iso(expires)),
+                "expires_at, trusted) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (digest(code), kind, name, created_by, iso(now), iso(expires), int(trusted)),
             )
         return PairingCode(code, kind, expires.replace(microsecond=0))
 
@@ -303,6 +404,7 @@ class HubStore:
         machine: str | None,
         app_version: str | None,
         default_name: str,
+        client: str = "native",
     ) -> tuple[Device, str] | None:
         """Spends the code and adds the device, or None for a wrong, used or expired code,
         one minted by a device revoked since, or one locked by ``CODE_FAILED_ATTEMPTS``
@@ -310,7 +412,8 @@ class HubStore:
         minted its code (``paired_by``: a device id or ``agent``) after the code is purged.
 
         Without a ``name`` of its own, the device takes the one given with the code, else
-        ``default_name``."""
+        ``default_name``. A web app paired with a trusted code may enroll a passkey for
+        ``ENROLLMENT_WINDOW``."""
         stamp = self._stamp()
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)
         code_hash = digest(normalized_code(code))
@@ -320,7 +423,7 @@ class HubStore:
                 "WHERE code_hash = ? AND used_at IS NULL AND expires_at > ? "
                 "AND failed_attempts < ? "
                 "AND created_by NOT IN (SELECT id FROM devices WHERE revoked_at IS NOT NULL) "
-                "RETURNING kind, name, created_by",
+                "RETURNING kind, name, created_by, trusted",
                 (stamp, code_hash, stamp, CODE_FAILED_ATTEMPTS),
             ).fetchone()
             if spent is None:
@@ -330,8 +433,13 @@ class HubStore:
                     (stamp,),
                 )
                 return None
-            kind, code_name, minter = spent
+            kind, code_name, minter, trusted = spent
             device_name = name or code_name or default_name
+            enroll_until = (
+                iso(self.now() + ENROLLMENT_WINDOW)
+                if client == "web" and trusted and kind == "app"
+                else None
+            )
             while True:
                 device_id = f"d_{secrets.token_hex(4)}"
                 known = "SELECT 1 FROM devices WHERE id = ?"
@@ -339,8 +447,8 @@ class HubStore:
                     break
             self._db.execute(
                 "INSERT INTO devices (id, token_hash, kind, name, platform, machine, "
-                "app_version, paired_by, created_at, last_seen_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "app_version, paired_by, created_at, last_seen_at, client, trusted, "
+                "passkey_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     device_id,
                     digest(token),
@@ -352,6 +460,9 @@ class HubStore:
                     minter,
                     stamp,
                     stamp,
+                    client,
+                    trusted,
+                    enroll_until,
                 ),
             )
         device = self.device(device_id)
@@ -434,6 +545,9 @@ class HubStore:
                     "DELETE FROM pairing_codes WHERE created_by = ? AND used_at IS NULL",
                     (current,),
                 )
+                # Its passkeys go with its pairing: paired again, it enrolls anew.
+                self._db.execute("DELETE FROM passkeys WHERE device_id = ?", (current,))
+                self._db.execute("UPDATE devices SET passkey_until = NULL WHERE id = ?", (current,))
                 if not cascade:
                     continue
                 children = [
@@ -452,6 +566,101 @@ class HubStore:
                     )
                     pending.append(child)
         return known == 1
+
+    # --- Passkeys of the web app (API §2.7) ------------------------------------------
+
+    def enrollment_open(self, device_id: str) -> bool:
+        """The device is a live web app still inside its enrollment window."""
+        device = self.device(device_id)
+        return (
+            device is not None
+            and device.revoked_at is None
+            and device.passkey_until is not None
+            and self.now() < device.passkey_until
+        )
+
+    def close_enrollment(self, device_id: str) -> None:
+        with self._lock, self._db:
+            self._db.execute("UPDATE devices SET passkey_until = NULL WHERE id = ?", (device_id,))
+
+    def add_passkey(
+        self,
+        device_id: str,
+        credential_id: str,
+        public_key: bytes,
+        sign_count: int,
+        rp_id: str,
+        origin: str,
+        backed_up: bool,
+    ) -> Passkey | None:
+        """Keeps the passkey and closes the device's window, in one step: None when the
+        window closed meanwhile or the credential is known already. One passkey per
+        pairing."""
+        stamp = self._stamp()
+        passkey_id = f"pk_{secrets.token_hex(8)}"
+        with self._lock, self._db:
+            closed = self._db.execute(
+                "UPDATE devices SET passkey_until = NULL WHERE id = ? AND revoked_at IS NULL "
+                "AND client = 'web' AND passkey_until IS NOT NULL AND passkey_until > ?",
+                (device_id, stamp),
+            ).rowcount
+            if not closed:
+                return None
+            try:
+                self._db.execute(
+                    "INSERT INTO passkeys (id, device_id, credential_id, public_key, "
+                    "sign_count, rp_id, origin, backed_up, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        passkey_id,
+                        device_id,
+                        credential_id,
+                        public_key,
+                        sign_count,
+                        rp_id,
+                        origin,
+                        int(backed_up),
+                        stamp,
+                    ),
+                )
+            except sqlite3.IntegrityError:
+                # The whole transaction rolls back: the window stays as it was.
+                raise KnownCredential from None
+        return self.passkey(passkey_id)
+
+    def passkey(self, passkey_id: str) -> Passkey | None:
+        with self._lock:
+            row = self._db.execute(
+                f"SELECT {_PASSKEY_COLUMNS} FROM passkeys p "  # noqa: S608
+                "JOIN devices d ON d.id = p.device_id WHERE p.id = ?",
+                (passkey_id,),
+            ).fetchone()
+        return _passkey(row) if row else None
+
+    def passkeys(self, device_id: str | None = None) -> list[Passkey]:
+        """The passkeys of live devices (one device's with ``device_id``), newest first."""
+        where = "d.revoked_at IS NULL" + (" AND p.device_id = ?" if device_id else "")
+        with self._lock:
+            rows = self._db.execute(
+                f"SELECT {_PASSKEY_COLUMNS} FROM passkeys p "  # noqa: S608
+                f"JOIN devices d ON d.id = p.device_id WHERE {where} "
+                "ORDER BY p.created_at DESC, p.id",
+                (device_id,) if device_id else (),
+            ).fetchall()
+        return [_passkey(row) for row in rows]
+
+    def used_passkey(self, passkey_id: str, sign_count: int) -> None:
+        with self._lock, self._db:
+            self._db.execute(
+                "UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ?",
+                (sign_count, self._stamp(), passkey_id),
+            )
+
+    def delete_passkey(self, passkey_id: str) -> bool:
+        with self._lock, self._db:
+            return (
+                self._db.execute("DELETE FROM passkeys WHERE id = ?", (passkey_id,)).rowcount == 1
+            )
 
     # --- Push registration (API §11.1) -----------------------------------------------
 

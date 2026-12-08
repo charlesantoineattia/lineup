@@ -300,6 +300,9 @@ def test_device_json_matches_the_contract(store):
         "revoked_at": None,
         "paired_by": "agent",
         "push": {"registered": False, "environment": None},
+        "client": "native",
+        "trusted": True,
+        "passkeys": 0,
         "is_me": True,
     }
     assert device.as_json(me="d_other")["is_me"] is False
@@ -347,7 +350,13 @@ def test_a_first_version_database_gains_the_push_tables_and_keeps_its_devices(
             "VALUES ('d_00000001', ?, 'app', 'iPhone', 'ios', 'agent', ?)",
             (digest(token), iso(clock())),
         )
-    code = first.mint_code("app", None, "agent").code
+        # A code minted by the first version, with its columns only.
+        code = "ABCDE23456"
+        first._db.execute(
+            "INSERT INTO pairing_codes (code_hash, kind, name, created_by, created_at, "
+            "expires_at) VALUES (?, 'app', NULL, 'agent', ?, ?)",
+            (digest(code), iso(clock()), iso(clock() + timedelta(minutes=10))),
+        )
     first.close()
     monkeypatch.undo()
     again = HubStore(path, now=clock)

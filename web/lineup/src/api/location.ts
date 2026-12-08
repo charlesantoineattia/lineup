@@ -1,8 +1,9 @@
 /**
  * Where the user is (docs/hub-api.md §15): the places the phone watches, the tasks the
  * assistant runs on arriving or leaving there, and how many days of positions the hub keeps.
- * The position history itself (`GET /location/history`) is never read here: the native app
- * opens it behind the device owner's Face ID or Touch ID, and the web has no such lock.
+ * The position history (`GET /location/history`) is read only with a step-up token from a
+ * passkey check (`auth/passkey.ts`, §2.7), the web's lock in place of the native app's Face
+ * ID: never cached, neither by react-query, the client's ETag copies nor the service worker.
  * Every route answers `404` while the hub's location is off.
  */
 
@@ -66,6 +67,49 @@ export interface ZoneTaskForm {
   request: string;
   until: string | null;
   enabled: boolean;
+}
+
+export interface StayAddress {
+  precision?: string;
+  street?: string;
+  neighbourhood?: string;
+  district?: string;
+  town?: string;
+  postcode?: string;
+  country?: string;
+  landmark?: { name: string; kind?: string; distance_m?: number };
+}
+
+/** Consecutive positions at one place (§15). */
+export interface Stay {
+  start: string;
+  end: string;
+  latitude: number;
+  longitude: number;
+  accuracy_m: number | null;
+  count: number;
+  zone: { id: string; name: string } | null;
+  address: StayAddress | null;
+}
+
+export interface LocationHistory {
+  stays: Stay[];
+  from: string;
+  to: string;
+  next_to: string | null;
+  retention_days: number;
+  pending: number;
+}
+
+export const STEP_UP_HEADER = 'X-Hub-Step-Up';
+
+/** One page of stays, newest first; `to` is the previous page's `next_to`. */
+export function getLocationHistory(client: HubClient, stepUp: string, query: { from?: string; to?: string; limit?: number } = {}) {
+  return client.request<LocationHistory>('/location/history', {
+    query,
+    headers: { [STEP_UP_HEADER]: stepUp },
+    etag: false,
+  });
 }
 
 export const MAX_ZONES = 20;

@@ -165,6 +165,13 @@ class ToolContext:
         # Sent from a locked device (Siri on the Lock Screen, hub-api §20.3): whoever holds
         # it may not be the user, so the request reads but every write waits for a tap.
         self.locked = False
+        # Sent from a device that may not read the user's positions now: a browser without
+        # a passkey check, a device paired with an untrusted code (hub_passkeys.py). The
+        # location tools refuse, as the history route does.
+        self.positions_locked = positions_locked.get()
+        # The request itself carries where the user went (a task a zone crossing started):
+        # what it says is hidden from such a device too (hub_chat.AppChat.add).
+        self.tells_positions = False
         # A browsing tool showed a page of a site the user is logged into: their own
         # data, not public web, so no free navigation to new sites afterwards.
         self.account_read = False
@@ -888,6 +895,19 @@ def read_level(ctx: ToolContext) -> str:
 # what it read (hub_chat.AppChat.add). Set where the request starts and left set: the
 # reply is sent by the caller once the request returned, in the same task.
 request_context: ContextVar[ToolContext | None] = ContextVar("request_context", default=None)
+
+# Set by the hub around the work a device's message or tap starts (hub_passkeys.as_device):
+# true when that device may not read the user's positions now, a browser without a passkey
+# check. Every request answered inside it starts with ToolContext.positions_locked; the
+# other chats (WhatsApp, Telegram) and the Apple app never set it.
+positions_locked: ContextVar[bool] = ContextVar("positions_locked", default=False)
+
+POSITIONS_LOCKED = (
+    "The user's positions are locked in the browser this message came from: it has not "
+    "passed its passkey check. Tell the user to unlock « Mes positions » in Lieux with "
+    "their passkey and ask again, or to ask from the Lineup app on their iPhone or Mac. "
+    "Say nothing of where they are or were."
+)
 
 
 async def park(tool: Tool, args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:

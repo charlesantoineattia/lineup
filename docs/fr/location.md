@@ -1,6 +1,6 @@
 ---
 source: docs/location.md
-source-sha256: a633646883478a48eafd8bc60b3e6ad3a40244362dd9dee80e70b005032f46e0
+source-sha256: 266fffefb5b92e4613f6166212643d51f022dedad51583e2f70eb951ba69f924
 ---
 
 # Où vous êtes
@@ -11,7 +11,7 @@ source-sha256: a633646883478a48eafd8bc60b3e6ad3a40244362dd9dee80e70b005032f46e0
 | **Ce qu'il vous faut** | Le hub de l'app Lineup ([hub.md](hub.md)) : `HUB_ENABLED=true` et `PUBLIC_URL`, et Lineup sur votre téléphone avec le partage de position allumé. `HOME_LATITUDE`/`HOME_LONGITUDE` pour la zone de la maison. Pour les tâches que l'app écrit, les tâches du serveur dans le dépôt de notes (`TASKS_STORE=github`) ; l'assistant, lui, les écrit dans l'un ou l'autre stockage. |
 | **Réglages** | `LOCATION_ENABLED=true` ; en option `LOCATION_HISTORY_DAYS`, `LOCATION_HOME_NAME`, `LOCATION_ZONES`, `LOCATION_PLACE_NAMES`, `NOMINATIM_USER_AGENT`. Tous les réglages : [settings.md](../settings.md#where-you-are). |
 | **Vérifier que ça marche** | Allumez le partage dans Lineup et ouvrez l'app une fois : « où suis-je ? » dans la discussion répond avec le lieu et l'heure de la position. `GET /hub/v1/about` liste `location`. |
-| **Vérifié** | Par la suite de tests seulement, face à une app simulée et un serveur de cartes simulé. Repris d'une installation privée où l'app du téléphone et ces routes servent chaque jour. La recherche des noms de lieux y a tourné face au serveur public d'OpenStreetMap. |
+| **Vérifié** | Par la suite de tests seulement, face à une app simulée et un serveur de cartes simulé. Repris d'une installation privée où l'app du téléphone et ces routes servent chaque jour. La recherche des noms de lieux y a tourné face au serveur public d'OpenStreetMap. Les clés d'accès de l'app web ont été testées face à un authentificateur logiciel et un navigateur simulé seulement, jamais encore avec une vraie clé d'accès. |
 
 ## Ce que le téléphone envoie
 
@@ -41,9 +41,45 @@ les mises à jour en arrière-plan.
 - Les lieux que vous ajoutez dans l'app (Lieux : la dernière ligne de Perso sur iPhone, dans
   la barre latérale sur Mac, `/lineup/places` dans l'app web ; le lien `hub://places` l'ouvre),
   dans `places.json`. L'app web montre les lieux, leurs tâches et la durée de conservation des
-  positions, mais pas les positions elles-mêmes : elles s'ouvrent seulement dans l'app iPhone
-  ou Mac, derrière Face ID, Touch ID ou le code de l'appareil.
+  positions ; les positions elles-mêmes s'ouvrent dans l'app iPhone ou Mac derrière Face ID,
+  Touch ID ou le code de l'appareil, et dans un navigateur seulement avec la clé d'accès de ce
+  navigateur (ci-dessous).
 - Éteindre le partage dans l'app supprime la position et tout l'historique.
+
+### Vos positions dans un navigateur
+
+Un navigateur n'a pas de Face ID à lui, alors l'app web ne montre les séjours qu'après une
+vérification par clé d'accès : « Déverrouiller avec une clé d'accès », dans Lieux, demande la
+clé (Face ID, Touch ID, Windows Hello ou une clé de sécurité, par la fenêtre du navigateur
+lui-même), et la liste se referme au bout de quelques minutes, quand l'onglet passe en
+arrière-plan, ou sur « Verrouiller ». Les séjours ne sont jamais mis en cache, ni par le
+navigateur ni par l'app.
+
+- **La clé d'accès se crée juste après l'appairage**, dans les 10 minutes qui suivent, et
+  seulement à ce moment-là : l'app web la propose comme étape après le code (on peut la
+  passer : sans clé d'accès, l'historique reste dans l'app). Une session de navigateur volée
+  plus tard ne peut pas ajouter sa propre clé. Pour en créer une plus tard, déconnectez le
+  navigateur et appairez-le à nouveau avec un code de l'assistant ou de votre iPhone ou Mac.
+- **Un code créé dans un navigateur** appaire un appareil qui ne lit jamais l'historique et
+  ne crée pas de clé d'accès : sinon, une session web volée pourrait appairer sa propre app
+  de téléphone pour le lire. Appairez vos appareils avec un code de l'assistant ou d'un autre
+  iPhone ou Mac.
+- **Il faut un nom de domaine.** Une clé d'accès appartient à un nom d'hôte, et WebAuthn
+  refuse une adresse IP : ouverte à `https://192.0.2.10/lineup/`, l'app web dit que
+  l'historique demande un nom de domaine ou un nom Tailscale
+  (`https://hub.tailnet-name.ts.net/lineup/`) et reste verrouillée. La clé d'accès est liée
+  au nom sur lequel elle a été créée : ouvrez l'app web à ce même nom.
+- Supprimer un appareil dans l'app supprime ses clés d'accès ; Réglages liste la clé de
+  chaque navigateur et en supprime une. Le serveur ne garde que leurs clés publiques
+  (`hub.sqlite`), et il lui faut l'extra `hub` (py_webauthn), que l'image Docker installe.
+- **La discussion aussi.** À « où étais-je hier ? » ou « où suis-je ? » venu d'un navigateur
+  qui n'a pas passé sa vérification par clé d'accès, l'assistant répond de déverrouiller
+  d'abord vos positions dans Lieux ; et une réponse qui a donné une position (demandée depuis
+  votre téléphone, ou une tâche lancée par votre arrivée) y apparaît comme une ligne
+  verrouillée jusqu'au déverrouillage. WhatsApp, Telegram et l'app du téléphone répondent
+  comme avant.
+
+Comment ça marche, pour les développeurs : [hub-api.md §2.7](../hub-api.md#27-passkeys-of-the-web-app).
 
 Rien d'autre ne les lit : ni la mémoire, ni les notes, ni le journal que lit la revue de nuit
 (une demande qui a lu votre position ne garde que le nom de ses outils).

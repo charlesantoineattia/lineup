@@ -40,10 +40,12 @@ crypt = [
 ]
 # Push notifications of the hub straight to Apple (HUB_PUSH=direct, docs/hub.md): the
 # provider token's ES256 signature and Apple's HTTP/2 gateway; the hub's handoff key
-# (HUB_SIGNING) too.
+# (HUB_SIGNING) too. py_webauthn checks the web app's passkeys, the lock on the position
+# history in a browser (hub_passkeys.py); without it the history stays in the Apple app.
 hub = [
     "cryptography>=42",
     "h2>=4.1",
+    "webauthn>=2.5",
 ]
 # PDFs written, forms filled, drawings rendered (docs/documents.md). The Docker image
 # installs it; without it those tools are simply absent.
@@ -114,6 +116,7 @@ dev = [
     "markdown-it-py>=3",
     "pygments>=2.17",
     "h2>=4.1",
+    "webauthn>=2.5",
     # The tests of the iCloud apps use its exception types.
     "pyicloud==2026.10.1",
     "pytest>=8",

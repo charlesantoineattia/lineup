@@ -1,6 +1,6 @@
 /**
- * Réglages (DESIGN §9.3): this device, its language and "Déconnecter", the features, the
- * main chats, then the assistant's three screens.
+ * Réglages (DESIGN §9.3): this device, its language and "Déconnecter", the passkeys, the
+ * features, the main chats, then the assistant's three screens.
  */
 
 import { useId, useState } from 'react';
@@ -10,6 +10,7 @@ import { useSession } from '../../auth/session';
 import { Icon } from '../../design/Icon';
 import { offers } from '../../shared/assistant';
 import { LANGUAGES, LANGUAGE_NAMES, browserLanguage, hubLanguage, languageChoice, supported, useLanguage } from '../../shared/i18n';
+import { PasskeysSection } from '../passkeys/PasskeysSection';
 import { settingsCopy as copy } from './copy';
 import { MainChannelsSection } from './MainChannelsSection';
 import './settings.css';
@@ -51,6 +52,7 @@ export function SettingsScreen() {
         </button>
         <p className="t-subheadline">{copy.signOutFooter}</p>
       </div>
+      <PasskeysSection />
       <div className="settings__group">
         <h2 className="t-section-header">{copy.features.title}</h2>
         <nav className="settings__links" aria-label={copy.features.title}>

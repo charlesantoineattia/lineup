@@ -32,7 +32,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from lineup_agent.hub_store import KINDS, PLATFORMS, TOKEN_PREFIX, Device, HubStore, iso
+from lineup_agent.hub_store import (
+    CLIENTS,
+    KINDS,
+    PLATFORMS,
+    TOKEN_PREFIX,
+    Device,
+    HubStore,
+    iso,
+)
 from lineup_agent.i18n import LANGUAGES
 
 log = logging.getLogger(__name__)
@@ -427,15 +435,26 @@ AppDevice = Annotated[Device, Depends(require_device("app"))]
 AnyDevice = Annotated[Device, Depends(require_device(*KINDS))]
 
 
-def _minter(request: Request) -> str:
-    """Who may mint a pairing code: the agent's own token, or a paired app."""
+def _minter(request: Request) -> tuple[str, bool]:
+    """Who may mint a pairing code: the agent's own token, or a paired app; and whether
+    the code is trusted. A browser's code never is, nor one of a device paired with an
+    untrusted code: a stolen web session could otherwise pair a native app and read the
+    positions without the passkey (hub_passkeys.py)."""
     token = _bearer(request)
     if token and token.startswith(TOKEN_PREFIX):
-        return require_device("app")(request).id
+        device = require_device("app")(request)
+        return device.id, device.client == "native" and device.trusted
     expected = request.app.state.settings.agent_api_token.get_secret_value()
     if token and secrets.compare_digest(token.encode(), expected.encode()):
-        return AGENT
+        return AGENT, True
     raise unauthorized()
+
+
+def from_browser(request: Request) -> bool:
+    """A browser sends Origin on every request that is not a GET or a HEAD, and the Fetch
+    metadata headers; a script on a page cannot leave them out. A native app sends neither."""
+    headers = request.headers
+    return any(headers.get(name) for name in ("origin", "sec-fetch-mode", "sec-fetch-site"))
 
 
 # --- Idempotent creation and rate limits --------------------------------------------------
@@ -601,16 +620,23 @@ async def mint_pairing_code(request: Request) -> Response:
     """Not idempotent on purpose: a replay would have to keep the code in clear, and
     minting twice is harmless."""
     hub_store(request)
-    minter = _minter(request)
+    minter, trusted = _minter(request)
     body = await read_json(request)
     kind = choice_field(body, "kind", KINDS)
     name = text_field(body, "name", NAME_LIMIT)
-    minted = hub_store(request).mint_code(kind, name, minter)
-    log.info("Hub pairing code for an %s minted by %s from %s", kind, minter, _client(request))
+    minted = hub_store(request).mint_code(kind, name, minter, trusted=trusted)
+    log.info(
+        "Hub pairing code for an %s minted by %s from %s%s",
+        kind,
+        minter,
+        _client(request),
+        "" if trusted else " (untrusted: no past positions)",
+    )
     content = {
         "code": minted.code,
         "expires_at": iso(minted.expires_at),
         "pair_url": pair_url(_public_host(request), minted.code, plain_http=_plain_http(request)),
+        "trusted": trusted,
     }
     return respond(request, content, 201)
 
@@ -677,18 +703,35 @@ async def pair_device(request: Request) -> Response:
     name = text_field(body, "name", NAME_LIMIT)
     machine = _machine(body)
     app_version = text_field(body, "app_version", APP_VERSION_LIMIT)
+    said = choice_field(body, "client", CLIENTS) if "client" in body else "native"
+    # A browser is a web device whatever it says: only that keeps its passkey check.
+    web = said == "web" or from_browser(request)
     # Checked again: other requests may have spent the budget while this body was read.
     _check_caller_budget(request, client, key)
     state.hub_pairing_limiter.wait(key)
     paired = hub_store(request).pair(
-        code or "", name, platform, machine, app_version, DEFAULT_NAMES[platform]
+        code or "",
+        name,
+        platform,
+        machine,
+        app_version,
+        DEFAULT_NAMES[platform],
+        client="web" if web else "native",
     )
     if paired is None:
         log.warning("Hub pairing refused from %s: unknown, used, expired or locked code", client)
         _note_failed_attempt(request, client)
         raise not_found("This pairing code is unknown, already used or expired.")
     device, token = paired
-    log.info("Hub device %s (%s, %s) paired from %s", device.id, device.kind, platform, client)
+    log.info(
+        "Hub device %s (%s, %s) paired from %s: %s%s",
+        device.id,
+        device.kind,
+        platform,
+        client,
+        device.client,
+        "" if device.trusted else ", untrusted code",
+    )
     return respond(request, {"device": device.as_json(me=device.id), "token": token}, 201)
 
 
@@ -794,4 +837,6 @@ def open_hub(app: FastAPI, hub_dir: str) -> HubStore:
     app.state.hub_pairing_flood_quiet_until = -math.inf
     app.state.hub_pairing_quiet = {}
     app.state.hub_forwarded_warned = False
+    # The passkeys' challenges and step-up tokens (hub_passkeys.py), made on first use.
+    app.state.hub_passkeys = None
     return store

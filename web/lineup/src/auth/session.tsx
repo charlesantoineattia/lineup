@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { revokeDevice, pairDevice, type Device, type PairRequest } from '../api/devices';
 import { isHubError } from '../api/errors';
 import { hub, onUnauthorized } from '../api/hub';
+import { forgetStepUp } from './passkey';
 import { tokenStore, type StoredSession } from './tokenStore';
 
 /** Why the app shows pairing: never paired, a 401, or "Déconnecter". */
@@ -45,6 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     (why: SignedOutReason) => {
       tokenStore.set(null);
       hub.forget();
+      forgetStepUp();
       queryClient.clear();
       forgetServiceWorkerCopies();
       setReason(why);

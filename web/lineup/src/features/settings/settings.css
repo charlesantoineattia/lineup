@@ -27,6 +27,16 @@
 .settings__sign-out {
   color: var(--status-attention-text);
 }
+.settings__passkey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+}
+.settings__passkey + .settings__passkey {
+  padding-top: var(--space-s);
+  border-top: 1px solid var(--separator);
+}
 
 /* Réglages › <assistant> */
 .settings__links {
