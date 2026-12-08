@@ -1021,11 +1021,13 @@ def ask_autonomy(p: Prompter, env: dict[str, str]) -> None:
 
 
 def ask_memory_notes(p: Prompter, env: dict[str, str]) -> None:
-    p.say("  Its memory filed by subject: what it remembers, copied as notes of the notes")
-    p.say("  repository, on the knowledge map (docs/memory-notes.md).")
+    p.say("  Its memory filed by subject: what it remembers, copied as notes of the knowledge")
+    p.say("  base, on its map (docs/memory-notes.md).")
     turn_on(env, "memory_notes")
-    if "NOTES_REPO" not in env or "GITHUB_TOKEN" not in env:
-        p.say("  It writes to the notes repository: add it with 'github'.")
+    if "compose/kb.yml" not in env.get("_COMPOSE", ""):
+        p.say("  They go with the knowledge base: add it with 'knowledge'.")
+    elif "KB_REPO" in env and "NOTES_REPO" not in env:
+        p.say("  With a notes repository they need NOTES_REPO, encrypted (docs/memory-notes.md).")
 
 
 def ask_sentinel(p: Prompter, env: dict[str, str]) -> None:
@@ -1280,14 +1282,19 @@ def ask_memory(p: Prompter, env: dict[str, str]) -> None:
 
 def ask_knowledge(p: Prompter, env: dict[str, str]) -> None:
     p.say("\n# Knowledge base: your own notes, searched by the assistant (docs/knowledge.md)")
-    p.say("  Markdown notes in a GitHub repository, e.g. the one claude-code-kit keeps.")
+    p.say("  Kept on this server, with their history: nothing to create, no account.")
+    add_file(env, "kb")
+    if not p.yes(
+        "Sync with a Git repository instead (Markdown notes in GitHub, e.g. the one "
+        "claude-code-kit keeps)?",
+        False,
+    ):
+        return
     while "/" not in (repo := p.ask("Notes repository, owner/repo")):
         p.say("  Type it as owner/repo.")
     env["KB_REPO"] = repo
     if token := p.secret("GitHub token that can read it (fine-grained, Contents: read)"):
         env["KB_GITHUB_TOKEN"] = token
-    env["KB_TOKEN"] = secrets.token_urlsafe(32)
-    add_file(env, "kb")
 
 
 def ask_drives(p: Prompter, env: dict[str, str]) -> None:
@@ -1831,10 +1838,10 @@ def access_of(env: dict[str, str]) -> str:
 # the setup page's too), plus the server's own way to be reached.
 FEATURES = {
     "memory": "where its memory is kept (default: files on this machine) or none",
-    "knowledge": "a knowledge base: your Markdown notes in a GitHub repository",
+    "knowledge": "a knowledge base: your notes, kept on this server or synced with Git",
     "night": "night dreams and foresight: at night it goes back over your day, guesses the next",
     "autonomy": "standing approvals: it asks you less and less for what you always approve",
-    "memory-notes": "its memory filed by subject, as notes of your notes repository",
+    "memory-notes": "its memory filed by subject, as notes of the knowledge base",
     "hub": "the Lineup app on the iPhone, the Mac and the web: pairing, push notifications",
     "whatsapp": "a chat in WhatsApp, through a WAHA gateway (an unofficial WhatsApp client)",
     "telegram": "a chat in Telegram, through a bot you create with @BotFather",
@@ -1919,7 +1926,7 @@ ASK_ORDER = [
     "outdoor",
 ]
 # On by default in a first run, as on the setup page, when what they need is there.
-FIRST_RUN = ["night", "autonomy", "guides"]
+FIRST_RUN = ["knowledge", "night", "autonomy", "memory-notes", "guides"]
 # Why a feature is not on offer, by what it lacks.
 NEEDS = {
     "docker": "needs Docker Compose",
@@ -1973,6 +1980,9 @@ def menu_default(env: dict[str, str], options: dict[str, str]) -> list[str]:
     one: what was chosen at setup and is still to connect."""
     if env.get("_FIRST_RUN"):
         usable = {
+            # Docker runs the kb service: without it neither is on offer.
+            "knowledge": True,
+            "memory-notes": "knowledge" in options,
             "night": bool(reached(env)),
             "autonomy": bool(reached(env)),
             "guides": env.get("HUB_ENABLED") == "true",
@@ -2103,6 +2113,8 @@ def apply_items(env: dict[str, str], chosen: list[str]) -> list[str]:
             env.update(item.on)
             if item.extra:
                 add_extra(env, item.extra)
+            if item.compose:
+                add_file(env, item.compose)
             if item.connect and not feature_groups.connected(item, env.get):
                 waiting.append(key)
         elif item.off and set(item.requires) <= picked:
@@ -2164,7 +2176,7 @@ def closing(
             ("TS_AUTHKEY", "compose/tailscale.yml" in files),
             ("TUNNEL_TOKEN", "compose/cloudflared.yml" in files),
             ("WEB_SEARCH_API_KEY", env.get("WEB_SEARCH_BACKEND") in {"brave", "tavily"}),
-            ("KB_GITHUB_TOKEN", "KB_REPO" in env),
+            ("KB_GITHUB_TOKEN", bool(env.get("KB_REPO"))),
             ("GITHUB_TOKEN", env.get("MEMORY_STORE") == "github"),
         )
         if needed and key not in env

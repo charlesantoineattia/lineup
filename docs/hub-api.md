@@ -193,7 +193,7 @@ Device = {
   with a chat the assistant answers in (the app's own, `HUB_CHAT`, on by default;
   Telegram or WhatsApp), `jobs` (a handoff sent to a coding job, §6.2) with coding jobs on, `kb`
   and `knowledge` (§14, the native and the web app's names for it) with `KB_URL` and
-  `KB_TOKEN`, `guides` (§9.1) with `GUIDES_ENABLED`, `meals` (§9.2) with
+  kb's token, `guides` (§9.1) with `GUIDES_ENABLED`, `meals` (§9.2) with
   `MEALS_ENABLED`, `location` (§15) with `LOCATION_ENABLED`, `handoff_signing` (signed
   run notes, §6.2) with `HUB_SIGNING` and a notes repository, `sessions` (§8) with
   `HUB_SESSIONS`, `dev` (§7) with `HUB_DEV` and a notes repository, `chat` (§20) with
@@ -1936,9 +1936,10 @@ container of `compose/kb.yml` ([knowledge.md](knowledge.md)), which computes eve
 roots `knowledge`, `memory`, `assistant` (kb's root `facts`: the assistant's memory as
 notes, one per fact and per procedure, `MEMORY_NOTES`, [memory-notes.md](memory-notes.md)),
 `memory-repos` and `memory-folders`, a name two roots share settled in that order. Every
-`/kb` route needs an `app` token and answers `404 not_found` without `KB_URL` and
-`KB_TOKEN`. The hub calls `KB_URL` (on the internal network, never public) with
-`Authorization: Bearer <KB_TOKEN>`; the token never leaves the server. Timeouts: 5 s for
+`/kb` route needs an `app` token and answers `404 not_found` without `KB_URL` and kb's
+token (`KB_TOKEN`, else the one made in `KB_STORE_DIR`). The hub calls `KB_URL` (on the
+internal network, never public) with `Authorization: Bearer <token>`; the token never
+leaves the server. Timeouts: 5 s for
 the graph and a note, 8 s for search. kb's `/graph` and `trust` need the kit commit
 `compose/kb.yml` pins (`eb7d16e` or later): an older kb answers `502 upstream` on the map.
 

@@ -89,7 +89,7 @@ a bump.
 | `ghcr.io/robinalexandre/lineup:<tag>-full` (every optional part, `adb`) | us | 360 / 326 MB | instead of the one above, when `AGENT_VARIANT=full` (voice messages on the install) |
 | `ghcr.io/robinalexandre/lineup-coder` | us | 533 / 534 MB | coding jobs (`compose/coder.yml`) |
 | `ghcr.io/robinalexandre/lineup-home-proxy` | us | 5 / 6 MB | the remote browser's home exit (`compose/browser-home.yml`) |
-| the knowledge base (`compose/kb.yml`) | us, from [claude-code-kit](https://github.com/robinalexandre/claude-code-kit) at a fixed commit | built here | knowledge base |
+| `ghcr.io/robinalexandre/lineup-kb` (the knowledge base) | us, from [claude-code-kit](https://github.com/robinalexandre/claude-code-kit)'s `kb` at the commit `compose/kb.yml` pins | about 450 MB on disk (arm64, measured locally); its model about 250 MB more on its volume | always: on by default (`compose/kb.yml`, Hostinger) |
 | `caddy:2` | Caddy | 25 / 24 MB | always on a server (`compose/deploy.yml`, `compose/caddy.yml`, Hostinger); the remote browser's gate |
 | `python:3.13-slim` | Python | 43 / 43 MB | the install's setup page, until setup is done |
 | `alpine:3.20` | Alpine | 4 / 4 MB | Hostinger: finds the server's address at each start |

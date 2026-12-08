@@ -183,6 +183,7 @@ pre {
 .telegram { margin: 0 0 8px 28px; padding: 4px 0 8px; }
 .telegram label { margin-top: 10px; }
 .telegram-title { font-weight: 600; margin: 0 0 4px; }
+.kb-git summary { cursor: pointer; color: var(--label-secondary); font-size: 15px; }
 .summary { margin: 14px 0 0; font-weight: 600; }
 
 .plain-http {

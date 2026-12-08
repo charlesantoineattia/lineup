@@ -440,8 +440,8 @@ wasn't verified against the real service.
 | Feature | Gives you | Needs | Page |
 |---|---|---|---|
 | Memory | facts you tell it to remember, procedures that worked, a search of past conversations; on by default | nothing (files in `DATA_DIR`), or a GitHub repository of yours | [memory.md](memory.md) |
-| Knowledge base | your own Markdown notes searched before it says it doesn't know | a GitHub repository of notes and `compose/kb.yml` | [knowledge.md](knowledge.md) |
-| Memory on the knowledge map | each fact it remembers and each procedure as a note of the knowledge base, filed by subject; off by default | the knowledge base indexing `NOTES_REPO`, a folder it encrypts with git-crypt | [memory-notes.md](memory-notes.md) |
+| Knowledge base | your own Markdown notes searched before it says it doesn't know; on by default | `compose/kb.yml`: the notes are kept on your server, a GitHub repository is optional | [knowledge.md](knowledge.md) |
+| Memory on the knowledge map | each fact it remembers and each procedure as a note of the knowledge base, filed by subject; on by default | the knowledge base; with a notes repository, `NOTES_REPO` and a folder it encrypts with git-crypt | [memory-notes.md](memory-notes.md) |
 | Night dreams | at night it goes back over the day, and the morning briefing may tell a thought, a link with older days or a fact worth remembering; off by default | the journal, a chat channel or `NTFY_URL`; two model calls a night | [dreams.md](dreams.md) |
 | Foresight | guesses of your next day checked the night after and told once they prove right, an idea some mornings, a weekly portrait of you that it reads once you adopt it; off by default | the night dreams; up to three more model calls a night | [foresight.md](foresight.md) |
 

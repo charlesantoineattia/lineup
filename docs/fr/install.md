@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: ffac880f30fd221a0d967abb8945976af70c43e57b2aaecb591ecdde6d96ef9c
+source-sha256: a63eb3f38c32b8288e3e5a7dcbe7216f975ca7b58bd970f024fe9e586d2c343e
 ---
 
 # Installer sur un serveur, en une commande
@@ -37,8 +37,8 @@ navigateur distant environ 1 Go, le pont WhatsApp 0,3 à 0,5 Go, l'agent de code
 
 | Ce que vous voulez | Mémoire | Processeurs | Disque | Chez Hostinger |
 |---|---|---|---|---|
-| **L'essentiel** : discussion, mails, agenda, mémoire, rêves ; l'IA par clé d'API ou votre abonnement Claude | 4 Go | 1 à 2 vCPU | 20 Go | KVM 1 |
-| **Complet** (conseillé) : l'essentiel, plus WhatsApp, la base de connaissances, le navigateur distant, plusieurs boîtes mail | 8 Go | 2 vCPU | 40 Go | KVM 2 |
+| **L'essentiel** : discussion, mails, agenda, mémoire, vos notes (la base de connaissances), rêves ; l'IA par clé d'API ou votre abonnement Claude | 4 Go | 1 à 2 vCPU | 20 Go | KVM 1 |
+| **Complet** (conseillé) : l'essentiel, plus WhatsApp, le navigateur distant, plusieurs boîtes mail | 8 Go | 2 vCPU | 40 Go | KVM 2 |
 | **Avec l'agent de code** : des tâches de code sur vos dépôts, en plus de tout le reste | 16 Go | 4 vCPU | 80 Go | KVM 4 |
 
 - **Le disque** : l'image de l'agent prend environ 0,8 Go sur le disque (0,3 Go à
@@ -142,6 +142,11 @@ ci-dessus y est un conteneur, avec les mêmes règles :
   elle et ne voit jamais les réglages de l'agent. Le `warden` reste ensuite, pour les
   services en option (ci-dessous).
 - **HTTPS** par Caddy, pour l'adresse IP du serveur, comme ci-dessus.
+- **La base de connaissances** est le conteneur `kb`, toujours allumé, depuis son image
+  publiée (`ghcr.io/robinalexandre/lineup-kb`) : vos notes gardées sur le serveur
+  ([knowledge.md](knowledge.md)), environ 0,6 Go de mémoire au repos. « Synchroniser avec
+  un dépôt Git » n'est pas proposé sur la page ici : réglez plutôt `KB_REPO` et
+  `KB_GITHUB_TOKEN` dans l'environnement du projet de Docker Manager.
 
 ### WhatsApp et le navigateur à distance
 

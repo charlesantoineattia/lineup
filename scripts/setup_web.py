@@ -104,7 +104,11 @@ PROVIDERS = [
 # next to it.
 COMPOSE_ONLY_PROVIDERS = [p for p in PROVIDERS if p != "ollama"]
 # Nor the parts of the image it was not built with: the speech model (the "voice" extra).
-COMPOSE_ONLY_UNAVAILABLE = ("voice", "voice_replies")
+# Nor a notes repository for the knowledge base ("kb_git"): its kb service reads only the
+# Compose file's own settings, never the agent's .env.
+COMPOSE_ONLY_UNAVAILABLE = ("voice", "voice_replies", "kb_git")
+# A notes repository's name on GitHub.
+KB_REPO = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
 STATIC = {
     "/setup": ("index.html", "text/html; charset=utf-8"),
     "/setup/": ("index.html", "text/html; charset=utf-8"),
@@ -358,8 +362,30 @@ def build_env(
     )
     # The rest of the groups: on at once, or kept to connect later (WANTED_FEATURES).
     wizard.apply_items(env, chosen)
+    _knowledge(answers.get("kb_git"), env, chosen, unavailable)
     wizard.finish(env, docker=True)
     return env
+
+
+def _knowledge(
+    value: object, env: dict[str, str], chosen: list[str], unavailable: Collection[str]
+) -> None:
+    """The knowledge base's notes on this server, or synced with a Git repository when the
+    page's detail names one."""
+    if value is None:
+        value = {}
+    if not isinstance(value, dict):
+        raise BadAnswer("kb_repo")
+    repo = _text(value.get("repo"), "kb_repo", limit=201)
+    token = _text(value.get("token"), "kb_token", limit=500)
+    if repo and ("kb" not in chosen or "kb_git" in unavailable or not KB_REPO.fullmatch(repo)):
+        raise BadAnswer("kb_repo")
+    if "kb" not in chosen:
+        return
+    steps: list[tuple[str, object]] = [("yes", bool(repo))]
+    if repo:
+        steps += [("ask", repo), ("secret", token)]
+    Script(steps, "kb_repo").run(wizard.ask_knowledge, env)
 
 
 def _features(value: object, unavailable: Collection[str]) -> list[str]:
@@ -640,6 +666,8 @@ class Setup:
             "keyless": sorted(wizard.KEYLESS),
             "address": self.address,
             "groups": groups_offered(self.unavailable),
+            # The knowledge base's "Sync with a Git repository" detail.
+            "kb_git": "kb_git" not in self.unavailable,
             # The page warns that nothing typed here is encrypted.
             "plain_http": self.plain_http,
         }

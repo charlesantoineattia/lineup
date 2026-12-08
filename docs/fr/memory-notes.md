@@ -1,17 +1,17 @@
 ---
 source: docs/memory-notes.md
-source-sha256: 17e6e7a884d38c82068fc2d6ff5da1323010f94092b9aeb6f8fbe396480557fa
+source-sha256: e05f6b8cde4e5cd46aa3772c918f441012aec298eaad80613e604fbeaaefa378
 ---
 
 # La mémoire sur la carte des connaissances
 
 | | |
 |---|---|
-| **Ce que ça fait** | Copie chaque fait que l'assistant retient et chaque procédure qu'il a gardée dans sa propre note de la [base de connaissances](knowledge.md), avec 1 à 3 sujets, pour que la carte (l'écran Connaissances de Lineup, `kb` sur vos ordinateurs) montre ce qu'il sait de vous à côté de vos propres notes. Éteint par défaut. |
-| **Ce qu'il vous faut** | La [mémoire](memory.md) allumée (`MEMORY_STORE` `local` ou `github`) ; un dépôt de notes (`NOTES_REPO`, un `GITHUB_TOKEN` autorisé à y écrire) qui chiffre le dossier des notes avec git-crypt (`NOTES_CRYPT_KEY`) ; la base de connaissances qui indexe ce dépôt (`KB_REPO`, `KB_CRYPT_KEY`), avec le dossier dans `KB_NOTES`. |
+| **Ce que ça fait** | Copie chaque fait que l'assistant retient et chaque procédure qu'il a gardée dans sa propre note de la [base de connaissances](knowledge.md), avec 1 à 3 sujets, pour que la carte (l'écran Connaissances de Lineup, `kb` sur vos ordinateurs) montre ce qu'il sait de vous à côté de vos propres notes. Allumé par défaut avec la base de connaissances. |
+| **Ce qu'il vous faut** | La [mémoire](memory.md) allumée (`MEMORY_STORE` `local` ou `github`) et la base de connaissances : ses notes sur votre serveur ne demandent rien de plus. Avec un dépôt de notes à la place (`KB_REPO`) : `NOTES_REPO` (le même dépôt, un `GITHUB_TOKEN` autorisé à y écrire) qui chiffre le dossier des notes avec git-crypt (`NOTES_CRYPT_KEY`), et le dossier dans `KB_NOTES`. |
 | **Réglages** | `MEMORY_NOTES`, `MEMORY_NOTES_PATH`, `MEMORY_NOTES_TOPICS_MODEL` ; `KB_NOTES` pour le conteneur `kb`. L'app Lineup peut l'allumer ou l'éteindre pour le prochain démarrage (`memory_notes`, [hub-api §2.5](../hub-api.md#25-optional-features)). |
-| **Vérifier que ça marche** | Le journal de démarrage dit `memory as notes: on`, puis `the assistant's memory: N file(s) of nova/facts changed` ; le dossier apparaît dans le dépôt de notes, et après la prochaine mise à jour de kb, la carte montre un dossier `assistant`. |
-| **Vérifié** | Repris d'une installation privée où il tourne avec GitHub et le conteneur kb. Depuis ce dépôt, seulement avec un GitHub et un modèle simulés. |
+| **Vérifier que ça marche** | Le journal de démarrage dit `memory as notes: on`, puis `the assistant's memory: N file(s) of assistant/facts changed` ; après la prochaine mise à jour de kb, la carte montre un dossier `assistant`. |
+| **Vérifié** | Sur votre serveur : avec `docker compose` sur un Mac, un fait écrit dans `memory.md` est ressorti de la recherche de kb après le redémarrage de l'agent. Avec un dépôt de notes : repris d'une installation privée où il tourne avec GitHub et le conteneur kb ; depuis ce dépôt, seulement avec un GitHub et un modèle simulés. |
 
 <img src="../images/knowledge-remembered-fact.webp" width="720" alt="La carte des connaissances de l'app web Lineup avec un fait retenu ouvert comme une note : écrit par vous, rangé dans le dossier de l'assistant, avec ses sujets.">
 
@@ -24,11 +24,14 @@ vous-même sur les mêmes sujets.
 
 ## Ce qu'il écrit, et où
 
-- **Où** : dans le dépôt de notes, dans `MEMORY_NOTES_PATH` (vide : `<assistant>/facts`,
-  soit `nova/facts` pour `ASSISTANT_NAME=Nova`), les procédures dans son dossier
-  `procedures`. Seulement là où le dépôt chiffre avec git-crypt : les notes contiennent
-  ce que contient `memory.md`, donc un dossier hors de la zone chiffrée ne reçoit rien,
-  et le journal de l'agent le dit.
+- **Où** : dans `MEMORY_NOTES_PATH`, les procédures dans son dossier `procedures`. Vide :
+  dans les notes gardées sur votre serveur, `assistant/facts`, que kb indexe sans rien à
+  régler ; avec un dépôt de notes, `<assistant>/facts` (`nova/facts` pour
+  `ASSISTANT_NAME=Nova`) dans ce dépôt, et seulement là où il chiffre avec git-crypt : les
+  notes contiennent ce que contient `memory.md`, donc un dossier hors de la zone chiffrée
+  ne reçoit rien, et le journal de l'agent le dit. Déplacer les notes de votre serveur vers
+  un dépôt ([knowledge.md](knowledge.md#déplacer-les-notes-vers-un-dépôt-plus-tard)) laisse ce
+  dossier de côté ; l'agent l'y réécrit une fois `NOTES_REPO` réglé.
 - **Un fait, un fichier** : `assistant-<words of the fact>-<8 hex of its hash>.md`, pour
   qu'un fait garde sa note où qu'il se trouve dans `memory.md`. Un fait qui disparaît de
   `memory.md` emporte sa note avec lui ; un fichier du dossier dont le nom ne commence pas
@@ -65,6 +68,14 @@ question est reposée la fois suivante. Vous pouvez corriger les sujets d'un fai
 `topics.json` ; ils restent jusqu'à ce que le fait change.
 
 ## Installation
+
+Avec les notes sur votre serveur, rien : la page et l'assistant d'installation l'allument
+avec la base de connaissances (`MEMORY_NOTES=true`), et l'agent écrit dans
+`assistant/facts` dès son prochain démarrage. Un `MEMORY_NOTES_PATH` à vous demande aussi
+son dossier dans `KB_NOTES`, comme à l'étape 2 ci-dessous. L'éteindre arrête les copies ;
+les notes déjà écrites restent dans l'historique du dépôt du serveur.
+
+Avec un dépôt de notes (`KB_REPO`) :
 
 1. Le dépôt de notes chiffre le dossier : dans son `.gitattributes`, une ligne comme
    `nova/** filter=git-crypt diff=git-crypt`, et `NOTES_CRYPT_KEY` réglé

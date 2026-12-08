@@ -1,6 +1,6 @@
 ---
 source: docs/setup.md
-source-sha256: ef47b99053c1afb515cf6f755728824b1e87741fae6521a0f47bb481357eaf21
+source-sha256: 3ab5fc8495beda74f293e0766115f02fc24cb3410a110693524f4bf50772cc51
 ---
 
 # L'installation, pas à pas
@@ -468,8 +468,8 @@ comment vérifier que ça marche, et ce qui a été vérifié ou non avec le vra
 | Fonction | Ce que ça vous donne | Ce qu'il faut | Page |
 |---|---|---|---|
 | Mémoire | les faits que vous lui demandez de retenir, les procédures qui ont marché, une recherche dans les conversations passées ; allumé par défaut | rien (des fichiers dans `DATA_DIR`), ou un dépôt GitHub à vous | [memory.md](memory.md) |
-| Base de connaissances | vos propres notes Markdown cherchées avant qu'il dise ne pas savoir | un dépôt GitHub de notes et `compose/kb.yml` | [knowledge.md](knowledge.md) |
-| La mémoire sur la carte des connaissances | chaque fait qu'il retient et chaque procédure en note de la base de connaissances, rangés par sujet ; éteint par défaut | la base de connaissances qui indexe `NOTES_REPO`, un dossier qu'elle chiffre avec git-crypt | [memory-notes.md](memory-notes.md) |
+| Base de connaissances | vos propres notes Markdown cherchées avant qu'il dise ne pas savoir ; allumée par défaut | `compose/kb.yml` : les notes sont gardées sur votre serveur, un dépôt GitHub est facultatif | [knowledge.md](knowledge.md) |
+| La mémoire sur la carte des connaissances | chaque fait qu'il retient et chaque procédure en note de la base de connaissances, rangés par sujet ; allumée par défaut | la base de connaissances ; avec un dépôt de notes, `NOTES_REPO` et un dossier qu'il chiffre avec git-crypt | [memory-notes.md](memory-notes.md) |
 | Les pensées de la nuit | la nuit, il repasse la journée, et le point du matin peut raconter une pensée, un lien avec des jours plus anciens ou un fait qui vaut d'être retenu ; éteint par défaut | le journal, une discussion ou `NTFY_URL` ; deux appels au modèle par nuit | [dreams.md](dreams.md) |
 | Ce que l'assistant apprend de vous (écrans Portrait et Rêves de l'app) | des pronostics sur votre lendemain, vérifiés la nuit suivante et dits une fois qu'ils se révèlent justes, une idée certains matins, un portrait de vous chaque semaine qu'il lit une fois que vous l'adoptez ; éteint par défaut | les pensées de la nuit ; jusqu'à trois appels au modèle de plus par nuit | [foresight.md](foresight.md) |
 

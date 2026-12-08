@@ -30,6 +30,9 @@ dependencies = [
     "dnspython>=2.6",
     # The WhatsApp chat (whatsapp.py): poll votes and reactions come over WAHA's socket.
     "websockets>=13",
+    # The knowledge base's notes kept on this server, a git repository the agent commits
+    # to without a git program (kb_store.py).
+    "dulwich>=1.2",
 ]
 
 [project.optional-dependencies]

@@ -332,11 +332,14 @@ has to be trusted again on each computer.
 
 `python -m lineup_agent.hub_backup` writes a gzipped tar of `HUB_DIR` to its
 output, taken while the agent runs: each database is copied through SQLite's backup API, so
-a write in progress never leaves a broken copy.
+a write in progress never leaves a broken copy. With the knowledge base's notes kept on the
+server ([knowledge.md](knowledge.md#where-the-notes-are), `KB_STORE_DIR`), their git
+repository comes too, history included, its refs copied before its objects so that a
+commit made meanwhile never leaves a ref without its objects.
 
 | In the archive | Left out, and why |
 |---|---|
-| `hub.sqlite`, `sessions.sqlite` (unless `--no-sessions`), `chat.sqlite`, `settings.json`, `features.json`, `github.json`, `push-relay.json`, `location.json`, `places.json`, `location-settings.json` | `cache.json`, `pr-snapshot.json`, `kb-graph.json`, `github-sync.json`: rebuilt by the server (from the notes repository, kb or GitHub), some of them decrypted. `location-history.sqlite`: a backup would keep your positions longer than the days you chose. `handoff-key`: whoever holds the archive could sign notes that run on your computers; a lost key is made again and trusted once more. `chat-files/`: the chat's files and voice notes, kept only `FILES_KEEP_DAYS`. |
+| `hub.sqlite`, `sessions.sqlite` (unless `--no-sessions`), `chat.sqlite`, `settings.json`, `features.json`, `github.json`, `push-relay.json`, `location.json`, `places.json`, `location-settings.json`; `kb-store/notes.git` (the knowledge base's notes on the server, from the `kb_store` volume) | `cache.json`, `pr-snapshot.json`, `kb-graph.json`, `github-sync.json`: rebuilt by the server (from the notes repository, kb or GitHub), some of them decrypted. `location-history.sqlite`: a backup would keep your positions longer than the days you chose. `handoff-key`: whoever holds the archive could sign notes that run on your computers; a lost key is made again and trusted once more. `chat-files/`: the chat's files and voice notes, kept only `FILES_KEEP_DAYS`. `kb-token`: made again; kb's own volume (`kb_data`): its index and model, rebuilt. |
 
 ```bash
 out=$HOME/backups/hub-$(date +%F).tar.gz
@@ -372,6 +375,22 @@ docker run --rm -i -v intelligent-home-agent_agent_data:/data alpine:3.21 sh -c 
   cp -a /restore/hub /data/' < "$archive"
 scripts/dc start agent
 ```
+
+The knowledge base's notes, when the archive has them, go back into the `kb_store` volume,
+then kb clones them again (its clone may be ahead of the restored history):
+
+```bash
+scripts/dc stop agent kb
+docker run --rm -i -v intelligent-home-agent_kb_store:/store alpine:3.21 sh -c '
+  set -e
+  mkdir /restore && tar -xzf - -C /restore
+  rm -rf /store/notes.git && cp -a /restore/kb-store/notes.git /store/' < "$archive"
+scripts/dc run --rm --no-deps --entrypoint rm kb -rf /data/.claude-sync
+scripts/dc start agent kb
+```
+
+`python -m lineup_agent.kb_store export` writes the notes as plain files instead
+([knowledge.md](knowledge.md#backups-and-export)).
 
 This assumes the default `HUB_DIR` (`/app/data/hub` in the `agent_data` volume). The files
 keep the agent's user (uid 10001) from the archive; its headers are GNU tar's, which

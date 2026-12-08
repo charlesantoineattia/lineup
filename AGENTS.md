@@ -128,8 +128,11 @@ src/lineup_agent/
                     the check that gives the step-up token a browser needs to read past
                     positions (docs/hub-api.md §2.7)
   hub_backup.py     python -m lineup_agent.hub_backup: a consistent tar of
-                    HUB_DIR (docs/hub.md); a new file kept there goes in FILES, REBUILT
-                    or LEFT_OUT
+                    HUB_DIR (docs/hub.md) and of the notes' repository (KB_STORE_DIR); a
+                    new file kept there goes in FILES, REBUILT or LEFT_OUT
+  kb_store.py       the knowledge base's notes on the server: a bare git repository the
+                    agent commits to (dulwich) and kb clones read-only; kb's token; push
+                    to a remote, export (docs/knowledge.md)
   hub_chat.py       the chat inside the Lineup app: a chat channel of its own ("lineup",
                     AppChat) run by ChatSession, its thread (chat.sqlite), turns, event
                     stream and the routes; only an app's tap on a card approves there
@@ -166,7 +169,8 @@ src/lineup_agent/
   tools/memory.py        facts kept about the user, in a local file or a repository
                          (TextFile: LocalFile, GitHubFile); procedures.py, turned_down.py
                          and past_conversations.py sit beside it (docs/memory.md);
-                         memory_notes.py copies it to kb notes (docs/memory-notes.md)
+                         memory_notes.py copies it to kb notes (docs/memory-notes.md),
+                         in kb_store.py's git repository on the server by default
   tools/            one module per capability, each with a build_*_tools() factory
 scripts/setup.py         the wizard: interactive .env writer (stdlib only). A short
                          essential path, then one menu of optional features (FEATURES,

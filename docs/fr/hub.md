@@ -1,6 +1,6 @@
 ---
 source: docs/hub.md
-source-sha256: 3215569ed7f1e6f5c51048b9382acc798b32d94adf64be672d7d07e8a00a10a3
+source-sha256: 34da14864ec8ec4efa8c6ccd3934092407c0cfa36bc07ef6a00f6f3e4da26008
 ---
 
 # Le hub : l'API de l'app Lineup
@@ -375,10 +375,14 @@ nouvelle clé de signature doit à nouveau être déclarée de confiance sur cha
 `python -m lineup_agent.hub_backup` écrit sur sa sortie une archive tar compressée (gzip) de
 `HUB_DIR`, prise pendant que l'agent tourne : chaque base de données est copiée via l'API de
 sauvegarde de SQLite, si bien qu'une écriture en cours ne laisse jamais une copie cassée.
+Avec les notes de la base de connaissances gardées sur le serveur
+([knowledge.md](knowledge.md#où-sont-les-notes), `KB_STORE_DIR`), leur dépôt git vient
+aussi, historique compris, ses références copiées avant ses objets, si bien qu'un commit
+fait entre-temps ne laisse jamais une référence sans ses objets.
 
 | Dans l'archive | Laissé de côté, et pourquoi |
 |---|---|
-| `hub.sqlite`, `sessions.sqlite` (sauf avec `--no-sessions`), `chat.sqlite`, `settings.json`, `features.json`, `github.json`, `push-relay.json`, `location.json`, `places.json`, `location-settings.json` | `cache.json`, `pr-snapshot.json`, `kb-graph.json`, `github-sync.json` : reconstruits par le serveur (depuis le dépôt de notes, kb ou GitHub), certains déchiffrés. `location-history.sqlite` : une sauvegarde garderait vos positions plus longtemps que les jours que vous avez choisis. `handoff-key` : quiconque détient l'archive pourrait signer des notes qui tournent sur vos ordinateurs ; une clé perdue est recréée et déclarée de confiance une nouvelle fois. `chat-files/` : les fichiers et messages vocaux de la discussion, gardés seulement `FILES_KEEP_DAYS`. |
+| `hub.sqlite`, `sessions.sqlite` (sauf avec `--no-sessions`), `chat.sqlite`, `settings.json`, `features.json`, `github.json`, `push-relay.json`, `location.json`, `places.json`, `location-settings.json` ; `kb-store/notes.git` (les notes de la base de connaissances sur le serveur, du volume `kb_store`) | `cache.json`, `pr-snapshot.json`, `kb-graph.json`, `github-sync.json` : reconstruits par le serveur (depuis le dépôt de notes, kb ou GitHub), certains déchiffrés. `location-history.sqlite` : une sauvegarde garderait vos positions plus longtemps que les jours que vous avez choisis. `handoff-key` : quiconque détient l'archive pourrait signer des notes qui tournent sur vos ordinateurs ; une clé perdue est recréée et déclarée de confiance une nouvelle fois. `chat-files/` : les fichiers et messages vocaux de la discussion, gardés seulement `FILES_KEEP_DAYS`. `kb-token` : recréé ; le volume de kb (`kb_data`) : son index et son modèle, reconstruits. |
 
 ```bash
 out=$HOME/backups/hub-$(date +%F).tar.gz
@@ -415,6 +419,23 @@ docker run --rm -i -v intelligent-home-agent_agent_data:/data alpine:3.21 sh -c 
   cp -a /restore/hub /data/' < "$archive"
 scripts/dc start agent
 ```
+
+Les notes de la base de connaissances, quand l'archive les contient, retournent dans le
+volume `kb_store`, puis kb les clone à nouveau (sa copie peut être en avance sur
+l'historique restauré) :
+
+```bash
+scripts/dc stop agent kb
+docker run --rm -i -v intelligent-home-agent_kb_store:/store alpine:3.21 sh -c '
+  set -e
+  mkdir /restore && tar -xzf - -C /restore
+  rm -rf /store/notes.git && cp -a /restore/kb-store/notes.git /store/' < "$archive"
+scripts/dc run --rm --no-deps --entrypoint rm kb -rf /data/.claude-sync
+scripts/dc start agent kb
+```
+
+`python -m lineup_agent.kb_store export` écrit plutôt les notes en simples fichiers
+([knowledge.md](knowledge.md#sauvegardes-et-export)).
 
 Cela suppose le `HUB_DIR` par défaut (`/app/data/hub` dans le volume `agent_data`). Les
 fichiers gardent l'utilisateur de l'agent (uid 10001) d'après l'archive ; ses en-têtes sont

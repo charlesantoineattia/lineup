@@ -1,12 +1,22 @@
-# A knowledge base the agent can search: your Markdown notes, in a GitHub repository, indexed
-# (full text, meaning, links between notes) by the kb tool of claude-code-kit. See
-# docs/knowledge.md. Needs in .env: KB_TOKEN (a shared secret you generate), KB_REPO
-# (owner/repo of the notes) and KB_GITHUB_TOKEN (read access to that repository).
-# The first start downloads an embedding model of about 500 MB onto the volume.
+# A knowledge base the agent can search: Markdown notes indexed (full text, meaning, links
+# between notes) by the kb tool of claude-code-kit. See docs/knowledge.md.
+#
+# The notes are kept on this server, with nothing to set: a git repository in the kb_store
+# volume, which the agent makes at its first start and writes to (kb_store.py), and which
+# kb reads here, read-only, pulling it every few minutes. The secret between the two
+# (KB_TOKEN) is made there too when .env has none.
+# KB_REPO (owner/repo, or a git URL) indexes a notes repository instead, as before:
+# KB_GITHUB_TOKEN (read access) for a private one, KB_CRYPT_KEY when it encrypts folders
+# with git-crypt. The store then stays as it was.
+# The first start downloads an embedding model of about 500 MB onto kb's volume.
 services:
   agent:
     environment:
       KB_URL: http://kb:8800
+      KB_STORE_DIR: /app/kb-store
+      KB_REPO: ${KB_REPO:-}
+    volumes:
+      - kb_store:/app/kb-store
     # As a mapping, like the overlays that give the agent a fixed address: older
     # Compose versions refuse to merge a list with a mapping.
     networks:
@@ -14,20 +24,57 @@ services:
       kb:
 
   kb:
+    # The published image of the release (.github/workflows/images.yml), pulled when it is
+    # not on this machine yet; `up --build` builds the kit's kb here instead, at the same
+    # commit (docs/deployment.md, "The images").
+    image: ${KB_IMAGE:-ghcr.io/robinalexandre/lineup-kb:${LINEUP_IMAGE_TAG:-latest}}
     build: https://github.com/robinalexandre/claude-code-kit.git#eb7d16e9575600dd4e66f14221a4c08f81518b55:skills/kb/package
+    # The agent makes the store and the token before kb reads them.
+    depends_on: [agent]
     environment:
-      KB_TOKEN: ${KB_TOKEN:?Set KB_TOKEN in .env}
-      KB_REPO: ${KB_REPO:?Set KB_REPO in .env}
+      KB_TOKEN: ${KB_TOKEN:-}
+      KB_REPO: ${KB_REPO:-}
       KB_GITHUB_TOKEN: ${KB_GITHUB_TOKEN:-}
       KB_PULL_SECONDS: ${KB_PULL_SECONDS:-300}
       # Only when the notes repository encrypts its folders with git-crypt.
       KB_CRYPT_KEY: ${KB_CRYPT_KEY:-}
-      # The folders of the clone (/data/.claude-sync) it indexes; empty: kb's defaults. Add
-      # the assistant's memory as notes here (MEMORY_NOTES, docs/memory-notes.md).
+      # The folders of the clone (/data/.claude-sync) it indexes. Empty: the store's
+      # knowledge/ and assistant/facts/ (the memory as notes, docs/memory-notes.md), or
+      # kb's defaults for a notes repository.
       KB_NOTES: ${KB_NOTES:-}
+    # kb_start (deploy/hostinger.yml has the same, tests/test_kb_store.py keeps them in
+    # step): the notes on this server unless KB_REPO names a repository; a clone of
+    # another source than the one asked is made again (it is only a copy); the token from
+    # the store when not given.
+    command:
+      - sh
+      - -c
+      - |
+        store=/store/notes.git
+        clone=/data/.claude-sync
+        if [ -z "$$KB_REPO" ]; then
+          KB_REPO="file://$$store"
+          : "$${KB_NOTES:=$$clone/knowledge:$$clone/assistant/facts}"
+          until [ -f "$$store/HEAD" ]; do echo "kb: waiting for the agent to make the notes"; sleep 5; done
+        fi
+        case "$$KB_REPO" in
+          *://*|git@*) url="$$KB_REPO" ;;
+          *) url="https://github.com/$$KB_REPO.git" ;;
+        esac
+        if [ -d "$$clone/.git" ] && [ "$$(git -C "$$clone" config --get remote.origin.url)" != "$$url" ]; then
+          echo "kb: the notes come from elsewhere now: cloned again"
+          rm -rf "$$clone"
+        fi
+        until [ -n "$$KB_TOKEN" ]; do
+          if [ -s /store/kb-token ]; then KB_TOKEN="$$(cat /store/kb-token)"; else echo "kb: waiting for the agent's token"; sleep 5; fi
+        done
+        export KB_REPO KB_NOTES KB_TOKEN
+        exec kb serve --host 0.0.0.0 --port 8800 --repo-dir "$$clone"
     volumes:
       - kb_data:/data
-    # The agent reaches it on a network with no way out; it fetches the notes on another.
+      - kb_store:/store:ro
+    # The agent reaches it on a network with no way out; it fetches the model (and a
+    # notes repository) on another.
     networks: [kb, kb_egress]
     restart: unless-stopped
 
@@ -38,3 +85,5 @@ networks:
 
 volumes:
   kb_data:
+  # The notes kept on this server and kb's token: the agent's to write.
+  kb_store:

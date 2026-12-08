@@ -107,13 +107,17 @@ FORMS: dict[str, re.Pattern[str] | set[str]] = {
     "WANTED_FEATURES": re.compile(r"[a-z_]{1,30}(,[a-z_]{1,30}){0,59}"),
     # The user's own WhatsApp number, as WAHA names it.
     "WHATSAPP_CHAT_ID": re.compile(r"\d{6,15}@c\.us"),
+    # The knowledge base synced with a notes repository instead of kept on the server.
+    "KB_REPO": re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}"),
+    "KB_GITHUB_TOKEN": _SECRET,
 }
 # Written by the page, checked, then set by root itself.
 ROOTS_OWN = {
     "COMPOSE_PATH_SEPARATOR": {":"},
     "COMPOSE_FILE": {
-        "docker-compose.yml:compose/deploy.yml",
-        "docker-compose.yml:compose/deploy.yml:compose/ollama.yml",
+        f"docker-compose.yml:compose/deploy.yml{ollama}{kb}"
+        for ollama in ("", ":compose/ollama.yml")
+        for kb in ("", ":compose/kb.yml")
     },
     "EXTRAS": {"documents,subscription", "documents,voice", "documents,subscription,voice"},
     "AGENT_DOMAIN": None,  # must be the address root gave
@@ -255,6 +259,9 @@ def render(
     ]
     if env.get("LLM_PROVIDER") == "ollama" and "LLM_BASE_URL" not in env:
         files.append("compose/ollama.yml")
+    # The knowledge base, when the page chose it (its Compose file, checked above).
+    if "compose/kb.yml" in env.get("COMPOSE_FILE", "").split(":"):
+        files.append("compose/kb.yml")
     scheme = "http" if https == "lan-http" else "https"
     own = {
         "AGENT_API_TOKEN": secrets.token_urlsafe(32),

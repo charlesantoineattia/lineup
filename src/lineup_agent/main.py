@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
 
-from lineup_agent import __version__, curation
+from lineup_agent import __version__, curation, kb_store
 from lineup_agent.activities import CATALOG
 from lineup_agent.activity_alerts import (
     ActivityAlerts,
@@ -294,6 +294,7 @@ from lineup_agent.tools.mcp_client import (
 from lineup_agent.tools.memory import folder_name
 from lineup_agent.tools.memory_notes import (
     NotesMirror,
+    NotesWriter,
     build_memory_mirrors,
     model_topic_tagger,
 )
@@ -771,8 +772,10 @@ def build_registry(
             build_location_tools(location, settings.timezone, home_name(settings), location.namer)
         )
     registry.extend(build_connector_tools(build_connectors(settings, http)))
-    if settings.kb_url and settings.kb_token:
-        kb = KnowledgeBase(http, settings.kb_url, settings.kb_token.get_secret_value())
+    # The notes on this server, made at the first start, before kb clones them.
+    kb_store.server_store(settings)
+    if settings.kb_url and (kb_token := kb_store.kb_token(settings)):
+        kb = KnowledgeBase(http, settings.kb_url, kb_token)
         registry.extend(build_knowledge_tools(kb))
         registry.knowledge = kb
     if settings.drives_enabled:
@@ -1359,11 +1362,14 @@ def tasks_path(settings: Settings) -> str:
 
 
 def memory_notes_folder(settings: Settings) -> str | None:
-    """The folder of the notes repository the memory's notes go to; None while they are
-    off (MEMORY_NOTES, docs/memory-notes.md)."""
-    if not (settings.memory_notes and settings.notes_repo and settings.github_token):
+    """The folder the memory's notes go to, in the notes kept on this server (kb_store.py)
+    or else in the notes repository; None while they are off (MEMORY_NOTES,
+    docs/memory-notes.md)."""
+    if not settings.memory_notes or settings.memory_store == "off":
         return None
-    if settings.memory_store == "off":
+    if kb_store.on_server(settings):
+        return settings.memory_notes_path.strip("/") or kb_store.MEMORY_FOLDER
+    if not (settings.notes_repo and settings.github_token):
         return None
     default = default_notes_folder(folder_name(settings.assistant_name))
     return settings.memory_notes_path.strip("/") or default
@@ -1386,7 +1392,8 @@ def _crypt_repos(settings: Settings) -> dict[str, tuple[SecretStr, list[str]]]:
             ]
             if settings.tasks_store == "github":
                 paths.append(f"{tasks_path(settings)}/x")
-            if notes_folder := memory_notes_folder(settings):
+            notes_folder = memory_notes_folder(settings)
+            if notes_folder and not kb_store.on_server(settings):
                 paths.append(f"{notes_folder}/x")
             repos[settings.notes_repo] = (key, paths)
     return repos
@@ -1584,8 +1591,13 @@ def build_memory_notes(
         knowledge.topics if isinstance(knowledge, KnowledgeBase) else None,
         also_not=(folder_name(settings.assistant_name),),
     )
+    writer: NotesWriter | None
+    if kb_store.on_server(settings):
+        writer = kb_store.server_store(settings)
+    else:
+        writer = shared_notes_repo(registry, settings, http)
     return build_memory_mirrors(
-        shared_notes_repo(registry, settings, http),
+        writer,
         kept.memory,
         kept.procedures,
         folder,
@@ -2548,7 +2560,7 @@ def start_hub(
     if app.state.hub_pr_snapshot is not None:
         features |= {"dev"}
     # The knowledge map: a proxy to the kb container (hub_kb.py, compose/kb.yml).
-    token = settings.kb_token.get_secret_value() if settings.kb_token else None
+    token = kb_store.kb_token(settings) if settings.kb_url else None
     if open_kb(app, http, settings.kb_url, token, settings.hub_path) is not None:
         # "kb" is the iPhone and Mac app's name for it, "knowledge" the web app's.
         features |= {"kb", "knowledge"}
@@ -3153,7 +3165,7 @@ def log_setup(settings: Settings, tools: set[str], running: dict[str, bool]) -> 
         "documents": built("list_saved_files", settings.documents_enabled),
         f"drives ({len(settings.drives)})": settings.drives_enabled,
         f"connectors ({len(settings.mcp_servers)})": bool(settings.mcp_servers),
-        "knowledge base": bool(settings.kb_url and settings.kb_token),
+        knowledge_base(settings): bool(settings.kb_url and kb_store.kb_token(settings)),
         "memory as notes": memory_notes_folder(settings) is not None,
         "GitHub": settings.github_token is not None,
         "iCloud apps": built("get_reminders", settings.icloud_apple_id),
@@ -3162,6 +3174,13 @@ def log_setup(settings: Settings, tools: set[str], running: dict[str, bool]) -> 
     }
     log.info("on: %s", ", ".join(name for name, on in parts.items() if on))
     log.info("off: %s", ", ".join(name.split(" (")[0] for name, on in parts.items() if not on))
+
+
+def knowledge_base(settings: Settings) -> str:
+    """The knowledge base in the startup log, with where its notes are."""
+    if kb_store.on_server(settings):
+        return "knowledge base (notes on this server)"
+    return "knowledge base (KB_REPO)" if settings.kb_repo else "knowledge base"
 
 
 class ConfigError(ValueError):

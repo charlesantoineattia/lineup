@@ -880,12 +880,14 @@ class Settings(BaseSettings):
     # MEMORY_STORE=github: the folder where a copy of the two files is kept, in step with
     # each read and write, used while GitHub can't be reached. Empty: DATA_DIR/memory-copy.
     memory_copy_dir: str = ""
-    # The memory and the procedures again, one note per fact or how-to, in the notes
-    # repository (NOTES_REPO) for the knowledge base's map (tools/memory_notes.py,
-    # docs/memory-notes.md). Written only in a folder the repository encrypts.
+    # The memory and the procedures again, one note per fact or how-to, for the knowledge
+    # base's map (tools/memory_notes.py, docs/memory-notes.md): in the notes kept on this
+    # server (KB_STORE_DIR), else in the notes repository (NOTES_REPO), there only in a
+    # folder the repository encrypts.
     memory_notes: bool = False
-    # Their folder in the notes repository. Empty: "<assistant>/facts" ("nova/facts"). kb
-    # names a root after its last folder: keep it "facts" for the map to show the assistant.
+    # Their folder. Empty: "assistant/facts" on this server, "<assistant>/facts"
+    # ("nova/facts") in a notes repository. kb names a root after its last folder: keep it
+    # "facts" for the map to show the assistant.
     memory_notes_path: str = ""
     # The small model that gives each note its subject topics, cached by fact. Empty:
     # SUBSCRIPTION_MODEL, else LLM_MODEL.
@@ -893,7 +895,14 @@ class Settings(BaseSettings):
 
     # --- Knowledge base (the kb container of compose/kb.yml, docs/knowledge.md) --------
     kb_url: str | None = None
+    # Empty: the one in KB_STORE_DIR, made at the first start, which kb reads there too.
     kb_token: SecretStr | None = None
+    # The volume the agent shares with kb (compose/kb.yml sets it): the notes kept on this
+    # server (kb_store.py) and kb's token.
+    kb_store_dir: str = ""
+    # A notes repository kb indexes instead of the notes on this server (owner/repo or a
+    # git URL); the store is then left as it is.
+    kb_repo: str | None = None
 
     # --- File drives through an rclone sidecar (compose/drive.yml, docs/drives.md) -----
     # Where the sidecar's API is (set by compose/drive.yml) and the password both share.
