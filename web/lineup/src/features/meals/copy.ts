@@ -1,7 +1,7 @@
-/** The words of the Journal alimentaire (the native `Meals` and `Core` tables), in French and English. */
+/** The words of the Journal alimentaire (the native `Meals` and `Core` tables). */
 
 import { assistantName, assistantPossessive, ofAssistant } from '../../shared/assistant';
-import { localized, pluralEn, pluralFr } from '../../shared/i18n';
+import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 const NBSP = ' ';
 const NNBSP = ' ';
@@ -405,4 +405,405 @@ const en: typeof fr = {
   },
 };
 
-export const mealsCopy = localized({ fr, en });
+const comidas = (n: number) => `${n} ${pluralEs(n, 'comida', 'comidas')}`;
+
+const es: typeof fr = {
+  title: 'Diario de comidas',
+  loading: 'Cargando el diario',
+
+  day: {
+    today: 'Hoy',
+    yesterday: 'Ayer',
+    previous: 'Día anterior',
+    next: 'Día siguiente',
+    backToToday: 'Volver a hoy',
+    calendar: 'Calendario',
+  },
+
+  calendar: {
+    previousMonth: 'Mes anterior',
+    nextMonth: 'Mes siguiente',
+    hasMeals: 'Comidas anotadas',
+  },
+
+  moment: {
+    label: 'Momento',
+    breakfast: 'Desayuno',
+    lunch: 'Almuerzo',
+    snack: 'Tentempié',
+    aperitif: 'Aperitivo',
+    dinner: 'Cena',
+  },
+
+  unit: {
+    g: (value: string) => `${value}${NBSP}g`,
+    kcal: (value: string) => `${value}${NBSP}kcal`,
+    gShort: 'g',
+    kcalShort: 'kcal',
+    proteinShort: 'g de proteínas',
+  },
+
+  band: {
+    g: (low: string, high: string) => `${low} a ${high}${NBSP}g`,
+    kcal: (low: string, high: string) => `${low} a ${high}${NBSP}kcal`,
+  },
+
+  gauge: {
+    under: 'por debajo del objetivo',
+    within: 'dentro del objetivo',
+    over: 'por encima',
+    spoken: (title: string, value: string, state: string, band: string) => `${title}, ${value}, ${state} (objetivo ${band})`,
+  },
+
+  totals: {
+    protein: 'Proteínas',
+    energy: 'Energía',
+    fat: (value: string) => `G ${value}${NBSP}g`,
+    carbs: (value: string) => `C ${value}${NBSP}g`,
+    fatSpoken: (value: string) => `Grasas: ${value} gramos`,
+    carbsSpoken: (value: string) => `Carbohidratos: ${value} gramos`,
+  },
+
+  status: {
+    all: (n: number) => `Todas las comidas estimadas por ${assistantName()} (${n}).`,
+    get none() {
+      return `${assistantName()} aún no ha estimado nada.`;
+    },
+    partial: (byAssistant: number, total: number) =>
+      `Comidas estimadas por ${assistantName()}: ${byAssistant} de ${total}.`,
+    mixed: (byAssistant: number, total: number, byYou: number) =>
+      `Comidas estimadas por ${assistantName()}: ${byAssistant} de ${total}; por ti: ${byYou}.`,
+    user: (byYou: number, total: number) => `Comidas con tus cifras: ${byYou} de ${total}.`,
+  },
+
+  action: {
+    photo: 'Foto de la comida',
+    write: 'Anotar sin foto',
+    actions: 'Acciones de la comida',
+    edit: 'Editar',
+    correct: 'Corregir la estimación…',
+    reestimate: 'Volver a estimar',
+    openPhoto: 'Foto de la comida',
+    delete: 'Eliminar',
+  },
+
+  empty: {
+    get today() {
+      return `Basta con una foto: ${assistantName()} se encarga del resto.`;
+    },
+    other: 'Nada anotado ese día.',
+  },
+
+  card: {
+    photo: 'Foto de la comida',
+    photoHint: 'Abre la foto a pantalla completa.',
+    recipe: (portions: string, n: number) => `Receta · ${portions} ${pluralEs(n, 'ración', 'raciones')}`,
+    recipeOpen: (title: string) => `Abrir la receta ${title}`,
+  },
+
+  estimate: {
+    get title() {
+      return `Estimación de ${assistantName()}`;
+    },
+    byUser: 'Tu corrección',
+    running: 'Estimando…',
+    unavailable: 'Estimación no disponible',
+    failedKept: 'La nueva estimación ha fallado: cifras anteriores.',
+    retry: 'Reintentar',
+    get asked() {
+      return `Estimación pedida a ${assistantName()}.`;
+    },
+    disabled: 'Las estimaciones automáticas están desactivadas en el servidor.',
+  },
+
+  advice: {
+    get title() {
+      return `Opinión de ${assistantName()}`;
+    },
+    balanced: 'Día equilibrado',
+    unbalanced: 'Día por reequilibrar',
+    get suggestions() {
+      return `Sugerencias de ${assistantName()}`;
+    },
+    get running() {
+      return `${assistantName()} está mirando tu día…`;
+    },
+    get updating() {
+      return `${assistantName()} está actualizando su opinión…`;
+    },
+    stale: 'Tus comidas han cambiado desde esta opinión.',
+    at: (time: string) => `Opinión de las ${time}`,
+    get ask() {
+      return `Pedir la opinión de ${assistantName()}`;
+    },
+    again: 'Volver a preguntar',
+    noMeals: 'Ninguna comida anotada ese día.',
+  },
+
+  previous: {
+    title: 'Días anteriores',
+    strip: 'Proteínas en 7 días',
+    empty: 'Nada en los 30 días anteriores.',
+    row: (count: number, protein: string, kcal: string) =>
+      `${comidas(count)} · ${protein}${NBSP}g de proteínas · ${kcal}${NBSP}kcal`,
+    rowStates: (protein: string, energy: string) => `Proteínas ${protein}, energía ${energy}`,
+    stripDay: (grams: string, state: string) => `${grams} de proteínas, ${state}`,
+    stripEmpty: 'Nada anotado',
+    stripLabel: (day: string, value: string) => `${day}, ${value}`,
+  },
+
+  sheet: {
+    titleNew: 'Nueva comida',
+    titleDay: (day: string) => `Comida · ${day}`,
+    titleEdit: 'Editar la comida',
+    time: 'Hora',
+    moment: 'Momento',
+    text: 'Descripción de la comida',
+    placeholder: 'Unas palabras (opcional con foto)',
+    count: (n: number) => `${n} / 1000`,
+    footnote: 'El postre se anota con la comida o la cena.',
+    validation: 'Al menos una foto o unas palabras.',
+    photoAdd: 'Añadir una foto',
+    photoChoose: 'Elegir una foto',
+    photoHint: 'O pega una imagen, o suéltala aquí.',
+    photoPreparing: 'Preparando la foto…',
+    photoReplace: 'Cambiar la foto',
+    photoRemove: 'Quitar la foto',
+    photoUnreadable: 'No se puede leer esta imagen. Prueba con una foto JPEG o PNG.',
+    cancel: 'Cancelar',
+    save: 'Guardar',
+    discardTitle: '¿Descartar esta comida?',
+    discardConfirm: 'Descartar',
+    discardKeep: 'Seguir editando',
+  },
+
+  correct: {
+    title: 'Corregir la estimación',
+    protein: 'Proteínas',
+    kcal: 'Energía',
+    fat: 'Grasas',
+    carbs: 'Carbohidratos',
+    comment: 'Comentario',
+    optional: 'Opcional',
+    get footer() {
+      return `Tus cifras sustituyen a las de ${assistantName()} para esta comida.`;
+    },
+    required: 'Proteínas y energía, como mínimo.',
+    range: (max: string) => `Entre 0 y ${max}.`,
+    cancel: 'Cancelar',
+    save: 'Guardar',
+  },
+
+  viewer: {
+    title: 'Foto de la comida',
+    close: 'Cerrar',
+    zoomIn: 'Ampliar',
+    zoomOut: 'Reducir',
+  },
+
+  toast: {
+    deleted: 'Comida eliminada',
+    undo: 'Deshacer',
+  },
+};
+
+const zh: typeof fr = {
+  title: '饮食日志',
+  loading: '正在加载日志',
+
+  day: {
+    today: '今天',
+    yesterday: '昨天',
+    previous: '前一天',
+    next: '后一天',
+    backToToday: '回到今天',
+    calendar: '日历',
+  },
+
+  calendar: {
+    previousMonth: '上个月',
+    nextMonth: '下个月',
+    hasMeals: '有记录的餐',
+  },
+
+  moment: {
+    label: '时段',
+    breakfast: '早餐',
+    lunch: '午餐',
+    snack: '加餐',
+    aperitif: '开胃小食',
+    dinner: '晚餐',
+  },
+
+  unit: {
+    g: (value: string) => `${value}${NBSP}克`,
+    kcal: (value: string) => `${value}${NBSP}千卡`,
+    gShort: '克',
+    kcalShort: '千卡',
+    proteinShort: '克蛋白质',
+  },
+
+  band: {
+    g: (low: string, high: string) => `${low} 至 ${high}${NBSP}克`,
+    kcal: (low: string, high: string) => `${low} 至 ${high}${NBSP}千卡`,
+  },
+
+  gauge: {
+    under: '低于目标',
+    within: '在目标范围内',
+    over: '高于目标',
+    spoken: (title: string, value: string, state: string, band: string) => `${title}，${value}，${state}（目标 ${band}）`,
+  },
+
+  totals: {
+    protein: '蛋白质',
+    energy: '能量',
+    fat: (value: string) => `脂肪 ${value}${NBSP}克`,
+    carbs: (value: string) => `碳水 ${value}${NBSP}克`,
+    fatSpoken: (value: string) => `脂肪：${value} 克`,
+    carbsSpoken: (value: string) => `碳水化合物：${value} 克`,
+  },
+
+  status: {
+    all: (n: number) => `${assistantName()}已估算全部 ${n} 餐。`,
+    get none() {
+      return `${assistantName()}还没有估算任何内容。`;
+    },
+    partial: (byAssistant: number, total: number) => `${total} 餐中${assistantName()}估算了 ${byAssistant} 餐。`,
+    mixed: (byAssistant: number, total: number, byYou: number) =>
+      `${total} 餐中${assistantName()}估算了 ${byAssistant} 餐，你填写了 ${byYou} 餐。`,
+    user: (byYou: number, total: number) => `${total} 餐中有 ${byYou} 餐用的是你的数值。`,
+  },
+
+  action: {
+    photo: '餐食照片',
+    write: '不拍照记录',
+    actions: '餐食操作',
+    edit: '编辑',
+    correct: '修正估算…',
+    reestimate: '重新估算',
+    openPhoto: '餐食照片',
+    delete: '删除',
+  },
+
+  empty: {
+    get today() {
+      return `拍张照片就够了：剩下的交给${assistantName()}。`;
+    },
+    other: '那天没有记录。',
+  },
+
+  card: {
+    photo: '餐食照片',
+    photoHint: '全屏打开照片。',
+    recipe: (portions: string, _n: number) => `食谱 · ${portions} 份`,
+    recipeOpen: (title: string) => `打开食谱 ${title}`,
+  },
+
+  estimate: {
+    get title() {
+      return `${assistantName()}的估算`;
+    },
+    byUser: '你的修正',
+    running: '正在估算…',
+    unavailable: '估算不可用',
+    failedKept: '新的估算失败：保留之前的数值。',
+    retry: '重试',
+    get asked() {
+      return `已请${assistantName()}估算。`;
+    },
+    disabled: '服务器上已关闭自动估算。',
+  },
+
+  advice: {
+    get title() {
+      return `${assistantName()}的建议`;
+    },
+    balanced: '均衡的一天',
+    unbalanced: '需要调整的一天',
+    get suggestions() {
+      return `${assistantName()}的提议`;
+    },
+    get running() {
+      return `${assistantName()}正在查看你的一天…`;
+    },
+    get updating() {
+      return `${assistantName()}正在更新建议…`;
+    },
+    stale: '这条建议之后，你的餐食有了变化。',
+    at: (time: string) => `${time} 的建议`,
+    get ask() {
+      return `征求${assistantName()}的建议`;
+    },
+    again: '重新询问',
+    noMeals: '那天没有记录餐食。',
+  },
+
+  previous: {
+    title: '前几天',
+    strip: '7 天蛋白质',
+    empty: '之前 30 天没有记录。',
+    row: (count: number, protein: string, kcal: string) =>
+      `${count} 餐 · 蛋白质 ${protein}${NBSP}克 · ${kcal}${NBSP}千卡`,
+    rowStates: (protein: string, energy: string) => `蛋白质${protein}，能量${energy}`,
+    stripDay: (grams: string, state: string) => `蛋白质 ${grams}，${state}`,
+    stripEmpty: '没有记录',
+    stripLabel: (day: string, value: string) => `${day}，${value}`,
+  },
+
+  sheet: {
+    titleNew: '新的一餐',
+    titleDay: (day: string) => `餐食 · ${day}`,
+    titleEdit: '编辑餐食',
+    time: '时间',
+    moment: '时段',
+    text: '餐食描述',
+    placeholder: '简单描述（有照片时可不填）',
+    count: (n: number) => `${n} / 1000`,
+    footnote: '甜点记在午餐或晚餐里。',
+    validation: '至少需要一张照片或几句描述。',
+    photoAdd: '添加照片',
+    photoChoose: '选择照片',
+    photoHint: '也可以粘贴图片，或拖放到这里。',
+    photoPreparing: '正在准备照片…',
+    photoReplace: '更换照片',
+    photoRemove: '移除照片',
+    photoUnreadable: '无法读取这张图片。试试 JPEG 或 PNG 格式的照片。',
+    cancel: '取消',
+    save: '保存',
+    discardTitle: '放弃这一餐？',
+    discardConfirm: '放弃',
+    discardKeep: '继续编辑',
+  },
+
+  correct: {
+    title: '修正估算',
+    protein: '蛋白质',
+    kcal: '能量',
+    fat: '脂肪',
+    carbs: '碳水化合物',
+    comment: '备注',
+    optional: '可选',
+    get footer() {
+      return `你的数值会替换${assistantName()}为这一餐估算的数值。`;
+    },
+    required: '至少填写蛋白质和能量。',
+    range: (max: string) => `介于 0 和 ${max} 之间。`,
+    cancel: '取消',
+    save: '保存',
+  },
+
+  viewer: {
+    title: '餐食照片',
+    close: '关闭',
+    zoomIn: '放大',
+    zoomOut: '缩小',
+  },
+
+  toast: {
+    deleted: '餐食已删除',
+    undo: '撤销',
+  },
+};
+
+export const mealsCopy = localized({ fr, en, es, zh });

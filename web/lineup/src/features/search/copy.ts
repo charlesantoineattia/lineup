@@ -3,8 +3,8 @@
  * table per language.
  */
 
-import { assistantPossessive, ofAssistant } from '../../shared/assistant';
-import { localized, pluralEn, pluralFr } from '../../shared/i18n';
+import { assistantName, assistantPossessive, ofAssistant } from '../../shared/assistant';
+import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 const NB = ' ';
 const NNB = ' ';
@@ -274,4 +274,270 @@ const en: typeof fr = {
   scopeLabel: (name: string) => `Space shown: ${name}`,
 };
 
-export const searchCopy = localized({ fr, en });
+const es: typeof fr = {
+  title: 'Buscar',
+  field: 'PR, recordatorios, recetas, sesiones…',
+  paletteField: 'Buscar o ejecutar una acción',
+  paletteHint: 'Escribe > para las acciones, #412 para una PR, @repo para un repositorio.',
+  paletteTitle: 'Paleta de comandos',
+  results: 'Resultados',
+
+  group: {
+    actions: 'Acciones',
+    reminders: 'Recordatorios',
+    handoffs: 'Handoffs',
+    get tasks() {
+      return `Tareas de ${assistantName()}`;
+    },
+    pullRequests: 'Pull requests',
+    pipelines: 'Pipelines',
+    issues: 'Issues',
+    programmes: 'Programas',
+    recipes: 'Recetas',
+    guides: 'Guías',
+    notes: 'Notas',
+    meals: 'Comidas',
+    sessions: 'Sesiones',
+  },
+
+  filter: {
+    label: 'Filtrar por tipo',
+    pullRequests: 'PR',
+    sessions: 'Sesiones',
+    reminders: 'Recordatorios',
+    recipes: 'Recetas',
+    empty: (name: string) => `Todavía no hay nada en «${name}».`,
+  },
+
+  section: {
+    inbox: 'Por atender',
+    suggestions: 'Sugerencias',
+    recents: 'Recientes',
+    recentQueries: 'Búsquedas recientes',
+    itemActions: 'Acciones',
+  },
+
+  recent: {
+    clear: 'Borrar',
+    hint: 'Repite esta búsqueda',
+  },
+
+  seeAll: (n: number) => (n < 2 ? 'Ver el resultado' : `Ver los ${n} resultados`),
+  empty: (q: string) => `Nada para «${q}».`,
+  emptyFiltered: (q: string, filter: string) => `Nada para «${q}» en ${filter}.`,
+  emptyEverywhere: 'Buscar en todas partes',
+  emptyAutomations: 'Buscar también en las automatizaciones',
+  sessionsOffline: 'La búsqueda en las sesiones no está disponible sin conexión.',
+  hits: (n: number) => `${n} ${pluralEs(n, 'coincidencia', 'coincidencias')}`,
+  untitled: 'Sesión sin título',
+
+  action: {
+    open: 'Abrir',
+    browser: 'Abrir en el navegador',
+    copyLink: 'Copiar el enlace',
+    copyResume: 'Copiar el comando para retomar',
+    delegate: 'Encargárselo a Claude…',
+    linkCopied: 'Enlace copiado',
+    resumeCopied: 'Comando para retomar copiado',
+    copyFailed: 'No se puede acceder al portapapeles.',
+  },
+
+  verb: {
+    go: (place: string) => `Ir a ${place}`,
+    sessionsSearch: 'Buscar en las sesiones…',
+    sessionsQuery: (q: string) => `Buscar «${q}» en las sesiones`,
+    refresh: 'Actualizar',
+    scopeAll: 'Mostrar todo',
+    scopePro: 'Cambiar a Pro',
+    scopePerso: 'Cambiar a Perso',
+  },
+
+  hint: {
+    move: 'Elegir',
+    open: 'Abrir',
+    actions: 'Acciones',
+    back: 'Atrás',
+  },
+
+  context: {
+    review: (author: string) => `Revisión pedida por ${author}`,
+    for: (target: string) => `para ${target}`,
+    repeats: 'se repite',
+    sessions: (n: number) => `${n} ${pluralEs(n, 'sesión', 'sesiones')}`,
+    steps: (n: number) => `${n} ${pluralEs(n, 'paso', 'pasos')}`,
+    meal: (time: string) => `Comida de las ${time}`,
+  },
+
+  day: {
+    today: 'hoy',
+    tomorrow: 'mañana',
+    yesterday: 'ayer',
+  },
+
+  issue: {
+    open: 'Abierta',
+    closed: 'Cerrada',
+  },
+
+  build: {
+    canceled: 'Cancelado',
+    failed: 'Fallido',
+    partially_succeeded: 'Éxito parcial',
+    queued: 'En cola',
+    running: 'En curso',
+    succeeded: 'Correcto',
+    unknown: 'Estado desconocido',
+  },
+
+  waiting: {
+    abandoned: 'Abandonada',
+    changes_from_us: 'Cambios solicitados',
+    ci: 'CI en curso',
+    ci_fix: 'CI por arreglar',
+    ci_requeue: 'CI por relanzar',
+    closed: 'Cerrada',
+    conflict_fix: 'Conflicto',
+    merge: 'Lista para fusionar',
+    merged: 'Fusionada',
+    review: 'Esperando revisión',
+    review_then_ci_requeue: 'Revisión y luego CI por relanzar',
+  },
+  mergeFirst: (n: number) => `Después de #${n}`,
+
+  scopeLabel: (name: string) => `Espacio mostrado: ${name}`,
+};
+
+const zh: typeof fr = {
+  title: '搜索',
+  field: 'PR、提醒、食谱、会话…',
+  paletteField: '搜索或执行操作',
+  paletteHint: '输入 > 查看操作，#412 查找 PR，@repo 查找仓库。',
+  paletteTitle: '命令面板',
+  results: '结果',
+
+  group: {
+    actions: '操作',
+    reminders: '提醒',
+    handoffs: '交接',
+    get tasks() {
+      return `${assistantName()}的任务`;
+    },
+    pullRequests: '拉取请求',
+    pipelines: '流水线',
+    issues: '议题',
+    programmes: '训练计划',
+    recipes: '食谱',
+    guides: '指南',
+    notes: '笔记',
+    meals: '餐',
+    sessions: '会话',
+  },
+
+  filter: {
+    label: '按类型筛选',
+    pullRequests: 'PR',
+    sessions: '会话',
+    reminders: '提醒',
+    recipes: '食谱',
+    empty: (name: string) => `“${name}”中还没有内容。`,
+  },
+
+  section: {
+    inbox: '待处理',
+    suggestions: '建议',
+    recents: '最近',
+    recentQueries: '最近搜索',
+    itemActions: '操作',
+  },
+
+  recent: {
+    clear: '清除',
+    hint: '重新运行这次搜索',
+  },
+
+  seeAll: (n: number) => (n < 2 ? '查看结果' : `查看全部 ${n} 个结果`),
+  empty: (q: string) => `没有与“${q}”相关的结果。`,
+  emptyFiltered: (q: string, filter: string) => `在${filter}中没有与“${q}”相关的结果。`,
+  emptyEverywhere: '全局搜索',
+  emptyAutomations: '也在自动化中搜索',
+  sessionsOffline: '离线时无法搜索会话。',
+  hits: (n: number) => `${n} 处匹配`,
+  untitled: '无标题会话',
+
+  action: {
+    open: '打开',
+    browser: '在浏览器中打开',
+    copyLink: '复制链接',
+    copyResume: '复制恢复命令',
+    delegate: '交给 Claude…',
+    linkCopied: '链接已复制',
+    resumeCopied: '恢复命令已复制',
+    copyFailed: '无法访问剪贴板。',
+  },
+
+  verb: {
+    go: (place: string) => `前往${place}`,
+    sessionsSearch: '搜索会话…',
+    sessionsQuery: (q: string) => `在会话中搜索“${q}”`,
+    refresh: '刷新',
+    scopeAll: '显示全部',
+    scopePro: '切换到 Pro',
+    scopePerso: '切换到 Perso',
+  },
+
+  hint: {
+    move: '选择',
+    open: '打开',
+    actions: '操作',
+    back: '返回',
+  },
+
+  context: {
+    review: (author: string) => `${author} 请求审查`,
+    for: (target: string) => `给 ${target}`,
+    repeats: '重复',
+    sessions: (n: number) => `${n} 次训练`,
+    steps: (n: number) => `${n} 个步骤`,
+    meal: (time: string) => `${time} 的餐`,
+  },
+
+  day: {
+    today: '今天',
+    tomorrow: '明天',
+    yesterday: '昨天',
+  },
+
+  issue: {
+    open: '开放',
+    closed: '已关闭',
+  },
+
+  build: {
+    canceled: '已取消',
+    failed: '失败',
+    partially_succeeded: '部分成功',
+    queued: '排队中',
+    running: '运行中',
+    succeeded: '成功',
+    unknown: '状态未知',
+  },
+
+  waiting: {
+    abandoned: '已放弃',
+    changes_from_us: '已请求修改',
+    ci: 'CI 运行中',
+    ci_fix: 'CI 待修复',
+    ci_requeue: 'CI 待重跑',
+    closed: '已关闭',
+    conflict_fix: '冲突',
+    merge: '可合并',
+    merged: '已合并',
+    review: '等待审查',
+    review_then_ci_requeue: '先审查，再重跑 CI',
+  },
+  mergeFirst: (n: number) => `在 #${n} 之后`,
+
+  scopeLabel: (name: string) => `显示的空间：${name}`,
+};
+
+export const searchCopy = localized({ fr, en, es, zh });

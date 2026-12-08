@@ -30,9 +30,10 @@ const SIZES = [
 ];
 // `LINEUP_SCHEMES=light` takes one scheme only.
 const SCHEMES = process.env.LINEUP_SCHEMES?.split(',').filter(Boolean) ?? ['light', 'dark'];
-// `LINEUP_LANG=en` draws the app in English (the device's choice in Réglages) and names the
-// files `<screen>-en-…`. Screens that press a button by its French name are French only.
-const LANG = process.env.LINEUP_LANG === 'en' ? 'en' : 'fr';
+// `LINEUP_LANG=en` (or es, zh) draws the app in that language (the device's choice in Réglages)
+// and names the files `<screen>-en-…`. Screens that press a button by its French name are French only.
+const LOCALES = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', zh: 'zh-CN' };
+const LANG = Object.hasOwn(LOCALES, process.env.LINEUP_LANG ?? '') ? process.env.LINEUP_LANG : 'fr';
 
 const pair = JSON.parse(fixture('device-pair'));
 const session = { token: pair.token, device: { ...pair.device, name: 'PC', platform: 'windows', machine: 'windows' } };
@@ -173,11 +174,11 @@ async function shoot(
   { name, path, scheme, width, height, signedIn, scrollToEnd = false, click = null, act, init, settleMs = 300, api = {} },
 ) {
   if (ONLY.length > 0 && !ONLY.some((prefix) => name.startsWith(prefix))) return null;
-  if (LANG === 'en' && (click || act)) return null;
+  if (LANG !== 'fr' && (click || act)) return null;
   const context = await browser.newContext({
     viewport: { width, height },
     colorScheme: scheme,
-    locale: LANG === 'en' ? 'en-GB' : 'fr-FR',
+    locale: LOCALES[LANG],
     timezoneId: 'Europe/Paris',
     // Requests from a service worker would skip the mock below.
     serviceWorkers: 'block',
@@ -220,7 +221,7 @@ async function shoot(
     await page.waitForLoadState('networkidle');
   }
   await page.waitForTimeout(settleMs);
-  const file = join(out, `${name}${LANG === 'en' ? '-en' : ''}-${scheme}-${width}.png`);
+  const file = join(out, `${name}${LANG === 'fr' ? '' : `-${LANG}`}-${scheme}-${width}.png`);
   await page.screenshot({ path: file, fullPage: false });
   await context.close();
   return file;

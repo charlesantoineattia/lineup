@@ -8,7 +8,7 @@
  */
 
 import type { HubError } from '../api/errors';
-import { localized, pluralEn, pluralFr } from './i18n';
+import { localized, pluralEn, pluralEs, pluralFr } from './i18n';
 
 const fr = {
   appName: 'Lineup',
@@ -260,7 +260,257 @@ const en: typeof fr = {
   },
 };
 
-export const commonCopy = localized({ fr, en });
+const es: typeof fr = {
+  appName: 'Lineup',
+  cancel: 'Cancelar',
+  close: 'Cerrar',
+  retry: 'Reintentar',
+  refresh: 'Actualizar',
+  refreshed: 'Actualizado.',
+  refreshedAdo: 'Actualizado. Azure DevOps se actualiza desde el ordenador que tiene acceso.',
+  loading: 'Cargando',
+  preparing: 'Preparando…',
+  open: 'Abrir',
+  soon: 'Próximamente.',
+  nothingSelected: 'No hay nada seleccionado.',
+  seeAll: (n: number) => `Ver todo (${n})`,
+  seeLess: 'Mostrar menos',
+  unread: 'no leído',
+  unreadFeminine: 'no leída',
+
+  scope: {
+    label: 'Espacio mostrado',
+    all: 'Todo',
+    pro: 'Pro',
+    perso: 'Perso',
+    hiddenAttention: (n: number, name: string) =>
+      `${name}, ${n} ${pluralEs(n, 'elemento por atender', 'elementos por atender')}`,
+  },
+
+  age: {
+    now: 'ahora mismo',
+    minutes: (n: number) => `${n} min`,
+    hours: (n: number) => `${n} h`,
+    yesterday: 'ayer',
+    days: (n: number) => `${n} d`,
+    agoMinutes: (n: number) => `hace ${n} min`,
+    agoHours: (n: number) => `hace ${n} h`,
+    agoDays: (n: number) => `hace ${n} d`,
+    durationHours: (n: number) => `${n} h`,
+    durationDays: (n: number) => `${n} ${pluralEs(n, 'día', 'días')}`,
+  },
+
+  day: {
+    today: 'hoy',
+    tomorrow: 'mañana',
+    yesterday: 'ayer',
+    todayTitle: 'Hoy',
+    yesterdayTitle: 'Ayer',
+    on: (day: string) => `el ${day}`,
+    lastNight: 'Anoche',
+    nightBetween: (evening: string, morning: string) => `Noche del ${evening} al ${morning}`,
+    nightOf: (day: string) => `Noche del ${day}`,
+  },
+
+  source: {
+    github: 'GitHub',
+    ado: 'Azure DevOps',
+    notes: 'Recordatorios y handoffs',
+    kb: 'Conocimiento',
+    sessions: 'Sesiones',
+  },
+
+  freshness: {
+    chip: (source: string, age: string) => `${source} · ${age}`,
+    chipBy: (source: string, computer: string, age: string) => `${source} · ${computer}, ${age}`,
+    never: 'Nunca actualizado',
+    lowPower: ' · actualización más lenta (batería)',
+    errors: 'El seguimiento de PR ha encontrado un error',
+    detail: (day: string, time: string, by: string) => `Actualizado el ${day} a las ${time} por ${by}.`,
+    detailNoMachine: (day: string, time: string) => `Actualizado el ${day} a las ${time}.`,
+    adoNote: 'Las PR de Azure DevOps solo las lee el ordenador que tiene acceso. La app muestra el último estado que envió.',
+    bannerStale: (source: string, span: string) => `${source} no se actualiza desde hace ${span}.`,
+    bannerStaleNotes: (span: string) => `Los recordatorios y handoffs no se actualizan desde hace ${span}.`,
+    bannerAdo: (span: string) =>
+      `El ordenador que lee Azure DevOps no se sincroniza desde hace ${span}. Puede que estas PR hayan cambiado.`,
+    staleMany: (names: string) => `Datos con retraso: ${names}.`,
+  },
+
+  banner: {
+    offline: (time: string) => `Sin conexión · datos de ${time}`,
+    offlineShort: 'Sin conexión.',
+    unpaired: 'Este dispositivo ya no está vinculado.',
+    unpairedAction: 'Volver a vincular',
+  },
+
+  state: {
+    offlineEmpty: 'Sin conexión, y aún no hay nada guardado.',
+    sendFailed: 'No se pudo enviar',
+    unavailableOffline: 'No disponible sin conexión',
+  },
+
+  status: {
+    attention: 'Por atender',
+    waiting: 'En espera',
+    running: 'En curso',
+    ready: 'Listo',
+    quiet: 'Nada que hacer',
+    acknowledged: 'Confirmado',
+    parked: 'Aparcado',
+    asLastSeen: 'estado visto por última vez',
+  },
+
+  space: {
+    pro: 'Pro',
+    perso: 'Perso',
+  },
+
+  error: {
+    unauthorized: 'Este dispositivo ya no está vinculado.',
+    notFound: 'No encontrado: puede que se haya cerrado en un ordenador.',
+    runsByItself: 'Este handoff se ejecuta solo: se cambia en el ordenador.',
+    hostUnreachable: 'Solo desde Azure DevOps.',
+    hostRefused: (detail: string) => `GitHub lo rechazó: ${detail}`,
+    hostRefusedUnknown: 'GitHub rechazó esta acción. Mira la PR en GitHub.',
+    disabled: 'Las acciones de GitHub están desactivadas en el servidor.',
+    changedElsewhere: 'Se cambió en otro sitio mientras tanto. Esta es la última versión.',
+    tooLarge: 'Demasiado grande. Acorta el texto o reduce la foto.',
+    rateLimited: 'Demasiados intentos. Vuelve a intentarlo en un minuto.',
+    nameTaken: 'Ya hay una nota con este nombre. Cambia el título y vuelve a intentarlo.',
+    upstream: (time: string) => `GitHub no responde. Tus datos siguen siendo los de ${time}.`,
+    upstreamUnknown: 'GitHub no responde.',
+    server: (ago: string) => `El servidor no responde. Última sincronización: ${ago}.`,
+    serverUnknown: 'El servidor no responde.',
+    offline: 'Sin conexión.',
+    unknown: 'Algo ha fallado. Vuelve a intentarlo.',
+  },
+};
+
+const zh: typeof fr = {
+  appName: 'Lineup',
+  cancel: '取消',
+  close: '关闭',
+  retry: '重试',
+  refresh: '刷新',
+  refreshed: '已刷新。',
+  refreshedAdo: '已刷新。Azure DevOps 由能访问它的电脑更新。',
+  loading: '正在加载',
+  preparing: '正在准备…',
+  open: '打开',
+  soon: '即将推出。',
+  nothingSelected: '未选择任何内容。',
+  seeAll: (n: number) => `查看全部（${n}）`,
+  seeLess: '收起',
+  unread: '未读',
+  unreadFeminine: '未读',
+
+  scope: {
+    label: '显示的空间',
+    all: '全部',
+    pro: 'Pro',
+    perso: 'Perso',
+    hiddenAttention: (n: number, name: string) => `${name}，${n} 项待处理`,
+  },
+
+  age: {
+    now: '刚刚',
+    minutes: (n: number) => `${n} 分钟`,
+    hours: (n: number) => `${n} 小时`,
+    yesterday: '昨天',
+    days: (n: number) => `${n} 天`,
+    agoMinutes: (n: number) => `${n} 分钟前`,
+    agoHours: (n: number) => `${n} 小时前`,
+    agoDays: (n: number) => `${n} 天前`,
+    durationHours: (n: number) => `${n} 小时`,
+    durationDays: (n: number) => `${n} 天`,
+  },
+
+  day: {
+    today: '今天',
+    tomorrow: '明天',
+    yesterday: '昨天',
+    todayTitle: '今天',
+    yesterdayTitle: '昨天',
+    on: (day: string) => day,
+    lastNight: '昨晚',
+    nightBetween: (evening: string, _morning: string) => `${evening}夜里`,
+    nightOf: (day: string) => `${day}夜里`,
+  },
+
+  source: {
+    github: 'GitHub',
+    ado: 'Azure DevOps',
+    notes: '提醒和交接',
+    kb: '知识库',
+    sessions: '会话',
+  },
+
+  freshness: {
+    chip: (source: string, age: string) => `${source} · ${age}`,
+    chipBy: (source: string, computer: string, age: string) => `${source} · ${computer}，${age}`,
+    never: '从未刷新',
+    lowPower: ' · 刷新放缓（省电）',
+    errors: 'PR 监控遇到了错误',
+    detail: (day: string, time: string, by: string) => `由 ${by} 于 ${day} ${time} 刷新。`,
+    detailNoMachine: (day: string, time: string) => `于 ${day} ${time} 刷新。`,
+    adoNote: 'Azure DevOps 的 PR 只由能访问它的电脑读取。App 显示的是它最后发送的状态。',
+    bannerStale: (source: string, span: string) => `${source} 已有 ${span} 未刷新。`,
+    bannerStaleNotes: (span: string) => `提醒和交接已有 ${span} 未刷新。`,
+    bannerAdo: (span: string) => `读取 Azure DevOps 的电脑已有 ${span} 未同步。这些 PR 可能已有变化。`,
+    staleMany: (names: string) => `数据滞后：${names}。`,
+  },
+
+  banner: {
+    offline: (time: string) => `离线 · ${time} 的数据`,
+    offlineShort: '离线。',
+    unpaired: '这台设备已不再配对。',
+    unpairedAction: '重新配对',
+  },
+
+  state: {
+    offlineEmpty: '离线，暂时没有缓存内容。',
+    sendFailed: '发送失败',
+    unavailableOffline: '离线时不可用',
+  },
+
+  status: {
+    attention: '待处理',
+    waiting: '等待中',
+    running: '进行中',
+    ready: '就绪',
+    quiet: '无事可做',
+    acknowledged: '已确认',
+    parked: '已搁置',
+    asLastSeen: '最后看到的状态',
+  },
+
+  space: {
+    pro: 'Pro',
+    perso: 'Perso',
+  },
+
+  error: {
+    unauthorized: '这台设备已不再配对。',
+    notFound: '找不到：它可能已在某台电脑上关闭。',
+    runsByItself: '这个交接会自动运行：请在电脑上修改。',
+    hostUnreachable: '只能通过 Azure DevOps 操作。',
+    hostRefused: (detail: string) => `GitHub 拒绝了：${detail}`,
+    hostRefusedUnknown: 'GitHub 拒绝了这个操作。在 GitHub 上查看这个 PR。',
+    disabled: '服务器上已停用 GitHub 操作。',
+    changedElsewhere: '这期间已在别处修改。这是最新版本。',
+    tooLarge: '内容太大。请缩短文字或缩小照片。',
+    rateLimited: '尝试次数太多。一分钟后再试。',
+    nameTaken: '已有笔记使用这个名称。改一下标题再试。',
+    upstream: (time: string) => `GitHub 没有响应。你的数据仍停留在 ${time}。`,
+    upstreamUnknown: 'GitHub 没有响应。',
+    server: (ago: string) => `服务器没有响应。上次同步：${ago}。`,
+    serverUnknown: '服务器没有响应。',
+    offline: '离线。',
+    unknown: '出了点问题。请重试。',
+  },
+};
+
+export const commonCopy = localized({ fr, en, es, zh });
 
 /**
  * The sentence for a failed call (DESIGN §10). `dataFrom` is the time of what stays shown

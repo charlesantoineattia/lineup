@@ -1,6 +1,6 @@
 /**
  * The words of the web's passkeys (docs/hub-api.md §2.7): the step after pairing, the lock
- * on « Mes positions » in Lieux, and the list in Réglages, in French and English.
+ * on « Mes positions » in Lieux, and the list in Réglages, in French, English, Spanish and Chinese.
  */
 
 import { localized } from '../../shared/i18n';
@@ -115,9 +115,113 @@ const en: typeof fr = {
   },
 };
 
-export const passkeyCopy = localized({ fr, en });
+const es: typeof fr = {
+  enroll: {
+    title: 'Una llave de acceso para tus posiciones',
+    body: 'En este navegador, tu historial de posiciones solo se abre con una llave de acceso: Face ID, Touch ID, Windows Hello o una llave de seguridad. Se crea ahora, justo después de la vinculación, o nunca en este navegador.',
+    create: 'Crear una llave de acceso',
+    creating: 'Creando…',
+    skip: 'Más tarde',
+    skipNote: 'Sin llave de acceso, el historial de posiciones se queda en la app.',
+    created: 'Llave de acceso creada: tu historial de posiciones se abre aquí con ella.',
+    next: 'Continuar',
+    cancelled: 'La llave de acceso no se ha creado. Vuelve a intentarlo o continúa sin ella.',
+    closed: 'Se acabó el tiempo para crear una llave de acceso: vuelve a vincular este navegador con un código de tu iPhone o tu Mac para crear una.',
+    refused: 'El hub no aceptó esta llave de acceso. Vuelve a intentarlo.',
+  },
+  positions: {
+    locked: 'Se abren aquí con la llave de acceso de este navegador y se vuelven a cerrar al cabo de unos minutos.',
+    unlock: 'Desbloquear con una llave de acceso',
+    unlocking: 'Comprobando…',
+    lock: 'Bloquear',
+    noPasskey: 'Sin llave de acceso, el historial de posiciones se queda en la app. Para crear una, vuelve a vincular este navegador con un código de tu iPhone o tu Mac: se ofrece justo después.',
+    untrusted: 'Este navegador se vinculó con un código de otro navegador: el historial de posiciones se queda en la app.',
+    needsDomain: 'El historial de posiciones necesita abrir Lineup con un nombre de dominio o un nombre de Tailscale: con una dirección IP se queda bloqueado aquí y se abre en la app.',
+    unavailable: 'Este hub no admite llaves de acceso: el historial de posiciones se queda en la app.',
+    unsupported: 'Este navegador no admite llaves de acceso: el historial de posiciones se queda en la app.',
+    cancelled: 'Llave de acceso no comprobada.',
+    refused: 'El hub no reconoció la llave de acceso. Vuelve a intentarlo.',
+    empty: 'Ninguna posición en este periodo.',
+    loading: 'Cargando…',
+    more: 'Mostrar más',
+    span: (start: string, end: string) => (start === end ? start : `${start} – ${end}`),
+    count: (n: number) => (n === 1 ? '1 posición' : `${n} posiciones`),
+    accuracy: (m: number) => `precisión de ${m}${NBSP}m`,
+    unnamed: 'Lugar aún sin nombre',
+    pending: 'El hub aún está nombrando algunos lugares: vuelve a abrir la lista en un momento.',
+    kept: (days: number) => (days === 1 ? 'El hub guarda 1 día de posiciones.' : `El hub guarda ${days} días de posiciones.`),
+  },
+  list: {
+    title: 'Llaves de acceso',
+    footer: 'Una llave de acceso por navegador, creada justo después de su vinculación, para abrir el historial de posiciones. Eliminar un dispositivo elimina sus llaves.',
+    none: 'Ninguna llave de acceso.',
+    loading: 'Cargando…',
+    thisBrowser: 'Este navegador',
+    created: (date: string) => `Creada el ${date}`,
+    used: (date: string) => `usada el ${date}`,
+    neverUsed: 'nunca usada',
+    remove: 'Eliminar',
+    removeLabel: (device: string) => `Eliminar la llave de acceso de ${device}`,
+    removeConfirm: '¿Eliminar esta llave de acceso? Este navegador ya no abrirá el historial de posiciones.',
+    failed: 'El hub no pudo eliminar la llave de acceso. Vuelve a intentarlo.',
+  },
+};
+
+const zh: typeof fr = {
+  enroll: {
+    title: '为你的位置创建通行密钥',
+    body: '在此浏览器中，你的位置历史只能用通行密钥打开：Face ID、Touch ID、Windows Hello 或安全密钥。它只能现在创建（就在配对之后），否则在此浏览器上就再也无法创建。',
+    create: '创建通行密钥',
+    creating: '正在创建…',
+    skip: '以后再说',
+    skipNote: '没有通行密钥，位置历史只能在应用中查看。',
+    created: '通行密钥已创建：你的位置历史可以在这里用它打开。',
+    next: '继续',
+    cancelled: '通行密钥未创建。再试一次，或者不用它继续。',
+    closed: '创建通行密钥的时间已过：用 iPhone 或 Mac 上的配对码重新配对此浏览器，即可创建。',
+    refused: 'hub 未接受此通行密钥。再试一次。',
+  },
+  positions: {
+    locked: '它们在这里用此浏览器的通行密钥打开，几分钟后会重新锁上。',
+    unlock: '用通行密钥解锁',
+    unlocking: '正在验证…',
+    lock: '锁定',
+    noPasskey: '没有通行密钥，位置历史只能在应用中查看。要创建一个，请用 iPhone 或 Mac 上的配对码重新配对此浏览器：配对后会立即提示创建。',
+    untrusted: '此浏览器是用另一个浏览器的配对码配对的：位置历史只能在应用中查看。',
+    needsDomain: '位置历史要求通过域名或 Tailscale 名称打开 Lineup：通过 IP 地址打开时，它在这里保持锁定，只能在应用中查看。',
+    unavailable: '此 hub 不支持通行密钥：位置历史只能在应用中查看。',
+    unsupported: '此浏览器不支持通行密钥：位置历史只能在应用中查看。',
+    cancelled: '通行密钥未验证。',
+    refused: 'hub 未能识别此通行密钥。再试一次。',
+    empty: '这段时间内没有位置。',
+    loading: '加载中…',
+    more: '显示更多',
+    span: (start: string, end: string) => (start === end ? start : `${start} – ${end}`),
+    count: (n: number) => `${n} 个位置`,
+    accuracy: (m: number) => `误差 ${m} 米以内`,
+    unnamed: '地点尚未命名',
+    pending: 'hub 仍在为部分地点命名：稍后重新打开列表。',
+    kept: (days: number) => `hub 保留 ${days} 天的位置。`,
+  },
+  list: {
+    title: '通行密钥',
+    footer: '每个浏览器一个通行密钥，在配对后立即创建，用于打开位置历史。删除设备会同时删除它的通行密钥。',
+    none: '没有通行密钥。',
+    loading: '加载中…',
+    thisBrowser: '此浏览器',
+    created: (date: string) => `创建于 ${date}`,
+    used: (date: string) => `上次使用于 ${date}`,
+    neverUsed: '从未使用',
+    remove: '删除',
+    removeLabel: (device: string) => `删除 ${device} 的通行密钥`,
+    removeConfirm: '删除此通行密钥？此浏览器将无法再打开位置历史。',
+    failed: 'hub 未能删除此通行密钥。再试一次。',
+  },
+};
+
+export const passkeyCopy = localized({ fr, en, es, zh });
 // Each part on its own, so a screen may name it at the top of its module and still read the
 // current language.
-export const enrollCopy = localized({ fr: fr.enroll, en: en.enroll });
-export const positionsCopy = localized({ fr: fr.positions, en: en.positions });
-export const passkeyListCopy = localized({ fr: fr.list, en: en.list });
+export const enrollCopy = localized({ fr: fr.enroll, en: en.enroll, es: es.enroll, zh: zh.enroll });
+export const positionsCopy = localized({ fr: fr.positions, en: en.positions, es: es.positions, zh: zh.positions });
+export const passkeyListCopy = localized({ fr: fr.list, en: en.list, es: es.list, zh: zh.list });

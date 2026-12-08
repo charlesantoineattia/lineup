@@ -27,7 +27,9 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 LINK_HOST_MODULE = HERE.parent / "src" / "lineup_agent" / "link_host.py"
 DOCSITE_MODULE = HERE / "docsite.py"
-LANGUAGES = ("en", "fr")
+# The landing pages speak every language; the features page and the docs, English and French.
+LANGUAGES = ("en", "fr", "es", "zh")
+DOC_LANGUAGES = ("en", "fr")
 PAGES = ("index.html", "h.html", "404.html")
 SPONSORS = SRC / "sponsors.json"
 SPONSOR_LOGOS = SRC / "sponsors"
@@ -298,11 +300,11 @@ def feature_fragments(lang: str, words: dict, values: dict[str, str], page, md, 
         f'<a href="/{other}/features/" hreflang="{other}" lang="{other}"'
         + (' aria-current="page"' if other == lang else "")
         + f">{html.escape(words[other]['lang_name'])}</a>"
-        for other in LANGUAGES
+        for other in DOC_LANGUAGES
     )
     alternates = "\n".join(
         f'<link rel="alternate" hreflang="{other}" href="{base}/{other}/features/">'
-        for other in LANGUAGES
+        for other in DOC_LANGUAGES
     )
     return {
         "feature_categories": docsite.categories_html(page),
@@ -318,7 +320,7 @@ def build_docs(out: Path, values: dict[str, str], mark: str) -> int:
     sidebar lists them) and the docs' images."""
     template = (SRC / "doc.html").read_text()
     built = 0
-    for lang in LANGUAGES:
+    for lang in DOC_LANGUAGES:
         docs = docsite.load_docs(values["LINEUP_SITE_REPO_URL"], lang)
         body = json.dumps(docsite.search_index(docs), ensure_ascii=True, separators=(",", ":"))
         index = f"docs-index.{lang}.{hashlib.sha256(body.encode()).hexdigest()[:12]}.js"
@@ -370,42 +372,49 @@ def build(
     if shared_host is None:
         raise SettingError("LINEUP_SITE_URL must be https://<a DNS name>, with no path")
     try:
-        feature_pages = {lang: docsite.load_features(lang) for lang in LANGUAGES}
+        feature_pages = {lang: docsite.load_features(lang) for lang in DOC_LANGUAGES}
     except docsite.DocsError as error:
         raise SettingError(f"docs/features: {error}") from error
     md = docsite.markdown()
     links = {
-        lang: docsite.site_links(values["LINEUP_SITE_REPO_URL"], lang, md) for lang in LANGUAGES
+        lang: docsite.site_links(values["LINEUP_SITE_REPO_URL"], lang, md) for lang in DOC_LANGUAGES
     }
     if out.exists():
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)
     for lang in LANGUAGES:
-        page = feature_pages[lang]
+        # A language without docs of its own links to the English features page and docs.
+        content = lang if lang in DOC_LANGUAGES else "en"
+        page = feature_pages[content]
         text = {
             **words[lang],
             "lang": lang,
+            "features_lang": content,
             "base_url": values["LINEUP_SITE_URL"],
             "repo_url": values["LINEUP_SITE_REPO_URL"],
             # The docs in the page's language: a link to a page leads to its twin when it
             # has one, at the same heading.
-            "docs_url": links[lang].resolve("README.md", "README.md"),
-            "setup_url": links[lang].resolve("docs/setup.md", "README.md"),
-            "install_url": links[lang].resolve("docs/install.md", "README.md"),
-            "security_url": links[lang].resolve("README.md#security-model", "README.md"),
-            "leaves_url": links[lang].resolve("docs/faq.md#what-leaves-my-server", "README.md"),
+            "docs_url": links[content].resolve("README.md", "README.md"),
+            "setup_url": links[content].resolve("docs/setup.md", "README.md"),
+            "install_url": links[content].resolve("docs/install.md", "README.md"),
+            "security_url": links[content].resolve("README.md#security-model", "README.md"),
+            "leaves_url": links[content].resolve("docs/faq.md#what-leaves-my-server", "README.md"),
             "shared_host": shared_host,
             "features_all": words[lang]["features_all"].format(count=len(page.features)),
         }
+        note = words[lang]["docs_language_note"]
         raw = {
             **fragments(lang, words, values, sponsors),
-            **feature_fragments(lang, words, values, page, md, links[lang]),
+            **feature_fragments(content, words, values, page, md, links[content]),
+            "docs_language_note": f'<p class="note">{html.escape(note)}</p>' if note else "",
         }
-        (out / lang / "features").mkdir(parents=True)
+        (out / lang).mkdir(parents=True)
         for name in PAGES:
             (out / lang / name).write_text(render((SRC / name).read_text(), text, raw))
-        features = render((SRC / "features.html").read_text(), text, raw)
-        (out / lang / "features" / "index.html").write_text(features)
+        if lang in DOC_LANGUAGES:
+            (out / lang / "features").mkdir()
+            features = render((SRC / "features.html").read_text(), text, raw)
+            (out / lang / "features" / "index.html").write_text(features)
     build_docs(out, values, (SRC / "mark.svg").read_text().strip())
     for asset in ("site.css", "docs.css", "h.js", "docs.js", "features.js", "get.js", "copy.js"):
         shutil.copyfile(SRC / "assets" / asset, out / "assets" / asset)

@@ -1,7 +1,7 @@
 /** The words of Handoffs (the native `Handoffs.xcstrings`). */
 
 import { assistantName } from '../../shared/assistant';
-import { localized, pluralEn, pluralFr } from '../../shared/i18n';
+import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 const NNBSP = ' ';
 
@@ -385,4 +385,384 @@ const en: typeof fr = {
   },
 };
 
-export const handoffsCopy = localized({ fr, en });
+const es: typeof fr = {
+  title: 'Handoffs',
+  new: 'Nuevo handoff',
+  empty: 'Ningún handoff.',
+  count: (n: number) => `${n} ${pluralEs(n, 'handoff', 'handoffs')}`,
+  iphone: 'el iPhone',
+
+  section: {
+    forYou: 'Para ti',
+    open: 'Abiertos',
+    closed: 'Terminados',
+  },
+  group: {
+    general: 'General',
+  },
+
+  dates: {
+    today: 'hoy',
+    tomorrow: 'mañana',
+    yesterday: 'ayer',
+    dayTime: (day: string, time: string) => `${day} ${time}`,
+    dateAt: (day: string, time: string) => `${day} a las ${time}`,
+  },
+
+  row: {
+    from: (machine: string) => `de ${machine}`,
+    for: (machine: string) => `para ${machine}`,
+    runsOn: (machine: string) => `se ejecuta solo en ${machine}`,
+    runsAlone: 'se ejecuta solo',
+    toSign: 'por firmar en un ordenador',
+  },
+
+  status: {
+    queued: 'en espera',
+    running: 'en curso',
+    done: 'terminado',
+    needsYou: 'espera tu respuesta',
+    failed: 'fallido',
+    scheduled: (when: string) => `programado ${when}`,
+    closedDone: 'terminado',
+    canceled: 'cancelado',
+  },
+
+  state: {
+    open: 'Abierto',
+    openDetail: 'Para retomar en una sesión en un ordenador:',
+    fromElsewhere: (machine: string) => `Para retomar, escrito en ${machine}`,
+    fromElsewhereDetail: 'Retómalo en una sesión en un ordenador:',
+    running: (machine: string) => `En curso en ${machine}`,
+    since: (when: string) => `Iniciado ${when}`,
+    needsYou: (machine: string) => `${machine} espera tu respuesta`,
+    needsYouDetail: 'La ejecución se detuvo en una pregunta. Responde abajo: tu respuesta se añade a la nota.',
+    failed: (machine: string) => `Falló en ${machine}`,
+    failedDetail: 'Lee el informe y luego responde abajo: tu respuesta se añade a la nota.',
+    unsignedDetail: 'Sin firmar: solo vuelve a arrancar una vez firmado en un ordenador (handoff.sh sign).',
+    done: (machine: string) => `Terminado en ${machine}`,
+    ended: (when: string) => `Informe entregado ${when}`,
+    queued: (machine: string) => `Esperando a ${machine}`,
+    queuedDetail: 'Arranca en cuanto el ordenador se sincroniza.',
+    scheduled: (machine: string, when: string) => `Programado en ${machine} ${when}`,
+    closedDone: 'Terminado',
+    canceled: 'Cancelado',
+    closedAt: (when: string) => `Cerrado ${when}`,
+    get sendingToAssistant() {
+      return `Enviando a ${assistantName()}…`;
+    },
+    sentToAssistant: (job: string) => `Enviado a ${assistantName()} · job ${job}`,
+  },
+
+  chip: {
+    from: (machine: string) => `De ${machine}`,
+    written: (when: string) => `Escrito el ${when}`,
+    repo: (repo: string) => `Repositorio ${repo}`,
+    branch: (branch: string) => `Rama ${branch}`,
+    runsOn: (machine: string) => `Se ejecuta en ${machine}`,
+    scope: (scope: string) => `Alcance ${scope}`,
+    for: (machine: string) => `Para ${machine}`,
+    signed: 'Firmado',
+  },
+
+  scope: {
+    read: 'lectura',
+    review: 'revisión publicada',
+    edit: 'edición',
+    push: 'push',
+  },
+
+  detail: {
+    runsAloneNote: 'Este handoff se ejecuta solo en un ordenador: se cambia allí.',
+    deleted: 'Este handoff se ha eliminado.',
+    report: (machine: string) => `Informe de ${machine}`,
+    reportEmpty: 'Informe vacío.',
+    reply: 'Tu respuesta',
+    replies: 'Respuestas',
+  },
+
+  action: {
+    done: 'Terminar',
+    cancel: 'Cancelar el handoff',
+    cancelShort: 'Cancelar',
+    restore: 'Restaurar',
+    delete: 'Eliminar el handoff',
+    deleteShort: 'Eliminar',
+    edit: 'Editar',
+    reply: 'Responder',
+    readReport: 'Leer el informe',
+    copyCommand: 'Copiar el comando para retomar',
+    get sendToAssistant() {
+      return `Enviar a ${assistantName()}`;
+    },
+    more: 'Más',
+  },
+
+  guard: {
+    cancelTitle: '¿Cancelar el handoff?',
+    cancelMessage: (machine: string) => `Este handoff se ejecuta (o se ejecutará) en ${machine}. Cancelarlo no detiene una ejecución ya iniciada.`,
+    cancelAction: 'Cancelar de todos modos',
+    cancelKeep: 'Mantener',
+    deleteTitle: '¿Eliminar el handoff?',
+    deleteMessage: (machine: string) => `Este handoff se ejecuta (o se ejecutará) en ${machine}. Eliminarlo no detiene una ejecución ya iniciada.`,
+    deleteAction: 'Eliminar de todos modos',
+    deleteKeep: 'Cancelar',
+  },
+
+  reply: {
+    placeholder: 'Responder…',
+    label: (machine: string) => `Respuesta para ${machine}`,
+    send: 'Enviar la respuesta',
+    sendKey: 'Ctrl Intro',
+    footnote: 'Tu respuesta se añade a la nota. Para relanzar la ejecución, fírmala en un ordenador (handoff.sh sign) y luego responde desde allí.',
+    oneLine: 'La respuesta se envía en una sola línea.',
+  },
+
+  assistant: {
+    get needsRepo() {
+      return `Este handoff no indica ningún repositorio de GitHub: ${assistantName()} no puede lanzarlo.`;
+    },
+    jobsOff: 'Los jobs de código están desactivados en el servidor.',
+    tooLong: 'Demasiado largo para un job: acorta el objetivo o los próximos pasos.',
+  },
+
+  form: {
+    title: 'Título',
+    repo: 'Repositorio',
+    repoPrompt: 'propietario/nombre',
+    repoNone: 'Ninguno',
+    repoSuggestions: 'Repositorios conocidos',
+    branch: 'Rama',
+    branchPrompt: 'opcional',
+    space: 'Espacio',
+    goal: 'Objetivo',
+    goalPrompt: 'Lo que hay que conseguir',
+    where: 'Estado actual',
+    wherePrompt: 'Opcional',
+    next: 'Próximos pasos',
+    nextPrompt: 'Un paso por línea',
+    body: 'Texto',
+    monospaced: 'Fuente monoespaciada',
+    monospacedShort: 'Monoespaciada',
+    create: 'Crear el handoff',
+    save: 'Guardar',
+    cancel: 'Cancelar',
+    footnote: 'Escrito desde la app, sin firmar: nunca se ejecuta solo.',
+    counter: (count: string, limit: string) => `${count} / ${limit}`,
+    errorTitle: 'Hace falta un título.',
+    errorRepo: 'El repositorio se escribe propietario/nombre.',
+    errorGoal: 'Hace falta un objetivo.',
+    errorNext: 'Hace falta al menos un próximo paso.',
+    editTitle: 'Editar el handoff',
+    currentVersion: 'Última versión',
+    discardTitle: '¿Descartar los cambios?',
+    discardConfirm: 'Descartar',
+    discardKeep: 'Seguir editando',
+  },
+
+  toast: {
+    done: 'Handoff terminado',
+    canceled: 'Handoff cancelado',
+    restored: 'Handoff restaurado',
+    deleted: 'Handoff eliminado',
+    created: 'Handoff creado',
+    saved: 'Handoff guardado',
+    replied: 'Respuesta añadida a la nota',
+    commandCopied: 'Comando para retomar copiado',
+    sentToAssistant: (job: string) => `${assistantName()} inicia el job ${job}`,
+    alreadySentToAssistant: (job: string) => `${assistantName()} ya tiene el job ${job}`,
+    undo: 'Deshacer',
+  },
+};
+
+const zh: typeof fr = {
+  title: '交接',
+  new: '新建交接',
+  empty: '没有交接。',
+  count: (n: number) => `${n} 个交接`,
+  iphone: 'iPhone',
+
+  section: {
+    forYou: '给你的',
+    open: '未完成',
+    closed: '已完成',
+  },
+  group: {
+    general: '通用',
+  },
+
+  dates: {
+    today: '今天',
+    tomorrow: '明天',
+    yesterday: '昨天',
+    dayTime: (day: string, time: string) => `${day} ${time}`,
+    dateAt: (day: string, time: string) => `${day} ${time}`,
+  },
+
+  row: {
+    from: (machine: string) => `来自 ${machine}`,
+    for: (machine: string) => `给 ${machine}`,
+    runsOn: (machine: string) => `在 ${machine} 上自动运行`,
+    runsAlone: '自动运行',
+    toSign: '待在电脑上签名',
+  },
+
+  status: {
+    queued: '等待中',
+    running: '运行中',
+    done: '已完成',
+    needsYou: '等你回复',
+    failed: '失败',
+    scheduled: (when: string) => `计划于 ${when}`,
+    closedDone: '已完成',
+    canceled: '已取消',
+  },
+
+  state: {
+    open: '未完成',
+    openDetail: '待在电脑上的会话中接手：',
+    fromElsewhere: (machine: string) => `待接手，写于 ${machine}`,
+    fromElsewhereDetail: '在电脑上的会话中接手：',
+    running: (machine: string) => `正在 ${machine} 上运行`,
+    since: (when: string) => `开始于 ${when}`,
+    needsYou: (machine: string) => `${machine} 在等你回复`,
+    needsYouDetail: '运行因一个问题而停下。在下方回复：你的回复会添加到笔记中。',
+    failed: (machine: string) => `在 ${machine} 上失败`,
+    failedDetail: '阅读报告，然后在下方回复：你的回复会添加到笔记中。',
+    unsignedDetail: '未签名：只有在电脑上签名后（handoff.sh sign）才会重新开始。',
+    done: (machine: string) => `已在 ${machine} 上完成`,
+    ended: (when: string) => `报告提交于 ${when}`,
+    queued: (machine: string) => `等待 ${machine}`,
+    queuedDetail: '电脑一同步就会开始。',
+    scheduled: (machine: string, when: string) => `计划于 ${when} 在 ${machine} 上运行`,
+    closedDone: '已完成',
+    canceled: '已取消',
+    closedAt: (when: string) => `关闭于 ${when}`,
+    get sendingToAssistant() {
+      return `正在发送给 ${assistantName()}…`;
+    },
+    sentToAssistant: (job: string) => `已发送给 ${assistantName()} · 作业 ${job}`,
+  },
+
+  chip: {
+    from: (machine: string) => `来自 ${machine}`,
+    written: (when: string) => `写于 ${when}`,
+    repo: (repo: string) => `仓库 ${repo}`,
+    branch: (branch: string) => `分支 ${branch}`,
+    runsOn: (machine: string) => `在 ${machine} 上运行`,
+    scope: (scope: string) => `范围：${scope}`,
+    for: (machine: string) => `给 ${machine}`,
+    signed: '已签名',
+  },
+
+  scope: {
+    read: '只读',
+    review: '发布审查',
+    edit: '编辑',
+    push: '推送',
+  },
+
+  detail: {
+    runsAloneNote: '这个交接在电脑上自动运行：要修改，请到那台电脑上进行。',
+    deleted: '这个交接已被删除。',
+    report: (machine: string) => `来自 ${machine} 的报告`,
+    reportEmpty: '报告为空。',
+    reply: '你的回复',
+    replies: '回复',
+  },
+
+  action: {
+    done: '结束',
+    cancel: '取消交接',
+    cancelShort: '取消',
+    restore: '恢复',
+    delete: '删除交接',
+    deleteShort: '删除',
+    edit: '编辑',
+    reply: '回复',
+    readReport: '阅读报告',
+    copyCommand: '复制接续命令',
+    get sendToAssistant() {
+      return `发送给 ${assistantName()}`;
+    },
+    more: '更多',
+  },
+
+  guard: {
+    cancelTitle: '取消交接？',
+    cancelMessage: (machine: string) => `这个交接正在（或将要）在 ${machine} 上运行。取消它不会停止已经开始的运行。`,
+    cancelAction: '仍然取消',
+    cancelKeep: '保留',
+    deleteTitle: '删除交接？',
+    deleteMessage: (machine: string) => `这个交接正在（或将要）在 ${machine} 上运行。删除它不会停止已经开始的运行。`,
+    deleteAction: '仍然删除',
+    deleteKeep: '取消',
+  },
+
+  reply: {
+    placeholder: '回复…',
+    label: (machine: string) => `给 ${machine} 的回复`,
+    send: '发送回复',
+    sendKey: 'Ctrl Enter',
+    footnote: '你的回复会添加到笔记中。要重新运行，先在电脑上签名（handoff.sh sign），再从那里回复。',
+    oneLine: '回复会以单行发送。',
+  },
+
+  assistant: {
+    get needsRepo() {
+      return `这个交接没有指定 GitHub 仓库：${assistantName()} 无法启动它。`;
+    },
+    jobsOff: '服务器上的代码作业已关闭。',
+    tooLong: '对一个作业来说太长了：缩短目标或后续步骤。',
+  },
+
+  form: {
+    title: '标题',
+    repo: '仓库',
+    repoPrompt: '所有者/名称',
+    repoNone: '无',
+    repoSuggestions: '已知仓库',
+    branch: '分支',
+    branchPrompt: '可选',
+    space: '空间',
+    goal: '目标',
+    goalPrompt: '要达成什么',
+    where: '当前进展',
+    wherePrompt: '可选',
+    next: '后续步骤',
+    nextPrompt: '每行一个步骤',
+    body: '正文',
+    monospaced: '等宽字体',
+    monospacedShort: '等宽',
+    create: '创建交接',
+    save: '保存',
+    cancel: '取消',
+    footnote: '在 app 中撰写，未签名：它永远不会自动运行。',
+    counter: (count: string, limit: string) => `${count} / ${limit}`,
+    errorTitle: '需要填写标题。',
+    errorRepo: '仓库的格式是“所有者/名称”。',
+    errorGoal: '需要填写目标。',
+    errorNext: '至少需要一个后续步骤。',
+    editTitle: '编辑交接',
+    currentVersion: '最新版本',
+    discardTitle: '放弃修改？',
+    discardConfirm: '放弃',
+    discardKeep: '继续编辑',
+  },
+
+  toast: {
+    done: '交接已结束',
+    canceled: '交接已取消',
+    restored: '交接已恢复',
+    deleted: '交接已删除',
+    created: '交接已创建',
+    saved: '交接已保存',
+    replied: '回复已添加到笔记',
+    commandCopied: '接续命令已复制',
+    sentToAssistant: (job: string) => `${assistantName()} 正在启动作业 ${job}`,
+    alreadySentToAssistant: (job: string) => `${assistantName()} 已有作业 ${job}`,
+    undo: '撤销',
+  },
+};
+
+export const handoffsCopy = localized({ fr, en, es, zh });

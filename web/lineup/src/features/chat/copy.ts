@@ -1,10 +1,11 @@
 /** The words of the chat (docs/hub-api.md §20). */
 
 import { assistantName, assistantPossessive, before } from '../../shared/assistant';
-import { localized, pluralEn, pluralFr } from '../../shared/i18n';
+import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 const counted = (count: number, one: string, many: string) => `${count} ${pluralFr(count, one, many)}`;
 const countedEn = (count: number, one: string, many: string) => `${count} ${pluralEn(count, one, many)}`;
+const countedEs = (count: number, one: string, many: string) => `${count} ${pluralEs(count, one, many)}`;
 
 const fr = {
   get title() {
@@ -326,4 +327,324 @@ const en: typeof fr = {
   retry: 'Try again',
 };
 
-export const chatCopy = localized({ fr, en });
+const es: typeof fr = {
+  get title() {
+    return `Chat con ${assistantName()}`;
+  },
+  place: 'Chat',
+  empty: {
+    get title() {
+      return `Escribe a ${assistantName()}`;
+    },
+    body: 'Una pregunta, una foto, un mensaje de voz. Lo que vaya a actuar se te propone aquí primero, y solo sigue adelante con tu aprobación.',
+  },
+  older: 'Mensajes anteriores',
+  loadingOlder: 'Cargando…',
+  newMessages: 'Mensajes nuevos',
+  you: 'Tú',
+  get assistant() {
+    return assistantName();
+  },
+  profile: {
+    get title() {
+      return `Ficha de ${assistantName()}`;
+    },
+    waits: 'algo te está esperando',
+    back: 'Chat',
+    rows: {
+      get portrait() {
+        return `Lo que ${assistantName()} sabe de ti`;
+      },
+      get dreams() {
+        return `Las noches de ${assistantName()}`;
+      },
+      followUps: 'Seguimientos',
+      get sentinel() {
+        return `Lo que ${assistantName()} vigila`;
+      },
+      get approvals() {
+        return `Lo que ${assistantName()} hace por su cuenta`;
+      },
+    },
+    portraitWaiting: (n: number) => countedEs(n, 'línea por validar', 'líneas por validar'),
+    portraitFacts: (n: number) => countedEs(n, 'dato recordado', 'datos recordados'),
+    portraitNone: 'Aún no ha recordado nada',
+    dreamsDream: 'Un sueño anoche',
+    dreamsIdea: 'Una idea esta mañana',
+    dreamsFacts: (n: number) => countedEs(n, 'cosa aprendida anoche', 'cosas aprendidas anoche'),
+    dreamsNone: 'Nada nuevo',
+    followUpsAsked: (n: number) => countedEs(n, 'seguimiento por decidir', 'seguimientos por decidir'),
+    followUpsOpen: (n: number) => countedEs(n, 'correo en seguimiento', 'correos en seguimiento'),
+    followUpsNone: 'Ningún correo en seguimiento',
+    sentinelNew: (n: number) => countedEs(n, 'dispositivo nuevo', 'dispositivos nuevos'),
+    sentinelRules: (n: number) => countedEs(n, 'regla activa', 'reglas activas'),
+    sentinelNone: 'Ninguna regla activa',
+    approvalsGrants: (n: number) => countedEs(n, 'autorización', 'autorizaciones'),
+    approvalsNone: 'Aún no hay autorizaciones',
+    approvalsOff: 'Desactivado',
+  },
+  working: {
+    get label() {
+      return `${assistantName()} está trabajando`;
+    },
+    stop: 'Detener',
+    stopHint: 'Esc',
+    queued: 'En espera',
+  },
+  steps: (count: number) => `${count} ${pluralEs(count, 'paso', 'pasos')}`,
+  composer: {
+    get placeholder() {
+      return `Escribe a ${assistantName()}`;
+    },
+    label: 'Mensaje',
+    send: 'Enviar',
+    attach: 'Adjuntar un archivo',
+    photo: 'Hacer una foto',
+    remove: (name: string) => `Quitar ${name}`,
+    hint: 'Intro para enviar, Mayús + Intro para una nueva línea',
+    tooMany: 'Cuatro archivos como máximo por mensaje.',
+    tooBig: (name: string) => `${name} supera los 10 MB.`,
+    tooMuch: 'Los archivos superan los 15 MB en total.',
+    dropHere: 'Suelta los archivos para adjuntarlos',
+    failed: 'El mensaje no se ha enviado. Vuelve a intentarlo.',
+  },
+  voice: {
+    record: 'Mensaje de voz',
+    recordHint: 'Toca para grabar, o mantén pulsado y suelta para enviar',
+    recording: 'Grabando',
+    send: 'Enviar el mensaje de voz',
+    cancel: 'Cancelar la grabación',
+    unavailable: 'Los mensajes de voz necesitan la transcripción en el hub (WHISPER_MODEL).',
+    unsupported: 'Este navegador no puede grabar desde el micrófono.',
+    denied: 'El micrófono está bloqueado: permítelo en los ajustes del sitio y vuelve a intentarlo.',
+    noDevice: 'No se ha encontrado ningún micrófono.',
+    failed: 'La grabación ha fallado.',
+    transcribing: 'Transcribiendo…',
+    transcript: 'Transcripción',
+    play: 'Reproducir',
+    pause: 'Pausa',
+    tooShort: 'Demasiado corto: mantén pulsado un poco más.',
+  },
+  card: {
+    title: (count: number) =>
+      count === 0
+        ? 'Acciones propuestas'
+        : `${count} ${pluralEs(count, 'acción espera', 'acciones esperan')} tu aprobación`,
+    others:
+      'Estas acciones vienen de una petición que leyó contenido escrito por otros (un correo, una página, un archivo). Revisa cada línea antes de aceptar.',
+    hostile:
+      'El contenido leído contenía instrucciones dirigidas a un asistente. Estas acciones pueden venir de su autor, no de ti: revisa cada línea, nada viene marcado por defecto.',
+    plan: 'Plan de varios pasos',
+    approveSelected: (count: number) => (count > 0 ? `Aceptar selección (${count})` : 'Aceptar selección'),
+    approveAll: 'Aceptar todo',
+    confirmAll: 'Confirmar: aceptar todo',
+    decline: 'Rechazar selección',
+    shortcut: 'Ctrl Intro acepta la selección',
+    status: {
+      pending: 'En espera',
+      running: 'En curso',
+      done: 'Hecha',
+      failed: 'Fallida',
+      declined: 'Rechazada',
+      expired: 'Caducada',
+    },
+    changed: 'Estas acciones han cambiado: aquí tienes la lista actualizada, vuelve a elegir.',
+    busy: (name: string) => `${name} sigue trabajando en este chat: vuelve a intentarlo en un momento.`,
+    done: (count: number) => `${count} ${pluralEs(count, 'acción hecha', 'acciones hechas')}`,
+    declined: (count: number) => `${count} ${pluralEs(count, 'acción rechazada', 'acciones rechazadas')}`,
+    expires: (when: string) => `Caduca ${when}`,
+  },
+  other: {
+    title: 'En otro sitio',
+    waiting: (count: number, label: string) =>
+      `${count} ${pluralEs(count, 'acción espera', 'acciones esperan')} en ${label}`,
+    note: (label: string) => `El resultado se envía a ${label}, como si hubieras marcado su encuesta.`,
+  },
+  choice: {
+    send: 'Responder',
+    answered: (answers: string) => `Tu respuesta: ${answers}`,
+  },
+  result: 'Resultado',
+  link: {
+    leads: 'Este enlace lleva a',
+    elsewhere: 'Este enlace lleva a otro sitio',
+    check: 'Compruébalo antes de abrirlo.',
+    open: 'Abrir de todos modos',
+    cancel: 'Cancelar',
+    reasons: {
+      scheme: 'No es un enlace web normal.',
+      userinfo: 'La dirección esconde otro nombre antes de «@».',
+      ip: 'Lleva a una dirección en cifras, no a un nombre de sitio.',
+      homograph: 'El nombre del sitio contiene caracteres que imitan otras letras.',
+      shortener: 'Es un enlace acortado: su destino real solo aparece al abrirlo.',
+      mismatch: 'Su texto muestra un sitio distinto de aquel al que lleva.',
+      unfamiliar: 'El asistente lo escribió después de leer contenidos de otras personas, y nunca has abierto este sitio aquí.',
+      deeplink: 'Activa una acción en Lineup, y el asistente lo escribió después de leer contenidos de otras personas.',
+    },
+  },
+  file: (name: string, size: string) => `${name}, ${size}`,
+  sizes: { kb: 'KB', mb: 'MB' },
+  offline: 'Sin conexión: el chat se reanuda en cuanto vuelva la red.',
+  polling: 'Conexión en directo no disponible: se actualiza cada pocos segundos.',
+  loadFailed: 'No se ha podido cargar el chat.',
+  retry: 'Reintentar',
+};
+
+const zh: typeof fr = {
+  get title() {
+    return `与${assistantName()}聊天`;
+  },
+  place: '聊天',
+  empty: {
+    get title() {
+      return `给${assistantName()}写点什么`;
+    },
+    body: '一个问题、一张照片、一条语音消息。凡是会执行的操作，都会先在这里交给你，等你同意后才会进行。',
+  },
+  older: '更早的消息',
+  loadingOlder: '加载中…',
+  newMessages: '新消息',
+  you: '你',
+  get assistant() {
+    return assistantName();
+  },
+  profile: {
+    get title() {
+      return `${assistantName()}的资料卡`;
+    },
+    waits: '有事在等你',
+    back: '聊天',
+    rows: {
+      get portrait() {
+        return `${assistantName()}对你的了解`;
+      },
+      get dreams() {
+        return `${assistantName()}的夜晚`;
+      },
+      followUps: '跟进',
+      get sentinel() {
+        return `${assistantName()}在留意的事`;
+      },
+      get approvals() {
+        return `${assistantName()}自己会做的事`;
+      },
+    },
+    portraitWaiting: (n: number) => `${n} 行待确认`,
+    portraitFacts: (n: number) => `记住了 ${n} 条信息`,
+    portraitNone: '暂未记住任何内容',
+    dreamsDream: '昨晚做了一个梦',
+    dreamsIdea: '今早有一个想法',
+    dreamsFacts: (n: number) => `昨晚学到 ${n} 件事`,
+    dreamsNone: '没有新内容',
+    followUpsAsked: (n: number) => `${n} 个跟进待决定`,
+    followUpsOpen: (n: number) => `${n} 封邮件跟进中`,
+    followUpsNone: '没有跟进中的邮件',
+    sentinelNew: (n: number) => `${n} 台新设备`,
+    sentinelRules: (n: number) => `${n} 条规则生效中`,
+    sentinelNone: '没有生效的规则',
+    approvalsGrants: (n: number) => `${n} 项授权`,
+    approvalsNone: '暂无授权',
+    approvalsOff: '已关闭',
+  },
+  working: {
+    get label() {
+      return `${assistantName()}正在工作`;
+    },
+    stop: '停止',
+    stopHint: 'Esc',
+    queued: '等待中',
+  },
+  steps: (count: number) => `${count} 个步骤`,
+  composer: {
+    get placeholder() {
+      return `给${assistantName()}发消息`;
+    },
+    label: '消息',
+    send: '发送',
+    attach: '添加文件',
+    photo: '拍照',
+    remove: (name: string) => `移除 ${name}`,
+    hint: '按 Enter 发送，Shift + Enter 换行',
+    tooMany: '每条消息最多 4 个文件。',
+    tooBig: (name: string) => `${name} 超过 10 MB。`,
+    tooMuch: '文件总大小超过 15 MB。',
+    dropHere: '松开即可添加文件',
+    failed: '消息没有发出去，再试一次。',
+  },
+  voice: {
+    record: '语音消息',
+    recordHint: '点按开始录音，或按住后松开发送',
+    recording: '录音中',
+    send: '发送语音消息',
+    cancel: '取消录音',
+    unavailable: '语音消息需要 hub 支持转写（WHISPER_MODEL）。',
+    unsupported: '此浏览器无法用麦克风录音。',
+    denied: '麦克风被阻止：在网站设置中允许后再试一次。',
+    noDevice: '没有找到麦克风。',
+    failed: '录音失败。',
+    transcribing: '正在转写…',
+    transcript: '转写',
+    play: '播放',
+    pause: '暂停',
+    tooShort: '太短了：多按住一会儿。',
+  },
+  card: {
+    title: (count: number) => (count === 0 ? '建议的操作' : `${count} 个操作等你同意`),
+    others: '这些操作来自一个读过他人所写内容（邮件、网页、文件）的请求。接受前逐行检查。',
+    hostile: '读到的内容里有写给助手的指令。这些操作可能来自内容的作者，而不是你：逐行检查，默认不会勾选任何一项。',
+    plan: '多步骤计划',
+    approveSelected: (count: number) => (count > 0 ? `接受所选（${count}）` : '接受所选'),
+    approveAll: '全部接受',
+    confirmAll: '确认：全部接受',
+    decline: '拒绝所选',
+    shortcut: 'Ctrl Enter 接受所选',
+    status: {
+      pending: '等待中',
+      running: '进行中',
+      done: '已完成',
+      failed: '失败',
+      declined: '已拒绝',
+      expired: '已过期',
+    },
+    changed: '这些操作已有变化：这是最新列表，请重新选择。',
+    busy: (name: string) => `${name}还在这个聊天里工作：稍后再试。`,
+    done: (count: number) => `已完成 ${count} 个操作`,
+    declined: (count: number) => `已拒绝 ${count} 个操作`,
+    expires: (when: string) => `${when}过期`,
+  },
+  other: {
+    title: '其他地方',
+    waiting: (count: number, label: string) => `${label} 中有 ${count} 个操作在等待`,
+    note: (label: string) => `结果会发送到 ${label}，就像你勾选了它的投票一样。`,
+  },
+  choice: {
+    send: '回复',
+    answered: (answers: string) => `你的回答：${answers}`,
+  },
+  result: '结果',
+  link: {
+    leads: '此链接指向',
+    elsewhere: '此链接指向别处',
+    check: '打开前先确认一下。',
+    open: '仍然打开',
+    cancel: '取消',
+    reasons: {
+      scheme: '这不是普通的网页链接。',
+      userinfo: '地址在“@”前藏了另一个名称。',
+      ip: '它指向一串数字地址，而不是网站名称。',
+      homograph: '网站名称里有模仿其他字母的字符。',
+      shortener: '这是短链接：只有打开后才能看到真正的目的地。',
+      mismatch: '它显示的网站与实际指向的网站不同。',
+      unfamiliar: '助手是在读了他人的内容之后写下它的，而你从未在这里打开过这个网站。',
+      deeplink: '它会在 Lineup 中触发操作，而且是助手读了他人的内容之后写的。',
+    },
+  },
+  file: (name: string, size: string) => `${name}，${size}`,
+  sizes: { kb: 'KB', mb: 'MB' },
+  offline: '离线：网络恢复后聊天会继续。',
+  polling: '实时连接不可用：每隔几秒刷新一次。',
+  loadFailed: '无法加载聊天。',
+  retry: '重试',
+};
+
+export const chatCopy = localized({ fr, en, es, zh });

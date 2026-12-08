@@ -7,7 +7,7 @@ import Foundation
 /// included, is read in that language through `Bundle.inAppLanguage`.
 public enum HubLanguage {
     /// The languages of the catalogs, as `.lproj` names.
-    public static let supported = ["en", "fr"]
+    public static let supported = ["en", "fr", "es", "zh-Hans"]
 
     /// A language set for the current task, with its usual region: tests read the copy of one
     /// language whatever the machine's (`HubLanguage.$pinned.withValue("en") { … }`).
@@ -24,13 +24,13 @@ public enum HubLanguage {
         return Locale(identifier: usualLocale[pinned] ?? pinned)
     }
 
-    /// The language as the hub's `lang` query and its devices take it ("fr", "en").
-    public static var code: String { current }
+    /// The language as the hub's `lang` query takes it ("fr", "en", "es", "zh").
+    public static var code: String { languageCode }
 
     /// The language part of the code, as speech voices name it ("fr", "en", "zh").
     public static var languageCode: String { String(current.prefix(2)) }
 
-    static let usualLocale = ["fr": "fr_FR", "en": "en_US"]
+    static let usualLocale = ["fr": "fr_FR", "en": "en_US", "es": "es_ES", "zh-Hans": "zh_CN"]
 
     /// What `Bundle.main` chose. A process whose main bundle has no catalog of the app's
     /// (`swift test`) speaks French, the language the tests were written in.

@@ -1,12 +1,12 @@
 /**
- * Every copy module (`**\/copy.ts`) in both languages: the same keys in French and English,
- * French typography in French (a typographic apostrophe, a narrow no-break space before
- * ? ! : ;), and English typography in English (a typographic apostrophe, no space before
- * ? ! : ;). Functions are called with sample arguments so their sentences are checked too.
+ * Every copy module (`**\/copy.ts`) in every language: the same keys in French, English,
+ * Spanish and Chinese, French typography in French (a typographic apostrophe, a narrow
+ * no-break space before ? ! : ;), and no space before those signs in the other languages.
+ * Functions are called with sample arguments so their sentences are checked too.
  */
 
 import { describe, expect, it } from 'vitest';
-import { tablesOf, type Language } from './i18n';
+import { LANGUAGES, tablesOf, type Language } from './i18n';
 
 const modules = import.meta.glob('../**/copy.ts', { eager: true }) as Record<string, Record<string, unknown>>;
 
@@ -47,15 +47,14 @@ interface Table {
 
 const localizedTables: Table[] = [];
 const plain: string[] = [];
-const all: Record<Language, [string, string][]> = { fr: [], en: [] };
+const all: Record<Language, [string, string][]> = { fr: [], en: [], es: [], zh: [] };
 
 for (const [file, exports] of Object.entries(modules)) {
   for (const [name, value] of Object.entries(exports)) {
     const tables = tablesOf(value);
     if (tables) {
       localizedTables.push({ name: `${file}:${name}`, tables });
-      strings(tables.fr, `${file}:${name}`, all.fr);
-      strings(tables.en, `${file}:${name}`, all.en);
+      for (const language of LANGUAGES) strings(tables[language], `${file}:${name}`, all[language]);
     } else if (value && typeof value === 'object') {
       plain.push(`${file}:${name}`);
     }
@@ -72,19 +71,35 @@ describe('copy modules', () => {
     expect(plain).toEqual([]);
   });
 
-  it('have the same keys in French and English', () => {
+  it('have the same keys in every language', () => {
     const mismatches = localizedTables.flatMap(({ name, tables }) => {
       const fr: string[] = [];
-      const en: string[] = [];
       shape(tables.fr, name, fr);
-      shape(tables.en, name, en);
-      return [...fr.filter((key) => !en.includes(key)).map((key) => `fr only: ${key}`), ...en.filter((key) => !fr.includes(key)).map((key) => `en only: ${key}`)];
+      return LANGUAGES.filter((language) => language !== 'fr').flatMap((language) => {
+        const other: string[] = [];
+        shape(tables[language], name, other);
+        return [
+          ...fr.filter((key) => !other.includes(key)).map((key) => `missing in ${language}: ${key}`),
+          ...other.filter((key) => !fr.includes(key)).map((key) => `${language} only: ${key}`),
+        ];
+      });
     });
     expect(mismatches).toEqual([]);
   });
 
   it('use the typographic apostrophe', () => {
-    const wrong = [...all.fr, ...all.en].filter(([, text]) => /[A-Za-zÀ-ÿ]'[A-Za-zÀ-ÿ]/.test(text));
+    const wrong = LANGUAGES.flatMap((language) => all[language]).filter(([, text]) => /[A-Za-zÀ-ÿ]'[A-Za-zÀ-ÿ]/.test(text));
+    expect(wrong).toEqual([]);
+  });
+
+  it('put no space before ? ! : ; in Spanish and Chinese', () => {
+    const wrong = [...all.es, ...all.zh].filter(([, text]) => /[   ][?!:;？！：；]/.test(text));
+    expect(wrong).toEqual([]);
+  });
+
+  it('leave no French in Spanish or Chinese', () => {
+    const french = /[àâçèêëîïôûùœ]|’(?:une?|est|il|elle)\b/i;
+    const wrong = [...all.es, ...all.zh].filter(([, text]) => french.test(text));
     expect(wrong).toEqual([]);
   });
 

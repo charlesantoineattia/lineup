@@ -10,10 +10,22 @@
             "value" : "Lineup rings when your timers end, even when your iPhone is on silent."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup suena al terminar tus temporizadores, incluso cuando el iPhone está en silencio."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup sonne à la fin de tes minuteurs, même quand l’iPhone est en silencieux."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计时器结束时，即使 iPhone 处于静音模式，Lineup 也会响铃。"
           }
         }
       }
@@ -27,10 +39,22 @@
             "value" : "Lineup uses the camera to photograph your meals and scan the pairing code shown on your Mac."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup usa la cámara para fotografiar tus comidas y escanear el código de vinculación que aparece en tu Mac."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup utilise l’appareil photo pour photographier tes repas et scanner le code d’appairage affiché sur ton Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup 使用相机拍摄你的餐食，并扫描 Mac 上显示的配对码。"
           }
         }
       }
@@ -44,10 +68,22 @@
             "value" : "Lineup uses Face ID to lock the Pro space and your locations."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup usa Face ID para bloquear el espacio Pro y tus ubicaciones."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup utilise Face ID pour verrouiller l’espace Pro et tes positions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup 使用 Face ID 锁定 Pro 空间和你的位置信息。"
           }
         }
       }
@@ -61,10 +97,22 @@
             "value" : "Lineup connects to your server when it’s at home, on your local network."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup se conecta a tu servidor cuando está en casa, en tu red local."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup se connecte à ton serveur quand il est chez toi, sur ton réseau local."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你的服务器在家中时，Lineup 会通过本地网络连接它。"
           }
         }
       }
@@ -78,10 +126,22 @@
             "value" : "With “Always”, Lineup tells the assistant when you arrive at or leave a place, even when the app is closed, without tracking your route. Your location goes only to your hub; if place names are turned on there, it sends it to a map service to name the spot when you’re away from your places."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con «Siempre», Lineup avisa al asistente cuando llegas a un lugar o sales de él, incluso con la app cerrada, sin seguir tu trayecto. Tu ubicación solo va a tu hub; si allí están activados los nombres de lugares, la envía a un servicio de mapas para nombrar el sitio cuando estás fuera de tus lugares."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avec « Toujours », Lineup prévient l’assistant quand tu arrives à un lieu ou le quittes, même fermée, sans suivre ton trajet. Ta position ne va qu’à ton hub ; si les noms de lieux y sont activés, il la transmet hors de tes lieux à un service de cartes pour nommer l’endroit."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“始终”后，即使 Lineup 已关闭，它也会在你到达或离开某个地点时告诉助手，但不会追踪你的路线。你的位置只发送到你的 hub；如果 hub 上开启了地点名称，当你不在自己的地点时，hub 会把位置发送给地图服务来识别地名。"
           }
         }
       }
@@ -95,10 +155,22 @@
             "value" : "Lineup tells the assistant where you are: at home, at a spot, or how far away. Your location goes only to your hub; if place names are turned on there, it sends it to a map service to name the spot when you’re away from your places."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup le dice al asistente dónde estás: en casa, en un spot o a qué distancia. Tu ubicación solo va a tu hub; si allí están activados los nombres de lugares, la envía a un servicio de mapas para nombrar el sitio cuando estás fuera de tus lugares."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup dit à l’assistant où tu es : à la maison, à un spot, ou à quelle distance. Ta position ne va qu’à ton hub ; si les noms de lieux y sont activés, il la transmet hors de tes lieux à un service de cartes pour nommer l’endroit."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup 会告诉助手你在哪里：在家、在某个地点，或离得有多远。你的位置只发送到你的 hub；如果 hub 上开启了地点名称，当你不在自己的地点时，hub 会把位置发送给地图服务来识别地名。"
           }
         }
       }
@@ -112,10 +184,22 @@
             "value" : "Lineup uses the microphone to record the voice messages you send to the assistant. The recording goes only to your hub."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup usa el micrófono para grabar los mensajes de voz que envías al asistente. La grabación solo va a tu hub."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup utilise le micro pour enregistrer les messages vocaux que tu envoies à l’assistant. L’enregistrement ne va qu’à ton hub."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup 使用麦克风录制你发给助手的语音消息。录音只发送到你的 hub。"
           }
         }
       }
@@ -129,10 +213,22 @@
             "value" : "Lineup reads your photo library to attach a photo to a meal."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup lee tu fototeca para adjuntar una foto a una comida."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lineup lit ta photothèque pour joindre une photo à un repas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineup 读取你的照片图库，以便为餐食附加照片。"
           }
         }
       }

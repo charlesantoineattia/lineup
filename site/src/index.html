@@ -20,7 +20,7 @@
 <header class="bar">
   <a class="brand" href="/{{lang}}/" aria-label="Lineup">[[mark]]<span>Lineup</span></a>
   <nav aria-label="{{nav_label}}">
-    <a href="/{{lang}}/features/">{{nav_features}}</a>
+    <a href="/{{features_lang}}/features/">{{nav_features}}</a>
     <a href="{{docs_url}}">{{nav_docs}}</a>
     <a href="{{repo_url}}">{{nav_github}}</a>
     [[lang_switch]]
@@ -82,7 +82,7 @@
       <div><dt>{{learn4_title}}</dt><dd>{{learn4_text}}</dd></div>
     </dl>
     <p class="promise">{{learn_privacy}}</p>
-    <p class="more-line"><a class="more" href="/{{lang}}/features/#learns">{{learn_more}}</a></p>
+    <p class="more-line"><a class="more" href="/{{features_lang}}/features/#learns">{{learn_more}}</a></p>
   </section>
 
   <section class="learn" aria-labelledby="memory-title">
@@ -96,7 +96,7 @@
       <div><dt>{{memory4_title}}</dt><dd>{{memory4_text}}</dd></div>
     </dl>
     <p class="promise">{{memory_privacy}}</p>
-    <p class="more-line"><a class="more" href="/{{lang}}/features/#memory">{{memory_more}}</a></p>
+    <p class="more-line"><a class="more" href="/{{features_lang}}/features/#memory">{{memory_more}}</a></p>
   </section>
 
   <section class="rules" aria-labelledby="rules-title">
@@ -114,7 +114,7 @@
     <h2 id="what-title">{{features_title}}</h2>
     <p>{{features_lead}}</p>
     [[feature_categories]]
-    <p class="actions"><a class="button secondary" href="/{{lang}}/features/">{{features_all}}</a></p>
+    <p class="actions"><a class="button secondary" href="/{{features_lang}}/features/">{{features_all}}</a></p>
   </section>
 
   <section class="pair" aria-label="{{app_title}} / {{host_title}}">
@@ -164,6 +164,7 @@
     <p class="copy-row"><button class="button secondary small" type="button" data-copy="install-command" data-done="{{copied}}" data-said="{{copy_said}}" data-failed="{{copy_failed}}" hidden>{{copy}}</button></p>
     <p id="copy-status" class="visually-hidden" role="status" aria-live="polite"></p>
     <p><a class="more" href="{{install_url}}">{{get_guide}}</a> · <a class="more" href="{{setup_url}}">{{host_link}}</a></p>
+    [[docs_language_note]]
     <p class="next">{{promise_next}}</p>
   </section>
 
@@ -176,6 +177,7 @@
       <a class="more" href="{{docs_url}}">{{tech_docs}}</a>
       <a class="more" href="{{repo_url}}">{{footer_source}}</a>
     </p>
+    [[docs_language_note]]
   </section>
 
   <section class="support" aria-labelledby="support-title">
