@@ -77,6 +77,30 @@ def test_root_never_writes_into_the_pages_folder_nor_copies_its_answers():
     assert "setup}/status:/status:ro" in compose and "setup}/drop:/state" in compose
 
 
+@pytest.mark.parametrize(
+    ("address", "private"),
+    [
+        ("192.168.1.20", True),
+        ("10.0.0.5", True),
+        ("172.20.1.1", True),
+        ("100.80.1.2", True),
+        ("127.0.0.1", True),
+        ("203.0.113.5", False),
+        ("172.32.0.1", False),
+        ("100.128.0.1", False),
+        ("lineup.example.com", False),
+    ],
+)
+def test_a_private_address_is_told_it_gets_no_certificate(address, private):
+    """Let's Encrypt never names a private address: the page would only show a TLS error,
+    so the command says so instead of telling the user to wait and reload."""
+    script = (DEPLOY / "lineup").read_text()
+    function = re.search(r"^private_address\(\) \{\n.*?^\}\n", script, re.S | re.M)
+    assert function and 'if private_address "$LINEUP_ADDRESS"; then' in script
+    result = subprocess.run(["sh", "-c", f'{function.group()}private_address "$1"', "sh", address])
+    assert (result.returncode == 0) is private
+
+
 def test_the_service_runs_the_command_the_install_links():
     unit = (DEPLOY / "lineup.service").read_text()
     script = (DEPLOY / "install.sh").read_text()

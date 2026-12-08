@@ -100,8 +100,23 @@ open_page() {
   if code=$(python3 deploy/setup_drop.py code --drop "$DROP" 2>/dev/null); then
     say "its setup code (typed on the page; also in  sudo lineup setup-code):  $code"
   fi
-  say "the browser may say the connection failed for a minute or two, while the address"
-  say "gets its certificate: reload then."
+  if private_address "$LINEUP_ADDRESS"; then
+    say "but $LINEUP_ADDRESS is a private address: no public certificate can name it, so"
+    say "browsers and the app will refuse the connection (a TLS error, not a wait). Give this"
+    say "server a public name (LINEUP_ADDRESS in $CONF), or answer here instead, where Tailscale"
+    say "or a tunnel can reach it from your phone:  sudo lineup setup --terminal"
+  else
+    say "the browser may say the connection failed for a minute or two, while the address"
+    say "gets its certificate: reload then."
+  fi
+}
+
+private_address() {
+  case "$1" in
+    10.* | 127.* | 169.254.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].* \
+      | 100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].*) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
 close_page() {
