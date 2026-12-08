@@ -1,6 +1,6 @@
 ---
 source: docs/setup.md
-source-sha256: 64d883592830f84308886e443b02f8a82c4126b311b47b1f2fd88db6820dda80
+source-sha256: 30b69ba6ae0f03f20bc148681c4d2ec7432353ca07de64c02aa62254b97d64d7
 ---
 
 # L'installation, pas à pas
@@ -126,8 +126,8 @@ AGENT_IMAGE=ghcr.io/robinalexandre/lineup:1.2.3
 La commande reste `scripts/dc up -d --build` : l'agent est téléchargé au lieu d'être
 construit, les autres conteneurs comme avant. Attention :
 
-- L'image a les documents et Claude sur votre abonnement
-  (`EXTRAS=documents,subscription`, pas de `SYSTEM_PACKAGES`). Pour les messages vocaux,
+- L'image a les documents, Claude sur votre abonnement et le pilote du navigateur distant
+  (`EXTRAS=documents,subscription,browser`, pas de `SYSTEM_PACKAGES`). Pour les messages vocaux,
   les bibliothèques des appareils de la maison, iCloud ou les placements, construisez-la
   ici ; l'assistant d'installation le dit quand il voit les deux.
 - Gardez le code récupéré et l'image sur la même version (`git checkout v1.2.3` et

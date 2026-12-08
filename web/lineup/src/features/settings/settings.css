@@ -101,6 +101,12 @@
   gap: var(--space-s) var(--space-m);
   padding: var(--space-s) var(--space-m);
 }
+/* The QR code that links WhatsApp: dark on white whatever the theme, for the phone's camera. */
+.feature-qr img {
+  background: #fff;
+  padding: var(--space-s);
+  border-radius: var(--space-s);
+}
 .assistant-row__text {
   display: grid;
   gap: var(--space-xxs);

@@ -42,6 +42,7 @@ from lineup_agent.hub import (
 )
 from lineup_agent.hub_store import iso
 from lineup_agent.i18n import LANGUAGES
+from lineup_agent.service_switches import ServiceSwitches
 
 log = logging.getLogger(__name__)
 
@@ -74,6 +75,9 @@ class Feature:
       when it has a screen (``paths``, the dreams) and its module serves it.
     - ``off``: for such a feature whose setting is not a plain on/off (``CAR_PROVIDER``), the
       settings that turn it off at startup; turned on again, ``.env`` applies.
+    - ``service``: where a warden runs the optional services (deploy/hostinger.yml,
+      service_switches.py), the one this feature needs: the app's switch asks the warden to
+      turn it on or off, and the agent starts again with its settings.
     """
 
     name: str
@@ -86,6 +90,7 @@ class Feature:
     switch: bool = True
     runs: Callable[[Settings], bool] | None = None
     off: dict[str, Any] | None = None
+    service: str | None = None
 
     @property
     def in_app(self) -> bool:
@@ -429,6 +434,18 @@ FEATURES: tuple[Feature, ...] = (
         ),
         runs=lambda s: bool(s.browser_cdp_host),
         off={"browser_cdp_host": None},
+        service="browser",
+    ),
+    Feature(
+        "whatsapp",
+        "WAHA_URL",
+        {"en": "WhatsApp", "fr": "WhatsApp"},
+        _wizard(
+            "Needs the WhatsApp gateway (WAHA_URL)", "Il faut la passerelle WhatsApp (WAHA_URL)"
+        ),
+        runs=lambda s: bool(s.waha_url and s.waha_api_key),
+        off={"waha_url": None},
+        service="whatsapp",
     ),
 )
 
@@ -478,7 +495,8 @@ def with_choices(settings: Settings) -> Settings:
     update: dict[str, Any] = {}
     for name, on in choices.items():
         feature = BY_NAME[name]
-        if not feature.switch:
+        if not feature.switch or (feature.service and settings.service_switches_dir):
+            # A service the warden runs: its settings in .env are already the switch's.
             continue
         if feature.field is not None:
             if getattr(settings, feature.field) != on:
@@ -572,6 +590,10 @@ class _State:
         held = switches(app)
         settings: Settings | None = getattr(app.state, "settings", None)
         self.wanted = held.wanted(feature) if held else True
+        gates: ServiceSwitches | None = getattr(app.state, "service_switches", None)
+        if feature.service is not None and gates is not None:
+            self._service(feature, feature.service, gates, held, settings)
+            return
         if feature.runs is not None:
             self._assistant_only(feature, held, settings)
             return
@@ -591,6 +613,24 @@ class _State:
             self.on and not running
         )
         self.switchable = feature.switch and self.ready
+
+    def _service(
+        self,
+        feature: Feature,
+        service: str,
+        gates: ServiceSwitches,
+        held: FeatureSwitches | None,
+        settings: Settings | None,
+    ) -> None:
+        """A feature whose service the warden runs: on as the warden says (or as just
+        asked, until the agent starts again with it), served as this start's settings say."""
+        asked = held.choice(feature.name) if held and feature.name in held.pending else None
+        self.ready = gates.available(service)
+        self.on = self.ready and (gates.is_on(service) if asked is None else asked)
+        self.wanted = self.on
+        self.served = settings is not None and feature.runs is not None and feature.runs(settings)
+        self.restart_needed = asked is not None or self.on != self.served
+        self.switchable = self.ready
 
     def _assistant_only(
         self, feature: Feature, held: FeatureSwitches | None, settings: Settings | None
@@ -742,7 +782,14 @@ async def switch_feature(name: str, request: Request, me: AppDevice) -> Response
     held.set(name, on, me.id)
     held.pending.discard(name)
     started = feature.name in _running(request.app)
-    if feature.field is not None and (live := held.live.get(name)) is not None:
+    gates: ServiceSwitches | None = getattr(request.app.state, "service_switches", None)
+    if feature.service is not None and gates is not None:
+        # The warden turns the service on or off and writes its settings; the agent then
+        # starts again with them (service_switches.watch_settings).
+        if before != on or gates.is_on(feature.service) != on:
+            gates.ask(feature.service, on)
+            held.pending.add(name)
+    elif feature.field is not None and (live := held.live.get(name)) is not None:
         if not live(on):
             held.pending.add(name)
     elif feature.field is not None and started and not on:

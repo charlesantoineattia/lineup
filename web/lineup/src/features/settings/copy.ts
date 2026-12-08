@@ -149,6 +149,17 @@ const fr = {
     turnedOn: (label: string) => `« ${label} » allumée`,
     turnedOff: (label: string) => `« ${label} » coupée`,
     notSetUp: 'Il faut d’abord la mettre en place sur le serveur.',
+    whatsappScan:
+      'Sur ton téléphone : WhatsApp › Appareils connectés › Connecter un appareil, puis scanne ce code.',
+    whatsappQr: 'Code QR qui lie WhatsApp',
+    whatsappStarting: 'WhatsApp démarre sur le serveur…',
+    get whatsappLinked() {
+      return `WhatsApp est lié : ${assistantName()} t’écrit dans « Message à vous-même ».`;
+    },
+    whatsappFailed: 'WhatsApp ne répond pas sur le serveur. Réessaie dans un instant.',
+    browserOpen: 'Ouvrir le navigateur',
+    browserFooter: 'Un lien valable dix minutes, pour ce navigateur seulement.',
+    browserFailed: 'Le navigateur à distance ne répond pas encore. Réessaie dans un instant.',
   },
 
   mainChannels: {
@@ -349,6 +360,16 @@ const en: typeof fr = {
     turnedOn: (label: string) => `“${label}” turned on`,
     turnedOff: (label: string) => `“${label}” turned off`,
     notSetUp: 'It needs setting up on the server first.',
+    whatsappScan: 'On your phone: WhatsApp › Linked devices › Link a device, then scan this code.',
+    whatsappQr: 'QR code that links WhatsApp',
+    whatsappStarting: 'WhatsApp is starting on the server…',
+    get whatsappLinked() {
+      return `WhatsApp is linked: ${assistantName()} writes to you in “Message yourself”.`;
+    },
+    whatsappFailed: 'WhatsApp doesn’t answer on the server. Try again in a moment.',
+    browserOpen: 'Open the browser',
+    browserFooter: 'A link valid ten minutes, for this browser only.',
+    browserFailed: 'The remote browser doesn’t answer yet. Try again in a moment.',
   },
 
   mainChannels: {

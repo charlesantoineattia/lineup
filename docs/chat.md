@@ -232,6 +232,11 @@ Two ways to link it:
    scan its QR code with the phone (WhatsApp > Linked devices).
 3. Write in the chat. The agent answers within `WHATSAPP_POLL_SECONDS` (5 s).
 
+On the one-click Hostinger deploy there is nothing to write: turn WhatsApp on (setup page or
+the app's Settings > Features), then scan the QR code the same screen of Lineup on the web
+shows; the agent then talks in your "Message yourself" chat
+([install.md](install.md#whatsapp-and-the-remote-browser)).
+
 Without Docker, or with a WAHA you already run, set `WAHA_URL` and `WAHA_API_KEY`
 yourself, and `WAHA_SESSION` when the session is not `default`. WAHA must keep the media
 of incoming messages for the API (`WHATSAPP_DOWNLOAD_MEDIA=True`, as `compose/waha.yml`

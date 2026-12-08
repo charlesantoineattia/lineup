@@ -47,6 +47,9 @@ COPY --from=lineup-web /web/dist ./web/lineup/dist
 COPY scripts/setup.py scripts/setup_web.py scripts/setup_qr.py ./scripts/
 COPY scripts/setup_web ./scripts/setup_web
 COPY deploy/setup_drop.py ./deploy/
+# What the remote browser runs with there (its start scripts, proxy rules, page's door),
+# copied into a volume by that deploy's "files" service; some 25 KB.
+COPY compose/browser ./compose/browser
 # claude-agent-sdk from its source package, which has no Claude Code in it (the wheels
 # carry some 190 MB of it): the agent installs the pinned one itself (engine_cli.py).
 RUN pip install --no-binary=claude-agent-sdk ".[crypt,hub${EXTRAS:+,$EXTRAS}]" && useradd --create-home --uid 10001 agent \

@@ -525,6 +525,10 @@ class Settings(BaseSettings):
     # The agent's own public address (https://agent.example.com), when it has one: lets
     # it put a photo the user sent online for a few minutes, for a reverse image search.
     public_url: str | None = None
+    # A deploy whose optional services a warden turns on and off (deploy/hostinger.yml):
+    # the folder the agent asks it in, one file per service; the warden's answer is
+    # services.json next to .env. The agent also starts again when the warden changes .env.
+    service_switches_dir: str | None = None
 
     # --- Remote browser the user logs into (compose/browser.yml, docs/browser.md) ------
     # Chrome's control port, on an internal network only (the browser-cdp relay); set by
@@ -533,6 +537,9 @@ class Settings(BaseSettings):
     browser_cdp_port: int = 9223
     # The page, behind a login, where the user logs into sites: sent to them as a link.
     browser_public_url: str | None = None
+    # The page has no login of its own: the agent is its door (browser_door.py), and the
+    # link sent opens it once, for this browser (deploy/hostinger.yml sets it).
+    browser_door: bool = False
     # Chrome's downloads, shared read-only with the agent (set by compose/browser.yml).
     browser_downloads_dir: str = "browser-downloads"
     # Pages seen from another country (compose/vpn.yml sets the three): the filtering

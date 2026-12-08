@@ -246,6 +246,18 @@ on 8443, to the tailnet only. Don't combine `BROWSER_GATE=tailnet` with Funnel o
 public address: that gate asks nothing. If you share your tailnet with other people, limit
 who reaches this node in the tailnet's access rules, or use the login page instead.
 
+### The agent as the door (the one-click Hostinger deploy)
+
+[deploy/hostinger.yml](../deploy/hostinger.yml) runs the browser with nothing to set up
+([install.md](install.md#whatsapp-and-the-remote-browser)): its page is on the server's
+own address, port 8443, and has no login of its own. `browser-gate` asks the agent about
+every request (`compose/browser/gate-door.Caddyfile`), and the agent lets through only a
+browser that opened a link it gave, once, within ten minutes (`BROWSER_DOOR`), for twelve
+hours. Only the paired app gets such a link (**Open the browser** in its Settings >
+Features, `POST /hub/v1/browser/door`): when a site needs a login, the assistant tells
+you to open the browser there and never sees or sends a link, so a page or a mail it
+read cannot make it leak one.
+
 ### Cloudflare Tunnel, another proxy, no Docker
 
 - **Cloudflare Tunnel**: use `browser.yml` and `browser-login.yml`, and give the tunnel two

@@ -20,7 +20,8 @@ pair: root mints the app's pairing code with the agent's token, which never reac
 page, and leaves only the code's link in status/pair.json for the page to show.
 
 warden: the same in a container, for a Compose-only deploy with no root helper
-(deploy/hostinger.yml; class Warden).
+(deploy/hostinger.yml; class Warden); with --gates, --switches and --files it also turns
+the optional services on and off, for as long as it runs (class Gates).
 
 Standard library only: it runs on the host, before anything is installed.
 """
@@ -38,6 +39,7 @@ import stat
 import sys
 import time
 import urllib.request
+from dataclasses import dataclass, field
 from pathlib import Path
 
 PAGE_UID = 10001
@@ -100,7 +102,11 @@ FORMS: dict[str, re.Pattern[str] | set[str]] = {
     "HUB_SIGNING": {"true"},
     "WEB_PAGES_ENABLED": {"false"},
     "INVESTIGATIONS_ENABLED": {"true"},
+    # What the user chose that still needs a connection (lineup_agent.feature_groups); on
+    # the Compose-only path the warden also turns on the services they need (OPTIONAL).
     "WANTED_FEATURES": re.compile(r"[a-z_]{1,30}(,[a-z_]{1,30}){0,59}"),
+    # The user's own WhatsApp number, as WAHA names it.
+    "WHATSAPP_CHAT_ID": re.compile(r"\d{6,15}@c\.us"),
 }
 # Written by the page, checked, then set by root itself.
 ROOTS_OWN = {
@@ -306,12 +312,12 @@ def apply(
     out_group: int | None = None,
     compose_only: bool = False,
     https: str = "public",
-) -> None:
+) -> dict[str, str]:
     """Takes the page's answers once: refused when they were taken already (the marker)
     or the server is set up (.env with a token). ``out_group``: .env readable by that group
     too (the agent's, when no root starts it); ``compose_only``: nothing that needs another
     container than the published image (deploy/hostinger.yml), which has Claude Code in it
-    for the subscription but runs no Ollama next to it."""
+    for the subscription but runs no Ollama next to it. Returns the checked settings."""
     try:
         if os.path.lexists(marker):
             raise Refused("answers already applied once: sudo lineup setup --reopen first")
@@ -327,6 +333,7 @@ def apply(
         mode = 0o600 if out_group is None else 0o640
         write_root_file(out, render(env, address, acme_ca, https), mode, group=out_group)
         write_root_file(marker, time.strftime("%Y-%m-%dT%H:%M:%SZ\n", time.gmtime()), 0o644)
+        return env
     finally:
         # Taken or refused, never read again.
         try:
@@ -390,6 +397,288 @@ def pair(
     write_root_file(status / "pair.json", json.dumps(shown), 0o640, group=group)
 
 
+# --- Optional services, Compose-only (deploy/hostinger.yml) ---------------------------------
+#
+# Docker Manager creates every service of the Compose file, the optional ones included; each
+# of those waits at its gate, an entrypoint that idles until "on" is in the service's own
+# gate volume (read-only there), then runs the image's own command. "on" gone, the gate
+# stops that command; Docker starts the container again and it idles. The warden alone
+# writes the gates: no container gets the Docker socket, so the most a switch can do is run
+# or stop a container the Compose file declares, as it declares it.
+
+
+@dataclass(frozen=True)
+class OptionalService:
+    """One switch: ``name`` is its gate volume (``/gates/<name>``) and the agent's request
+    file; ``items`` the setup's choices (``WANTED_FEATURES``) that turn it on; ``agent`` the
+    agent's settings while it is on and ``own`` the service's environment, where
+    ``{SECRET}`` is one of ``secrets`` (made by the warden once, kept in the gate) and
+    ``{address}`` the server's; ``files`` a folder of the image's files it runs with."""
+
+    name: str
+    items: tuple[str, ...]
+    agent: dict[str, str]
+    own: dict[str, str] = field(default_factory=dict)
+    secrets: tuple[str, ...] = ()
+    files: str | None = None
+
+
+OPTIONAL = (
+    OptionalService(
+        "whatsapp",
+        items=("whatsapp",),
+        agent={"WAHA_URL": "http://waha:3000", "WAHA_API_KEY": "{WAHA_API_KEY}"},
+        own={
+            "WAHA_API_KEY": "{WAHA_API_KEY}",
+            "WAHA_DASHBOARD_PASSWORD": "{WAHA_DASHBOARD_PASSWORD}",
+            "WHATSAPP_SWAGGER_PASSWORD": "{WAHA_DASHBOARD_PASSWORD}",
+        },
+        secrets=("WAHA_API_KEY", "WAHA_DASHBOARD_PASSWORD"),
+    ),
+    OptionalService(
+        "browser",
+        items=("browser",),
+        agent={
+            "BROWSER_CDP_HOST": "browser",
+            # Its page, on the server's own address, behind the agent's door (browser_door.py).
+            "BROWSER_PUBLIC_URL": "https://{address}:8443",
+            "BROWSER_DOOR": "true",
+        },
+        # As compose/browser.yml has them; the user's own time zone and language, which a
+        # bot check compares with the address the pages come from.
+        own={
+            "TZ": "{TIMEZONE}",
+            "CHROME_CLI": "--user-data-dir=/config/chrome-profile --remote-debugging-port=9222"
+            " --proxy-server=http://10.89.42.30:3128 --proxy-bypass-list=<-loopback>"
+            " --force-webrtc-ip-handling-policy=disable_non_proxied_udp --start-maximized"
+            " --lang={LANGUAGE} --disable-blink-features=AutomationControlled about:blank",
+        },
+        files="browser",
+    ),
+)
+# The agent's settings a service's own may take (checked by FORMS when they were taken).
+SHARED = {"TIMEZONE": "Etc/UTC", "LANGUAGE": "en"}
+OPTIONAL_BY_NAME = {service.name: service for service in OPTIONAL}
+# The agent's settings the warden keeps, under this line at the end of .env.
+SERVICES_MARK = "# Optional services, kept by the warden (deploy/setup_drop.py, Gates)"
+# Settings the warden learns once a service runs (the linked WhatsApp number).
+LEARNT = ("WHATSAPP_CHAT_ID",)
+_SERVICE_NAME = re.compile(r"[a-z]{1,30}")
+_WHATSAPP_ID = re.compile(r"\d{6,15}@c\.us")
+
+
+def services_of(env: dict[str, str]) -> dict[str, bool]:
+    """The services the setup's answers turn on: those of the items in WANTED_FEATURES."""
+    chosen = set(env.get("WANTED_FEATURES", "").split(","))
+    return {s.name: True for s in OPTIONAL if chosen & set(s.items)}
+
+
+def _parse_env(text: str) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for line in text.split("\n"):
+        key, sep, value = line.partition("=")
+        if sep and re.fullmatch(r"[A-Z][A-Z0-9_]*", key):
+            found[key] = value
+    return found
+
+
+class Gates:
+    """The warden's switches for the optional services. It takes what the agent asks (one
+    file per service in the agent's switches volume, ``on`` or ``off``, read as hostile as
+    the page's drop), turns each gate on or off, keeps the services' secrets in their gates
+    (root's, mode 600), the agent's settings for them in .env, and what is on in
+    ``services.json`` next to it for the agent to read."""
+
+    def __init__(
+        self,
+        gates: Path,
+        switches: Path,
+        config: Path,
+        files: Path,
+        address: str,
+        *,
+        agent_uid: int = PAGE_UID,
+        agent_gid: int = PAGE_UID,
+        opener=urllib.request.urlopen,
+        clock=time.time,
+        log=None,
+    ) -> None:
+        self.gates, self.switches, self.config, self.files = gates, switches, config, files
+        self.address = address
+        self.agent_uid, self.agent_gid = agent_uid, agent_gid
+        self.opener, self.clock = opener, clock
+        self.log = log or (lambda text: print(f"setup-warden: {text}", flush=True))
+        self.env = config / ".env"
+        self._asked_waha = 0.0
+
+    def prepare(self) -> None:
+        """Each gate root's, read by its service; the switches folder the agent's alone."""
+        for service in OPTIONAL:
+            gate = self.gates / service.name
+            gate.mkdir(parents=True, exist_ok=True)
+            if gate.is_symlink():
+                raise Refused(f"{gate}: a link")
+            os.chown(gate, 0, 0)
+            os.chmod(gate, 0o700)
+        self.switches.mkdir(parents=True, exist_ok=True)
+        if self.switches.is_symlink():
+            raise Refused(f"{self.switches}: a link")
+        os.chown(self.switches, self.agent_uid, self.agent_gid)
+        os.chmod(self.switches, 0o700)
+
+    def on(self) -> dict[str, bool]:
+        return {s.name: os.path.lexists(self.gates / s.name / "on") for s in OPTIONAL}
+
+    def available(self, service: OptionalService) -> bool:
+        """Whether this image brings what the service runs with (an older one may not)."""
+        return service.files is None or (self.files / service.files).is_dir()
+
+    def _secrets(self, service: OptionalService) -> dict[str, str]:
+        """The service's secrets, from its gate; made the first time."""
+        try:
+            kept = _parse_env((self.gates / service.name / "secrets").read_text())
+        except FileNotFoundError:
+            kept = {}
+        made = {name: kept.get(name) or secrets.token_hex(32) for name in service.secrets}
+        if made != {k: v for k, v in kept.items() if k in service.secrets}:
+            text = "".join(f"{k}={v}\n" for k, v in made.items())
+            write_root_file(self.gates / service.name / "secrets", text, 0o600)
+        return made
+
+    def _filled(self, values: dict[str, str], made: dict[str, str]) -> dict[str, str]:
+        given = _parse_env(self.env.read_text()) if configured(self.env) else {}
+        shared = {k: given.get(k) or default for k, default in SHARED.items()}
+        out = {}
+        for key, value in values.items():
+            for name, secret in {**made, **shared}.items():
+                value = value.replace("{" + name + "}", secret)
+            out[key] = value.replace("{address}", self.address)
+        return out
+
+    def set(self, wanted: dict[str, bool], why: str) -> None:
+        """Turns each named service on or off; a name not in OPTIONAL was refused before."""
+        for name, on in wanted.items():
+            service = OPTIONAL_BY_NAME[name]
+            gate = self.gates / name
+            if on and not self.available(service):
+                self.log(f"refused: {name} needs a newer image (its files are not in it)")
+                continue
+            if on:
+                own = self._filled(service.own, self._secrets(service))
+                write_root_file(gate / "env", "".join(f"{k}={v}\n" for k, v in own.items()), 0o600)
+                write_root_file(gate / "on", "on\n", 0o644)
+            else:
+                (gate / "on").unlink(missing_ok=True)
+            self.log(f"{name} turned {'on' if on else 'off'} ({why})")
+        self.write_settings()
+
+    def _block(self) -> list[str]:
+        on = self.on()
+        lines: list[str] = []
+        for service in OPTIONAL:
+            if on[service.name]:
+                filled = self._filled(service.agent, self._secrets(service))
+                lines += [f"{k}={v}" for k, v in filled.items()]
+        learnt = self._learnt()
+        lines += [f"{k}={v}" for k, v in learnt.items()]
+        return lines
+
+    def _learnt(self) -> dict[str, str]:
+        try:
+            return {
+                k: v
+                for k, v in _parse_env((self.gates / "whatsapp" / "learnt").read_text()).items()
+                if k in LEARNT
+            }
+        except FileNotFoundError:
+            return {}
+
+    def write_settings(self) -> None:
+        """The agent's settings for what is on, under SERVICES_MARK at the end of .env; the
+        rest of .env is left as it is. Written only when it changes: the agent starts again
+        when its settings do. Nothing before setup wrote .env."""
+        if configured(self.env):
+            text = self.env.read_text()
+            head = text.split("\n" + SERVICES_MARK + "\n")[0].rstrip("\n")
+            # Above the mark is the page's and root's, kept as it is: a number typed on the
+            # page wins over the one learnt.
+            given = _parse_env(head)
+            block = [ln for ln in self._block() if ln.partition("=")[0] not in given]
+            new = head + "\n"
+            if block:
+                new += "\n" + SERVICES_MARK + "\n" + "\n".join(block) + "\n"
+            if new != text:
+                write_root_file(self.env, new, 0o640, group=self.agent_gid)
+        status = {
+            "on": sorted(name for name, on in self.on().items() if on),
+            "available": [s.name for s in OPTIONAL if self.available(s)],
+        }
+        write_root_file(
+            self.config / "services.json", json.dumps(status) + "\n", 0o640, group=self.agent_gid
+        )
+
+    def take_requests(self) -> None:
+        """The agent's asks: ``<service>`` holding ``on`` or ``off``, a plain file of the
+        agent's uid. Anything else is removed unread and logged; each is taken once. A
+        dotted name is one being written, left a minute."""
+        if not self.switches.is_dir():
+            return
+        wanted: dict[str, bool] = {}
+        for entry in sorted(self.switches.iterdir()):
+            name = entry.name
+            try:
+                if name.startswith(".") and self.clock() - os.lstat(entry).st_mtime < 60:
+                    continue  # being written: the agent renames it when it is whole
+            except FileNotFoundError:
+                continue
+            try:
+                if name not in OPTIONAL_BY_NAME or not _SERVICE_NAME.fullmatch(name):
+                    raise Refused(f"{name[:40]!r}: not a service")
+                answer = read_dropped(entry, self.agent_uid).strip()
+                if answer not in ("on", "off"):
+                    raise Refused(f"{name}: neither on nor off")
+                wanted[name] = answer == "on"
+            except Refused as error:
+                self.log(f"refused the agent's ask: {error}")
+            finally:
+                if entry.is_dir() and not entry.is_symlink():
+                    shutil.rmtree(entry, ignore_errors=True)
+                else:
+                    entry.unlink(missing_ok=True)
+        if wanted:
+            self.set(wanted, "asked from the app")
+
+    def learn_whatsapp_number(self) -> None:
+        """Once WhatsApp is linked, its number is the chat the agent talks in (your own
+        number's "Message yourself"): asked of WAHA every 30 seconds until it is known,
+        unless the page gave one."""
+        if not self.on()["whatsapp"] or self._learnt() or not configured(self.env):
+            return
+        if "WHATSAPP_CHAT_ID" in _parse_env(self.env.read_text()):
+            return
+        if self.clock() - self._asked_waha < 30:
+            return
+        self._asked_waha = self.clock()
+        key = self._secrets(OPTIONAL_BY_NAME["whatsapp"])["WAHA_API_KEY"]
+        request = urllib.request.Request(  # noqa: S310 (a fixed http URL of the stack)
+            "http://waha:3000/api/sessions/default/me", headers={"X-Api-Key": key}
+        )
+        try:
+            with self.opener(request, timeout=5) as response:
+                me = json.loads(response.read(4096) or b"null")
+        except (OSError, ValueError):
+            return
+        number = me.get("id") if isinstance(me, dict) else None
+        if isinstance(number, str) and _WHATSAPP_ID.fullmatch(number):
+            write_root_file(self.gates / "whatsapp" / "learnt", f"WHATSAPP_CHAT_ID={number}\n")
+            self.log("WhatsApp is linked: the agent talks in its own chat")
+            self.write_settings()
+
+    def tick(self) -> None:
+        self.take_requests()
+        self.learn_whatsapp_number()
+
+
 class Warden:
     """Root's part when no root helper runs: Hostinger's Docker deploy runs only a Compose
     file (deploy/hostinger.yml), so this container, root without the dangerous
@@ -412,7 +701,9 @@ class Warden:
         clock=time.time,
         sleep=time.sleep,
         log=None,
+        gates: Gates | None = None,
     ) -> None:
+        self.gates = gates
         self.drop, self.status, self.config = drop, status, config
         self.address = address
         self.agent = agent
@@ -502,7 +793,7 @@ class Warden:
             else:
                 self._say_status("building")
                 try:
-                    apply(
+                    answers = apply(
                         self.drop,
                         self.address,
                         self.env,
@@ -516,6 +807,8 @@ class Warden:
                     self.log(f"refused: {error}")
                     self._say_status("failed")
                     return True
+                if self.gates is not None:
+                    self.gates.set(services_of(answers), "chosen on the setup page")
                 self.log("answers taken: the agent starts")
                 self._say_status("starting")
                 try:
@@ -539,14 +832,25 @@ class Warden:
         return True
 
     def run(self, interval: float = 2) -> int:
+        """Setup until it closes; the optional services' switches for as long as it runs."""
         self.prepare()
-        if os.path.lexists(self.status / "closed"):
+        if self.gates is not None:
+            self.gates.prepare()
+            self.gates.write_settings()
+        setup_open = not os.path.lexists(self.status / "closed")
+        if setup_open:
+            self.log("waiting for the setup page's answers")
+        elif self.gates is None:
             self.log("setup was closed for good: nothing to do")
             return 0
-        self.log("waiting for the setup page's answers")
-        while self.tick():
+        while True:
+            if setup_open:
+                setup_open = self.tick()
+            if self.gates is not None:
+                self.gates.tick()
+            elif not setup_open:
+                return 0
             self.sleep(interval)
-        return 0
 
 
 def read_address(path: Path) -> str:
@@ -580,6 +884,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("what", choices=["apply", "code", "pair", "warden", "tailscale-status"])
     parser.add_argument("--config", type=Path, help="warden: the agent's settings folder")
     parser.add_argument("--address-file", type=Path, help="warden: the server's address")
+    parser.add_argument("--gates", type=Path, help="warden: the optional services' gates")
+    parser.add_argument("--switches", type=Path, help="warden: the agent's asks for them")
+    parser.add_argument("--files", type=Path, help="warden: the image's files they run with")
     parser.add_argument("--drop", type=Path)
     parser.add_argument("--address")
     parser.add_argument("--out", type=Path, help="apply: the .env to write")
@@ -607,7 +914,10 @@ def main(argv: list[str] | None = None) -> int:
             if not (args.drop and args.status and args.config and args.address_file):
                 parser.error("warden needs --drop, --status, --config and --address-file")
             address = read_address(args.address_file)
-            return Warden(args.drop, args.status, args.config, address).run()
+            gates = None
+            if args.gates and args.switches and args.files:
+                gates = Gates(args.gates, args.switches, args.config, args.files, address)
+            return Warden(args.drop, args.status, args.config, address, gates=gates).run()
         elif args.what == "pair":
             if not (args.env and args.status and args.marker):
                 parser.error("pair needs --env, --status and --marker")

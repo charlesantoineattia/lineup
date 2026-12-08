@@ -126,8 +126,47 @@ rules:
   what the page writes as hostile, takes your answers once, writes the agent's settings
   with an API token it makes, mints the pairing codes (within 30 minutes, ten at most),
   then closes setup for good. The page runs as a user of its own and never sees the
-  agent's settings.
+  agent's settings. The warden then stays, for the optional services (below).
 - **HTTPS** by Caddy, for the server's IP address, as above.
+
+### WhatsApp and the remote browser
+
+Both are in the Compose file, so Docker Manager downloads and creates them with the rest,
+and both wait, idle, until you turn them on: on the setup page (WhatsApp in *Where to talk
+to it*, the remote browser in *The web*), or later in the app, **Settings > Features**.
+Turned off there, they stop within seconds; turned on again, they come back with what
+they kept (the linked number, the sites you are logged into). No terminal, nothing to
+edit.
+
+- **WhatsApp**: once on, the same screen of Lineup on the web shows a QR code; scan it
+  from WhatsApp > Linked devices on your phone. The assistant then writes to you in your
+  "Message yourself" chat ([chat.md](chat.md#whatsapp) says what this means for your
+  account).
+- **The remote browser**: **Open the browser** in the same screen opens its page, on your
+  server's address at port 8443, from a link that works once, within ten minutes, for the
+  browser that opens it (twelve hours, then ask again). When a site needs you to log in,
+  the assistant tells you to open it from there: it never sends a link in the chat, so
+  nothing it reads can make it give one away. Nobody else reaches the page: it has no
+  password of its own, the agent is its door.
+- **How it works**: each of these containers starts on a small gate that does nothing
+  (a shell and `sleep`, under 3 MB of memory) until the warden puts a mark in that
+  container's own volume; it then runs the program the image was made for, and stops it
+  when the mark goes. The app asks the warden through a file; the warden accepts only
+  "on" or "off" for these two names, makes their secrets itself, writes the agent's
+  settings, and the agent starts again on them by itself. No container gets the Docker
+  socket ([the design](design/one-click-deploy.md#optional-services-without-the-docker-socket)).
+- **What it costs**: about 2.3 GB more to download at the first deploy (WhatsApp's
+  gateway 1.1 GB, Chrome 1.1 GB, its proxy 0.08 GB; the whole stack about 2.7 GB), some
+  5 GB more on disk, whether you use them or not. Turned on, WhatsApp takes 0.4 to 0.6
+  GB of memory and the browser about 0.7 GB: the essentials fit a 4 GB server (KVM 1)
+  with both on, at light use; with many sites or a busy WhatsApp, take 8 GB.
+- **On an ARM server** (Hostinger's are amd64), set `WAHA_IMAGE=devlikeapro/waha:arm`
+  and `BROWSER_IMAGE=lscr.io/linuxserver/chromium:latest` in Docker Manager's
+  environment for the project.
+- **Not on this path yet**: the knowledge base and the coding agent (their images are
+  built from source, none is published), Tailscale (it needs a key typed somewhere), the
+  file drives (their logins are made in a terminal), your own search engine. They need a
+  server installed by `install.sh` for now.
 
 What is different from a server installed by `install.sh`:
 
@@ -145,10 +184,13 @@ What is different from a server installed by `install.sh`:
   answering at `/setup`; it would hold no secret and nothing would read what it writes.
   Stop the `setup` container in Docker Manager to be sure.
 - **Updates and settings** go through Docker Manager: a newer image tag in the Compose
-  file, the containers' logs to see what happens. Features added later need the
-  settings file in the `agent_config` volume, edited from Hostinger's browser terminal.
+  file, the containers' logs to see what happens. WhatsApp and the remote browser are
+  switched from the app (above); other features added later need the settings file in
+  the `agent_config` volume, edited from Hostinger's browser terminal.
 - **It needs the published image** `ghcr.io/robinalexandre/lineup:1`, from the first
-  release (1.0.0) on.
+  release (1.0.0) on; the remote browser needs a release that has its files and its
+  driver in the image (the one after 2026-12-08): with an older one, the app does not
+  offer it.
 
 **Tested on 2026-12-08** without Hostinger: the same file run by `docker compose up` on a
 fresh Ubuntu 24.04 with Docker only, the image built there under its published name,
@@ -158,6 +200,20 @@ Chromium went through every step (the page offered no subscription and no Ollama
 agent started with the token the warden made (`.env` `root:10001` 640), and **I'm done**
 left `/setup` answering 404 with the page's volume empty; after a reboot the agent
 answered and the setup containers stayed down. Not run: Hostinger's Docker Manager itself.
+
+**WhatsApp and the remote browser on this path, 2026-12-08**, in a fresh Ubuntu 24.04 VM
+(arm64, 4 GB) with Docker only, the file run by `docker compose up` (the ARM images set as
+above, the agent's image built there under its published name): every optional container
+idled at its gate (0.6 to 2.6 MB each); WhatsApp and the browser chosen on the setup page
+(its API, as the page sends it) started with the agent, WAHA answering the app's link
+with a real QR code and Chromium's page served only to a browser that came through a
+door link (401 without it, with a forged cookie, or with the same link twice); each turned
+off and on from `PUT /hub/v1/features/…` stopped or started within seconds, the agent
+starting again on its own; after a reboot both stayed as they were. The warden had no
+socket and no host path (`CapEff` 0xb, read-only root), and refused every other ask
+(another name, a link, a folder, "on; reboot"), `.env` unchanged. Not run: Hostinger's
+Docker Manager, amd64 (Google Chrome, `devlikeapro/waha:latest`), Caddy's port 8443 with a
+real certificate (no public address in the VM), a phone scanning the code.
 
 **The subscription on this path, 2026-12-08**: the image built with Claude Code in it for
 arm64 (0.8 GB, 0.3 GB compressed) started the agent from a read-only settings file with
@@ -192,7 +248,10 @@ the same as if you had answered in a terminal: written mode 600, readable by roo
 never shown back. What is to connect later is kept as `WANTED_FEATURES`; the app lists
 it until it is connected ([hub-api.md](hub-api.md#26-still-to-connect)). To connect one:
 `sudo lineup setup --terminal`, choose **add**: the menu has the same groups, and what is
-still to connect is picked by default ([setup.md](setup.md#then-add-what-you-want)).
+still to connect is picked by default ([setup.md](setup.md#then-add-what-you-want)). On
+the one-click Hostinger deploy, WhatsApp and the remote browser chosen here start with the
+agent, nothing to connect in a terminal
+([above](#whatsapp-and-the-remote-browser)).
 
 **How it is kept yours** ([the design](design/one-click-deploy.md#the-setup-page)):
 

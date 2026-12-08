@@ -149,6 +149,7 @@ GROUPS: tuple[Group, ...] = (
             Item(
                 "whatsapp",
                 _l("WhatsApp", "WhatsApp"),
+                hub=("whatsapp",),
                 connect=("WHATSAPP_CHAT_ID",),
                 wizard="whatsapp",
                 doc="chat.md",

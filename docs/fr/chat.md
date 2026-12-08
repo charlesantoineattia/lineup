@@ -1,6 +1,6 @@
 ---
 source: docs/chat.md
-source-sha256: 40cec5266c63894e0d9914ebcf5cd8cc915d6cc09354702d8a6c03b332717ba0
+source-sha256: 45c29c90e3c16963e20b487f4aa009a8d2324704f36559533802cada2ea2efb3
 ---
 
 # Les messageries
@@ -263,6 +263,11 @@ Deux façons de le relier :
    qu'`admin` avec `WAHA_DASHBOARD_PASSWORD`, donnez la clé d'API, démarrez la session
    `default` et scannez son QR code avec le téléphone (WhatsApp > Appareils connectés).
 3. Écrivez dans la discussion. L'agent répond en `WHATSAPP_POLL_SECONDS` (5 s).
+
+Dans le déploiement en un clic chez Hostinger, rien à écrire : allumez WhatsApp (page
+d'installation ou Réglages › Fonctionnalités de l'app), puis scannez le code QR que montre
+le même écran de Lineup sur le web ; l'agent parle alors dans votre discussion « Message à
+vous-même » ([install.md](install.md#whatsapp-et-le-navigateur-à-distance)).
 
 Sans Docker, ou avec un WAHA que vous faites déjà tourner, réglez vous-même `WAHA_URL` et
 `WAHA_API_KEY`, et `WAHA_SESSION` quand la session ne s'appelle pas `default`. WAHA doit
