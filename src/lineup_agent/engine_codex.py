@@ -130,8 +130,9 @@ class Codex:
         self._process = process
         self._deadline = deadline
         self._ids = 0
-        # Ended at once, not given its end of input: it started something it must not.
-        self.stop_now = False
+        # Killed at once when it ends, unless the turn ended well with nothing out of place
+        # (then it is given its end of input): fails closed on every other way out.
+        self.stop_now = True
 
     async def send(self, message: dict[str, Any]) -> None:
         assert self._process.stdin is not None
@@ -396,18 +397,18 @@ class CodexEngine:
             await codex.notify("initialized")
             yield codex
         finally:
-            if process.returncode is None and not codex.stop_now and process.stdin:
-                # Its end of input: it reads what was sent (a refusal) and exits.
+            if process.returncode is None and codex.stop_now:
+                # A violation, an error, a turn that didn't end: killed at once.
+                process.kill()
+                await process.wait()
+            elif process.returncode is None and process.stdin:
+                # A turn that ended well: its end of input, and it exits by itself.
                 process.stdin.close()
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(process.wait(), 2)
             if process.returncode is None:
-                process.terminate()
-                try:
-                    await asyncio.wait_for(process.wait(), 5)
-                except TimeoutError:
-                    process.kill()
-                    await process.wait()
+                process.kill()
+                await process.wait()
 
     async def _run(
         self,
@@ -466,6 +467,8 @@ class CodexEngine:
                 while not done.is_set():
                     message = await codex.read()
                     await on_message(message)
+                # Reached only when the turn ended and nothing was out of place.
+                codex.stop_now = False
         except SubscriptionUnavailable:
             raise
         except (OSError, ValueError) as exc:
@@ -506,7 +509,8 @@ class CodexEngine:
                 await self._tool(codex, message, params, state, call, max_turns, thread)
                 return
             if method in APPROVALS:
-                # Declined, never run: then the turn stops and the engine is off.
+                # Declined, never run: then Codex is killed at once and the engine is off.
+                codex.stop_now = True
                 await codex.send({"id": message["id"], "result": {"decision": "decline"}})
                 self._broken = True
                 log.error("Codex asked to act by itself (%s): declined, engine off", method)

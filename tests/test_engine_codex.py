@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -185,19 +187,57 @@ async def test_every_command_goes_to_the_client_never_to_codex_s_reviewer(tmp_pa
     ],
 )
 async def test_an_approval_codex_asks_for_is_declined_nothing_runs_and_the_engine_is_off(
-    tmp_path, ask
+    tmp_path, monkeypatch, ask
 ):
     engine = make(tmp_path, {"account": CHATGPT, "turn": [{"ask": ask}, {"say": "Done."}]})
+    replies: list[dict] = []
+    send = engine_codex.Codex.send
+
+    async def spy(self, message):
+        if "result" in message:
+            replies.append(message["result"])
+        await send(self, message)
+
+    monkeypatch.setattr(engine_codex.Codex, "send", spy)
     with pytest.raises(SubscriptionUnavailable, match="act by itself"):
         await engine.complete("s", "Hi")
     assert not engine.available
-    answers = [e["got"] for e in sent(tmp_path) if "got" in e and "result" in e["got"]]
-    assert answers[-1]["result"] == {"decision": "decline"}
+    assert replies[-1] == {"decision": "decline"}
     assert not ran(tmp_path)
     # Off until the agent restarts: the next turn starts nothing.
     with pytest.raises(SubscriptionUnavailable, match="paused"):
         await engine.complete("s", "Again")
     assert len(requests(tmp_path, "turn/start")) == 1
+
+
+async def test_on_an_approval_request_codex_is_killed_at_once_not_given_time(tmp_path):
+    engine = make(
+        tmp_path,
+        {
+            "account": CHATGPT,
+            "turn": [{"ask_and_run": "item/commandExecution/requestApproval"}],
+        },
+    )
+    started = time.monotonic()
+    with pytest.raises(SubscriptionUnavailable, match="act by itself"):
+        await engine.complete("s", "Hi")
+    assert time.monotonic() - started < 0.9
+    await asyncio.sleep(1.2)  # past the moment it would have run the command
+    assert not ran(tmp_path) and not engine.available
+
+
+async def test_a_turn_that_ended_well_lets_codex_exit_by_itself(tmp_path, monkeypatch):
+    killed: list[bool] = []
+    kill = asyncio.subprocess.Process.kill
+
+    def spy(self):
+        killed.append(True)
+        kill(self)
+
+    monkeypatch.setattr(asyncio.subprocess.Process, "kill", spy)
+    engine = make(tmp_path, {"account": CHATGPT, "turn": [{"say": "Hi."}]})
+    assert await engine.complete("s", "Hi") == "Hi."
+    assert killed == []
 
 
 @pytest.mark.parametrize(

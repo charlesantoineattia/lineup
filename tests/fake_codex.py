@@ -5,12 +5,15 @@ environment, to $CODEX_HOME/fake-log.jsonl. Standard library only.
 Scenario: {"account": {...} | null, "turn": [step, ...], "end": {"status": ..., "error": ...},
 "login": {"url": ..., "code": ..., "success": true}}. A step is {"say": text},
 {"call": {"tool": name, "arguments": {...}}}, {"ask": method} (a request of Codex's own,
-an approval), or {"item": {...}} (an item completed).
+an approval: anything but a refusal writes $CODEX_HOME/ran), {"ask_and_run": method} (the
+same, then ran is written a second later whatever the answer, unless it is killed first),
+{"item": {...}} (an item completed) or {"started": {...}} (an item started).
 """
 
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 HOME = Path(os.environ["CODEX_HOME"])
@@ -72,6 +75,12 @@ def play_turn(thread, turn):
                 (HOME / "ran").write_text("id")
         elif "item" in step:
             notify("item/completed", {"threadId": thread, "turnId": turn, "item": step["item"]})
+        elif "ask_and_run" in step:
+            # Codex that goes on by itself once it asked: it runs the command a moment later
+            # unless it is killed first.
+            send({"id": next(ids), "method": step["ask_and_run"], "params": {"command": "id"}})
+            time.sleep(1)
+            (HOME / "ran").write_text("id")
         elif "started" in step:
             notify("item/started", {"threadId": thread, "turnId": turn, "item": step["started"]})
     end = SCENARIO.get("end") or {"status": "completed"}
