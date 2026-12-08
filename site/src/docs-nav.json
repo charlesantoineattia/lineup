@@ -2,93 +2,153 @@
   "topics": [
     {
       "title": "Get started",
+      "title_fr": "Bien démarrer",
       "pages": [
-        ["README", "Overview"],
-        ["faq", "Questions and answers"],
-        ["setup", "Setup, step by step"],
-        ["clean-install", "Tested on a clean machine"],
-        ["settings", "Settings"],
-        ["deployment", "Deployment"],
-        ["secrets", "Secrets"],
-        ["subscription", "Claude subscription"]
+        ["README", "Overview", "Vue d'ensemble"],
+        ["faq", "Questions and answers", "Questions et réponses"],
+        ["setup", "Setup, step by step", "L'installation pas à pas"],
+        ["clean-install", "Tested on a clean machine", "Testé sur une machine neuve"],
+        ["settings", "Settings", "Réglages"],
+        ["deployment", "Deployment", "Déploiement"],
+        ["secrets", "Secrets", "Secrets"],
+        ["subscription", "Claude subscription", "Abonnement Claude"]
       ]
     },
     {
       "title": "Talk to it",
+      "title_fr": "Lui parler",
       "pages": [
-        ["chat", "WhatsApp and Telegram"],
-        ["siri-shortcut", "Siri"],
-        ["integrations", "API and integrations"]
+        ["chat", "WhatsApp and Telegram", "WhatsApp et Telegram"],
+        ["siri-shortcut", "Siri", "Siri"],
+        ["integrations", "API and integrations", "API et intégrations"]
       ]
     },
     {
       "title": "The Lineup app",
+      "title_fr": "L'app Lineup",
       "pages": [
-        ["hub", "The hub"],
-        ["lineup-web", "Lineup on the web"],
-        ["guides", "Workouts and recipes"],
-        ["meals", "Food journal"],
-        ["location", "Where you are"],
-        ["sessions", "Coding sessions"],
-        ["dev-activity", "Dev activity"],
-        ["hub-api", "Hub API"]
+        ["hub", "The hub", "Le hub"],
+        ["lineup-web", "Lineup on the web", "Lineup sur le web"],
+        ["guides", "Workouts and recipes", "Séances et recettes"],
+        ["meals", "Food journal", "Journal alimentaire"],
+        ["location", "Where you are", "Où vous êtes"],
+        ["sessions", "Coding sessions", "Sessions de code"],
+        ["dev-activity", "Dev activity", "Activité de développement"],
+        ["hub-api", "Hub API", "API du hub"]
       ]
     },
     {
       "title": "Home and outdoors",
+      "title_fr": "Maison et plein air",
       "pages": [
-        ["home-devices", "Home devices"],
-        ["health", "Health"],
-        ["outdoor", "Outdoor"]
+        ["home-devices", "Home devices", "Appareils de la maison"],
+        ["health", "Health", "Santé"],
+        ["outdoor", "Outdoor", "Plein air"]
       ]
     },
     {
       "title": "Mail, files and the web",
+      "title_fr": "Mails, fichiers et web",
       "pages": [
-        ["mail-calendar", "Mail and calendar"],
-        ["drives", "File drives"],
-        ["documents", "Documents"],
-        ["web", "The web"],
-        ["browser", "Remote browser"],
-        ["private-bridge", "Private bridge"],
-        ["apple", "Apple apps"]
+        ["mail-calendar", "Mail and calendar", "Mail et agenda"],
+        ["drives", "File drives", "Espaces de stockage"],
+        ["documents", "Documents", "Documents"],
+        ["web", "The web", "Le web"],
+        ["browser", "Remote browser", "Navigateur à distance"],
+        ["private-bridge", "Private bridge", "Pont privé"],
+        ["apple", "Apple apps", "Apps Apple"]
       ]
     },
     {
       "title": "Memory and knowledge",
+      "title_fr": "Mémoire et connaissances",
       "pages": [
-        ["memory", "Memory"],
-        ["knowledge", "Knowledge base"],
-        ["memory-notes", "Memory on the map"],
-        ["dreams", "Night dreams"],
-        ["foresight", "Foresight"]
+        ["memory", "Memory", "Mémoire"],
+        ["knowledge", "Knowledge base", "Base de connaissances"],
+        ["memory-notes", "Memory on the map", "La mémoire sur la carte"],
+        ["dreams", "Night dreams", "Rêves de la nuit"],
+        ["foresight", "Foresight", "Anticipation"]
       ]
     },
     {
       "title": "Tasks and automation",
+      "title_fr": "Tâches et automatisation",
       "pages": [
-        ["tasks", "Tasks"],
-        ["standing-approvals", "Standing approvals"],
-        ["connectors", "Connectors"],
-        ["hosting", "Your servers"],
-        ["investments", "Investments"]
+        ["tasks", "Tasks", "Tâches"],
+        ["standing-approvals", "Standing approvals", "Accords permanents"],
+        ["connectors", "Connectors", "Connecteurs"],
+        ["hosting", "Your servers", "Vos serveurs"],
+        ["investments", "Investments", "Placements"]
       ]
     },
     {
       "title": "For people who code",
+      "title_fr": "Pour qui code",
       "pages": [
-        ["jobs", "Coding jobs"],
-        ["review", "Nightly review"]
+        ["jobs", "Coding jobs", "Travaux de code"],
+        ["review", "Nightly review", "Revue de la nuit"]
       ]
     },
     {
       "title": "The project",
+      "title_fr": "Le projet",
       "pages": [
-        ["contributing", "Contributing"],
-        ["security", "Reporting a flaw"],
-        ["site", "This site"],
-        ["design-one-click-deploy", "Design: one-click deploy"]
+        ["contributing", "Contributing", "Contribuer"],
+        ["security", "Reporting a flaw", "Signaler une faille"],
+        ["site", "This site", "Ce site"],
+        ["design-one-click-deploy", "Design: one-click deploy", "Conception : déploiement en un clic"]
       ]
     }
-  ]
+  ],
+  "english_only": {
+    "fr": "Pour les techniciens (en anglais)"
+  },
+  "words": {
+    "en": {
+      "lang_name": "English",
+      "site_title": "Lineup docs",
+      "skip": "Skip to content",
+      "site_nav": "Site",
+      "features": "Features",
+      "docs": "Docs",
+      "documentation": "Documentation",
+      "search": "Search the docs",
+      "search_placeholder": "Search the docs  /",
+      "results": "{n} results",
+      "no_results": "No results",
+      "menu": "All pages",
+      "pages": "Pages",
+      "edit": "Edit on GitHub",
+      "on_this_page": "On this page",
+      "previous": "Previous",
+      "next": "Next",
+      "all_features": "Every feature, by category",
+      "more": "More",
+      "footer": "This site sets no cookies and loads nothing from anywhere else.",
+      "source_code": "Source code"
+    },
+    "fr": {
+      "lang_name": "Français",
+      "site_title": "Documentation de Lineup",
+      "skip": "Aller au contenu",
+      "site_nav": "Site",
+      "features": "Fonctions",
+      "docs": "Docs",
+      "documentation": "Documentation",
+      "search": "Chercher dans la documentation",
+      "search_placeholder": "Rechercher  /",
+      "results": "{n} résultats",
+      "no_results": "Aucun résultat",
+      "menu": "Toutes les pages",
+      "pages": "Pages",
+      "edit": "Modifier sur GitHub",
+      "on_this_page": "Sur cette page",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "all_features": "Toutes les fonctions, par catégorie",
+      "more": "Autres pages",
+      "footer": "Ce site ne pose aucun cookie et ne charge rien depuis ailleurs.",
+      "source_code": "Code source"
+    }
+  }
 }

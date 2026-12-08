@@ -5,7 +5,7 @@ Tout ce que Lineup peut faire pour vous, une ligne par fonction, rangée par cat
 pas, et dit ce qu'il lui faut. Quoi que vous allumiez, les mêmes
 [règles](../README.md#security-model) vous protègent : l'assistant n'agit jamais sur ce
 qu'il lit dans un mail ou une page web sans vous le demander, et vous voyez tout avant que
-ça arrive. Les liens mènent à la documentation, en anglais.
+ça arrive. Les liens mènent à la documentation, en français sauf les pages techniques.
 
 ## Il apprend à vous connaître
 

@@ -1,0 +1,309 @@
+---
+source: docs/mail-calendar.md
+source-sha256: 05eb1409bb711957aff805e7121e28c42be12493e50b45ca1df2a91e2796ab00
+---
+
+# Mails, agenda et contacts
+
+| | |
+|---|---|
+| **Ce que ça fait** | Lit vos boîtes mail (IMAP), vos agendas (CalDAV) et les anniversaires de vos contacts (CardDAV), et vous signale un mail important dès qu'il arrive. Si vous l'autorisez : brouillons, drapeaux, classement des mails et nouveaux événements dans l'agenda. Il n'envoie ni ne supprime jamais un mail. |
+| **Ce qu'il vous faut** | Un fournisseur qui propose ces standards avec un mot de passe d'application : iCloud, Gmail (mail), Fastmail, Nextcloud, la plupart des hébergeurs. Pas Outlook.com, Microsoft 365 ni Google Agenda, qui demandent une connexion OAuth. |
+| **Réglages** | `MAIL_ACCOUNTS`, `MAIL_REALTIME`, `CALDAV_URL` / `CALDAV_USERNAME` / `CALDAV_PASSWORD`, `CALDAV_WRITE`, `CARDDAV_URL` ; les rubriques `mail` et `calendar` de l'assistant d'installation. Tous les réglages : [settings.md](../settings.md#mail-and-calendar). |
+| **Vérifier que ça marche** | `get_recent_emails` et `get_calendar_events` figurent parmi les outils du journal de démarrage ; demandez « qu'est-ce que j'ai aujourd'hui ? », « un mail de ma banque cette semaine ? ». Avec `MAIL_REALTIME`, le journal affiche `Mail watch: <account> is now idle` pour chaque boîte surveillée. |
+| **Vérifié** | Essayé sur le vrai service : iCloud (mail, agenda, contacts) et Gmail (mail). Pas essayé : Fastmail, Nextcloud et les autres serveurs ([plus bas](#ce-qui-a-été-essayé)). La surveillance des mails (IDLE) n'a tourné que contre un faux serveur IMAP, dans les tests. |
+
+L'assistant lit vos boîtes mail par IMAP, vos agendas par CalDAV et les anniversaires de
+vos contacts par CardDAV. Ce sont des standards ouverts : tout fournisseur qui les
+propose avec un mot de passe convient. Par défaut, il ne fait que lire. L'écriture
+(brouillons, drapeaux, classement, nouveaux événements) se choisit compte mail par compte
+mail, et à part pour l'agenda.
+
+`python3 scripts/setup.py` vous demande tout cela (les rubriques `mail` et `calendar` de
+son menu) ; les réglages sont décrits plus bas pour
+le faire à la main.
+
+## Ce que fait l'assistant
+
+| | En lecture seule (par défaut) | Avec l'écriture allumée |
+|---|---|---|
+| Mail | Liste les mails récents de tous les dossiers (boîte de réception, vos dossiers, la corbeille), cherche par expéditeur, destinataire, objet ou texte, mails envoyés compris, et lit un mail en entier. Ses pièces jointes sont gardées pour la conversation. | Enregistre un brouillon dans votre dossier Brouillons, avec des fichiers joints ; modifie ou supprime un brouillon ; met un drapeau sur un mail ; range un mail dans un de vos propres dossiers, du même compte ou d'un autre ; crée un dossier. |
+| Agenda | Les événements d'un jour ou d'une période, de tous les agendas ou de ceux que vous nommez. | Ajoute un événement dans un agenda. |
+| Contacts | Les anniversaires, affichés comme des événements sur la journée entière dans l'agenda. | Rien : les contacts ne sont jamais modifiés. |
+
+Ce qu'il ne fait jamais, quels que soient les réglages :
+
+- **Il n'envoie jamais un mail.** Un brouillon attend dans votre app de mail ; vous le
+  relisez et vous appuyez sur Envoyer.
+- **Il ne supprime jamais un mail** et n'en met jamais un dans la corbeille, les
+  indésirables, les envoyés ou les brouillons. Il ne range que dans vos propres dossiers.
+- Un brouillon qu'il remplace ou supprime part dans la corbeille du compte, où vous pouvez
+  le récupérer. Quand le serveur ne sait pas y déplacer un seul message, le brouillon
+  reste où il est.
+- Lire ne marque jamais un mail comme lu (les dossiers sont ouverts en lecture seule, le
+  contenu est récupéré avec `BODY.PEEK`).
+- Il ne modifie ni ne supprime jamais un événement de l'agenda, et n'invite jamais
+  personne.
+
+### Quand il demande d'abord
+
+Les mails, les brouillons et les événements sont écrits par d'autres : une demande qui en
+a lu devient *contaminée*. Les écritures ci-dessous attendent alors votre accord : elles
+sont listées sous la réponse avec leur contenu exact, et ne se font que si votre message
+suivant les approuve ([Modèle de sécurité](README.md#le-modèle-de-sécurité)).
+
+| Action | Se fait tout de suite | Attend votre accord |
+|---|---|---|
+| Enregistrer un nouveau brouillon | toujours (rien ne part : c'est un brouillon) | |
+| Mettre un drapeau sur un mail | dans une demande qui n'a rien lu | après toute lecture |
+| Ajouter un événement à l'agenda | dans une demande qui n'a rien lu | après toute lecture (une invitation, un mail) |
+| Ranger un mail dans un dossier | dans une demande qui n'a rien lu, quand vous l'avez demandé | après toute lecture ; jamais de lui-même dans une tâche programmée |
+| Créer un dossier de mail | | toujours |
+| Modifier ou supprimer un brouillon | | toujours |
+
+Chaque brouillon enregistré est signalé sous la réponse par le code, avec ses
+destinataires et ses fichiers. Quand un brouillon contient des fichiers et que la demande
+a lu du contenu écrit par d'autres, cette note vous demande aussi de vérifier les
+destinataires avant l'envoi.
+
+### Ce que vous avez déjà fait
+
+Avant qu'une écriture se fasse ou attende votre accord, l'assistant regarde ce que vous
+avez déjà fait, et ne fait rien si c'est déjà là :
+
+- un brouillon pour la même personne avec le même objet (sans ses marques Re:/Fwd:), ou le
+  même mail envoyé dans les 14 derniers jours : le brouillon n'est pas enregistré ;
+- un événement ce jour-là dans n'importe lequel de vos agendas (pas seulement ceux qu'il
+  lit) qui commence à moins de 30 minutes d'écart, ou dont le titre nomme la même chose ou
+  le même lieu : l'événement n'est pas ajouté.
+
+`check_email_answered` lui dit si vous avez déjà répondu à quelqu'un (ce que vous lui avez
+envoyé depuis l'arrivée de son mail, et vos brouillons pour lui), avant de vous dire de
+répondre. Si vous voulez quand même un second brouillon, dites-le : l'assistant passe
+alors `even_if_done`.
+
+## Mail
+
+```bash
+MAIL_ACCOUNTS=[{"name":"Personal","host":"imap.example.com","username":"me@example.com","password":"app-password","write":true}]
+```
+
+Une liste JSON sur une seule ligne, un objet par compte :
+
+| Champ | Par défaut | Signification |
+|---|---|---|
+| `name` | obligatoire | Nom court que l'assistant donne au compte (« Perso », « Travail »). |
+| `host`, `port` | obligatoire, `993` | Le serveur IMAP, en TLS. |
+| `username`, `password` | obligatoire | L'identifiant. Utilisez un mot de passe fait pour une seule app, voir plus bas. |
+| `write` | `false` | `true` permet à l'assistant d'enregistrer des brouillons, de mettre des drapeaux et de ranger dans ce compte. |
+| `address` | l'identifiant | L'adresse d'expéditeur des brouillons, quand vous vous connectez avec un identifiant qui n'est pas votre adresse. |
+| `mailbox` | `INBOX` | La boîte de réception. |
+| `drafts`, `sent`, `trash` | trouvés tout seuls | Les noms exacts des dossiers, seulement quand l'assistant se trompe (voir « Dossiers spéciaux »). |
+| `realtime` | `true` | `false` exclut ce compte des [nouveaux mails dès leur arrivée](#les-nouveaux-mails-dès-leur-arrivée) : ses mails ne sont alors lus que par vos tâches et quand vous le demandez. |
+
+### Fournisseurs
+
+Utilisez un *mot de passe d'application* : un mot de passe à part pour un seul programme,
+que vous pouvez révoquer sans changer le vôtre. La plupart des fournisseurs l'exigent dès
+que la validation en deux étapes est activée, et refusent votre mot de passe habituel en
+IMAP.
+
+| Fournisseur | Serveur | Comment obtenir le mot de passe | Remarques |
+|---|---|---|---|
+| iCloud Mail | `imap.mail.me.com` | [account.apple.com](https://account.apple.com) > Connexion et sécurité > Mots de passe pour app. L'identification à deux facteurs doit être activée. | L'identifiant est votre adresse iCloud Mail, ou seulement la partie avant le `@` quand l'adresse complète est refusée ; dans ce cas, renseignez `address` pour que les brouillons portent le bon expéditeur. Le même mot de passe sert pour l'agenda et les contacts. |
+| Gmail | `imap.gmail.com` | [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). La validation en deux étapes doit être activée. | Indisponible pour les comptes inscrits au Programme Protection Avancée, et un administrateur Google Workspace peut désactiver les mots de passe d'application. |
+| Fastmail | `imap.fastmail.com` | Settings > Privacy & Security > App passwords > New app password, avec l'accès au mail (et aux agendas et contacts pour s'en servir aussi). | |
+| Un autre fournisseur ou votre propre serveur | son serveur IMAP | Un mot de passe d'application si le fournisseur en propose, sinon le mot de passe du compte. | Port 993 en TLS uniquement : STARTTLS sur le port 143 n'est pas pris en charge. |
+| Outlook.com, Microsoft 365 | | | Non pris en charge : ils n'acceptent que la connexion OAuth en IMAP. |
+
+### Ce qui change d'un fournisseur à l'autre, et comment c'est géré
+
+L'assistant regarde ce que dit le serveur plutôt que le nom du fournisseur : un serveur
+absent de la liste suit donc les mêmes règles.
+
+- **Dossiers spéciaux** (brouillons, envoyés, corbeille, indésirables). Trouvés grâce aux
+  marques que le serveur leur met (SPECIAL-USE, RFC 6154 : Gmail, Fastmail, iCloud et la
+  plupart des serveurs actuels), puis par leurs noms habituels en anglais, français,
+  allemand, espagnol, italien et néerlandais (« Sent Messages » et « Deleted Messages »
+  sur iCloud, « Brouillons », « Papierkorb »…). Si les vôtres s'appellent autrement,
+  nommez-les dans le compte : `"drafts":"To finish"`, `"sent":"Outgoing"`,
+  `"trash":"Bin"`. Un dossier nommé là n'est jamais un endroit où ranger des mails. Si
+  aucun dossier de brouillons n'est trouvé ni nommé, les brouillons vont dans `Drafts`.
+- **Séparateur de dossiers.** Les sous-dossiers s'écrivent `Parent/Child` sur certains
+  serveurs et `Parent.Child` sur d'autres ; l'assistant lit le séparateur sur le serveur.
+  Sur les serveurs qui rangent tous les dossiers sous la boîte de réception
+  (`INBOX.Invoices`), les nouveaux dossiers y vont aussi.
+- **Libellés Gmail.** Dans Gmail, un dossier est un libellé et « Tous les messages »
+  contient tous les mails. L'assistant reconnaît Gmail à une capacité que le serveur
+  annonce (`X-GM-EXT-1`), pas à son nom d'hôte. Il lit alors la boîte de réception, « Tous
+  les messages » (sauf ce qui est dans la boîte de réception, les envoyés, les brouillons,
+  les chats, la corbeille et le spam) et la corbeille, pour qu'un mail n'apparaisse qu'une
+  fois. Ranger un mail archivé lui ajoute le libellé et le laisse dans « Tous les
+  messages ». Les dossiers propres à Gmail (`[Gmail]/...`) peuvent porter des noms dans
+  votre langue ; ils sont trouvés par leurs marques.
+- **Ranger d'un compte à l'autre.** Le mail est copié dans le dossier de l'autre compte
+  avec sa date et son état lu ou non lu, la copie est vérifiée, et seulement ensuite
+  l'original est archivé, quand son serveur a une archive qui garde tout (« Tous les
+  messages » de Gmail). Sur les autres serveurs, l'original reste où il était : rien
+  n'est supprimé pour terminer un déplacement.
+- **Déplacer.** Avec la commande `MOVE` du serveur quand elle existe ; sinon copie, puis
+  suppression de ce seul mail (`UID EXPUNGE`) ; sur un serveur qui n'a ni l'un ni
+  l'autre, le mail est copié et l'original reste.
+- **Chercher.** Un seul terme de recherche avec des accents à la fois (une limite de la
+  commande de recherche d'IMAP), et le destinataire doit être écrit sans accents. Une
+  recherche parcourt tous les dossiers et peut prendre une minute sur une grosse boîte.
+- **Limites de connexions.** Les fournisseurs limitent le nombre de connexions simultanées
+  par compte (15 sur Gmail, celle de votre téléphone comprise). L'assistant en ouvre au
+  plus quatre par compte et patiente un peu quand le serveur dit qu'il est plein.
+
+### Relances
+
+Avec un compte en `"write":true` et une discussion (WhatsApp ou Telegram), l'assistant
+peut relancer un mail qui attend une réponse (un devis, un propriétaire, une
+administration). Après avoir enregistré un tel brouillon, il propose `follow_up_email`,
+qui attend votre accord comme toute écriture ; vous pouvez aussi en demander une pour un
+mail déjà envoyé.
+
+À partir de là, le code surveille, toutes les demi-heures entre 8 h et 21 h :
+
+- tant que vous ne l'avez pas envoyé : le dossier Envoyés de chaque compte, à la recherche
+  d'un mail à cette adresse avec le même objet (sans ses `Re:` et `Fwd:`). S'il n'est pas
+  envoyé sous 14 jours, la relance est abandonnée sans rien dire ;
+- une fois envoyé et `FOLLOW_UP_DAYS` (5) jours passés : les boîtes de réception, à la
+  recherche de tout mail de cette adresse depuis. S'il y en a un, la relance se clôt sans
+  rien dire. S'il n'y en a pas : un choix dans la discussion, « Prépare une relance »,
+  « Attends 3 jours », « Laisse tomber ».
+
+« Prépare une relance » lance une demande que le code écrit d'après ce qu'il a gardé
+(jamais d'après un mail) : l'assistant lit votre mail et enregistre une courte relance
+pour cette seule adresse, dans le même fil ; un brouillon pour quelqu'un d'autre attend
+votre accord. Rien n'est envoyé : la relance attend dans vos brouillons. « Laisse tomber
+la relance pour Sam » ou « qu'est-ce que tu relances ? » marchent à tout moment. Les
+relances sont gardées dans `DATA_DIR/followups.json` ; `FOLLOW_UPS=false` les éteint.
+
+Sans discussion, pas de relances : la question demande une réponse à toucher.
+
+### Les nouveaux mails dès leur arrivée
+
+**En clair.** Votre serveur de mail prévient l'assistant dès qu'un mail arrive dans votre
+boîte de réception : un mail qui compte (quelqu'un qui attend une réponse, de l'argent,
+une échéance, un rendez-vous, un colis) vous parvient en moins d'une minute au lieu
+d'attendre le prochain point. Les lettres d'information et les notifications ne vous sont
+jamais signalées, et quand rien ne compte, vous n'entendez rien. Ce que le mail invite à
+faire (un brouillon, le ranger, un événement) est seulement proposé : cela attend votre
+accord, comme après n'importe quel mail. Vos propres tâches (le point du matin, une tâche
+qui range les factures) continuent comme avant, et ne vous reparlent jamais d'un mail
+dont vous avez déjà entendu parler.
+
+C'est allumé par défaut dès qu'il y a une boîte mail et un moyen de vous joindre (une
+discussion ou ntfy), entre 7 h et 22 h (`MAIL_REALTIME_FROM_HOUR`,
+`MAIL_REALTIME_TO_HOUR`) ; ce qui arrive la nuit est laissé à vos tâches, à commencer par
+le point du matin. `MAIL_REALTIME=false` l'éteint, `"realtime":false` dans un compte
+exclut celui-là. Avec le hub, l'app Lineup l'affiche parmi les fonctionnalités
+(`mail_realtime`) et peut l'éteindre pour le prochain démarrage.
+
+**Comment ça marche.** Pour chaque compte, l'assistant garde une connexion IMAP ouverte
+sur la boîte de réception, en lecture seule (`EXAMINE`), en `IDLE` (RFC 2177) : le serveur
+envoie `EXISTS` quand un message arrive. L'assistant demande alors seulement les nouveaux
+UID et leur `Message-ID`, attend 20 secondes pour qu'une rafale arrive d'un coup, et
+transmet le compte et l'identifiant de chacun (jamais leur texte) au même type
+d'exécution qu'une tâche récurrente : elle démarre *contaminée*, les lit avec
+`read_email`, et répond `NOTHING_NEW` quand aucun ne compte, ce qui n'envoie rien.
+
+- **Une connexion par compte**, en plus des quatre que l'assistant peut ouvrir pour lire
+  (Gmail en autorise 15). Elle dort dans la connexion réseau : aucune interrogation
+  régulière. `IDLE` est renouvelé toutes les 24 minutes, sous les 29 minutes après
+  lesquelles la RFC permet à un serveur de couper un client inactif.
+- **Coupures et redémarrages.** Une connexion perdue est rouverte après 5 secondes, puis
+  avec une attente deux fois plus longue à chaque fois, jusqu'à 30 minutes ; une
+  connexion refusée est retentée une heure plus tard. Le dernier message vu est gardé dans
+  `DATA_DIR/mail-watch.json` : après un redémarrage, ce qui est arrivé entre-temps est
+  signalé si l'assistant a été absent moins de 12 heures (les mails plus anciens sont
+  laissés à vos tâches). Au plus 20 mails par exécution.
+- **Solution de repli.** Un serveur sans `IDLE`, ou qui le refuse, est laissé à vos tâches
+  seules (le journal le signale) et réessayé un jour plus tard. Rien ne change pour les
+  tâches.
+- **Jamais deux fois.** `DATA_DIR/mail-told.json` garde, pendant deux semaines, chaque
+  mail par son `Message-ID` (son identifiant dans la boîte quand il n'en a pas) : ceux
+  que la surveillance a traités, et ceux que le `get_recent_emails` d'une tâche a listés
+  en premier. Dans l'exécution d'une tâche, un mail déjà traité par la surveillance
+  arrive marqué `told_in_real_time` : la tâche ne le signale pas à nouveau, mais le range
+  quand même si c'est son travail ; un mail qu'une tâche a vu en premier n'est pas
+  signalé à nouveau par la surveillance.
+- **Les identifiants** ne partent vers le serveur que dans la commande `LOGIN` ; aucune
+  ligne du journal ne contient l'identifiant, le mot de passe ou la réponse du serveur à
+  une connexion refusée.
+
+| Fournisseur | Envoi immédiat par IMAP (`IDLE`) | Remarques |
+|---|---|---|
+| iCloud Mail | oui | Mot de passe pour app, comme pour la lecture. |
+| Gmail | oui | Mot de passe d'application ; IMAP doit être activé dans les paramètres de Gmail. L'envoi immédiat propre à Gmail (Pub/Sub) demande un projet Google Cloud et OAuth : pas utilisé, IDLE donne la même minute. |
+| Fastmail, Yahoo, la plupart des hébergeurs (Dovecot, Cyrus) | oui | Mot de passe d'application. |
+| Outlook.com, Hotmail, Microsoft 365 | oui, mais | Le serveur a IDLE, mais n'accepte qu'une connexion OAuth (XOAUTH2), que l'assistant n'a pas encore : illisible pour l'instant. Les notifications de changement de Microsoft Graph demanderaient l'enregistrement d'une application, OAuth et un webhook HTTPS public. |
+| Un serveur sans `IDLE` | non | Laissé à vos tâches, comme avant. |
+
+## Agenda
+
+```bash
+CALDAV_URL=https://caldav.example.com/dav/
+CALDAV_USERNAME=me@example.com
+CALDAV_PASSWORD=app-password
+CALDAV_CALENDARS=              # only these, by name; empty: all
+CALDAV_WRITE=false             # true: the agent may add events
+CALDAV_DEFAULT_CALENDAR=       # where new events go, by name
+```
+
+| Fournisseur | `CALDAV_URL` | Mot de passe |
+|---|---|---|
+| iCloud | `https://caldav.icloud.com` | Un mot de passe pour app, comme pour iCloud Mail. Identifiant : l'adresse mail de votre compte Apple. |
+| Fastmail | `https://caldav.fastmail.com/dav/` | Un mot de passe d'application avec l'accès aux agendas. |
+| Nextcloud | `https://<your host>/remote.php/dav` | Paramètres > Sécurité > Appareils et sessions > Créer un nouveau mot de passe d'application. |
+| Un autre serveur CalDAV (Radicale, Baikal, un hébergeur…) | son adresse DAV | Le mot de passe du compte, ou un mot de passe d'application. |
+| Google Agenda, Microsoft 365 | | Non pris en charge : leurs agendas demandent une connexion OAuth. Un [connecteur](../connectors.md) peut les atteindre quand le fournisseur a un serveur MCP. |
+
+Les nouveaux événements vont dans l'agenda nommé dans `CALDAV_DEFAULT_CALENDAR`. Sans ce
+réglage, dans celui que le serveur indique comme agenda par défaut (iCloud et Fastmail le
+font ; c'est le réglage de votre téléphone ou du site du fournisseur), et si le serveur
+n'en indique aucun, dans le premier agenda qui accepte des événements, parmi ceux de
+`CALDAV_CALENDARS` si vous en avez listé. L'assistant dit dans quel agenda l'événement a
+été mis.
+
+Un événement a un titre, un début, une fin (une heure, ou une journée pour un événement
+sur la journée entière, quand aucune n'est donnée), un lieu et des notes. Les heures sont
+dans le fuseau `TIMEZONE`.
+
+## Anniversaires des contacts
+
+```bash
+CARDDAV_URL=https://contacts.example.com
+CARDDAV_USERNAME=              # empty: the CalDAV login
+CARDDAV_PASSWORD=
+```
+
+Les fournisseurs affichent un agenda « Anniversaires » construit à partir de vos
+contacts, mais ne le servent généralement pas en CalDAV (iCloud ne le fait pas).
+L'assistant lit donc les anniversaires dans les contacts eux-mêmes et les affiche comme
+des événements sur la journée entière dans l'agenda, avec l'âge quand le contact a une
+année de naissance. Cela marche aussi sans agenda.
+
+| Fournisseur | `CARDDAV_URL` |
+|---|---|
+| iCloud | `https://contacts.icloud.com` |
+| Fastmail | `https://carddav.fastmail.com/dav/` |
+| Nextcloud | `https://<your host>/remote.php/dav` |
+| Un autre serveur CardDAV | son adresse DAV |
+| Google Contacts | Non pris en charge (connexion OAuth). |
+
+Les contacts sont lus au plus toutes les six heures, et seuls les noms et les
+anniversaires sont gardés : rien d'autre d'un contact n'atteint le modèle, et aucun
+contact n'est jamais modifié.
+
+## Ce qui a été essayé
+
+Le code a d'abord été écrit pour iCloud (mail, agenda, contacts) et Gmail (mail). Les
+tests le font tourner contre des serveurs simulés, dont un avec des noms de dossiers à
+points sous la boîte de réception et sans marques de dossiers spéciaux. Fastmail,
+Nextcloud et les autres serveurs sont gérés grâce aux standards ci-dessus mais n'ont pas
+été essayés sur les vrais services : si quelque chose cloche avec le vôtre, les réglages
+de dossiers par compte sont la première chose à essayer, et un ticket qui donne le nom du
+fournisseur est le bienvenu.

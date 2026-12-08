@@ -62,7 +62,35 @@ When you touch them, also:
   first, French kept up to date).
 - **Say what was tested.** Each feature page has a "Verified" row: say what ran against the
   real service and what only against a fake.
-- **English** for code, comments, commit messages and docs.
+- **English** for code, comments, commit messages and docs; the French pages of
+  `docs/fr/` are the one exception (below).
+
+## Translations
+
+The pages someone who does not code reads (getting started, the apps, the features, privacy
+in plain words) have a French twin in `docs/fr/<page>.md`, shown at
+`lineup-agent.tech/fr/docs/<page>/`; the developer pages stay English. A twin starts with
+front matter naming its English page and the hash of the English text it was translated from:
+
+```markdown
+---
+source: docs/setup.md
+source-sha256: 3f1c…
+---
+```
+
+- **Changing an English page that has a twin** makes `tests/test_site_docs.py` fail and name
+  the French page to bring in line. Translate what changed (`git log -p docs/<page>.md`
+  shows it), or ask in the pull request for someone who reads French to do it, then run
+  `python3 site/docsite.py translations --stamp <page>`. `python3 site/docsite.py
+  translations` lists every twin and whether it is behind.
+- **Writing a new twin:** natural French with "vous", the same headings as the English page
+  one for one (the anchors are mapped by their order), code, setting names and commands
+  untouched, and each link target copied as it is in English: `--stamp` rewrites the targets
+  for `docs/fr/` (to the twin when there is one, at the matching heading) and records the
+  hash. Then add nothing to `site/src/docs-nav.json`: its French label is already there.
+- A new page in `docs/` needs a French label in `site/src/docs-nav.json` even when it has
+  no twin: the French sidebar lists it under "Pour les techniciens (en anglais)".
 
 ## Pull requests
 

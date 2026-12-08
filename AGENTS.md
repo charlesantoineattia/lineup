@@ -294,7 +294,10 @@ when it truly doesn't apply, and say so in the pull request.
    does**, **What you need**, **Settings**, **Check it works**, **Verified**), then how to
    get the credentials and what the agent may and may not do. "Verified" says plainly
    what was run against the real service and what was only tested against a fake. Add a
-   row for it in docs/setup.md under "Then add what you want", in its group.
+   row for it in docs/setup.md under "Then add what you want", in its group, and the page
+   to `site/src/docs-nav.json` with its English and French labels. A change to a page
+   that has a French twin in `docs/fr/` updates the twin too
+   ([CONTRIBUTING.md](CONTRIBUTING.md#translations)).
 9. **`docs/features.md`** and **`docs/features.fr.md`**: a line in its category, in the
    fixed form the others have, its tool module or hub feature named in the line's
    `<!-- tools: … ; hub: … -->` (`tests/test_site_docs.py` fails for a module of `tools/`

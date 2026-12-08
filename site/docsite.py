@@ -7,15 +7,22 @@ by site/build.py.
   shown as text, since pull requests from anyone change the docs; links between docs
   rewritten to the site's addresses, links to other files of the repository to GitHub;
   code coloured on the server by Pygments; a search index for assets/docs.js.
+- docs/fr/<page>.md, the French twin of a page, becomes /fr/docs/<page>/ (docs/fr/README.md
+  is /fr/docs/). Its front matter names the English page and the hash of the English text it
+  was translated from, so a test fails when the English page moves on; its headings follow
+  the English ones one for one, which maps the English anchors to the French ones. Pages
+  with no twin stay English, listed apart in the French sidebar.
 - docs/features.md and docs/features.fr.md (one line per feature, a fixed structure that
   parse_features checks) become /en/features/ and /fr/features/, and the README's overview
-  between its two markers (python3 site/docsite.py readme writes it).
+  between its two markers (python3 site/docsite.py readme writes it, in both READMEs).
 
     python3 site/docsite.py readme [--check]
+    python3 site/docsite.py translations [--stamp <page>...]
 """
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import posixpath
@@ -34,8 +41,10 @@ from pygments.util import ClassNotFound
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 DOCS = ROOT / "docs"
+TRANSLATIONS = DOCS / "fr"
 README = ROOT / "README.md"
 NAV = HERE / "src" / "docs-nav.json"
+LANGS = ("en", "fr")
 FEATURE_SOURCES = {"en": "docs/features.md", "fr": "docs/features.fr.md"}
 README_START = "<!-- features:start -->"
 README_END = "<!-- features:end -->"
@@ -180,26 +189,32 @@ def markdown() -> MarkdownIt:
 
 @dataclass
 class Links:
-    """Where a link of the repository's Markdown leads on the site."""
+    """Where a link of the repository's Markdown leads on the site. For the French pages,
+    twins sends a page that has a French twin to the twin, and anchors maps the English
+    page's anchors to the twin's."""
 
     repo_url: str
     routes: dict[str, str]
+    twins: dict[str, str] = field(default_factory=dict)
+    anchors: dict[str, dict[str, str]] = field(default_factory=dict)
 
     def resolve(self, href: str, source: str) -> str | None:
         href = href.strip()
         if href.startswith("#"):
-            return href
+            return "#" + self.anchors.get(source, {}).get(href[1:], href[1:])
         if re.match(r"^(https?:|mailto:)", href, re.I):
             return href
         if re.match(r"^[a-z][a-z0-9+.-]*:", href, re.I) or href.startswith("//"):
             return None
         path, _, fragment = href.partition("#")
-        fragment = f"#{fragment}" if fragment else ""
         if not path:
-            return fragment or None
+            return f"#{fragment}" if fragment else None
         target = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))
         if target.startswith(".."):
             return None
+        target = self.twins.get(target, target)
+        fragment = self.anchors.get(target, {}).get(fragment, fragment)
+        fragment = f"#{fragment}" if fragment else ""
         if target in self.routes:
             return self.routes[target] + fragment
         for lang, features in FEATURE_SOURCES.items():
@@ -235,6 +250,26 @@ class Rendered:
     toc: list[Section]
     sections: list[Section]
     links: list[tuple[str, str]]
+    headings: list[tuple[int, str]] = field(default_factory=list)
+
+
+def _unique(anchor: str, seen: dict[str, int]) -> str:
+    if anchor in seen:
+        seen[anchor] += 1
+        return f"{anchor}-{seen[anchor]}"
+    seen[anchor] = 0
+    return anchor
+
+
+def headings(md: MarkdownIt, text: str) -> list[tuple[int, str]]:
+    """Every heading of a page, (level, anchor), in order."""
+    tokens = md.parse(text)
+    seen: dict[str, int] = {}
+    return [
+        (int(token.tag[1]), _unique(slugify(plain(tokens[i + 1].children)), seen))
+        for i, token in enumerate(tokens)
+        if token.type == "heading_open"
+    ]
 
 
 def render_markdown(md: MarkdownIt, text: str, source: str, links: Links) -> Rendered:
@@ -243,17 +278,14 @@ def render_markdown(md: MarkdownIt, text: str, source: str, links: Links) -> Ren
     title = ""
     sections = [Section("", "", 1)]
     found: list[tuple[str, str]] = []
+    all_headings: list[tuple[int, str]] = []
     for i, token in enumerate(tokens):
         if token.type == "heading_open":
             words = plain(tokens[i + 1].children)
-            anchor = slugify(words)
-            if anchor in seen:
-                seen[anchor] += 1
-                anchor = f"{anchor}-{seen[anchor]}"
-            else:
-                seen[anchor] = 0
+            anchor = _unique(slugify(words), seen)
             token.attrSet("id", anchor)
             level = int(token.tag[1])
+            all_headings.append((level, anchor))
             if level == 1 and not title:
                 title = words
             elif level in (2, 3):
@@ -276,7 +308,8 @@ def render_markdown(md: MarkdownIt, text: str, source: str, links: Links) -> Ren
         elif token.type in ("fence", "code_block"):
             sections[-1].text.append(token.content)
     body = md.renderer.render(tokens, md.options, {"links": links, "source": source})
-    return Rendered(title, body, [s for s in sections if s.level in (2, 3)], sections, found)
+    toc = [s for s in sections if s.level in (2, 3)]
+    return Rendered(title, body, toc, sections, found, all_headings)
 
 
 def inline_html(md: MarkdownIt, text: str, source: str, links: Links) -> str:
@@ -472,25 +505,45 @@ def media_html(category: Category, media: Path | None = None) -> str:
     return ""
 
 
+# The README's overview in each language: README.md, and docs/fr/README.md one folder down.
+OVERVIEW = {
+    "en": {
+        "readme": "README.md",
+        "docs": "docs/",
+        "colon": ":",
+        "head": "{total} features in {categories} categories, each in a line here:",
+        "all": "**[All {total} features, one line each]({docs}features.md)**, also on",
+    },
+    "fr": {
+        "readme": "docs/fr/README.md",
+        "docs": "../",
+        "colon": " :",
+        "head": "{total} fonctions en {categories} catégories, chacune en une ligne ici :",
+        "all": "**[Les {total} fonctions, une ligne chacune]({docs}features.fr.md)**, aussi sur",
+    },
+}
+
+
 def readme_overview(page: FeaturePage, site_url: str, media: Path | None = None) -> str:
+    words = OVERVIEW[page.lang]
     rows = []
     for c in page.categories:
-        row = f"- **{c.title}** ({len(c.features)}): {c.summary}"
+        row = f"- **{c.title}** ({len(c.features)}){words['colon']} {c.summary}"
         image = category_media(c, media).get("image")
         if image:
             alt = html.escape(c.alt or c.title)
-            row += f'<br><img src="docs/{image}" width="420" alt="{alt}">'
+            row += f'<br><img src="{words["docs"]}{image}" width="420" alt="{alt}">'
         rows.append(row)
-    total = len(page.features)
+    total, categories = len(page.features), len(page.categories)
     return "\n".join(
         [
             README_START,
-            f"{total} features in {len(page.categories)} categories, each in a line here:",
+            words["head"].format(total=total, categories=categories),
             "",
             *rows,
             "",
-            f"**[All {total} features, one line each](docs/features.md)**, also on "
-            f"[{site_url.removeprefix('https://')}]({site_url}/en/features/).",
+            words["all"].format(total=total, docs=words["docs"])
+            + f" [{site_url.removeprefix('https://')}]({site_url}/{page.lang}/features/).",
             README_END,
         ]
     )
@@ -589,6 +642,9 @@ class Doc:
     label: str
     topic: str
     rendered: Rendered
+    lang: str = "en"
+    # The same page in the other language, when there is one.
+    twin: str = ""
 
     @property
     def title(self) -> str:
@@ -598,8 +654,17 @@ class Doc:
         return self.rendered.title or self.label
 
 
+def nav() -> dict:
+    return json.loads(NAV.read_text())
+
+
 def nav_topics() -> list[dict]:
-    return json.loads(NAV.read_text())["topics"]
+    return nav()["topics"]
+
+
+def doc_words(lang: str) -> dict[str, str]:
+    """The words of the docs' pages around the page itself (search, menu, pager…)."""
+    return nav()["words"][lang]
 
 
 COMMUNITY = ("CONTRIBUTING.md", "SECURITY.md")
@@ -628,39 +693,241 @@ def doc_sources() -> dict[str, str]:
     return sources
 
 
-def doc_url(name: str) -> str:
-    return "/docs/" if name == "README" else f"/docs/{name}/"
+def doc_url(name: str, lang: str = "en") -> str:
+    base = "/docs/" if lang == "en" else f"/{lang}/docs/"
+    return base if name == "README" else f"{base}{name}/"
 
 
-def site_links(repo_url: str) -> Links:
-    return Links(repo_url, {source: doc_url(name) for name, source in doc_sources().items()})
+# --- Translations -------------------------------------------------------------------------
+
+_FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
 
-def load_docs(repo_url: str) -> list[Doc]:
+def front_matter(text: str) -> tuple[dict[str, str], str]:
+    """The `key: value` lines between the two `---` a translated page starts with, and the
+    page without them."""
+    match = _FRONT_MATTER.match(text)
+    if not match:
+        return {}, text
+    meta = {}
+    for line in match.group(1).splitlines():
+        key, sep, value = line.partition(":")
+        if sep:
+            meta[key.strip()] = value.strip()
+    return meta, text[match.end() :].lstrip("\n")
+
+
+def source_hash(source: str, text: str) -> str:
+    """What a translation records of its English page. The README's features overview is
+    left out: it is written from the features pages, in both languages, by `readme`."""
+    if source == "README.md":
+        start, end = text.find(README_START), text.find(README_END)
+        if 0 <= start < end:
+            text = text[:start] + text[end:]
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def translation_sources() -> dict[str, str]:
+    """The French twins, by the name of their English page."""
+    english = doc_sources()
+    found: dict[str, str] = {}
+    if not TRANSLATIONS.is_dir():
+        return found
+    for path in sorted(TRANSLATIONS.glob("*.md")):
+        if path.stem not in english:
+            raise DocsError(f"docs/fr/{path.name}: there is no English page of that name")
+        found[path.stem] = f"docs/fr/{path.name}"
+    return found
+
+
+def read_page(source: str) -> str:
+    """A page's Markdown, without the front matter of a translation."""
+    return front_matter((ROOT / source).read_text())[1]
+
+
+@dataclass
+class Translation:
+    name: str
+    source: str
+    english: str
+    recorded: str
+    current: str
+
+    @property
+    def behind(self) -> bool:
+        return self.recorded != self.current
+
+    @property
+    def advice(self) -> str:
+        return (
+            f"{self.english} changed since {self.source} was translated: bring the French page "
+            f"in line (git log -p {self.english} shows what changed), then run "
+            f"python3 site/docsite.py translations --stamp {self.name}"
+        )
+
+
+def translations() -> list[Translation]:
+    english = doc_sources()
+    found = []
+    for name, source in translation_sources().items():
+        meta, _ = front_matter((ROOT / source).read_text())
+        if meta.get("source") != english[name]:
+            raise DocsError(f"{source}: its front matter starts with 'source: {english[name]}'")
+        current = source_hash(english[name], (ROOT / english[name]).read_text())
+        found.append(
+            Translation(name, source, english[name], meta.get("source-sha256", ""), current)
+        )
+    return found
+
+
+def heading_mismatches(md: MarkdownIt | None = None) -> list[str]:
+    """French pages whose headings don't follow their English page's one for one."""
+    md = md or markdown()
+    english = doc_sources()
+    wrong = []
+    for name, source in translation_sources().items():
+        en = [level for level, _ in headings(md, read_page(english[name]))]
+        fr = [level for level, _ in headings(md, read_page(source))]
+        if en != fr:
+            wrong.append(
+                f"{source}: {len(fr)} headings (levels {fr}), {english[name]} has {len(en)} "
+                f"(levels {en}); keep one French heading for each English one"
+            )
+    return wrong
+
+
+def anchor_map(md: MarkdownIt, english: str, french: str) -> dict[str, str]:
+    """The English page's anchors to its twin's, heading by heading; nothing when the two
+    don't have the same headings (heading_mismatches says so)."""
+    en, fr = headings(md, english), headings(md, french)
+    if [level for level, _ in en] != [level for level, _ in fr]:
+        return {}
+    return {a: b for (_, a), (_, b) in zip(en, fr, strict=True) if a != b}
+
+
+def site_links(repo_url: str, lang: str = "en", md: MarkdownIt | None = None) -> Links:
+    """In French, a link to a page that has a twin leads to the twin, at the same heading."""
+    english = doc_sources()
+    routes = {source: doc_url(name) for name, source in english.items()}
+    if lang == "en":
+        return Links(repo_url, routes)
+    md = md or markdown()
+    twins = {"docs/features.md": FEATURE_SOURCES[lang]}
+    anchors = {}
+    for name, source in translation_sources().items():
+        routes[source] = doc_url(name, lang)
+        twins[english[name]] = source
+        anchors[source] = anchor_map(md, read_page(english[name]), read_page(source))
+    return Links(repo_url, routes, twins, anchors)
+
+
+_FENCE = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.M | re.S)
+_TARGET = re.compile(r"(\]\()([^)\s]+)(\))|(\b(?:href|src)=[\"'])([^\"']+)([\"'])")
+
+
+def localize_links(text: str, name: str, links: Links) -> str:
+    """The links of a page translated with its English link targets, rewritten for
+    docs/fr/: a page with a twin leads to the twin at the matching heading, the others to
+    the English page. A target that already works from docs/fr/ is left as it is."""
+    english = doc_sources()[name]
+    here = translation_sources().get(name, f"docs/fr/{name}.md")
+
+    def target(href: str) -> str:
+        if re.match(r"^[a-z][a-z0-9+.-]*:", href, re.I) or href.startswith("//"):
+            return href
+        path, _, fragment = href.partition("#")
+        if not path:
+            mapped = links.anchors.get(here, {}).get(fragment, fragment)
+            return f"#{mapped}" if fragment else href
+        local = posixpath.normpath(posixpath.join("docs/fr", path))
+        if local in links.routes or (ROOT / local).exists():
+            repo_path = local
+        else:
+            repo_path = posixpath.normpath(posixpath.join(posixpath.dirname(english), path))
+        if repo_path.startswith(".."):
+            return href
+        repo_path = links.twins.get(repo_path, repo_path)
+        fragment = links.anchors.get(repo_path, {}).get(fragment, fragment)
+        new = posixpath.relpath(repo_path, "docs/fr")
+        return f"{new}#{fragment}" if fragment else new
+
+    def fix(match: re.Match[str]) -> str:
+        if match.group(1):
+            return match.group(1) + target(match.group(2)) + match.group(3)
+        return match.group(4) + target(match.group(5)) + match.group(6)
+
+    out, last = [], 0
+    for code in _FENCE.finditer(text):
+        out.append(_TARGET.sub(fix, text[last : code.start()]))
+        out.append(code.group(0))
+        last = code.end()
+    out.append(_TARGET.sub(fix, text[last:]))
+    return "".join(out)
+
+
+def stamp(name: str, md: MarkdownIt | None = None) -> Translation:
+    """Records that docs/fr/<name>.md now follows its English page: its links rewritten for
+    docs/fr/ and the English text's hash in its front matter."""
+    english = doc_sources()[name]
+    source = f"docs/fr/{name}.md"
+    path = ROOT / source
+    if not path.is_file():
+        raise DocsError(f"{source}: no such translation")
+    links = site_links("https://example.invalid", "fr", md)
+    body = localize_links(read_page(source), name, links)
+    current = source_hash(english, (ROOT / english).read_text())
+    path.write_text(f"---\nsource: {english}\nsource-sha256: {current}\n---\n\n{body}")
+    return Translation(name, source, english, current, current)
+
+
+# --- Pages --------------------------------------------------------------------------------
+
+
+def load_docs(repo_url: str, lang: str = "en") -> list[Doc]:
+    """The pages of the docs in one language, in the sidebar's order. In French, the pages
+    with no twin come last under their own heading, as the English pages they are."""
     sources = doc_sources()
-    links = site_links(repo_url)
     md = markdown()
+    links = site_links(repo_url, lang, md)
+    translated = translation_sources()
     placed: list[tuple[str, str, str]] = []
     for topic in nav_topics():
-        for name, label in topic["pages"]:
+        title = topic["title"] if lang == "en" else topic[f"title_{lang}"]
+        for name, label, *other in topic["pages"]:
             if name in sources:
-                placed.append((name, label, topic["title"]))
+                placed.append((name, label if lang == "en" else other[0], title))
     named = {name for name, _, _ in placed}
+    more = doc_words(lang)["more"]
     for name in sources:
         if name not in named:
-            placed.append((name, name.replace("-", " ").capitalize(), "More"))
+            placed.append((name, name.replace("-", " ").capitalize(), more))
+    if lang != "en":
+        english_only = nav()["english_only"][lang]
+        placed = [p for p in placed if p[0] in translated] + [
+            (name, label, english_only) for name, label, _ in placed if name not in translated
+        ]
     docs = []
     for name, label, topic in placed:
-        source = sources[name]
-        rendered = render_markdown(md, (ROOT / source).read_text(), source, links)
-        docs.append(Doc(name, source, doc_url(name), label, topic, rendered))
+        if lang == "en" or name not in translated:
+            source, url, page_lang = sources[name], doc_url(name), "en"
+            twin = doc_url(name, "fr") if lang == "en" and name in translated else ""
+        else:
+            source, url, page_lang, twin = (
+                translated[name],
+                doc_url(name, lang),
+                lang,
+                doc_url(name),
+            )
+        rendered = render_markdown(md, read_page(source), source, links)
+        docs.append(Doc(name, source, url, label, topic, rendered, page_lang, twin))
     return docs
 
 
 def description(doc: Doc) -> str:
     """The page's opening words, its "What it does" row on most pages."""
     words = re.sub(r"\s+", " ", " ".join(doc.rendered.sections[0].text)).strip()
-    words = words.removeprefix("What it does ").strip()
+    for label in ("What it does ", "Ce que ça fait "):
+        words = words.removeprefix(label).strip()
     if len(words) > 160:
         words = words[:157].rsplit(" ", 1)[0] + "…"
     return words or doc.label
@@ -679,9 +946,11 @@ def search_index(docs: list[Doc]) -> list[dict[str, str]]:
     return entries
 
 
-def nav_html(docs: list[Doc], current: Doc | None) -> str:
+def nav_html(docs: list[Doc], current: Doc | None, lang: str = "en") -> str:
+    words = doc_words(lang)
     out: list[str] = [
-        '<p class="docs-all"><a href="/en/features/">Every feature, by category</a></p>'
+        f'<p class="docs-all"><a href="/{lang}/features/">{html.escape(words["all_features"])}'
+        "</a></p>"
     ]
     topic = None
     for doc in docs:
@@ -691,13 +960,46 @@ def nav_html(docs: list[Doc], current: Doc | None) -> str:
             topic = doc.topic
             out.append(f"<h2>{html.escape(topic)}</h2><ul>")
         mark = ' aria-current="page"' if doc is current else ""
+        if doc.lang != lang:
+            mark += f' hreflang="{doc.lang}" lang="{doc.lang}"'
         url = html.escape(doc.url, quote=True)
         out.append(f'<li><a href="{url}"{mark}>{html.escape(doc.label)}</a></li>')
     out.append("</ul>")
     return "\n".join(out)
 
 
-def toc_html(doc: Doc) -> str:
+def lang_switch(doc: Doc) -> str:
+    """English and Français, each leading to the page in that language: the twin, or the
+    French docs' first page for an English page that has none."""
+    names = {lang: doc_words(lang)["lang_name"] for lang in LANGS}
+    urls = {doc.lang: doc.url}
+    other = next(lang for lang in LANGS if lang != doc.lang)
+    urls[other] = doc.twin or doc_url("README", other)
+    links = []
+    for lang in LANGS:
+        mark = ' aria-current="page"' if lang == doc.lang else ""
+        href = html.escape(urls[lang], quote=True)
+        links.append(
+            f'<a href="{href}" hreflang="{lang}" lang="{lang}"{mark}>{html.escape(names[lang])}</a>'
+        )
+    return f'<span class="langs">{" ".join(links)}</span>'
+
+
+def alternates(doc: Doc, base_url: str) -> str:
+    """hreflang links, only between a page and its twin."""
+    if not doc.twin:
+        return ""
+    by_lang = {doc.lang: doc.url, next(lang for lang in LANGS if lang != doc.lang): doc.twin}
+    base = html.escape(base_url, quote=True)
+    lines = [
+        f'<link rel="alternate" hreflang="{lang}" href="{base}{html.escape(by_lang[lang])}">'
+        for lang in LANGS
+    ]
+    lines.append(f'<link rel="alternate" hreflang="x-default" href="{base}{by_lang["en"]}">')
+    return "\n".join(lines)
+
+
+def toc_html(doc: Doc, lang: str = "en") -> str:
     if len(doc.rendered.toc) < 2:
         return ""
     items = []
@@ -707,27 +1009,29 @@ def toc_html(doc: Doc) -> str:
             f'<li{css}><a href="#{html.escape(section.anchor)}">'
             f"{html.escape(section.heading)}</a></li>"
         )
+    title = html.escape(doc_words(lang)["on_this_page"])
     return (
-        '<nav class="toc" aria-labelledby="toc-title"><h2 id="toc-title">On this page</h2>'
+        f'<nav class="toc" aria-labelledby="toc-title"><h2 id="toc-title">{title}</h2>'
         f"<ul>{''.join(items)}</ul></nav>"
     )
 
 
-def pager_html(docs: list[Doc], index: int) -> str:
+def pager_html(docs: list[Doc], index: int, lang: str = "en") -> str:
+    words = {key: html.escape(value) for key, value in doc_words(lang).items()}
     parts = []
     if index > 0:
         prev = docs[index - 1]
         parts.append(
-            f'<a class="prev" href="{html.escape(prev.url, quote=True)}"><span>Previous</span>'
-            f"{html.escape(prev.label)}</a>"
+            f'<a class="prev" href="{html.escape(prev.url, quote=True)}">'
+            f"<span>{words['previous']}</span>{html.escape(prev.label)}</a>"
         )
     if index + 1 < len(docs):
         nxt = docs[index + 1]
         parts.append(
-            f'<a class="next" href="{html.escape(nxt.url, quote=True)}"><span>Next</span>'
-            f"{html.escape(nxt.label)}</a>"
+            f'<a class="next" href="{html.escape(nxt.url, quote=True)}">'
+            f"<span>{words['next']}</span>{html.escape(nxt.label)}</a>"
         )
-    return f'<nav class="pager" aria-label="Pages">{"".join(parts)}</nav>'
+    return f'<nav class="pager" aria-label="{words["pages"]}">{"".join(parts)}</nav>'
 
 
 def copy_assets(out: Path) -> list[str]:
@@ -741,22 +1045,57 @@ def copy_assets(out: Path) -> list[str]:
     return copied
 
 
+def readme_command(check: bool) -> int:
+    behind = 0
+    for lang in LANGS:
+        page = load_features(lang)
+        path = ROOT / OVERVIEW[lang]["readme"]
+        if not path.is_file():
+            continue
+        current = path.read_text()
+        overview = readme_overview(page, "https://lineup-agent.tech")
+        wanted = readme_with_overview(current, overview)
+        if check:
+            if wanted != current:
+                print(
+                    f"{OVERVIEW[lang]['readme']} is behind {FEATURE_SOURCES[lang]}: "
+                    "run python3 site/docsite.py readme"
+                )
+                behind = 1
+            continue
+        path.write_text(wanted)
+        print(
+            f"{OVERVIEW[lang]['readme']}: {len(page.categories)} categories, "
+            f"{len(page.features)} features"
+        )
+    return behind
+
+
+def translations_command(names: list[str]) -> int:
+    if names:
+        for name in names:
+            stamped = stamp(name)
+            print(f"{stamped.source}: follows {stamped.english}")
+        return 0
+    behind = [t for t in translations() if t.behind]
+    for translation in translations():
+        print(f"{translation.source}: {'BEHIND' if translation.behind else 'up to date'}")
+    for translation in behind:
+        print(translation.advice, file=sys.stderr)
+    return 1 if behind else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if not args or args[0] != "readme":
-        print(__doc__.strip().splitlines()[-1].strip(), file=sys.stderr)
-        return 2
-    page = load_features("en")
-    current = README.read_text()
-    wanted = readme_with_overview(current, readme_overview(page, "https://lineup-agent.tech"))
-    if "--check" in args:
-        if wanted != current:
-            print("README.md is behind docs/features.md: run python3 site/docsite.py readme")
-            return 1
-        return 0
-    README.write_text(wanted)
-    print(f"README.md: {len(page.categories)} categories, {len(page.features)} features")
-    return 0
+    if args and args[0] == "readme":
+        return readme_command("--check" in args)
+    if args and args[0] == "translations":
+        if args[1:] and args[1] != "--stamp":
+            print("usage: translations [--stamp <page>...]", file=sys.stderr)
+            return 2
+        return translations_command(args[2:])
+    print("\n".join(__doc__.strip().splitlines()[-2:]), file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

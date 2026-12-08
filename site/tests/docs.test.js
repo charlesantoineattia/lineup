@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fold, search, snippet, terms } from "../src/assets/docs.js";
+import { count, fold, search, snippet, terms } from "../src/assets/docs.js";
 
 const index = [
   { p: "Setup, step by step", h: "2. The model", u: "/docs/setup/#2-the-model", t: "Claude, OpenAI, Mistral, a local model with Ollama." },
@@ -32,6 +32,14 @@ test("the snippet surrounds the first match", () => {
   assert.equal(match, "Ollama");
   assert.ok(before.endsWith("with "));
   assert.ok(after.startsWith("."));
+});
+
+test("the status line speaks the page's language", () => {
+  const fr = { results: "{n} résultats", none: "Aucun résultat" };
+  assert.equal(count(fr, 3), "3 résultats");
+  assert.equal(count(fr, 0), "Aucun résultat");
+  assert.equal(count({}, 2), "2 results");
+  assert.equal(count({}, 0), "No results");
 });
 
 test("the script builds results without markup", async () => {

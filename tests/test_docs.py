@@ -101,7 +101,7 @@ def _anchors(path: Path) -> set[str]:
 def test_links_between_the_pages_lead_somewhere():
     broken = []
     community = [ROOT / name for name in ("SECURITY.md", "CONTRIBUTING.md")]
-    pages = [*DOCS.glob("*.md"), *DOCS.glob("design/*.md")]
+    pages = [*DOCS.glob("*.md"), *DOCS.glob("design/*.md"), *(DOCS / "fr").glob("*.md")]
     for page in [ROOT / "README.md", ROOT / "AGENTS.md", *community, *pages]:
         text = re.sub(r"```.*?```", "", page.read_text(), flags=re.S)
         for target in re.findall(r"\]\(([^)\s]+)\)", text):

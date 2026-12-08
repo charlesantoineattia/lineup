@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
 
@@ -74,9 +75,14 @@ def test_every_doc_and_the_readme_are_rendered(out):
 
 
 def test_every_doc_has_its_place_in_the_sidebar():
-    placed = [name for topic in docsite.nav_topics() for name, _ in topic["pages"]]
+    placed = [name for topic in docsite.nav_topics() for name, *_ in topic["pages"]]
     assert len(placed) == len(set(placed))
     assert set(placed) == set(docsite.doc_sources()), "add the page to site/src/docs-nav.json"
+    for topic in docsite.nav_topics():
+        assert topic["title_fr"], topic["title"]
+        for page in topic["pages"]:
+            assert len(page) == 3 and all(page), f"{page}: [name, English label, French label]"
+    assert set(docsite.doc_words("en")) == set(docsite.doc_words("fr"))
 
 
 def test_a_page_name_that_is_not_words_and_dashes_stops_the_build(tmp_path, monkeypatch):
@@ -108,9 +114,8 @@ def test_sidebar_and_pager_links_are_escaped():
 
 
 def test_links_lead_to_the_site_or_out_and_land_on_a_heading(out):
-    pages = list((out / "docs").rglob("index.html")) + [
-        out / lang / "features" / "index.html" for lang in ("en", "fr")
-    ]
+    pages = [*(out / "docs").rglob("index.html"), *(out / "fr" / "docs").rglob("index.html")]
+    pages += [out / lang / "features" / "index.html" for lang in ("en", "fr")]
     broken = []
     for page in pages:
         for href in hrefs(page):
@@ -127,6 +132,8 @@ def test_links_lead_to_the_site_or_out_and_land_on_a_heading(out):
                     continue
             else:
                 continue
+            # Markdown percent-encodes a link's accents; the browser decodes them to find the id.
+            fragment = unquote(fragment)
             if fragment and target.suffix == ".html" and fragment not in ids(target):
                 broken.append(f"{page.relative_to(out)}: {href}")
     assert not broken, "\n".join(sorted(set(broken)))
@@ -221,20 +228,38 @@ def test_images_of_the_docs_are_copied(out):
             assert (out / src.lstrip("/")).is_file(), src
 
 
-def test_the_search_index_covers_every_page(out):
-    (index,) = (out / "assets").glob("docs-index.*.js")
-    page = (out / "docs" / "setup" / "index.html").read_text()
+def search_entries(out: Path, lang: str) -> list[dict[str, str]]:
+    (index,) = (out / "assets").glob(f"docs-index.{lang}.*.js")
+    page = (out / docsite.doc_url("setup", lang).strip("/") / "index.html").read_text()
     assert f'data-index="/assets/{index.name}"' in page
     body = index.read_text()
     assert body.startswith("export default ") and body.endswith(";\n")
-    entries = json.loads(body.removeprefix("export default ").removesuffix(";\n"))
+    return json.loads(body.removeprefix("export default ").removesuffix(";\n"))
+
+
+def rendered_urls(folder: Path, out: Path) -> set[str]:
+    return {"/" + str(p.parent.relative_to(out)) + "/" for p in folder.rglob("index.html")}
+
+
+def test_the_search_index_covers_every_page(out):
+    entries = search_entries(out, "en")
     urls = {entry["u"].partition("#")[0] for entry in entries}
-    rendered = {
-        "/" + str(p.parent.relative_to(out)) + "/" for p in (out / "docs").rglob("index.html")
-    }
-    assert urls == rendered
+    assert urls == rendered_urls(out / "docs", out)
     assert any(e["h"] == "2. The model" and "Ollama" in e["t"] for e in entries)
     assert all(set(e) == {"p", "h", "u", "t"} for e in entries)
+
+
+def test_the_french_search_finds_the_french_pages_and_the_english_only_ones(out):
+    entries = search_entries(out, "fr")
+    urls = {entry["u"].partition("#")[0] for entry in entries}
+    english_only = {
+        docsite.doc_url(name)
+        for name in docsite.doc_sources()
+        if name not in docsite.translation_sources()
+    }
+    assert urls == rendered_urls(out / "fr" / "docs", out) | english_only
+    assert any(e["u"] == "/fr/docs/setup/#2-le-modèle" and "Ollama" in e["t"] for e in entries)
+    assert any(e["u"].startswith("/docs/hub-api/") for e in entries)
 
 
 NODE = shutil.which("node")
@@ -355,6 +380,12 @@ def test_the_readme_overview_is_written_from_the_features_page():
     )
     for category in features("en").categories:
         assert f"**{category.title}**" in readme
+    french = (ROOT / "docs" / "fr" / "README.md").read_text()
+    overview = docsite.readme_overview(features("fr"), "https://lineup-agent.tech")
+    assert docsite.readme_with_overview(french, overview) == french, (
+        "run python3 site/docsite.py readme"
+    )
+    assert "(../features.fr.md)" in overview and "/fr/features/" in overview
 
 
 def test_the_features_pages_are_built_in_both_languages(out):
@@ -365,5 +396,166 @@ def test_the_features_pages_are_built_in_both_languages(out):
             assert f'id="{category.anchor}"' in page
         home = (out / lang / "index.html").read_text()
         assert f'href="/{lang}/features/"' in home
-        assert 'href="/docs/"' in home
+        docs = docsite.doc_url("README", lang)
+        assert f'href="{docs}"' in home and f'href="{docs}setup/"' in home
+        assert f'href="{docs}"' in page
         assert "/blob/main/docs" not in home
+    assert 'href="/docs/#security-model"' in (out / "en" / "index.html").read_text()
+    french = (out / "fr" / "index.html").read_text()
+    assert re.search(r'href="/fr/docs/#[^"]+"', french) and 'href="/docs/' not in french
+
+
+# --- The French docs ----------------------------------------------------------------------
+
+TRANSLATED = docsite.translation_sources()
+
+
+def test_the_french_docs_are_built_with_french_words_around_them(out):
+    assert TRANSLATED, "docs/fr/ holds the French pages"
+    placeholders = set(
+        re.findall(r"\{\{\w+\}\}|\[\[\w+\]\]", (SITE / "src" / "doc.html").read_text())
+    )
+    for name in TRANSLATED:
+        page = (out / docsite.doc_url(name, "fr").strip("/") / "index.html").read_text()
+        assert '<html lang="fr">' in page and not any(p in page for p in placeholders), name
+        assert f"/edit/main/docs/fr/{name}.md" in page
+        for words in ("Chercher dans la documentation", "Toutes les pages", "Aller au contenu"):
+            assert words in page, (name, words)
+        assert 'data-results="{n} résultats" data-none="Aucun résultat"' in page
+        assert 'href="/fr/features/"' in page and "Modifier sur GitHub" in page
+    setup = (out / "fr" / "docs" / "setup" / "index.html").read_text()
+    assert '<h2 id="toc-title">Sur cette page</h2>' in setup
+    assert "<span>Précédent</span>" in setup and "<span>Suivant</span>" in setup
+    english = (out / "docs" / "setup" / "index.html").read_text()
+    assert '<html lang="en">' in english and "On this page" in english
+
+
+def test_pages_with_no_twin_are_english_only_and_listed_apart_in_french(out):
+    english_only = [name for name in docsite.doc_sources() if name not in TRANSLATED]
+    assert english_only
+    setup = (out / "fr" / "docs" / "setup" / "index.html").read_text()
+    sidebar = setup[
+        setup.index('id="docs-nav"') : setup.index("</nav>", setup.index('id="docs-nav"'))
+    ]
+    group = sidebar.index("<h2>Pour les techniciens (en anglais)</h2>")
+    for name in english_only:
+        assert not (out / "fr" / "docs" / name).exists(), name
+        link = f'<a href="{docsite.doc_url(name)}" hreflang="en" lang="en">'
+        assert sidebar.index(link) > group, name
+    for name in TRANSLATED:
+        assert sidebar.index(f'href="{docsite.doc_url(name, "fr")}"') < group, name
+    pager = setup[setup.index('class="pager"') :]
+    assert "/docs/hub-api/" not in pager
+
+
+def test_every_page_switches_to_its_twin(out):
+    for name in docsite.doc_sources():
+        en_url, fr_url = docsite.doc_url(name), docsite.doc_url(name, "fr")
+        english = (out / en_url.strip("/") / "index.html").read_text()
+        switch = english[english.index('<span class="langs">') :]
+        assert f'<a href="{en_url}" hreflang="en" lang="en" aria-current="page">English' in switch
+        if name in TRANSLATED:
+            assert f'<a href="{fr_url}" hreflang="fr" lang="fr">Français</a>' in switch
+            assert (
+                f'<link rel="alternate" hreflang="fr" href="https://lineup-agent.tech{fr_url}">'
+                in english
+            )
+            french = (out / fr_url.strip("/") / "index.html").read_text()
+            assert f'<a href="{en_url}" hreflang="en" lang="en">English</a>' in french
+            assert 'hreflang="x-default" href="https://lineup-agent.tech' + en_url in french
+        else:
+            assert '<a href="/fr/docs/" hreflang="fr" lang="fr">Français</a>' in switch
+            assert 'rel="alternate"' not in english
+
+
+def test_links_to_a_page_with_a_twin_land_on_the_twin_at_the_same_heading():
+    links = docsite.site_links("https://github.com/example/lineup", "fr")
+    assert links.resolve("setup.md#2-the-model", "docs/features.fr.md") == (
+        "/fr/docs/setup/#2-le-modèle"
+    )
+    assert links.resolve("../setup.md#2-the-model", "docs/fr/faq.md") == (
+        "/fr/docs/setup/#2-le-modèle"
+    )
+    assert links.resolve("../hub-api.md", "docs/fr/hub.md") == "/docs/hub-api/"
+    assert links.resolve("../features.fr.md#learns", "docs/fr/README.md") == "/fr/features/#learns"
+    assert links.resolve("#2-the-model", "docs/fr/setup.md") == "#2-le-modèle"
+    assert links.resolve("javascript:alert(1)", "docs/fr/setup.md") is None
+    assert links.resolve("../../../etc/passwd", "docs/fr/setup.md") is None
+    english = docsite.site_links("https://github.com/example/lineup")
+    assert english.resolve("setup.md#2-the-model", "docs/features.md") == "/docs/setup/#2-the-model"
+
+
+def test_french_pages_keep_one_heading_for_each_english_one():
+    assert docsite.heading_mismatches() == []
+
+
+def test_every_french_page_follows_the_current_english_page():
+    behind = [t.advice for t in docsite.translations() if t.behind]
+    assert not behind, "\n".join(behind)
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    """A repository of two pages, one translated."""
+    (tmp_path / "docs" / "fr").mkdir(parents=True)
+    (tmp_path / "README.md").write_text(
+        f"# Lineup\n\n## Start\n\n{docsite.README_START}\nold\n{docsite.README_END}\n"
+    )
+    (tmp_path / "docs" / "hub.md").write_text(
+        "# The hub\n\n## Pairing\n\nSee [the API](hub-api.md#routes) and [start](#pairing).\n"
+    )
+    (tmp_path / "docs" / "hub-api.md").write_text("# Hub API\n\n## Routes\n")
+    (tmp_path / "docs" / "fr" / "hub.md").write_text(
+        "# Le hub\n\n## Appairage\n\nVoir [l'API](hub-api.md#routes) et [début](#pairing).\n"
+    )
+    for name, value in (("ROOT", tmp_path), ("DOCS", tmp_path / "docs")):
+        monkeypatch.setattr(docsite, name, value)
+    monkeypatch.setattr(docsite, "TRANSLATIONS", tmp_path / "docs" / "fr")
+    monkeypatch.setattr(docsite, "COMMUNITY", ())
+    return tmp_path
+
+
+def test_stamping_records_the_english_text_and_rewrites_the_links(repo):
+    with pytest.raises(docsite.DocsError, match="front matter"):
+        docsite.translations()
+    docsite.stamp("hub")
+    text = (repo / "docs" / "fr" / "hub.md").read_text()
+    english = (repo / "docs" / "hub.md").read_text()
+    digest = docsite.hashlib.sha256(english.encode()).hexdigest()
+    assert text.startswith(f"---\nsource: docs/hub.md\nsource-sha256: {digest}\n---\n\n# Le hub")
+    assert "[l'API](../hub-api.md#routes)" in text and "[début](#appairage)" in text
+    docsite.stamp("hub")
+    assert (repo / "docs" / "fr" / "hub.md").read_text() == text
+    assert [t.behind for t in docsite.translations()] == [False]
+
+
+def test_a_changed_english_page_names_the_french_page_to_translate_again(repo, capsys):
+    docsite.stamp("hub")
+    (repo / "docs" / "hub.md").write_text((repo / "docs" / "hub.md").read_text() + "\nMore.\n")
+    (stale,) = docsite.translations()
+    assert stale.behind
+    assert "docs/hub.md changed since docs/fr/hub.md was translated" in stale.advice
+    assert "translations --stamp hub" in stale.advice
+    assert docsite.main(["translations"]) == 1
+    assert "docs/fr/hub.md: BEHIND" in capsys.readouterr().out
+    docsite.stamp("hub")
+    assert docsite.main(["translations"]) == 0
+
+
+def test_the_readme_features_block_is_left_out_of_the_hash(repo):
+    readme = (repo / "README.md").read_text()
+    moved = readme.replace("\nold\n", "\n220 features\n")
+    assert docsite.source_hash("README.md", readme) == docsite.source_hash("README.md", moved)
+    assert docsite.source_hash("README.md", readme) != docsite.source_hash(
+        "README.md", readme.replace("## Start", "## Begin")
+    )
+
+
+def test_a_french_page_with_no_english_page_or_other_headings_is_refused(repo):
+    (repo / "docs" / "fr" / "nothing.md").write_text("# Rien\n")
+    with pytest.raises(docsite.DocsError, match="no English page"):
+        docsite.translation_sources()
+    (repo / "docs" / "fr" / "nothing.md").unlink()
+    (repo / "docs" / "fr" / "hub.md").write_text("# Le hub\n\n### Appairage\n")
+    (wrong,) = docsite.heading_mismatches()
+    assert wrong.startswith("docs/fr/hub.md: 2 headings (levels [1, 3]), docs/hub.md has 2")
