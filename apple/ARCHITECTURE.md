@@ -561,7 +561,7 @@ State/
   serves `Tests/Fixtures`. The app starts on the mock with the launch argument
   `-HubMock 1`, which is how UI tests, previews and screenshots run without a server.
 - **Mock mode and the fixtures ship in Release on purpose**: they are the demo mode for
-  TestFlight, App Review and anyone without a hub. "Essayer sans hub" (Try without a hub) on
+  TestFlight, App Review and anyone without a hub. "Essayer la démo" (Try the demo) on
   the welcome screen turns it on (`HubStore.DemoMode`, kept in the app's own defaults, so it
   lasts across launches): `MockOptions.demo`, the fixtures moved to now, every feature shown
   (the mock `/about` lists none to hide, the mock `/features` has them all on), a banner over
@@ -576,8 +576,10 @@ State/
   compiles in Debug only, so a store build does not carry it.
 - **Privacy manifests**: `App/Shared/Resources/PrivacyInfo.xcprivacy` and one in each
   extension (`Extensions/Widgets`, `Extensions/NotificationService`) declare the required-
-  reason APIs used (UserDefaults `CA92.1`, `1C8F.1`; file timestamps `C617.1`) and, for the
-  app, the push token the relay keeps as a Device ID, not linked, not tracking.
+  reason APIs used (UserDefaults `CA92.1`, `1C8F.1`; file timestamps `C617.1`). No data
+  type is collected while no push relay runs for the published app; with one, the app's
+  manifest declares the push token the relay keeps as a Device ID, not linked, not tracking
+  (`AppStore/privacy-labels.md`).
 
 ## 7. Keychain and security
 
@@ -726,9 +728,11 @@ State/
   region monitoring over the hub's zones (`GET /location/zones`, 20 at most) only, never
   continuous updates: both relaunch the app in the background, which sends `PUT /location`
   or `POST /location/transitions` and goes back to sleep. The toggle asks When in use, then
-  "Toujours" (`NSLocationWhenInUseUsageDescription`,
-  `NSLocationAlwaysAndWhenInUseUsageDescription` and the `location` background mode in
-  `App/iOS/Info.plist`; nothing in the entitlements); turning it off calls
+  "Toujours" (`NSLocationWhenInUseUsageDescription` and
+  `NSLocationAlwaysAndWhenInUseUsageDescription` in `App/iOS/Info.plist`; nothing in the
+  entitlements). Neither service needs the `location` background mode, which is only for
+  continuous updates in the background: App Review rejects a declared mode the app does not
+  use (guideline 2.5.4), so it stays out of `UIBackgroundModes`. Turning it off calls
   `DELETE /location`. `DeviceSettings.shareLocation` holds the choice, app-only.
   Every report goes through `HubCore.LocationOutbox`, kept in the app's defaults: a
   failed one stays queued and is sent again at the next event, when the app becomes

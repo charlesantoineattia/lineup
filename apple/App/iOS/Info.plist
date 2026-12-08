@@ -24,12 +24,13 @@
 	<false/>
 	<key>LineupLinkHost</key>
 	<string>$(LINEUP_LINK_HOST)</string>
+	<key>LineupSiteHost</key>
+	<string>$(LINEUP_SITE_HOST)</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
 		<string>audio</string>
 		<string>fetch</string>
-		<string>location</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
