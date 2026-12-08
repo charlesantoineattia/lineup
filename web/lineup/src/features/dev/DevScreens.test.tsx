@@ -151,9 +151,7 @@ describe('PR detail', () => {
   it('marks the PR read 1.5 s after it shows, and keeps the news on screen', async () => {
     const { calls } = open(`/pr/${PR}`, { [`POST ${API}/dev/prs/${PR}/read`]: { body: { pr: { ...devFixtures.dev.prs[4], unread: 0, changes: [] } } } });
     await within(detail()).findByRole('region', { name: 'Nouveautés (7)' });
-    await waitFor(() => expect(writes(calls).map((c) => `${c.method} ${c.path}`)).toEqual([`POST ${API}/dev/prs/${PR}/read`]), {
-      timeout: 3000,
-    });
+    await waitFor(() => expect(writes(calls).map((c) => `${c.method} ${c.path}`)).toEqual([`POST ${API}/dev/prs/${PR}/read`]));
     expect(writes(calls)[0]!.headers.get('Idempotency-Key')).toMatch(/\S+/);
     expect(within(detail()).getByRole('region', { name: 'Nouveautés (7)' })).toBeInTheDocument();
   });

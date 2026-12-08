@@ -168,6 +168,6 @@ describe('Tâches de Sam', () => {
       return new Response(JSON.stringify(fixtures.overview), { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
     renderApp('/tasks');
-    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.')).toBeInTheDocument();
   });
 });

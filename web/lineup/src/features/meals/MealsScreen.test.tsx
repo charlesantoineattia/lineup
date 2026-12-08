@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Advice } from '../../api/meals';
@@ -245,10 +245,17 @@ describe('Journal alimentaire', () => {
     expect(await screen.findByText("Pomme et une poignée d'amandes")).toBeInTheDocument();
     expect(writes(calls)).toHaveLength(0);
 
-    undoWindow.ms = 30;
-    card("Pomme et une poignée d'amandes").focus();
-    await userEvent.keyboard('{Delete}');
+    // The undo window runs on the test's clock: on a slow runner a real one could lapse before the
+    // checks below, send the DELETE and bring the meal back with the refetch.
+    undoWindow.ms = 5000;
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW });
+    const apple = card("Pomme et une poignée d'amandes");
+    apple.focus();
+    fireEvent.keyDown(apple, { key: 'Delete' });
     expect(screen.queryByText("Pomme et une poignée d'amandes")).toBeNull();
+    expect(writes(calls)).toHaveLength(0);
+    await act(() => vi.advanceTimersByTimeAsync(undoWindow.ms));
+    vi.useRealTimers();
     await waitFor(() => expect(writes(calls).map((c) => `${c.method} ${c.path}`)).toEqual(['DELETE /hub/v1/meals/6855d7fdb742']));
   });
 
@@ -397,6 +404,6 @@ describe('Journal alimentaire', () => {
       return new Response(JSON.stringify(fixtures.overview), { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
     renderApp('/meals');
-    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.')).toBeInTheDocument();
   });
 });

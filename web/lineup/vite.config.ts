@@ -66,6 +66,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     restoreMocks: true,
+    // The longest screen tests type and click a lot: on a loaded runner they outlast the default 5 s.
+    testTimeout: 20_000,
     // The fixtures' times read as in Paris, whatever the machine running the tests.
     env: { TZ: 'Europe/Paris' },
   },

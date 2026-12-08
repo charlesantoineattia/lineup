@@ -303,7 +303,8 @@ describe('Handoffs', () => {
   });
 
   it('asks before deleting a note that runs, then deletes behind "Annuler"', async () => {
-    undoWindow.ms = 2000;
+    // Long enough that no runner reaches "Annuler" after the write has gone.
+    undoWindow.ms = 60_000;
     const { calls } = await openNote('2026-11-26-upgrade-deps', {
       'DELETE /hub/v1/handoffs/2026-11-26-upgrade-deps': { status: 204 },
     });

@@ -79,7 +79,7 @@ describe('Sport', () => {
       return fallback(input, init);
     });
     renderApp('/sport');
-    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.')).toBeInTheDocument();
   });
 
   it('shows a week of the history by day, with the weeks before', async () => {

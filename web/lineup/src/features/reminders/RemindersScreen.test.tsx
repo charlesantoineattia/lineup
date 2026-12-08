@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { undoWindow } from '../../shared/staging';
@@ -116,7 +116,7 @@ describe('Rappels', () => {
       return new Response(JSON.stringify(fixtures.overview), { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
     renderApp('/reminder?space=perso');
-    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText('Hors ligne, et rien en mémoire pour l’instant.')).toBeInTheDocument();
   });
 
   it('creates a reminder from the form', async () => {
@@ -170,16 +170,20 @@ describe('Rappels', () => {
       },
     });
     await loaded('Rappels Perso');
-    undoWindow.ms = 2000;
-    await userEvent.click(within(row('Appeler le comptable')).getByRole('checkbox'));
+    // The undo window runs on the test's clock: on a slow runner a real one could lapse before
+    // "Annuler" is clicked and send the write.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW });
+    fireEvent.click(within(row('Appeler le comptable')).getByRole('checkbox'));
     expect(within(section(/Maintenant/)).queryByText('Appeler le comptable')).toBeNull();
-    await userEvent.click(within(screen.getByText('Rappel terminé').closest('.toast')!).getByRole('button', { name: 'Annuler' }));
+    fireEvent.click(within(screen.getByText('Rappel terminé').closest('.toast')!).getByRole('button', { name: 'Annuler' }));
     expect(within(section(/Maintenant/)).getByText('Appeler le comptable')).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await act(() => vi.advanceTimersByTimeAsync(undoWindow.ms * 2));
     expect(writes(calls)).toHaveLength(0);
 
-    undoWindow.ms = 30;
-    await userEvent.click(within(row('Appeler le comptable')).getByRole('checkbox'));
+    fireEvent.click(within(row('Appeler le comptable')).getByRole('checkbox'));
+    expect(writes(calls)).toHaveLength(0);
+    await act(() => vi.advanceTimersByTimeAsync(undoWindow.ms));
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     await waitFor(() => expect(writes(calls)).toHaveLength(1));
     expect(writes(calls)[0]).toMatchObject({
       method: 'POST',
@@ -189,16 +193,17 @@ describe('Rappels', () => {
   });
 
   it('marks the focused row done with E and takes it back with Ctrl+Z', async () => {
-    undoWindow.ms = 2000;
     const { calls } = open('/reminder?space=perso');
     await loaded('Rappels Perso');
     await userEvent.keyboard('jj');
     expect(document.activeElement).toHaveAttribute('href', '/lineup/reminder/2026-11-01-vitamines');
-    await userEvent.keyboard('e');
+    // The undo window runs on the test's clock: on a slow runner a real one could lapse before Ctrl+Z.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW });
+    fireEvent.keyDown(document.activeElement!, { key: 'e' });
     expect(row('Prendre les vitamines').textContent).toContain('fait aujourd’hui');
-    await userEvent.keyboard('{Control>}z{/Control}');
+    fireEvent.keyDown(document.activeElement!, { key: 'z', ctrlKey: true });
     expect(row('Prendre les vitamines').textContent).not.toContain('fait aujourd’hui');
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await act(() => vi.advanceTimersByTimeAsync(undoWindow.ms * 2));
     expect(writes(calls)).toHaveLength(0);
   });
 
