@@ -10,7 +10,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from lineup_agent import hub_dev, hub_github_sync
+from lineup_agent import hub_dev, hub_github_sync, hub_overview
 from lineup_agent.github_limits import SEARCH, GitHubLimits
 from lineup_agent.hub_cache import HubCache
 from lineup_agent.hub_github import HubGitHub, record_name
@@ -125,6 +125,8 @@ class SyncHost(FakeHost):
         super().__init__()
         self.pulls[("acme", "widgets", 413)] = self._pull("feat: mine", "feat/mine")
         self.pulls[("acme", "tools", 5)] = self._pull("feat: theirs", "feat/theirs")
+        # The review request the search lists: the PR itself asks the user too.
+        self.pulls[("acme", "gadgets", 77)]["requested_reviewers"] = [{"login": "ana"}]
         self.involved = [
             _item(URL, "ana"),
             _item(MINE_URL, "ana", "feat: mine"),
@@ -434,6 +436,184 @@ async def test_a_review_approved_from_the_app_leaves_the_list_at_once(wired):
     assert wired.sync.section["reviews"] == []
 
 
+async def test_a_review_request_leaves_once_its_pr_no_longer_asks_even_while_search_waits(wired):
+    await wired.github.refresh("poll")
+    assert [r["url"] for r in wired.sync.section["reviews"]] == [REVIEW_URL]
+    # The user reviewed it on GitHub, which takes them out of the requested reviewers; the
+    # search, refused meanwhile, still lists it.
+    wired.host.pulls[("acme", "gadgets", 77)]["requested_reviewers"] = []
+    wired.host.refuse["search/issues!"] = (403, "API rate limit exceeded")
+    wired.clock.now += timedelta(minutes=3)
+    await wired.github.refresh("poll")
+    assert wired.sync.section["reviews"] == []
+    assert REVIEW_URL not in [r["url"] for r in wired.view().reviews]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"state": "closed"},
+        {"draft": True},
+        {"requested_reviewers": [], "requested_teams": []},
+    ],
+)
+async def test_a_review_request_goes_with_its_pr_closed_drafted_or_taken_back(wired, change):
+    await wired.github.refresh("poll")
+    wired.host.pulls[("acme", "gadgets", 77)].update(change)
+    wired.clock.now += timedelta(minutes=3)
+    await wired.github.refresh("poll")
+    assert wired.sync.section["reviews"] == []
+
+
+async def test_a_team_asked_keeps_the_row_the_search_found(wired):
+    wired.host.pulls[("acme", "gadgets", 77)].update(
+        requested_reviewers=[], requested_teams=[{"slug": "core"}]
+    )
+    await wired.github.refresh("poll")
+    assert [r["url"] for r in wired.sync.section["reviews"]] == [REVIEW_URL]
+
+
+async def test_a_tracked_pr_asking_the_users_review_has_its_row_from_the_pr_itself(wired):
+    wired.host.requested = []
+    wired.host.pulls[("acme", "widgets", 412)]["requested_reviewers"] = [{"login": "Ana"}]
+    wired.host.pulls[("acme", "widgets", 412)]["user"] = {"login": "jane"}
+    await wired.github.refresh("poll")
+    rows = wired.sync.section["reviews"]
+    assert [(r["url"], r["author"], r["title"]) for r in rows] == [
+        (URL, "jane", "fix(deps): bump foo")
+    ]
+    assert next(p for p in wired.view().prs if p["url"] == URL)["review_requested"]
+    wired.host.pulls[("acme", "widgets", 412)]["requested_reviewers"] = []
+    wired.clock.now += timedelta(minutes=3)
+    await wired.github.refresh("poll")
+    assert wired.sync.section["reviews"] == []
+    assert not next(p for p in wired.view().prs if p["url"] == URL)["review_requested"]
+
+
+async def _theirs_under_review(tmp_path) -> Wiring:
+    """PR 412 is someone else's, followed because the user is in it, and its review is
+    asked of the user; the search lists no review request (it is refused later on)."""
+    files = {
+        **sync_files(),
+        RECORD: json.dumps({**ENTRY, "note": "involves you", "auto": "involved"}),
+    }
+    wiring = Wiring(tmp_path, files)
+    pull = wiring.host.pulls[("acme", "widgets", 412)]
+    pull.update(user={"login": "jane"}, requested_reviewers=[{"login": "ana"}])
+    wiring.host.requested = []
+    await wiring.cache.refresh("startup")
+    return wiring
+
+
+def _review_rows(wiring: Wiring) -> list[tuple[str, str]]:
+    """What "À traiter" shows of PR 412: (kind, reason) of its rows."""
+    ctx = hub_dev.Context(wiring.clock(), ZoneInfo("Europe/Paris"), [], False)
+    sections = hub_overview.dev_sections(wiring.view(), ctx)
+    return [(i["kind"], i["reason"]) for i in sections["attention"] if i["ref"] == "widgets #412"]
+
+
+async def _reviewed_then_answered(wiring: Wiring) -> None:
+    """The user reviews (GitHub takes them out of the requested reviewers), then the author
+    answers their comment."""
+    await wiring.github.refresh("poll")
+    assert _review_rows(wiring) == [("pr", "review_requested")]
+    wiring.host.pulls[("acme", "widgets", 412)]["requested_reviewers"] = []
+    wiring.host.reviews[412] = [
+        {"id": 20, "user": {"login": "ana"}, "state": "COMMENTED", "body": ""}
+    ]
+    wiring.host.review_comments[412] = [
+        {"id": 21, "user": {"login": "ana"}, "body": "Rename it?", "path": "a.py"}
+    ]
+    wiring.clock.now += timedelta(minutes=3)
+    await wiring.github.refresh("poll")
+    assert wiring.sync.section["reviews"] == [] and _review_rows(wiring) == []
+    wiring.host.review_comments[412].append(
+        {"id": 22, "user": {"login": "jane"}, "body": "Fixed in 1a2b3c4.", "path": "a.py"}
+    )
+    wiring.clock.now += timedelta(minutes=3)
+    await wiring.github.refresh("poll")
+    assert wiring.record()["unread"] == ["new comment by jane on a.py: Fixed in 1a2b3c4."]
+    assert _review_rows(wiring) == []
+
+
+async def test_a_review_asked_again_comes_back_at_the_next_poll(tmp_path):
+    wiring = await _theirs_under_review(tmp_path)
+    await _reviewed_then_answered(wiring)
+    # "Re-request review": the user is asked again; their first review stays on the PR,
+    # and the search is refused meanwhile.
+    wiring.host.pulls[("acme", "widgets", 412)]["requested_reviewers"] = [{"login": "ana"}]
+    wiring.host.refuse["search/issues!"] = (403, "API rate limit exceeded")
+    wiring.clock.now += timedelta(minutes=3)
+    await wiring.github.refresh("poll")
+    assert [r["url"] for r in wiring.sync.section["reviews"]] == [URL]
+    assert _review_rows(wiring) == [("pr", "review_requested")]
+    await wiring.http.aclose()
+
+
+async def test_a_review_asked_again_comes_back_with_its_webhook_at_once(tmp_path):
+    wiring = await _theirs_under_review(tmp_path)
+    await _reviewed_then_answered(wiring)
+    wiring.host.pulls[("acme", "widgets", 412)]["requested_reviewers"] = [{"login": "ana"}]
+    wiring.host.refuse["search/issues!"] = (403, "API rate limit exceeded")
+    wiring.clock.now += timedelta(seconds=30)
+    payload = _pr_payload(URL, "jane", requested_reviewers=[{"login": "ana"}])
+    await kicked(
+        wiring,
+        "pull_request",
+        _delivery("pull_request", action="review_requested", pull_request=payload),
+    )
+    assert [r["url"] for r in wiring.sync.section["reviews"]] == [URL]
+    assert _review_rows(wiring) == [("pr", "review_requested")]
+    await wiring.http.aclose()
+
+
+async def test_the_users_own_reply_on_github_reads_what_came_before_it(wired):
+    await wired.github.refresh("poll")
+    wired.clock.now += timedelta(minutes=3)
+    wired.host.issue_comments[412].append({"id": 2, "user": {"login": "jane"}, "body": "Fixed"})
+    await wired.github.refresh("poll")
+    assert wired.record()["unread"] == ["new comment by jane: Fixed"]
+    assert wired.record()["newsAt"] == "2026-11-26T14:03Z"
+    wired.clock.now += timedelta(minutes=3)
+    wired.host.issue_comments[412].append({"id": 3, "user": {"login": "ana"}, "body": "Thanks"})
+    await wired.github.refresh("poll")
+    assert wired.record()["unread"] == []
+    assert wired.record()["newsAt"] == "2026-11-26T14:03Z"
+
+
+async def test_the_users_own_vote_is_no_news(wired):
+    await wired.github.refresh("poll")
+    wired.clock.now += timedelta(minutes=3)
+    wired.host.reviews[412] = [
+        {"id": 7, "user": {"login": "ana"}, "state": "APPROVED", "body": ""},
+        {"id": 8, "user": {"login": "jane"}, "state": "APPROVED", "body": ""},
+    ]
+    await wired.github.refresh("poll")
+    assert wired.record()["unread"] == ["jane voted approved"]
+
+
+@pytest.mark.parametrize(
+    ("ended", "closer", "own"),
+    [
+        ({"merged_at": "2026-11-26T14:01:00Z", "merged_by": {"login": "ana"}}, None, True),
+        ({"merged_at": "2026-11-26T14:01:00Z", "merged_by": {"login": "jane"}}, None, False),
+        ({}, "ana", True),
+        ({}, "jane", False),
+    ],
+)
+async def test_a_pr_the_user_merged_or_closed_on_github_ends_as_their_own(
+    wired, ended, closer, own
+):
+    await wired.github.refresh("poll")
+    wired.clock.now += timedelta(minutes=3)
+    wired.host.pulls[("acme", "widgets", 412)].update(state="closed", **ended)
+    if closer:
+        wired.host.closed_by[412] = closer
+    await wired.github.refresh("poll")
+    done = wired.record(f"pr-watch/done/{record_name(URL)}")
+    assert done.get("endedByUser", False) is own
+
+
 # --- The records ---------------------------------------------------------------------------
 
 
@@ -642,9 +822,52 @@ async def test_searches_go_one_at_a_time_two_seconds_apart(wired):
     await wired.github.refresh("poll")
     assert wired.host.most_searching == 1
     moments = wired.host.searched_at
-    assert len(moments) == 4
+    # The first run finds each list: new PRs, review requests, and the issues in one search.
+    assert len(moments) == 3
     gaps = [(b - a).total_seconds() for a, b in zip(moments, moments[1:], strict=False)]
     assert all(gap >= 2 for gap in gaps)
+
+
+async def test_after_the_first_run_each_run_searches_one_list_the_stalest(wired):
+    queries: list[str] = []
+    answer = wired.host.answer
+
+    async def noting(request):
+        if request.url.path == "/search/issues":
+            query = request.url.params["q"]
+            queries.append(
+                "reviews"
+                if "review-requested" in query
+                else "issues"
+                if "is:issue" in query
+                else "prs"
+            )
+        return await answer(request)
+
+    wired.host.answer = noting
+    await wired.github.refresh("poll")
+    assert sorted(queries) == ["issues", "prs", "reviews"]
+    for _ in range(4):
+        wired.clock.now += timedelta(minutes=3)
+        await wired.github.refresh("poll")
+    assert queries[3:] == ["prs", "reviews", "issues", "prs"]
+    # A restart goes on from where it was.
+    again = GitHubSync(wired.github, wired.conditional, wired.sync._file)
+    again.load()
+    assert again._searched == wired.sync._searched
+
+
+async def test_a_list_refused_by_the_search_limit_is_the_next_one_asked(wired):
+    await wired.github.refresh("poll")
+    wired.clock.now += timedelta(minutes=3)
+    wired.host.refuse["search/issues!"] = (403, "API rate limit exceeded")
+    await wired.github.refresh("poll")
+    assert wired.sync._wanted == ["prs"]
+    del wired.host.refuse["search/issues!"]
+    wired.clock.now += timedelta(minutes=3)
+    before = len(wired.host.searched_at)
+    await wired.github.refresh("poll")
+    assert len(wired.host.searched_at) == before + 1 and wired.sync._wanted == []
 
 
 async def test_the_poll_logs_its_requests_and_the_windows(wired, caplog):
@@ -836,7 +1059,8 @@ async def test_a_repo_whose_webhook_speaks_is_read_at_the_resync_only(wired, tmp
     await wired.github.refresh("poll")
     # Not read by the poll: its webhook spoke and it was read less than 30 minutes ago.
     assert wired.host.got().count("repos/acme/widgets/pulls/412") == reads
-    assert wired.host.got().count("search/issues") > 4
+    # The lists still come from a search: one, the list found longest ago.
+    assert wired.host.got().count("search/issues") == 4
     wired.clock.now += timedelta(minutes=28)
     await wired.github.refresh("poll")
     assert wired.host.got().count("repos/acme/widgets/pulls/412") == reads + 1

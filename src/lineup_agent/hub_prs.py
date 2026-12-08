@@ -229,6 +229,8 @@ WAITING_CODES = {
 ATTENTION_CODES = ("conflict_fix", "ci_requeue", "ci_fix", "changes_from_us")
 # The note of a record the user started from a review request ("Suivre cette PR").
 REVIEW_NOTE = "review requested"
+# Set on a record the user merged or closed themselves (``done/``): no news, no push.
+ENDED_BY_USER = "endedByUser"
 # How auto-tracking tells a PR someone else opened: the user reviewed it, or is in it.
 THEIRS_AUTO = frozenset({"approved", "involved"})
 
@@ -239,10 +241,37 @@ def authored(entry: Mapping[str, Any]) -> bool:
 
 
 def attention_codes(entry: Mapping[str, Any]) -> tuple[str, ...]:
-    """The waiting codes that ask the user to act on this PR: a failed CI is its author's."""
+    """The waiting codes that ask the user to act on this PR: on someone else's, none (its
+    CI, its conflicts and the changes asked of it are its author's to make)."""
+    return ATTENTION_CODES if authored(entry) else ()
+
+
+def mentions(text: str, login: str) -> bool:
+    """``@login`` in a comment, as GitHub links it (case aside)."""
+    if not login:
+        return False
+    return re.search(rf"(?<![\w@/-])@{re.escape(login)}(?![\w-])", text, re.IGNORECASE) is not None
+
+
+def asks_user(
+    entry: Mapping[str, Any],
+    code: str,
+    conflicts: bool,
+    changes_: Iterable[Mapping[str, Any]],
+    me: str = "",
+) -> bool:
+    """Whether the PR waits on the user, before acks, parking and reviews are counted. Their
+    own PR: what it waits for is theirs (``attention_codes``), a conflict, or a comment from
+    a human. Someone else's: only a human comment that names them (``@login``); its review
+    request has a row of its own, and the rest of its changes are news."""
+    if code in FINAL:
+        return False
     if authored(entry):
-        return ATTENTION_CODES
-    return tuple(code for code in ATTENTION_CODES if code != "ci_fix")
+        return code in ATTENTION_CODES or conflicts or has_human_comment(changes_)
+    return any(
+        c["kind"] == "comment" and not c["bot"] and mentions(c.get("excerpt") or "", me)
+        for c in changes_
+    )
 
 
 _MERGE_FIRST = re.compile(r"(?:the PR into .+|#(?P<number>\d+)) to merge first")
@@ -278,11 +307,12 @@ def changes(
         lines.append(f"{name}: merge conflicts with {now.get('target') or 'its target branch'}")
     elif before.get("conflicts") and not now.get("conflicts") and now["status"] not in FINAL:
         lines.append(f"{name}: merge conflicts resolved")
+    # The votes of those whose comments are no news (the user's own) are none either.
     for reviewer, vote in now["votes"].items():
-        if before["votes"].get(reviewer) != vote:
+        if before["votes"].get(reviewer) != vote and reviewer not in ignore:
             lines.append(f"{name}: {reviewer} voted {vote}")
     for reviewer, vote in before["votes"].items():
-        if reviewer not in now["votes"]:
+        if reviewer not in now["votes"] and reviewer not in ignore:
             lines.append(f"{name}: {reviewer}'s vote ({vote}) was reset or dismissed")
     for key, comment in now["comments"].items():
         authors = {comment.get("author"), comment.get("author_id")}
@@ -305,6 +335,21 @@ def changes(
         ):
             lines.append(f"{name}: {summary}")
     return lines
+
+
+def acted(before: Mapping[str, Any], now: Mapping[str, Any], me: str) -> bool:
+    """The user commented, reviewed or voted on the PR between the two looks: what was unread
+    before was read on the host."""
+    if not me:
+        return False
+    mine = me.lower()
+    old = _mapping(before.get("comments"))
+    for key, comment in _mapping(now.get("comments")).items():
+        authors = {str(comment.get(field) or "").lower() for field in ("author", "author_id")}
+        if key not in old and mine in authors:
+            return True
+    votes, was = _mapping(now.get("votes")), _mapping(before.get("votes"))
+    return any(who.lower() == mine and was.get(who) != vote for who, vote in votes.items())
 
 
 def issue_seen(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -482,6 +527,9 @@ class Watch:
     # The hosts whose section the server fetched itself (hub_github_sync): its lists are
     # shown whatever a computer recorded since.
     owned: frozenset[str] = frozenset()
+    # The login of the server's GitHub token (the user), "" when unknown: a comment naming
+    # it asks the user on someone else's PR.
+    me: str = ""
 
     def setting(self, key: str) -> Any:
         return self.config.get(key, SETTINGS[key])
@@ -920,16 +968,14 @@ def needs_attention(
     row: Mapping[str, Any],
     code: str,
     changes_: list[dict[str, Any]],
-    codes: tuple[str, ...] = ATTENTION_CODES,
+    entry: Mapping[str, Any],
+    me: str = "",
 ) -> bool:
-    """What it waits for is ours (``codes``, see ``attention_codes``), or it has conflicts,
-    or a human commented; and it is neither parked, nor acknowledged, nor one the user
-    already reviewed. A merged or closed PR never needs the user: what changed on it is
-    news."""
-    if code in FINAL:
-        return False
-    wanted = code in codes or row["conflicts"] or has_human_comment(changes_)
-    return bool(wanted) and not (row["parked"] or row["ack"] or row["reviewed"])
+    """The PR waits on the user (``asks_user``), and it is neither parked, nor acknowledged,
+    nor one the user already reviewed. A merged or closed PR never needs the user: what
+    changed on it is news."""
+    wanted = asks_user(entry, code, row["conflicts"], changes_, me)
+    return wanted and not (row["parked"] or row["ack"] or row["reviewed"])
 
 
 TONES = {

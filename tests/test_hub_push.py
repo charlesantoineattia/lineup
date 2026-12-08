@@ -3,6 +3,7 @@ the notes repository, the payloads with and without their text, the minute check
 reminders, and the push routes."""
 
 import asyncio
+import json
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -110,6 +111,37 @@ def test_a_run_note_that_changes_state_pushes(status, kind, title):
     after = world(files(**{"handoffs/a.md": running.replace("running", status)}))
     [event] = events_between(before, after, EN)
     assert (event.kind, event.title) == (kind, title)
+
+
+def pr_record(unread: list[str] = (), status: str = "open", **fields) -> str:
+    seen = {"title": "feat: dials", "status": status, "votes": {}, "comments": {}, "checks": {}}
+    url = "https://github.com/acme/widgets/pull/412"
+    return json.dumps({"url": url, "seen": seen, "unread": list(unread), **fields})
+
+
+PR = "pr-watch/widgets-412-ab12cd34.json"
+REPLY = "new comment by jo on src/a.py: Fixed in 1a2b3c4."
+
+
+@pytest.mark.parametrize(
+    "theirs", [{"auto": "involved"}, {"auto": "approved"}, {"note": "review requested"}]
+)
+def test_a_comment_on_someone_elses_pr_is_pushed_as_news_not_as_a_task(theirs):
+    before = world(files(**{PR: pr_record(**theirs)}))
+    after = world(files(**{PR: pr_record([REPLY], **theirs)}))
+    assert not after.prs["widgets-412-ab12cd34"].attention
+    assert [e.kind for e in events_between(before, after, EN)] == ["pr.comment"]
+    own = world(files(**{PR: pr_record([REPLY], auto="opened")}))
+    assert own.prs["widgets-412-ab12cd34"].attention
+
+
+def test_a_pr_the_user_ended_themselves_pushes_nothing():
+    before = world(files(**{PR: pr_record()}))
+    done = "pr-watch/done/widgets-412-ab12cd34.json"
+    theirs = world(files(**{done: pr_record(status="merged")}))
+    assert [e.kind for e in events_between(before, theirs, EN)] == ["pr.final"]
+    own = world(files(**{done: pr_record(status="merged", endedByUser=True)}))
+    assert events_between(before, own, EN) == []
 
 
 def test_what_was_handled_is_cleared():

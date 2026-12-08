@@ -12,7 +12,9 @@ refresh, the server asks GitHub with its own token for everything the app shows 
 - the PRs whose review is requested from the user, the issues they follow and their pipeline
   runs, found as pr-watch finds them, kept as the ``github`` section of pr-watch's shared
   snapshot (same shape) in ``<HUB_DIR>/github-sync.json``; the dev view shows it in place of
-  the one a computer shared.
+  the one a computer shared. The lists a search finds are searched one a run (the first run
+  all of them), the search limit tripping on a few in a row; the review requests follow the
+  PRs themselves in between (``requested_reviewers``).
 
 What it writes to the notes repository (new records, records that changed, those moved to
 ``done/``) goes in one commit per poll at most, none when nothing changed, each record in
@@ -56,6 +58,7 @@ from lineup_agent.hub_cache import CachedFile, HubCache, write_atomically
 from lineup_agent.hub_github import (
     API_VERSION,
     DONE,
+    ENDED_BY_USER,
     FETCH_CONCURRENCY,
     FINAL,
     MACHINE,
@@ -67,6 +70,7 @@ from lineup_agent.hub_github import (
     HostDown,
     HostRefused,
     HubGitHub,
+    Pull,
     StaleSnapshot,
     _config,
     _dump,
@@ -77,6 +81,7 @@ from lineup_agent.hub_github import (
     advance,
     host_stamp,
     is_entry,
+    pull_of,
     pull_ref,
     record_name,
     stamp,
@@ -97,6 +102,8 @@ READY_WAIT = 5.0
 # The answers kept with their ETag, to ask again conditionally.
 ETAGS_KEPT = 4000
 ISSUE_DAYS = 30
+# The lists found by a search, one of them a run at most (``GitHubSync._searches``).
+SEARCHES = ("prs", "reviews", "issues")
 # How often a PR (or a repo's runs) is read again anyway while its repo's webhook speaks.
 RESYNC_SECONDS = 1800
 # A repo whose last delivery is older than this is polled as if it had no webhook.
@@ -434,6 +441,10 @@ class GitHubSync:
         # Deliveries waiting for a run, and what they name once read.
         self._kicks: list[tuple[str, dict[str, Any]]] = []
         self._pending: Targets | None = None
+        # When each list (``SEARCHES``) was last found, and those a webhook asked for that
+        # wait for a run's one search.
+        self._searched: dict[str, datetime] = {}
+        self._wanted: list[str] = []
         self._drain: asyncio.Task[None] | None = None
         # Actions and refreshes share the conditional reads and the rate limit's wait.
         github.host = host
@@ -468,12 +479,20 @@ class GitHubSync:
                 for repo, at in webhooks.items()
                 if isinstance(repo, str) and isinstance(at, str)
             }
+        searched = saved.get("searched")
+        if isinstance(searched, dict):
+            self._searched = {
+                kind: at
+                for kind in SEARCHES
+                if (at := hub_prs.moment(searched.get(kind))) is not None
+            }
 
     async def _save(self) -> None:
         payload = {
             "version": STATE_VERSION,
             "section": self.section,
             "webhooks": self._webhook_repos,
+            "searched": {kind: second_stamp(at) for kind, at in self._searched.items()},
         }
         try:
             await asyncio.to_thread(write_atomically, self._file, payload)
@@ -609,6 +628,35 @@ class GitHubSync:
                 self._pending = targets if self._pending is None else targets.merge(self._pending)
             raise
 
+    def _searches(self, why: str, targets: Targets | None, config: dict[str, Any]) -> set[str]:
+        """The lists this run searches GitHub for: one at most, since the search API's limit
+        trips on a few in a row. A webhook's run, the list it named (the other one waits for
+        the next run); else every list never fetched yet (the first run), or the one a
+        webhook left waiting, or the one fetched longest ago."""
+        on = [kind for kind in SEARCHES if _searched_on(kind, config)]
+        if why == "webhook" and targets is not None and not targets.everything:
+            asked = (("reviews", targets.reviews), ("issues", targets.issues))
+            named = [kind for kind, wanted in asked if wanted and kind in on]
+            self._wanted += [k for k in named[1:] if k not in self._wanted]
+            return set(named[:1])
+        never = {kind for kind in on if kind not in self._searched}
+        if never:
+            return never
+        wanted = [kind for kind in self._wanted if kind in on]
+        if wanted:
+            return {wanted[0]}
+        return {min(on, key=lambda kind: self._searched[kind])} if on else set()
+
+    def _searched_now(self, kinds: set[str], parts: dict[str, Found], now: datetime) -> None:
+        """When each list was last found, for the next runs' choice."""
+        for kind in kinds:
+            found = parts[kind]
+            if found.rows is not None and not found.limited:
+                self._searched[kind] = now
+                self._wanted = [k for k in self._wanted if k != kind]
+            elif kind not in self._wanted:
+                self._wanted.append(kind)
+
     async def _run(self, why: str, targets: Targets | None) -> list[str]:
         github = self.github
         if not self.cache.ready:
@@ -626,6 +674,7 @@ class GitHubSync:
         before = hub_prs.section_of(self.section) or _empty_section()
         named = why == "webhook" and targets is not None and not targets.everything
         quiet = self._quiet_repos(now) if why == "poll" else set()
+        searched = self._searches(why, targets, config) if me else set()
 
         async def none() -> Found:
             return Found()
@@ -633,23 +682,26 @@ class GitHubSync:
         if me and named:
             parts = await asyncio.gather(
                 self._new_prs(me, config, now, candidates=targets.candidates),
-                self._reviews(config) if targets.reviews else none(),
-                self._issues(me, config, now) if targets.issues else none(),
+                self._reviews(config) if "reviews" in searched else none(),
+                self._issues(me, config, now) if "issues" in searched else none(),
                 self._builds(me, config, now, before["builds"], only=targets.builds)
                 if targets.builds
                 else none(),
             )
         elif me:
+            # A list turned off answers without a search: it is asked every run.
+            lists = searched | {kind for kind in SEARCHES if not _searched_on(kind, config)}
             parts = await asyncio.gather(
-                self._new_prs(me, config, now),
-                self._reviews(config),
-                self._issues(me, config, now),
+                self._new_prs(me, config, now) if "prs" in lists else none(),
+                self._reviews(config) if "reviews" in lists else none(),
+                self._issues(me, config, now) if "issues" in lists else none(),
                 self._builds(me, config, now, before["builds"], quiet=quiet),
             )
         else:
             note = "GitHub did not say whose token this is: no new PR, review or run looked up."
             parts = [Found(errors=[note]), Found(), Found(), Found()]
         new, reviews, issues, builds = parts
+        self._searched_now(searched, dict(zip(SEARCHES, parts, strict=False)), now)
         errors = [line for part in parts for line in part.errors]
         limited = any(part.limited for part in parts)
 
@@ -659,12 +711,12 @@ class GitHubSync:
         since = {cached.path: github.asked(cached.path) for cached in looked}
         gate = asyncio.Semaphore(FETCH_CONCURRENCY)
 
-        async def look(cached: CachedFile) -> dict[str, Any]:
+        async def look(cached: CachedFile) -> Pull:
             ref = pull_ref(cached.data["url"])
             if ref is None:
                 raise HostRefused(400, "not a GitHub PR URL the hub reads")
             async with gate:
-                return await self.host.snapshot(ref)
+                return await self.host.pull(ref)
 
         looks = await asyncio.gather(*(look(c) for c in looked), return_exceptions=True)
         at = second_stamp(now)
@@ -672,30 +724,43 @@ class GitHubSync:
         to_write: list[tuple[CachedFile, dict[str, Any]]] = []
         answered = any(part.rows is not None for part in parts)
         missed: set[str] = set()
-        for cached, seen in zip(looked, looks, strict=True):
+        # The PRs read this run, by ``same_pr``: their review request as they say it.
+        pulls: dict[str, Pull] = {}
+        own_end: set[str] = set()
+        for cached, found in zip(looked, looks, strict=True):
             url = cached.data["url"]
             name = _name(url)
-            if isinstance(seen, RateLimited):
+            if isinstance(found, RateLimited):
                 limited = True
                 missed.add(hub_prs.same_pr(url))
-            elif isinstance(seen, HostDown | HostRefused):
-                errors.append(f"{name}: {seen}")
-                if isinstance(seen, HostDown):
+            elif isinstance(found, HostDown | HostRefused):
+                errors.append(f"{name}: {found}")
+                if isinstance(found, HostDown):
                     missed.add(hub_prs.same_pr(url))
-            elif isinstance(seen, Exception):
-                log.error("the hub's GitHub poll could not read %s", name, exc_info=seen)
-                errors.append(f"{name}: GitHub answered oddly ({type(seen).__name__}).")
-            elif isinstance(seen, BaseException):
-                raise seen
+            elif isinstance(found, Exception):
+                log.error("the hub's GitHub poll could not read %s", name, exc_info=found)
+                errors.append(f"{name}: GitHub answered oddly ({type(found).__name__}).")
+            elif isinstance(found, BaseException):
+                raise found
             else:
+                seen = found.seen
                 answered = True
                 self._looked[url] = now
+                pulls[hub_prs.same_pr(url)] = found
                 shared[url] = {"at": at, "me": me, "seen": seen}
-                check = advance(_scrubbed(cached.data), seen, stamp(now), ignore, bots)
+                entry = _scrubbed(cached.data)
+                check = advance(entry, seen, stamp(now), ignore, bots, me=me)
                 if check.changed:
                     to_write.append((cached, seen))
+                    if check.final and await self._ended_by(found, entry, me):
+                        own_end.add(cached.path)
                 else:
                     self._skipped.pop(cached.path, None)
+        reviews = await self._asked(
+            reviews, before["reviews"], pulls, records, me, read_others=why != "webhook"
+        )
+        errors += reviews.errors
+        limited = limited or reviews.limited
         for cached in records:
             url = cached.data["url"]
             if url not in shared and url in before["prs"]:
@@ -706,7 +771,9 @@ class GitHubSync:
             self._pending = again if self._pending is None else self._pending.merge(again)
         for _, entry in new.rows or []:
             shared[entry["url"]] = {"at": at, "me": me, "seen": entry["seen"]}
-        written = await self._write(to_write, new.rows or [], since, ignore, bots, errors)
+        written = await self._write(
+            to_write, new.rows or [], since, ignore, bots, errors, me, own_end
+        )
         errors += [
             f"{c.path}: not a record pr-watch reads, skipped." for c in unreadable(self.cache)
         ]
@@ -758,13 +825,79 @@ class GitHubSync:
             section["reviews"] = reviews.rows
         if issues.rows is not None:
             section["issues"] = issues.rows
-        if reviews.rows is not None and issues.rows is not None:
+        if reviews.rows is not None or issues.rows is not None:
             kinds["lists"] = at
         if builds.rows is not None:
             section["builds"] = builds.rows
             if not builds.errors:
                 kinds["runs"] = kinds["running"] = at
         return section
+
+    async def _ended_by(self, found: Pull, entry: dict[str, Any], me: str) -> bool:
+        """Whether the user merged or closed the PR themselves: no news then."""
+        ref = pull_ref(entry["url"])
+        status = found.seen.get("status")
+        if not me or ref is None or entry["seen"].get("status") in FINAL:
+            return False
+        if status == "merged":
+            return found.merged_by.lower() == me.lower()
+        try:
+            return status == "closed" and (await self.host.closer(ref)).lower() == me.lower()
+        except (HostDown, HostRefused):
+            return False
+
+    async def _asked(
+        self,
+        found: Found,
+        last: list[dict[str, Any]],
+        pulls: dict[str, Pull],
+        records: list[CachedFile],
+        me: str,
+        read_others: bool,
+    ) -> Found:
+        """The review requests as the PRs themselves say them, whether the search ran this
+        time or not: a row goes once its PR no longer asks the user (they reviewed it, the
+        request was taken back, it closed or turned draft), a tracked PR read now that asks
+        them gets its row. ``read_others``: the rows nothing tracks have their PR read too
+        (alone, mostly a free ``304``). Its errors are its own reads'."""
+        rows = found.rows if found.rows is not None else [r for r in last if hub_prs.is_review(r)]
+        if not me:
+            return Found(rows=found.rows)
+        errors: list[str] = []
+        limited = False
+        tracked = {hub_prs.same_pr(cached.data["url"]) for cached in records}
+        for row in rows if read_others else []:
+            key = hub_prs.same_pr(row["url"])
+            ref = pull_ref(hub_prs.normalize(row["url"]))
+            if key in pulls or key in tracked or ref is None:
+                continue
+            try:
+                pulls[key] = await self._pull_alone(ref)
+            except RateLimited:
+                limited = True
+                break
+            except (HostDown, HostRefused) as exc:
+                errors.append(f"review requests: {ref.label}: {exc}")
+        kept = [r for r in rows if _asks(pulls.get(hub_prs.same_pr(r["url"])), me) is not False]
+        listed = {hub_prs.same_pr(row["url"]) for row in kept}
+        for cached in records:
+            url = cached.data["url"]
+            pull = pulls.get(hub_prs.same_pr(url))
+            if hub_prs.same_pr(url) not in listed and _asks(pull, me) and pull is not None:
+                kept.append(_review_row(url, pull))
+        return Found(rows=kept, errors=errors, limited=limited)
+
+    async def _pull_alone(self, ref: Any) -> Pull:
+        """A PR's own answer, without its comments, reviews and checks."""
+        pr = await self.host.read(ref.path)
+        if not isinstance(pr, dict):
+            raise HostDown("GitHub answered oddly.")
+        seen = {
+            "title": str(pr.get("title") or ""),
+            "status": "merged" if pr.get("merged_at") else str(pr.get("state") or ""),
+            "updated": host_stamp(pr.get("updated_at")),
+        }
+        return pull_of(pr, seen, "")
 
     # --- Writing the records ---------------------------------------------------------------
 
@@ -776,10 +909,13 @@ class GitHubSync:
         ignore: set[str],
         bots: set[str],
         errors: list[str],
+        me: str = "",
+        own_end: set[str] | frozenset[str] = frozenset(),
     ) -> list[str]:
         """The records that changed and the new ones, in one commit: each in place of the
         version just read (a new one only where there is none), so a computer's commit landed
-        meanwhile makes it read again once, else wait for the next poll."""
+        meanwhile makes it read again once, else wait for the next poll. ``own_end``: the
+        records of PRs the user merged or closed themselves."""
         if not to_write and not new:
             return []
         written: list[str] = []
@@ -788,7 +924,9 @@ class GitHubSync:
         async with self.github.write_lock:
             for attempt in (1, 2):
                 lines, stale = [], []
-                changes, over = await self._batch(to_write, new, since, ignore, bots, lines, stale)
+                changes, over = await self._batch(
+                    to_write, new, since, ignore, bots, lines, stale, me, own_end
+                )
                 if not changes:
                     break
                 count = sum(1 for p in over if not p.startswith(f"{DONE}/"))
@@ -832,6 +970,8 @@ class GitHubSync:
         bots: set[str],
         lines: list[str],
         stale: list[str],
+        me: str = "",
+        own_end: set[str] | frozenset[str] = frozenset(),
     ) -> tuple[dict[str, str | None], dict[str, FileVersion | None]]:
         """``hub_github.HubGitHub.record``'s rules, for a commit of them all: ``stale`` gets
         the records written or looked at since GitHub was asked, left for the next poll."""
@@ -856,10 +996,11 @@ class GitHubSync:
             except ToolError as exc:
                 lines.append(f"{name}: {exc}")
                 continue
-            step = advance(entry, seen, at, ignore, bots)
+            step = advance(entry, seen, at, ignore, bots, me=me)
             if not step.changed:
                 continue
-            text = _dump(_scrubbed(step.entry))
+            ended = {**step.entry, ENDED_BY_USER: True} if path in own_end else step.entry
+            text = _dump(_scrubbed(ended))
             over[path] = found
             if step.final:
                 done = f"{DONE}/{path.rpartition('/')[2]}"
@@ -1031,9 +1172,18 @@ class GitHubSync:
                 items.update(
                     {str(i.get("html_url")): i for i in _dicts(found) if "pull_request" not in i}
                 )
-            for state in (f"is:open updated:>={active_since}", f"closed:>={closed_since}"):
-                found = await self._search(f"is:issue involves:{me} archived:false {state}")
-                items.update({str(i.get("html_url")): i for i in found if "pull_request" not in i})
+            # One search for both: the open ones active lately and those closed this week
+            # were all updated since the earlier of the two days.
+            found = await self._search(
+                f"is:issue involves:{me} archived:false updated:>={min(active_since, closed_since)}"
+            )
+            for item in found:
+                updated = str(item.get("updated_at") or "")[:10]
+                if "pull_request" in item or (
+                    item.get("state") == "open" and updated < active_since
+                ):
+                    continue
+                items[str(item.get("html_url"))] = item
         except (HostDown, HostRefused) as exc:
             return Found(errors=[f"issues: {exc}"], limited=isinstance(exc, RateLimited))
         issues = self.cache.file(f"{WATCH}/issues.json")
@@ -1186,6 +1336,38 @@ class GitHubSync:
 def _name(url: str) -> str:
     ref = pull_ref(url)
     return ref.label if ref else url
+
+
+def _searched_on(kind: str, config: dict[str, Any]) -> bool:
+    """Whether ``config.json`` lets this list search GitHub (off, it is simply empty)."""
+    if kind == "prs":
+        return bool(_auto_kinds(config)) and config.get("openPrs", True) is not False
+    return config.get(kind, True) is not False
+
+
+def _asks(pull: Pull | None, me: str) -> bool | None:
+    """Whether the PR asks the user's review: None when it was not read, or only a team is
+    asked (the user may be in it)."""
+    if pull is None:
+        return None
+    if pull.seen.get("status") != "open" or pull.draft:
+        return False
+    if me.lower() in pull.requested:
+        return True
+    return None if pull.teams else False
+
+
+def _review_row(url: str, pull: Pull) -> dict[str, Any]:
+    """A review request as the search lists it, from the PR itself."""
+    match = hub_prs.GITHUB_URL.match(url)
+    return {
+        "url": url,
+        "repo": match["repo"] if match else "",
+        "number": match["id"] if match else "",
+        "title": str(pull.seen.get("title") or ""),
+        "author": pull.author,
+        "updated": str(pull.seen.get("updated") or ""),
+    }
 
 
 def _names(value: Any) -> set[str]:

@@ -46,6 +46,8 @@ LOOKAHEAD_DAYS = 400
 FINISHED = ("succeeded", "partially succeeded")
 # How long a run that succeeded stays in "news".
 RUN_NEWS = timedelta(hours=2)
+# How long a PR's or an issue's news stays there, a merged or closed one aside.
+NEWS_KEPT = timedelta(hours=24)
 _MERGED = ("merged", "completed")
 _DEV_ERROR = {
     "refreshed_at": None,
@@ -223,7 +225,8 @@ def _build_item(build: dict[str, Any], reason: str, tone: str, severity: int = N
 def _attention_reason(pr: dict[str, Any]) -> str:
     if pr["waiting_code"] in hub_prs.attention_codes(pr):
         return pr["waiting_code"]
-    return "conflict_fix" if pr["conflicts"] else "unread_comment"
+    # Someone else's conflict is theirs: what asks the user there is a comment.
+    return "conflict_fix" if pr["conflicts"] and hub_prs.authored(pr) else "unread_comment"
 
 
 def _review_item(review: dict[str, Any]) -> dict[str, Any]:
@@ -265,10 +268,22 @@ def _news_reason(changes: list[dict[str, Any]]) -> str | None:
     if any(s in hub_prs.FINAL for s in statuses):
         return "closed"
     kinds = {c["kind"] for c in changes}
-    for kind, reason in (("vote", "voted"), ("ci_green", "ci_green"), ("comment", "commented")):
-        if kind in kinds:
-            return reason
-    return None
+    if "vote" in kinds:
+        return "voted"
+    if _green_again(changes):
+        return "ci_green"
+    return "commented" if "comment" in kinds else None
+
+
+def _green_again(changes: list[dict[str, Any]]) -> bool:
+    """CI's last word among the changes is green, after a failure among them: the newer one
+    tells it alone, and a green with no failure before it is the PR's normal state."""
+    said = [
+        c["kind"]
+        for c in changes
+        if c["kind"] == "ci_green" or (c["kind"] == "check" and c["text"].startswith("CI failed"))
+    ]
+    return bool(said) and said[-1] == "ci_green" and "check" in said
 
 
 def _ended(pr: dict[str, Any]) -> str | None:
@@ -276,6 +291,48 @@ def _ended(pr: dict[str, Any]) -> str | None:
     if pr["waiting_code"] not in hub_prs.FINAL:
         return None
     return "merged" if pr["status"] in _MERGED else "closed"
+
+
+def still_news(reason: str, at: datetime | None, ctx: Context) -> bool:
+    """News fades by itself: a PR or an issue merged or closed at the end of the user's day
+    (``TIMEZONE``), anything else ``NEWS_KEPT`` after it came; with no time known it stays."""
+    if at is None:
+        return True
+    if reason in ("merged", "closed"):
+        return at.astimezone(ctx.zone).date() >= ctx.now.astimezone(ctx.zone).date()
+    return ctx.now - at <= NEWS_KEPT
+
+
+def _news_at(view: DevView, pr: dict[str, Any]) -> datetime | None:
+    """When a PR's news came: when the host showed what the record has not taken in yet,
+    else when its record took the last unread lines in (``newsAt``), else its last update."""
+    state = view.status["states"].get(pr["id"])
+    if state is None:
+        return hub_prs.moment(pr["updated"])
+    unread = state.entry.get("unread") if isinstance(state.entry.get("unread"), list) else []
+    if any(line not in unread for line in state.news):
+        return hub_prs.moment(pr["checked"])
+    return hub_prs.moment(state.entry.get("newsAt")) or hub_prs.moment(pr["updated"])
+
+
+def _pr_news(view: DevView, pr: dict[str, Any], ctx: Context) -> str | None:
+    """A PR's news, unless the user merged or closed it themselves or it faded."""
+    state = view.status["states"].get(pr["id"])
+    if state is not None and state.entry.get(hub_prs.ENDED_BY_USER):
+        return None
+    reason = (_news_reason(pr["changes"]) or _ended(pr)) if pr["changes"] else None
+    return reason if reason and still_news(reason, _news_at(view, pr), ctx) else None
+
+
+def _issue_news(issue: dict[str, Any], ctx: Context) -> str | None:
+    """An issue's news while it holds, by the same rules as a PR's."""
+    kinds = {c["kind"] for c in issue["changes"]}
+    closed = any(c["text"].startswith("closed") for c in issue["changes"])
+    reason = "commented" if "comment" in kinds else "closed" if closed else "updated"
+    at = hub_prs.moment(issue["updated"])
+    if reason == "closed":
+        at = hub_prs.moment(issue["closed"]) or at
+    return reason if still_news(reason, at, ctx) else None
 
 
 def dev_sections(view: DevView, ctx: Context) -> dict[str, list[dict[str, Any]]]:
@@ -286,7 +343,7 @@ def dev_sections(view: DevView, ctx: Context) -> dict[str, list[dict[str, Any]]]
             attention.append(_asked_pr_item(pr))
         elif pr["attention"]:
             attention.append(_pr_item(pr, _attention_reason(pr), "attention", PR_ATTENTION))
-        elif pr["changes"] and (reason := _news_reason(pr["changes"]) or _ended(pr)):
+        elif reason := _pr_news(view, pr, ctx):
             news.append(_pr_item(pr, reason, pr["tone"]))
         if pr["can_merge"] and not pr["parked"]:
             ready.append(_pr_item(pr, "merge", "ok"))
@@ -303,11 +360,8 @@ def dev_sections(view: DevView, ctx: Context) -> dict[str, list[dict[str, Any]]]
         if hub_prs.same_pr(review["url"]) not in followed:
             attention.append(_review_item(review))
     for issue in view.issues:
-        if not issue["changes"]:
+        if not issue["changes"] or (reason := _issue_news(issue, ctx)) is None:
             continue
-        kinds = {c["kind"] for c in issue["changes"]}
-        closed = any(c["text"].startswith("closed") for c in issue["changes"])
-        reason = "commented" if "comment" in kinds else "closed" if closed else "updated"
         news.append(
             _item(
                 "issue",
@@ -364,11 +418,13 @@ def _latest_runs(builds: list[dict[str, Any]]) -> set[str]:
 
 
 def _is_run_news(build: dict[str, Any], ctx: Context) -> bool:
-    """A run that succeeded lately: news for ``RUN_NEWS`` after it ended."""
+    """A run that succeeded lately: news for ``RUN_NEWS`` after it ended, until it is read
+    (an ack on it)."""
     ended = hub_prs.moment(build["ended"])
     return (
         build["status"] in FINISHED
         and not build["stale"]
+        and not build["ack"]
         and ended is not None
         and ctx.now - ended <= RUN_NEWS
     )

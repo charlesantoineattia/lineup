@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -11,6 +12,7 @@ from tests.test_hub_dev import (
     ADO,
     GH,
     HUMAN_COMMENT,
+    NEVER_ASKED,
     Clock,
     Repo,
     make_hub,
@@ -294,12 +296,11 @@ async def test_running_news_since_yesterday_and_ready(hub):
         ("build", build_id(BUILDS + "101"), "running"),
     ]
     # Newest first: 13:00 UTC, then two at 12:00 UTC (the handoff ended at 13:00 Paris). The
-    # run that succeeded at 09:10 UTC is no news by 14:30.
+    # run that succeeded at 09:10 UTC is no news by 14:30, nor issue 10, relabelled 6 days ago.
     assert kinds(body["news"]) == [
         ("pr", rid(GH + "432"), "merged"),
         ("issue", "acme-widgets-9", "commented"),
         ("handoff", "h-done", "run_done"),
-        ("issue", "acme-widgets-10", "updated"),
     ]
     issue = next(i for i in body["news"] if i["id"] == "acme-widgets-9")
     assert issue["ref"] == "acme/widgets#9" and issue["unread"]
@@ -376,6 +377,75 @@ async def test_a_pr_that_ended_is_news_whatever_changed_on_it(tmp_path, github, 
     hub = await overview_hub(tmp_path, http, clock)
     news = kinds((await overview(hub))["news"])
     assert ("pr", rid(GH + "440"), "merged") in news and ("pr", rid(GH + "441"), "closed") in news
+
+
+def own_record(number: str, unread: list[str], status: str = "open", **fields) -> str:
+    seen = {"title": "chore: x", "votes": {}, "comments": {}, "target": "main", "source": "c"}
+    return json.dumps(
+        {
+            "url": GH + number,
+            "auto": "opened",
+            "checked": "2026-11-26T10:00Z",
+            "unread": unread,
+            "seen": {**seen, "status": status, "updated": "2026-11-26T09:00Z"},
+            **fields,
+        }
+    )
+
+
+async def test_a_newer_ci_change_supersedes_the_older_and_green_alone_is_no_news(
+    tmp_path, github, http, clock
+):
+    github.set(f"pr-watch/{rid(GH + '450')}.json", own_record("450", ["CI failed", "CI green"]))
+    github.set(
+        f"pr-watch/{rid(GH + '451')}.json",
+        own_record("451", ["build started -> passed", "CI green"]),
+    )
+    github.set(f"pr-watch/{rid(GH + '452')}.json", own_record("452", ["CI green", "CI failed"]))
+    hub = await overview_hub(tmp_path, http, clock)
+    body = await overview(hub)
+    news = kinds(body["news"])
+    assert ("pr", rid(GH + "450"), "ci_green") in news
+    assert rid(GH + "451") not in {item["id"] for item in body["news"]}
+    # Green then failed: the failure tells it (a fix to make, never news).
+    assert rid(GH + "452") not in {item["id"] for item in body["news"]}
+
+
+async def test_a_merged_pr_is_news_until_the_end_of_the_users_day(tmp_path, github, http, clock):
+    # 22:59 UTC on the 25th is 23:59 in Paris: yesterday there; 23:01 UTC is today.
+    for number, at in (("460", "2026-11-25T22:59Z"), ("461", "2026-11-25T23:01Z")):
+        github.set(
+            f"pr-watch/{rid(GH + number)}.json",
+            own_record(number, ["open -> merged"], "merged", newsAt=at),
+        )
+    hub = await overview_hub(tmp_path, http, clock)
+    shown = {item["id"] for item in (await overview(hub))["news"]}
+    assert rid(GH + "461") in shown and rid(GH + "460") not in shown
+
+
+async def test_a_pr_the_user_ended_themselves_is_no_news(tmp_path, github, http, clock):
+    github.set(
+        f"pr-watch/{rid(GH + '462')}.json",
+        own_record("462", ["open -> merged"], "merged", endedByUser=True),
+    )
+    hub = await overview_hub(tmp_path, http, clock)
+    assert rid(GH + "462") not in {item["id"] for item in (await overview(hub))["news"]}
+
+
+async def test_a_run_read_is_no_news(tmp_path, github, http, clock):
+    data = json.loads(github.snapshot)
+    data["sections"]["github"]["builds"] += [run("600", "Deploy", "succeeded", "2026-11-26T14:00Z")]
+    github.snapshot = json.dumps(data).encode()
+    acks = json.loads(github.files.get("pr-watch/acks.json") or "{}") or {}
+    acks[RUNS + "600"] = {
+        "alert": {"status": "succeeded", "ended": "2026-11-26T14:00Z"},
+        "until": "",
+        "note": "",
+        "at": "2026-11-26T14:10Z",
+    }
+    github.set("pr-watch/acks.json", json.dumps(acks))
+    hub = await overview_hub(tmp_path, http, clock)
+    assert build_id(RUNS + "600") not in {i["id"] for i in (await overview(hub))["news"]}
 
 
 async def test_a_failing_dev_activity_leaves_the_rest_of_the_overview(hub, monkeypatch):
@@ -663,15 +733,51 @@ async def test_a_followed_review_request_is_one_row_with_both_statuses(hub, gith
     assert not any(other["review_requested"] for other in dev["prs"] if other is not pr)
 
 
-async def test_a_human_comment_on_a_followed_review_request_raises_its_row(hub, github):
+def as_user(hub, login: str = "ana") -> None:
+    """The server's GitHub token, its login known (the user's)."""
+    host = SimpleNamespace(login=login)
+    hub.app.state.hub_github = SimpleNamespace(host=host, freshness=lambda: dict(NEVER_ASKED))
+
+
+async def test_only_a_comment_naming_the_user_raises_a_followed_review_request(hub, github):
+    as_user(hub)
     record = json.loads(followed(GADGETS + "78", auto="involved"))
     record["unread"] = ["new comment by jane: please rename this"]
+    github.set(f"pr-watch/{rid(GADGETS + '78')}.json", json.dumps(record))
+    await hub.cache.refresh("poll")
+    rows = [i for i in (await overview(hub))["attention"] if i["ref"] == "gadgets #78"]
+    assert [(r["severity"], r["tone"], r["unread"], r["also"]) for r in rows] == [
+        (4, "pending", True, ["ci_failing"])
+    ]
+    record["unread"].append("new comment by jane: @ana what do you think?")
     github.set(f"pr-watch/{rid(GADGETS + '78')}.json", json.dumps(record))
     await hub.cache.refresh("poll")
     rows = [i for i in (await overview(hub))["attention"] if i["ref"] == "gadgets #78"]
     assert [(r["kind"], r["severity"], r["tone"], r["unread"], r["also"]) for r in rows] == [
         ("pr", 2, "attention", True, ["ci_failing", "unread_comment"])
     ]
+
+
+async def test_the_authors_answer_to_the_users_review_is_news_not_a_task(hub, github):
+    """What kept reviewed PRs in "À traiter": the author answering the user's review
+    comments ("Fixed in …") on a PR the user follows for its review."""
+    as_user(hub)
+    record = json.loads(followed(GADGETS + "79", auto="involved"))
+    record["seen"]["checks"] = {"build": {"state": "passed", "required": None}}
+    record["seen"]["conflicts"] = True
+    record["seen"]["votes"] = {"ana": "changes requested"}
+    record["unread"] = ["new comment by jane on src/a.py: Confirmed and fixed in 1a2b3c4."]
+    record["newsAt"] = "2026-11-26T12:00Z"
+    github.set(f"pr-watch/{rid(GADGETS + '79')}.json", json.dumps(record))
+    await hub.cache.refresh("poll")
+    body = await overview(hub)
+    assert rid(GADGETS + "79") not in {item["id"] for item in body["attention"]}
+    assert ("pr", rid(GADGETS + "79"), "commented") in kinds(body["news"])
+    # Its news fades a day after it came (the clock reads 2026-11-26 14:30 UTC).
+    record["newsAt"] = "2026-11-25T14:29Z"
+    github.set(f"pr-watch/{rid(GADGETS + '79')}.json", json.dumps(record))
+    await hub.cache.refresh("poll")
+    assert rid(GADGETS + "79") not in {item["id"] for item in (await overview(hub))["news"]}
 
 
 async def test_a_failed_ci_asks_a_fix_only_on_the_users_own_prs(hub, github):

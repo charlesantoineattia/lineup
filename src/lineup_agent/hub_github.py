@@ -72,6 +72,7 @@ FINAL = frozenset({"merged", "completed", "abandoned", "closed"})
 EXCERPT = 400
 DESCRIPTION = 1500
 UNREAD_KEPT = 20
+ENDED_BY_USER = hub_prs.ENDED_BY_USER
 MAX_ERRORS = 5
 # A record left as it was this many refreshes in a row is named in ``freshness``.
 SKIPS_SHOWN = 3
@@ -354,10 +355,10 @@ def change_lines(
     elif before.get("conflicts") and not now.get("conflicts") and now.get("status") not in FINAL:
         lines.append(f"{name}: merge conflicts resolved")
     for reviewer, vote in now_votes.items():
-        if before_votes.get(reviewer) != vote:
+        if before_votes.get(reviewer) != vote and reviewer not in ignore:
             lines.append(f"{name}: {reviewer} voted {vote}")
     for reviewer, vote in before_votes.items():
-        if reviewer not in now_votes:
+        if reviewer not in now_votes and reviewer not in ignore:
             lines.append(f"{name}: {reviewer}'s vote ({vote}) was reset or dismissed")
     before_comments = before.get("comments") or {}
     for key, comment in (now.get("comments") or {}).items():
@@ -402,20 +403,28 @@ def advance(
     ignore: set[str],
     bots: set[str],
     quiet: frozenset[str] = frozenset(),
+    me: str = "",
 ) -> Advance:
     """pr-watch's ``check --quiet`` for one record: ``now`` becomes what was seen and its
-    changes are kept as unread lines (none while the PR is parked). ``quiet`` lines are
-    no news: what the user just did from the app (their own approval)."""
+    changes are kept as unread lines (none while the PR is parked), ``newsAt`` saying when
+    the last ones came. ``quiet`` lines are no news: what the user just did from the app
+    (their own approval). A comment, review or vote of the user's own (``me``) since the
+    last look read what was unread before it, as reading it in the app would."""
     prefix = f"{label(entry)}: "
     found = [] if entry.get("parked") else change_lines(entry, now, ignore, bots)
     fresh = [line for f in found if (line := f.removeprefix(prefix)) not in quiet]
     if now.get("status") in FINAL:
         done = {**entry, "checked": at, "ended": at, "seen": now}
         return Advance(done, True, True, fresh)
+    before = entry.get("seen") or {}
     unread = list(entry.get("unread") or [])
-    kept = list(dict.fromkeys(unread + fresh))[-UNREAD_KEPT:]
+    left = [] if hub_prs.acted(before, now, me) else unread
+    kept = list(dict.fromkeys(left + fresh))[-UNREAD_KEPT:]
     changed = now != entry.get("seen") or kept != unread
-    return Advance({**entry, "checked": at, "seen": now, "unread": kept}, changed, False, fresh)
+    updated = {**entry, "checked": at, "seen": now, "unread": kept}
+    if [line for line in kept if line not in unread]:
+        updated["newsAt"] = at
+    return Advance(updated, changed, False, fresh)
 
 
 def seen_from(
@@ -773,6 +782,42 @@ def _partly(reviews: Any, runs: Any, statuses: Any) -> bool:
     return full or beyond(runs, "check_runs") or beyond(statuses, "statuses")
 
 
+def _login_of(user: Any) -> str:
+    login = user.get("login") if isinstance(user, dict) else None
+    return login if isinstance(login, str) else ""
+
+
+@dataclass(frozen=True)
+class Pull:
+    """A PR as GitHub showed it: ``seen`` as pr-watch records it, its head commit, and what
+    the PR itself says of its review request and of who merged it."""
+
+    seen: dict[str, Any]
+    head: str
+    # The logins asked to review (lower case), and whether a team is asked too.
+    requested: frozenset[str] = frozenset()
+    teams: bool = False
+    draft: bool = False
+    author: str = ""
+    merged_by: str = ""
+
+
+def pull_of(pr: dict[str, Any], seen: dict[str, Any], head: str) -> Pull:
+    users = pr.get("requested_reviewers")
+    teams = pr.get("requested_teams")
+    return Pull(
+        seen=seen,
+        head=head,
+        requested=frozenset(_login_of(user).lower() for user in users if _login_of(user))
+        if isinstance(users, list)
+        else frozenset(),
+        teams=isinstance(teams, list) and bool(teams),
+        draft=pr.get("draft") is True,
+        author=_login_of(pr.get("user")),
+        merged_by=_login_of(pr.get("merged_by")),
+    )
+
+
 class GitHubHost:
     """The calls the hub makes to GitHub's REST API with the server's token."""
 
@@ -831,6 +876,11 @@ class GitHubHost:
             self._me = login if isinstance(login, str) else ""
         return self._me
 
+    @property
+    def login(self) -> str:
+        """The token's login once ``me`` asked for it, else ""."""
+        return self._me or ""
+
     async def snapshot(self, ref: PullRef) -> dict[str, Any]:
         """The PR as pr-watch records it in ``seen``."""
         return (await self.look(ref))[0]
@@ -839,6 +889,11 @@ class GitHubHost:
         """The PR as pr-watch records it in ``seen``, and its head commit. Each list is read
         in one page; ``whole``: an open PR with more reviews or checks than that is refused,
         since a failed check or a later vote may be on a page not read."""
+        found = await self.pull(ref, whole)
+        return found.seen, found.head
+
+    async def pull(self, ref: PullRef, whole: bool = False) -> Pull:
+        """``look``, with what the PR itself says of whose review it asks and who ended it."""
         pr = await self._get(ref.path)
         try:
             sha = pr["head"]["sha"]
@@ -863,7 +918,12 @@ class GitHubHost:
             raise HostRefused(
                 409, "Too many reviews or checks to read them all here: merge it on GitHub."
             )
-        return seen, sha
+        return pull_of(pr, seen, sha)
+
+    async def closer(self, ref: PullRef) -> str:
+        """Who closed the PR (its issue's ``closed_by``), "" when GitHub does not say."""
+        found = await self._get(f"repos/{ref.owner}/{ref.repo}/issues/{ref.number}")
+        return _login_of(found.get("closed_by") if isinstance(found, dict) else None)
 
     async def approve(self, ref: PullRef) -> None:
         await self.call("POST", f"{ref.path}/reviews", {"event": "APPROVE"})
@@ -1376,7 +1436,9 @@ class HubGitHub:
         since: Asked,
     ) -> str | None:
         """The refresh's write of one record; a record with no news is not even read."""
-        if not advance(_scrubbed(cached.data), now, stamp(self._clock()), ignore, bots).changed:
+        me = self.host.login
+        at = stamp(self._clock())
+        if not advance(_scrubbed(cached.data), now, at, ignore, bots, me=me).changed:
             return None
         return await self.record(cached.path, now, ignore, bots, since=since)
 
@@ -1419,7 +1481,9 @@ class HubGitHub:
                 ):
                     raise StaleSnapshot(path, found.sha)
                 entry.setdefault("seen", now)
-                step = advance(entry, now, stamp(self._clock()), ignore, bots, quiet)
+                step = advance(
+                    entry, now, stamp(self._clock()), ignore, bots, quiet, self.host.login
+                )
                 updated = {**step.entry, **(extra or {})}
                 marked = all(entry.get(key) == value for key, value in (extra or {}).items())
                 if found is not None and not step.changed and marked:
@@ -1568,6 +1632,7 @@ def pr_view(
     actions: bool,
     today: str,
     pro_kinds: Iterable[str] = (),
+    me: str = "",
 ) -> dict:
     entry = cached.data
     seen = entry.get("seen") or {}
@@ -1585,8 +1650,7 @@ def pr_view(
     }
     ack = acked(url, alert, acks, today)
     reviewed = bool(entry.get("reviewed"))
-    human_comment = any(c["kind"] == "comment" and not c["bot"] for c in changes)
-    needs = code in hub_prs.attention_codes(entry) or alert["conflicts"] or human_comment
+    needs = hub_prs.asks_user(entry, code, alert["conflicts"], changes, me)
     attention = needs and not entry.get("parked") and ack is None and not reviewed
     can_merge = code == "merge" and not alert["conflicts"]
     can_act = actions and host == "github"
@@ -1720,7 +1784,8 @@ def _present_pr(request: Request, github: HubGitHub, path: str, fallback: Cached
         if candidate is None or not is_record(candidate):
             continue
         try:
-            return pr_view(candidate, acks, github.actions, _today(request, github), kinds)
+            today = _today(request, github)
+            return pr_view(candidate, acks, github.actions, today, kinds, github.host.login)
         except Exception:
             log.exception("Hub: the PR view of %s failed after the action", candidate.path)
     raise not_found("This PR is no longer tracked.")
@@ -1918,7 +1983,8 @@ async def merge(pr_id: str, request: Request, me: AppDevice) -> Response:
     except (HostDown, HostRefused) as exc:
         raise _host_error(exc) from exc
     log.info("Hub: %s merged (%s) on GitHub from device %s", ref.label, used, me.id)
-    path = await _after_action(github, tracked.path, ref)
+    # The user's own merge is no news (no push, nothing unread).
+    path = await _after_action(github, tracked.path, ref, extra={ENDED_BY_USER: True})
     fallback = _with(tracked, seen={**tracked.data["seen"], "status": "merged"})
     return respond(request, {"pr": _present_pr(request, github, path, fallback)})
 

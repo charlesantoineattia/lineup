@@ -1153,6 +1153,33 @@ async def test_reading_an_issue_records_it_as_seen(hub, github):
     assert_error(await hub.call("POST", "/dev/issues/acme-widgets-11/read"), 404, "not_found")
 
 
+async def test_all_the_news_shown_is_read_at_once(hub, github):
+    build = next(b for b in (await hub.dev())["builds"] if b["number"] == "500")
+    body = {
+        "prs": [rid(GH + "432"), "gone-1-00000000"],
+        "issues": ["acme-widgets-9", "acme-widgets-10"],
+        "builds": [build["id"]],
+    }
+    answer = await hub.call("POST", "/dev/news/read", json=body)
+    assert answer.status_code == 200, answer.text
+    read = answer.json()
+    # The merged PR ended (as reading it alone does), the unknown id is skipped.
+    assert [(pr["id"], pr["status"]) for pr in read["prs"]] == [(rid(GH + "432"), "merged")]
+    assert f"pr-watch/done/{rid(GH + '432')}.json" in github.files
+    assert sorted(i["id"] for i in read["issues"]) == ["acme-widgets-10", "acme-widgets-9"]
+    assert all(i["changes"] == [] for i in read["issues"])
+    assert [b["id"] for b in read["builds"]] == [build["id"]] and read["builds"][0]["ack"]
+    dev = await hub.dev()
+    assert rid(GH + "432") not in {pr["id"] for pr in dev["prs"]}
+    assert all(not i["changes"] for i in dev["issues"])
+    # Nothing to read answers empty lists, and a body that is not lists of ids is refused.
+    empty = (await hub.call("POST", "/dev/news/read", json={})).json()
+    assert empty == {"prs": [], "issues": [], "builds": []}
+    assert_error(await hub.call("POST", "/dev/news/read", json={"prs": "x"}), 422, "invalid", "prs")
+    many = {"issues": [f"a-b-{n}" for n in range(101)]}
+    assert_error(await hub.call("POST", "/dev/news/read", json=many), 422, "invalid", "issues")
+
+
 async def test_issues_stop_being_followed_one_or_a_whole_repo(hub, github):
     assert (await hub.call("DELETE", "/dev/issues/acme-widgets-10")).status_code == 204
     assert [i["id"] for i in (await hub.dev())["issues"]] == ["acme-widgets-9"]
@@ -1217,6 +1244,7 @@ async def test_every_dev_route_needs_an_app_token(hub):
         ("POST", "/dev/issues/x/read"),
         ("DELETE", "/dev/issues/x"),
         ("DELETE", "/dev/issues?repo=a/b"),
+        ("POST", "/dev/news/read"),
     ]
     hub_routes = {
         (method, route.path) for route in hub_dev.router.routes for method in route.methods
