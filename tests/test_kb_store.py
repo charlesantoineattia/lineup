@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tarfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -20,8 +21,9 @@ from test_api import settings_with
 
 from lineup_agent import hub_backup, kb_store, main
 from lineup_agent.hub_features import BY_NAME
+from lineup_agent.jobs import Job
 from lineup_agent.kb_store import MEMORY_FOLDER, NotesStore
-from lineup_agent.tools.base import ToolError
+from lineup_agent.tools.base import ToolError, ToolRegistry
 from lineup_agent.tools.memory import LocalFile, Memory
 from lineup_agent.tools.memory_notes import build_memory_mirrors, fact_notes
 
@@ -204,6 +206,49 @@ def test_a_volume_the_agent_cannot_write_turns_the_store_off_not_the_agent(
         assert "cannot be kept" in caplog.text
     finally:
         locked.chmod(0o700)
+
+
+def test_the_dreams_read_the_notes_on_this_server_without_github(monkeypatch, tmp_path, data_dir):
+    settings = kb_env(monkeypatch, tmp_path, DREAMS_ENABLED="true")
+    registry = ToolRegistry()
+    registry.llm = FakeLLM([])
+    app = SimpleNamespace(
+        state=SimpleNamespace(
+            settings=settings, agent=SimpleNamespace(tools=registry), chats={}, ntfy=object()
+        )
+    )
+    dreamer = main.start_dreams(app, None, [])
+    assert dreamer._notes is kb_store.server_store(settings)
+    # A notes repository named for them keeps them there (without a token: none at all).
+    elsewhere = kb_env(monkeypatch, tmp_path, DREAMS_ENABLED="true", DREAMS_NOTES_REPO="me/n")
+    app.state.settings = elsewhere
+    assert main.start_dreams(app, None, [])._notes is None
+
+
+async def test_the_reviews_lessons_are_curated_into_the_notes_on_this_server(
+    monkeypatch, tmp_path, data_dir
+):
+    settings = kb_env(monkeypatch, tmp_path)
+    taken = []
+
+    async def curate(notes, runner, day, material, folder):
+        taken.append((notes, day.isoformat(), folder))
+        await notes.put(f"{folder}/review-lesson.md", "# A lesson\n", "curate")
+
+    monkeypatch.setattr(main.curation, "available", lambda: True)
+    monkeypatch.setattr(main.curation, "curate_lessons", curate)
+    registry = SimpleNamespace(llm=FakeLLM([]))
+    app = SimpleNamespace(
+        state=SimpleNamespace(settings=settings, http=None, agent=SimpleNamespace(tools=registry))
+    )
+    job = Job("r1", "Review", "Nightly review of Nova's requests of 2026-12-07.", "s", "me/a")
+    await main.curate_review(app, job, "All fine.\n\nLessons:\n- Ask before filing.\n")
+    store = kb_store.server_store(settings)
+    assert [(n is store, d, f) for n, d, f in taken] == [(True, "2026-12-07", "knowledge")]
+    assert store.read("knowledge/review-lesson.md") == "# A lesson\n"
+    # Without lessons, nothing is curated.
+    await main.curate_review(app, job, "All fine.")
+    assert len(taken) == 1
 
 
 # --- Out of the server ----------------------------------------------------------------------

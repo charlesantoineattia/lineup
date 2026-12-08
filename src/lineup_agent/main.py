@@ -1895,7 +1895,7 @@ def start_dreams(app: FastAPI, http: httpx.AsyncClient, background: list) -> Dre
         log.warning("night dreams: off, nothing carries them to you (a chat or NTFY_URL)")
         return None
     s = strings(settings.language)
-    notes = None
+    notes: NotesRepo | kb_store.NotesStore | None = None
     if settings.dreams_notes_repo and settings.github_token:
         notes = NotesRepo(
             http,
@@ -1904,6 +1904,9 @@ def start_dreams(app: FastAPI, http: httpx.AsyncClient, background: list) -> Dre
             crypt=build_crypt(settings, settings.dreams_notes_repo),
             author=folder_name(settings.assistant_name),
         )
+    elif not settings.dreams_notes_repo:
+        # The notes kept on this server, when there are (kb_store.py).
+        notes = kb_store.server_store(settings)
     kept: Kept | None = getattr(registry, "kept", None)
     dreamer = Dreamer(
         journal,
@@ -1936,24 +1939,28 @@ def start_dreams(app: FastAPI, http: httpx.AsyncClient, background: list) -> Dre
 
 
 async def curate_review(app: FastAPI, job: Job, text: str) -> None:
-    """The lessons a nightly review ends with become notes of the knowledge base's
-    repository (curation.py), when REVIEW_LESSONS_REPO says where. Never in the way of
-    the report."""
+    """The lessons a nightly review ends with become notes of the knowledge base
+    (curation.py): in REVIEW_LESSONS_REPO when set, else in the notes kept on this server
+    (kb_store.py). Never in the way of the report."""
     settings: Settings = app.state.settings
     day = reviewed_day(job)
     repo = settings.review_lessons_repo
-    if not (repo and settings.github_token and day and lessons(text)):
+    notes: NotesRepo | kb_store.NotesStore | None = None
+    if repo and settings.github_token:
+        notes = NotesRepo(
+            app.state.http,
+            settings.github_token.get_secret_value(),
+            repo,
+            crypt=build_crypt(settings, repo),
+            author=folder_name(settings.assistant_name),
+        )
+    elif not repo:
+        notes = kb_store.server_store(settings)
+    if notes is None or not (day and lessons(text)):
         return
     if not curation.available():
         log.warning('The review\'s lessons are not curated: pip install ".[curation]"')
         return
-    notes = NotesRepo(
-        app.state.http,
-        settings.github_token.get_secret_value(),
-        repo,
-        crypt=build_crypt(settings, repo),
-        author=folder_name(settings.assistant_name),
-    )
     model = settings.subscription_model or settings.llm_model
     # The Claude subscription takes the call first when the agent runs on it.
     llm = SubscriptionFirst(subscription_engine(settings, model), app.state.agent.tools.llm)

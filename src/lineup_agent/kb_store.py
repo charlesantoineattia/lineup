@@ -181,6 +181,10 @@ class NotesStore:
                 refuse_secrets(text)
         return await asyncio.to_thread(self.write, changes, why)
 
+    async def put(self, path: str, text: str, why: str) -> None:
+        """One file written, as curation.py writes a note it made or completed."""
+        await self.commit({path: text}, f"{why} {path}")
+
     # --- The same, blocking ------------------------------------------------------------
 
     def head(self) -> str | None:

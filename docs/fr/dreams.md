@@ -1,6 +1,6 @@
 ---
 source: docs/dreams.md
-source-sha256: f86f4eb262f1541b14dd6faf95b0dadde779770cd49e2ec4134aa1f17558af11
+source-sha256: c9ba5754614d97e80751f0b7c92299c4b601f509e44cfb8e7cb0f0a472559a61
 ---
 
 # Les rêves de la nuit
@@ -77,8 +77,9 @@ source installée :
   les rappels à échéance d'ici là (ceux en retard aussi) et ceux marqués d'un drapeau. Le
   sommeil profond ne les voit jamais : un titre peut être écrit par quelqu'un d'autre (une
   invitation), et ce que le sommeil profond propose peut finir dans la mémoire ;
-- les notes créées ces 7 derniers jours dans `DREAMS_NOTES_PATH` de `DREAMS_NOTES_REPO`
-  (par exemple le dépôt qu'indexe votre base de connaissances), lues avec `GITHUB_TOKEN` ;
+- les notes créées ces 7 derniers jours dans `DREAMS_NOTES_PATH` des notes que la base de
+  connaissances garde sur le serveur, ou de `DREAMS_NOTES_REPO` quand il est réglé (lues
+  avec `GITHUB_TOKEN`) ;
 - des notes plus anciennes qui touchent la journée de loin : chaque sujet est cherché dans
   la [base de connaissances](knowledge.md), ses trois résultats les plus proches sont
   écartés comme trop évidents, et quatre des autres sont tirés au sort. Les notes écrites
@@ -185,4 +186,4 @@ allumée, gardez `DREAMS_AT` et `REVIEW_AT` séparés. Le journal de démarrage 
 | `DREAMS_MODEL` | le modèle de l'assistant | Le modèle des deux appels. |
 | `DREAMS_FAR_EVERY` | `3` | Une nuit sur ce nombre lit des jours plus anciens ; `0` : jamais. |
 | `DREAMS_LEAVE_OUT` | non réglé | Des sujets jamais abordés, séparés par des virgules. |
-| `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | non réglé, `knowledge` | Les notes dont le rêve lit les derniers jours. |
+| `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | non réglé (les notes sur le serveur), `knowledge` | Les notes dont le rêve lit les derniers jours. |

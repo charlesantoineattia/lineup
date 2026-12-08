@@ -83,9 +83,9 @@ repository, merge it into your copy from time to time.
 ## Lessons for your knowledge base (optional)
 
 The job's final message can end with lessons worth remembering beyond the fix (a trap in
-a tool, a cause that took long to find), written without personal data. With
-`REVIEW_LESSONS_REPO`, the server curates them right away into the notes repository your
-[knowledge base](knowledge.md) indexes: the curator of the public
+a tool, a cause that took long to find), written without personal data. The server
+curates them right away into the notes your [knowledge base](knowledge.md) indexes: those
+it keeps on the server, or the notes repository `REVIEW_LESSONS_REPO` names. The curator of the public
 [claude-code-kit](https://github.com/robinalexandre/claude-code-kit/tree/main/skills/kb)'s
 `kb` tool reads them with the notes of the `knowledge/` folder (`REVIEW_LESSONS_PATH`) and
 decides what becomes a note, with trust `agent` and `nightly-review` as its source; a note
@@ -120,4 +120,4 @@ The startup log says `nightly review: on you/your-private-copy, after 05:30`.
 | `REVIEW_REPO` | unset | Your own private copy of this repository, `owner/repo`. Unset: no review. |
 | `REVIEW_AT` | `05:30` | Local time after which the day before is reviewed. |
 | `REVIEW_ALLOW_PUBLIC` | `false` | Hand the journal to a repository that is not private. |
-| `REVIEW_LESSONS_REPO`, `REVIEW_LESSONS_PATH` | unset, `knowledge` | Where the lessons are curated into notes. |
+| `REVIEW_LESSONS_REPO`, `REVIEW_LESSONS_PATH` | unset (the notes on the server), `knowledge` | Where the lessons are curated into notes. |

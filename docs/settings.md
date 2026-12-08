@@ -270,7 +270,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `DREAMS_MODEL` | the agent's model | The model of the night's calls. |
 | `DREAMS_FAR_EVERY` | `3` | One night in this many also reads older days of the journal; `0`: never. |
 | `DREAMS_LEAVE_OUT` | unset | Topics the night never brings up, beside health and body measurements. |
-| `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | unset, `knowledge` | A notes repository and its folder, whose notes of the last 7 days the dream reads. |
+| `DREAMS_NOTES_REPO`, `DREAMS_NOTES_PATH` | unset (the notes on the server), `knowledge` | A notes repository and its folder, whose notes of the last 7 days the dream reads. |
 | `FORESIGHT_ENABLED` | `false` | After the dream: guesses of your next day checked the night after, ideas, a weekly portrait you adopt ([foresight.md](foresight.md)). |
 
 #### What the agent keeps on disk
@@ -467,7 +467,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `JOBS_BUDGET_USD`, `JOBS_MAX_ITERATIONS`, `JOBS_WORKSPACE` | `10`, `5`, `default` | `managed`: the spend cap per job, the grader's rounds, the Anthropic workspace. |
 | `REVIEW_REPO` | unset | Your own private copy of this repository, `owner/repo`. Unset: no review. |
 | `REVIEW_AT`, `REVIEW_ALLOW_PUBLIC` | `05:30`, `false` | When the day before is reviewed; whether a repository that is not private may receive the journal. |
-| `REVIEW_LESSONS_REPO`, `REVIEW_LESSONS_PATH` | unset, `knowledge` | Where the review's lessons are curated into notes (`curation` extra). |
+| `REVIEW_LESSONS_REPO`, `REVIEW_LESSONS_PATH` | unset (the notes on the server), `knowledge` | Where the review's lessons are curated into notes (`curation` extra). |
 
 ### Outdoor
 
