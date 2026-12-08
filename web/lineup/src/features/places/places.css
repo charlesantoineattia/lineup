@@ -124,3 +124,28 @@
   margin: var(--space-xs) 0;
   accent-color: var(--tint);
 }
+/* « Mes positions », opened with the browser's passkey. */
+.places-positions .places-row__text {
+  flex: 1;
+}
+.places-positions__error,
+.places-positions__empty {
+  padding: 0 var(--space-m) var(--space-s);
+}
+.places-positions__list {
+  display: grid;
+  gap: var(--space-s);
+  padding: 0 var(--space-m) var(--space-s);
+}
+.places-positions__day ul {
+  display: grid;
+  gap: var(--space-xs);
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.places-positions__stay {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}

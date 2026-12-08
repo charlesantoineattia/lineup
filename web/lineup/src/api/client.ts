@@ -33,6 +33,8 @@ export interface RequestOptions {
   ifMatch?: string;
   /** Keep and send the ETag of this GET (default true). */
   etag?: boolean;
+  /** More headers, such as a step-up token (§2.6). */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   /** Default 20 s. */
   timeoutMs?: number;
@@ -94,7 +96,7 @@ export class HubClient {
   async send<T>(path: string, options: RequestOptions = {}): Promise<HubResponse<T>> {
     const method = options.method ?? 'GET';
     const url = this.url(path, options.query);
-    const headers = new Headers({ Accept: 'application/json' });
+    const headers = new Headers({ ...options.headers, Accept: 'application/json' });
     const auth = options.auth ?? true;
     if (auth) {
       const token = this.options.getToken();

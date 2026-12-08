@@ -47,15 +47,22 @@ Every error is `{"detail": string, "code": string, "field"?: string}`.
 |---|---|---|
 | 400 | `bad_request` | Malformed JSON, unknown query value |
 | 401 | `unauthorized` | Missing, unknown or revoked token |
-| 403 | `forbidden` | The token's kind may not call this route (§2.1) |
+| 403 | `forbidden` | The token's kind may not call this route (§2.1), a passkey route called by a native app, or a passkey ceremony from another address than the hub's (§2.6) |
+| 403 | `passkey_required` | The position history from a browser without a live step-up token (§2.6) |
+| 403 | `no_passkey` | The position history from a browser that has no passkey (§2.6) |
+| 403 | `untrusted_pairing` | The position history from a native app paired with a browser's code (§2.6) |
 | 404 | `not_found` | Unknown route or id, or the feature is not configured or turned off (§2.5) |
 | 409 | `not_set_up` | A feature the app cannot turn on: `missing` says what to do on the server (§2.5) |
+| 409 | `enrollment_closed` | A passkey enrolled outside the minutes after pairing, or a second one (§2.6) |
+| 409 | `challenge_expired` | A passkey answer with no live challenge: expired, already used, or never asked (§2.6) |
+| 409 | `no_passkey` | Passkey check options asked by a browser with no passkey for this address (§2.6) |
+| 409 | `needs_domain`, `needs_https` | A passkey ceremony on a hub reached by an IP address, or over plain http (§2.6) |
 | 409 | `ambiguous_note` | The hub would sign a handoff whose front matter a computer could read otherwise than the apps: a field twice, a line starting with `---` that is not exactly `---`, or a signed field whose spaces differ (§6). Fixed on a computer |
 | 412 | `changed_elsewhere` | `If-Match` does not match. The body also carries `current` (the item as it is now) |
 | 413 | `too_large` | Body over the route's limit |
 | 422 | `invalid` | Validation. `field` names the field when there is one |
 | 428 | `precondition_required` | A route that only takes a write made against the version shown got no `If-Match` (`POST /handoffs/{id}/launch`) |
-| 429 | `rate_limited` | Pairing attempts, with `Retry-After` |
+| 429 | `rate_limited` | Pairing attempts, passkey checks (§2.6), with `Retry-After` |
 | 500 | `internal` | An error the server did not plan for (logged on the server) |
 | 502 | `upstream` | GitHub or another service did not answer |
 | 503 | `disabled` | A feature that needs a setting which is not set (push notifications) |
@@ -104,8 +111,8 @@ One bearer token per device: `Authorization: Bearer hub_<43 url-safe characters>
 
 | Method + path | Auth | Request | Response |
 |---|---|---|---|
-| `POST /pairing-codes` | `AGENT_API_TOKEN` bearer, or an `app` device | `{"kind": "app" \| "uploader", "name"?: string}` | `201 {"code": string, "expires_at": instant, "pair_url": "hub://pair?host=<host>&code=<code>"}` |
-| `POST /devices/pair` | none (rate limited: 5 codes tried per minute per address; each live code locked after 100 000 wrong codes from anyone) | `{"code": string, "name"?: string (1-60), "platform": "ios" \| "macos" \| "windows" \| "linux", "machine"?: string \| null, "app_version"?: string}` | `201 {"device": Device, "token": string}` |
+| `POST /pairing-codes` | `AGENT_API_TOKEN` bearer, or an `app` device | `{"kind": "app" \| "uploader", "name"?: string}` | `201 {"code": string, "expires_at": instant, "pair_url": "hub://pair?host=<host>&code=<code>", "trusted": bool}` |
+| `POST /devices/pair` | none (rate limited: 5 codes tried per minute per address; each live code locked after 100 000 wrong codes from anyone) | `{"code": string, "name"?: string (1-60), "platform": "ios" \| "macos" \| "windows" \| "linux", "machine"?: string \| null, "app_version"?: string, "client"?: "web" \| "native"}` | `201 {"device": Device, "token": string}` |
 
 - A code is 10 characters from an unambiguous alphabet, valid 10 minutes, usable once.
   Only its hash is stored. A wrong, used or expired code answers `404`. It may be typed
@@ -124,6 +131,16 @@ One bearer token per device: `Authorization: Bearer hub_<43 url-safe characters>
   paired from an already paired one.
 - `machine` is the computer's sync name (`mac`, `work-laptop`). It is `null` on an
   iPhone, which counts as `iphone` wherever a note names the machine it is from or for.
+- A device paired from a browser is a **web** device (`client: "web"`): the web app says
+  so, and a request carrying `Origin` or the Fetch metadata headers (`Sec-Fetch-Mode`,
+  `Sec-Fetch-Site`), which every browser sends and no script can leave out, is one
+  whatever its body says. Anything else is `native`. A web device reads past positions
+  only after a passkey check (§2.6).
+- A code is **trusted** when the agent minted it, or an `app` device that is native and
+  itself paired with a trusted code; a browser's code never is. The device a code pairs
+  inherits it (`trusted`). Only a trusted device reads past positions, and only a trusted
+  web device may enroll a passkey: a stolen web session cannot pair a native app, or a
+  browser of its own, to read them (§2.6).
 
 ### 2.3 Devices
 
@@ -147,12 +164,16 @@ Device = {
   "revoked_at": null,
   "paired_by": "agent",
   "push": {"registered": true, "environment": "production"},
+  "client": "native",
+  "trusted": true,
+  "passkeys": 0,
   "is_me": true
 }
 ```
 
 `paired_by` is the id of the device that minted the code this one paired with, or
-`agent` (a code from `AGENT_API_TOKEN` or the pairing tool).
+`agent` (a code from `AGENT_API_TOKEN` or the pairing tool). `client`, `trusted` and
+`passkeys` (how many it enrolled): §2.2 and §2.6. Revoking a device deletes its passkeys.
 
 ### 2.4 About the hub
 
@@ -306,6 +327,59 @@ ToConnect = {
   scripts/setup.py` elsewhere); the wizard picks every item still to connect by default.
   `doc`: its page under `docs/`.
 - Needs an `app` token. A hub that predates the route answers `404`: show nothing.
+
+### 2.7 Passkeys of the web app
+
+`src/lineup_agent/hub_passkeys.py`. The native app opens « Mes positions » (§15) behind the
+device owner's lock (Face ID, Touch ID or the passcode), which the server cannot see and
+does not need to. A browser has no such lock, so a **web** device (§2.2) reads past
+positions only with a step-up token from a passkey check (WebAuthn, user verification
+required) made on that device less than 5 minutes before. It needs the `hub` extra
+(py_webauthn); without it the routes answer `503 disabled` and the history stays in the
+native app.
+
+| Method + path | Who | Request | Response |
+|---|---|---|---|
+| `GET /passkeys/me` | any `app` device | | `{"client", "trusted", "available": bool, "reason": null \| "needs_domain" \| "unavailable", "rp_id": string \| null, "enroll_until": instant \| null, "passkeys": [Passkey], "step_up": bool}`: what this device can do here; `step_up` says whether the `X-Hub-Step-Up` sent is live |
+| `POST /passkeys/registration-options` | a web device in its window | | `{"options": PublicKeyCredentialCreationOptionsJSON, "expires_at"}` |
+| `POST /passkeys` | the same | `{"credential": RegistrationResponseJSON}` | `201 {"passkey": Passkey}`; the window closes |
+| `DELETE /passkeys/enrollment` | any `app` device | | `204`: its window closes now (the person went on without a passkey) |
+| `POST /passkeys/assertion-options` | a web device with a passkey | | `{"options": PublicKeyCredentialRequestOptionsJSON, "expires_at"}`; `409 no_passkey` without one for this address |
+| `POST /passkeys/step-up` | the same | `{"credential": AuthenticationResponseJSON}` | `{"step_up": "su_…", "expires_at"}`; 10 checks a minute per device, then `429` |
+| `GET /passkeys` | any `app` device | | `{"passkeys": [Passkey]}`: every live device's, newest first, for the list in Settings |
+| `DELETE /passkeys/{id}` | any `app` device | | `204`; that device's step-up tokens stop at once |
+
+```json
+Passkey = {"id": "pk_3f9a1c2b4d5e6f70", "device": "d_3f9a1c2b", "device_name": "Laptop",
+           "rp_id": "lineup.example.com", "backed_up": true,
+           "created_at": "2026-11-26T09:01:00Z", "last_used_at": "2026-11-26T18:00:00Z" | null}
+```
+
+- **Enrollment** only in the 10 minutes after pairing, from a trusted code (§2.2), one
+  passkey per pairing: `enroll_until` is that window, `409 enrollment_closed` outside it.
+  Never from a session later on, so a stolen web token cannot enroll its own passkey; to
+  enroll later, pair the browser again with a code from the assistant or a trusted iPhone
+  or Mac, which is the approval of an already trusted device.
+- **The ceremony**: a 32-byte challenge per device and ceremony, valid 2 minutes, spent by
+  the first answer whatever it holds (a replay finds `409 challenge_expired`). The browser's
+  `Origin` must be the hub's address (its `Host`, or `PUBLIC_URL`; else `403 forbidden`);
+  the rpId is that host name, which must be a domain (`409 needs_domain` for an IP address:
+  WebAuthn refuses one) and served over https (`409 needs_https`, `localhost` aside).
+  py_webauthn checks the origin and the rpId hash the authenticator signed, the challenge,
+  user verification, the signature with the public key kept, and that the signature counter
+  went up (when the authenticator keeps one); any failure is `422 invalid` with `field:
+  "credential"`, its reason logged on the server.
+- **The step-up token**: `su_` and 43 url-safe characters, sent as `X-Hub-Step-Up`, good 5
+  minutes for the device it was given to only, kept by its hash in the server's memory (a
+  restart asks for a new check); the web app keeps it in the tab's memory, never in storage.
+- **What it unlocks**: `GET /location/history` (§15). From a web device without a live
+  token it answers `403 passkey_required` (`no_passkey` when it has none); from a native
+  device paired with an untrusted code, `403 untrusted_pairing`. `PUT /location` and `POST
+  /location/transitions` answer such a device only what it sent, never the kept position
+  and transitions. A trusted native app is unchanged: its own lock applies.
+- **Kept**: the public key, credential id, signature counter, rpId and origin of each
+  passkey, in `HUB_DIR/hub.sqlite` (mode 600), bound to its device: revoking the device
+  deletes them (§2.3), and a passkey cannot answer for another device.
 
 ## 3. The `space` field
 
@@ -1779,7 +1853,9 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `GET /kb/graph`, `GET /kb/notes/{id}`, `GET /kb/search` | `app` | §14 |
 | `GET /location/zones`, `POST /location/zones`, `PUT`/`DELETE /location/zones/{id}` | `app` | §15 |
 | `PUT /location`, `DELETE /location`, `POST /location/transitions` | `app` | §15 |
-| `GET /location/history`, `GET`/`PUT /location/settings` | `app` | §15 |
+| `GET /location/history`, `GET`/`PUT /location/settings` | `app` (the history: a passkey check from a browser) | §15, §2.6 |
+| `GET /passkeys`, `GET /passkeys/me`, `DELETE /passkeys/enrollment`, `DELETE /passkeys/{id}` | `app` | §2.6 |
+| `POST /passkeys/registration-options`, `POST /passkeys`, `POST /passkeys/assertion-options`, `POST /passkeys/step-up` | `app`, web | §2.6 |
 | `GET /location/tasks`, `POST /location/tasks`, `PUT`/`DELETE /location/tasks/{id}`, `PUT /location/tasks/{id}/enabled`, `POST /location/tasks/{id}/run` | `app` | §15 |
 | `PUT /devices/me/push`, `DELETE /devices/me/push` | `app` | §11.1 |
 | `GET /notifications/{n}` | `app` | §11.2 |
@@ -1997,7 +2073,10 @@ Stay = {"start": instant, "end": instant, "latitude": 0.21, "longitude": -0.06, 
   server, with `NOMINATIM_USER_AGENT`. Each name is cut to 80 characters on one line, and
   one that speaks to an assistant is left out (the map is edited by anyone).
 - **Auth**: an `app` device, as every route of the app: `401` without a paired device's
-  token (the agent's own token included), `403` for an `uploader`.
+  token (the agent's own token included), `403` for an `uploader`. `GET /location/history`
+  also needs, from a browser, a passkey check of the last 5 minutes (`X-Hub-Step-Up`), and
+  from any device a trusted pairing (§2.6); a report from a device without that right is
+  answered with what it sent only.
 - **Failures**: a body refused (`422`) is logged (`PUT /location refused: …`), and each
   position or transition kept is logged without its coordinates. A failed write of
   `location.json` answers `503 storage`, which the app retries like any `5xx`.

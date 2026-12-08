@@ -24,6 +24,10 @@ The app talks only to `/hub/v1` on the same origin, so it needs no CORS. The dev
 is kept in the browser's `localStorage` for that origin; "Déconnecter" revokes the device
 on the server and erases the token and every copy of the data.
 
+Right after pairing, the app offers to make this browser's passkey, the lock on « Mes
+positions » in Lieux: the only moment one can be made, and it needs the app opened at a
+domain name, not an IP address ([location.md](location.md#your-positions-in-a-browser)).
+
 To work on the app itself, see [web/lineup/README.md](../web/lineup/README.md).
 
 ## What the app asks the server

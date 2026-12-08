@@ -2,9 +2,9 @@
  * Lieux (docs/hub-api.md §15): every place the phone watches with the tasks the assistant runs
  * on arriving or leaving there. The places added in the app are changed and deleted here;
  * home, the spots and the configuration's places only take tasks. A task can be started at
- * once, to try it. « Mes positions » is not here: the history opens in the native app, behind
- * Face ID or Touch ID, and this page never asks the hub for it. Only how long the hub keeps
- * the positions is set here.
+ * once, to try it. « Mes positions » opens here only after this browser's passkey is checked
+ * (`PositionsPanel`), the web's stand-in for the native app's Face ID or Touch ID; how long
+ * the hub keeps the positions is set here too.
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,6 +39,7 @@ import { useToast } from '../../shared/toast';
 import { AssistantProblem, FormSection } from '../settings/AssistantParts';
 import { placesCopy as copy } from './copy';
 import { PlaceEditorDialog } from './PlaceEditorDialog';
+import { PositionsPanel } from './PositionsPanel';
 import {
   keptChoices,
   lostTasks,
@@ -144,13 +145,7 @@ export function PlacesScreen() {
       </h1>
 
       <FormSection>
-        <div className="places-row" data-testid="positions">
-          <Icon name="lock" size={16} className="places-row__icon" />
-          <div className="places-row__text">
-            <p className="t-headline">{copy.positions.title}</p>
-            <p className="t-footnote t-secondary">{copy.positions.inApp}</p>
-          </div>
-        </div>
+        <PositionsPanel />
         {historyDays !== undefined ? (
           <KeptDaysRow
             value={historyDays}

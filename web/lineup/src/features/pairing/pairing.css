@@ -38,6 +38,10 @@
 .pairing__submit {
   min-height: 40px;
 }
+.pairing__passkey {
+  display: grid;
+  gap: var(--space-l);
+}
 @media (max-width: 480px) {
   .pairing {
     padding: var(--space-l) var(--space-s);

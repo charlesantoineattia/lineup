@@ -15,7 +15,9 @@ const SHELL_CACHE = `lineup-shell-${VERSION}`;
 const API_CACHE = 'lineup-api';
 const SCOPE = new URL(self.registration.scope);
 const API_PREFIX = '/hub/v1/';
-const NO_CACHE_API = ['/hub/v1/devices/pair', '/hub/v1/pairing-codes'];
+// Never kept: the pairing secrets, and the position history and its passkeys (§2.6), which
+// the app shows only after a passkey check.
+const NO_CACHE_API = ['/hub/v1/devices/pair', '/hub/v1/pairing-codes', '/hub/v1/location/history', '/hub/v1/passkeys'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -31,6 +31,11 @@ jeton de l'appareil est gardé dans le `localStorage` du navigateur pour cette o
 « Déconnecter » révoque l'appareil sur le serveur et efface le jeton et toutes les copies
 des données.
 
+Juste après l'appairage, l'app propose de créer la clé d'accès de ce navigateur, le verrou de
+« Mes positions » dans Lieux : c'est le seul moment où l'on peut en créer une, et il faut
+ouvrir l'app par un nom de domaine, pas une adresse IP
+([location.md](location.md#vos-positions-dans-un-navigateur)).
+
 Pour travailler sur l'app elle-même, voir [web/lineup/README.md](../../web/lineup/README.md).
 
 ## Ce que l'app demande au serveur

@@ -6,7 +6,7 @@
 | **What you need** | The hub for the Lineup app ([hub.md](hub.md)): `HUB_ENABLED=true` and `PUBLIC_URL`, and Lineup on your phone with location sharing turned on. `HOME_LATITUDE`/`HOME_LONGITUDE` for the home zone. For the tasks the app writes, the server's tasks in the notes repository (`TASKS_STORE=github`); the assistant writes them in either store. |
 | **Settings** | `LOCATION_ENABLED=true`; optional `LOCATION_HISTORY_DAYS`, `LOCATION_HOME_NAME`, `LOCATION_ZONES`, `LOCATION_PLACE_NAMES`, `NOMINATIM_USER_AGENT`. All of them: [settings.md](settings.md#where-you-are). |
 | **Check it works** | Turn sharing on in Lineup and open it once: "where am I?" in the chat answers with the place and the time of the position. `GET /hub/v1/about` lists `location`. |
-| **Verified** | The test suite only, against a simulated app and a simulated map server. Ported from a private deployment where the phone app and these routes are used daily. The reverse geocoding was run there against OpenStreetMap's public server. |
+| **Verified** | The test suite only, against a simulated app and a simulated map server. Ported from a private deployment where the phone app and these routes are used daily. The reverse geocoding was run there against OpenStreetMap's public server. The web app's passkeys were tested against a software authenticator and a simulated browser only, never with a real passkey yet. |
 
 ## What the phone sends
 
@@ -32,10 +32,39 @@ Low Power Mode off, which holds back background updates.
   when you lower the setting; 0 keeps the last position only.
 - The places you add in the app (Lieux: the last row of Perso on iPhone, in the sidebar on
   Mac, `/lineup/places` in the web app; the link `hub://places` opens it), in `places.json`.
-  The web app shows the places, their tasks and how long positions are kept, but not the
-  positions themselves: those open in the iPhone or Mac app only, behind Face ID, Touch ID
-  or the device's code.
+  The web app shows the places, their tasks and how long positions are kept; the positions
+  themselves open in the iPhone or Mac app behind Face ID, Touch ID or the device's code,
+  and in a browser only with that browser's passkey (below).
 - Turning sharing off in the app deletes the position and the whole history.
+
+### Your positions in a browser
+
+A browser has no Face ID of its own, so the web app shows the stays only after a passkey
+check: « Déverrouiller avec une clé d'accès » in Lieux asks for the passkey (Face ID, Touch
+ID, Windows Hello or a security key, through the browser's own sheet), and the list closes
+again after a few minutes, when the tab is hidden, or on « Verrouiller ». The stays are
+never cached, in the browser or by the app.
+
+- **The passkey is made right after pairing**, in the 10 minutes that follow, and only
+  then: the web app offers it as the step after the code (skippable: without a passkey the
+  history stays in the app). A browser session stolen later cannot add its own passkey. To
+  make one later, sign out of the browser and pair it again with a code from the assistant
+  or from your iPhone or Mac.
+- **A code made in a browser** pairs a device that never reads the history, nor makes a
+  passkey: a stolen web session could otherwise pair a phone app of its own to read it.
+  Pair your devices with a code from the assistant or another iPhone or Mac.
+- **It needs a domain name.** A passkey belongs to a host name, and WebAuthn refuses an IP
+  address: opened at `https://192.0.2.10/lineup/`, the web app says the history needs a
+  domain or a Tailscale name (`https://hub.tailnet-name.ts.net/lineup/`) and stays locked.
+  The passkey is bound to the name it was made on: open the web app at that same name.
+- Removing a device in the app deletes its passkeys; Réglages lists every browser's passkey
+  and removes one. The server keeps their public keys only (`hub.sqlite`), and needs the
+  `hub` extra (py_webauthn), which the Docker image installs.
+- What the passkey does not cover: the chat. The assistant answers "where was I yesterday?"
+  in any chat, the web app's included, as on the phone, where the chat is not behind Face
+  ID either.
+
+How it works, for developers: [hub-api.md §2.6](hub-api.md#26-passkeys-of-the-web-app).
 
 Nothing else reads them: not the memory, the notes, nor the journal the nightly review
 reads (a turn that read your position keeps the names of its tools only).

@@ -3,15 +3,21 @@
  * another device's Réglages › Appareils, the name of this device, then `POST /devices/pair`.
  * A `hub://pair` link, or its web twin `/lineup/pair?host=…&code=…`, fills the code in; the
  * person still confirms, as on the native apps, and the code leaves the address bar at once.
+ * Paired, the browser is offered its passkey (`PasskeyEnrollment`, §2.6): the one moment it
+ * can make the lock of « Mes positions ».
  */
 
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { isHubError } from '../../api/errors';
+import { hub } from '../../api/hub';
+import { getPasskeyStatus } from '../../api/passkeys';
 import { paths } from '../../app/links';
+import { passkeysSupported } from '../../auth/passkey';
 import { useSession } from '../../auth/session';
 import { Banner } from '../../design/components';
 import { commonCopy } from '../../shared/copy';
+import { PasskeyEnrollment } from '../passkeys/PasskeyEnrollment';
 import { pairingCopy as copy } from './copy';
 import { defaultMachine, detectPlatform, parsePairingInput } from './pairingInput';
 import './pairing.css';
@@ -45,16 +51,37 @@ export function PairingScreen() {
   const [machine, setMachine] = useState<string>(defaultMachine(platform) ?? '');
   const [error, setError] = useState<{ text: string; field?: 'code' | 'name' } | null>(null);
   const [working, setWorking] = useState(false);
+  const [passkeyStep, setPasskeyStep] = useState(false);
   const ids = { code: useId(), name: useId(), machine: useId(), error: useId() };
 
   useEffect(() => {
     if (params.has('code') || params.has('host')) navigate(paths.pair(), { replace: true, state: location.state });
   }, [params, navigate, location.state]);
 
+  if (passkeyStep) {
+    return (
+      <main className="pairing">
+        <div className="pairing__card">
+          <PasskeyEnrollment onDone={() => navigate(next, { replace: true })} />
+        </div>
+      </main>
+    );
+  }
   if (session && !working) return <Navigate to={next} replace />;
 
   const host = window.location.host;
   const notice = reasonText(reason);
+
+  /** Right after pairing, the one moment this browser may make its passkey (§2.6). */
+  const offersPasskey = async (): Promise<boolean> => {
+    if (!passkeysSupported()) return false;
+    try {
+      const status = await getPasskeyStatus(hub);
+      return status.available && status.enroll_until !== null;
+    } catch {
+      return false;
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -82,8 +109,10 @@ export function PairingScreen() {
         platform,
         machine: machine || null,
         app_version: `web ${__APP_VERSION__}`,
+        client: 'web',
       });
-      navigate(next, { replace: true });
+      if (await offersPasskey()) setPasskeyStep(true);
+      else navigate(next, { replace: true });
     } catch (caught) {
       setWorking(false);
       if (isHubError(caught, 'not_found')) setError({ text: copy.errorExpired, field: 'code' });

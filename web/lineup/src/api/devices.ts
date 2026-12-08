@@ -18,6 +18,12 @@ export interface Device {
   revoked_at: Instant | null;
   paired_by: string | null;
   push?: { registered: boolean; environment: string | null };
+  /** `web` when paired from a browser (§2.6); absent from an older hub. */
+  client?: 'web' | 'native';
+  /** Paired with a code from the assistant or a trusted iPhone or Mac. */
+  trusted?: boolean;
+  /** How many passkeys the device enrolled. */
+  passkeys?: number;
   is_me?: boolean;
 }
 
@@ -29,6 +35,8 @@ export interface PairRequest {
   /** The computer's sync name (`windows`, `mac`), `null` for none. */
   machine?: string | null;
   app_version?: string;
+  /** Always `web` here: a browser is a web device whatever it says (§2.6). */
+  client?: 'web';
 }
 
 export interface PairResponse {
