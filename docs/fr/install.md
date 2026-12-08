@@ -1,0 +1,259 @@
+---
+source: docs/install.md
+source-sha256: 5201306b3368511776040103548a24d39c386bfd15c7c4f06f852b512eb649bf
+---
+
+# Installer sur un serveur, en une commande
+
+Pour un nouveau serveur loué chez un hébergeur, ou tout ordinateur sous Debian ou Ubuntu :
+une commande, ou un bloc collé à la création du serveur, installe Docker et Lineup, ouvre
+une page d'installation dans votre navigateur pour les questions, et démarre Lineup à
+chaque démarrage. Les questions sont celles de [setup.md](setup.md) ; tout ce que cela
+fait peut se faire à la main à partir de là.
+
+## Ce qu'il vous faut
+
+- Un serveur sous **Ubuntu 24.04 ou 22.04, ou Debian 12**, et son accès root (ou un
+  utilisateur avec `sudo`). N'importe quel hébergeur convient : Hetzner, DigitalOcean,
+  Hostinger, OVHcloud, Scaleway, Linode, ou un ordinateur à la maison.
+- **2 Go de mémoire** pour l'agent, **4 Go** avec les conteneurs en option (le navigateur
+  distant, la base de connaissances). Avec moins de 3,5 Go et sans swap, l'installation
+  ajoute un fichier de swap de 2 Go, dont la première construction a besoin.
+- **20 Go de disque.**
+- **Les ports 80 et 443** ouverts vers le serveur (dans le pare-feu de l'hébergeur, si
+  vous en utilisez un), pour son certificat HTTPS et la page ; et le 22 pour SSH.
+- Une clé d'API pour le modèle que vous choisissez (étape 2 de
+  [setup.md](setup.md#2-le-modèle)), ou le jeton de votre abonnement Claude, ou un modèle
+  local.
+
+## Avec un terminal
+
+Connectez-vous au serveur (`ssh root@<son adresse>`, ou la console web de l'hébergeur) et
+lancez :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh | sudo sh
+```
+
+Il installe ce qui manque, puis ouvre la page d'installation et dit où, avec son code :
+
+```
+lineup: installing Docker, from Docker's own script (get.docker.com)
+lineup: fetching the code (main) into /opt/lineup
+lineup: installed. One step is left, the questions: a name, the AI model, where you live, how
+lineup: you talk to it. They write /opt/lineup/.env, readable by root only.
+lineup: the setup page is open for an hour:  https://203.0.113.5/setup
+lineup: its setup code (typed on the page; also in  sudo lineup setup-code):  7KQ4M-XH2PT-9WRCA
+lineup: the browser may say the connection failed for a minute or two, while the address
+lineup: gets its certificate: reload then.
+lineup: or answer them in this terminal instead:  sudo lineup setup --terminal
+```
+
+Vous préférez lire le script avant de le lancer ? Téléchargez-le, lisez-le, puis lancez-le :
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh
+less install.sh
+sudo sh install.sh
+```
+
+## Sans terminal : une cloud config
+
+La plupart des hébergeurs acceptent une *cloud config* (aussi appelée *user data* ou
+*cloud-init*) à la création d'un serveur : Hetzner appelle le champ **Cloud config**,
+DigitalOcean **User data**. Collez-y tout
+[deploy/cloud-init.yaml](../../deploy/cloud-init.yaml) :
+
+```yaml
+#cloud-config
+write_files:
+  - path: /etc/lineup/install.env
+    permissions: "0644"
+    content: |
+      LINEUP_REF=main
+runcmd:
+  - [sh, -c, "curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh | sh"]
+```
+
+Le serveur installe tout seul tout ce qu'il faut en quelques minutes après son premier
+démarrage (son journal : `/var/log/cloud-init-output.log`), puis ouvre sa page
+d'installation. Son code est sur la console du serveur (le panneau de l'hébergeur a une
+vue console), ou avec `sudo lineup setup-code`.
+
+La cloud config ne contient aucun secret, et ne doit pas en contenir : tout ce qui tourne
+sur le serveur peut la relire, et l'hébergeur la garde. Elle peut contenir
+`LINEUP_SETUP_HASH`, l'empreinte SHA-256 d'un secret d'installation créé dans votre
+navigateur : inutile à qui la lit. Le navigateur qui l'a créé ouvre alors
+`https://<le serveur>/setup#<le secret>` et vous ne tapez rien ; ce qui suit `#` n'est
+jamais envoyé à un serveur, et la page le retire de la barre d'adresse.
+
+## La page d'installation
+
+À `https://<l'adresse du serveur>/setup`, en français ou en anglais, sur téléphone ou
+ordinateur :
+
+1. **Vous** : le nom de l'assistant, votre prénom, sa langue, votre fuseau horaire.
+2. **L'IA** : une clé d'API (Anthropic, OpenAI, Mistral, Gemini, Groq, OpenRouter, avec un
+   lien vers l'endroit où chacune se crée), votre **abonnement Claude** (lancez
+   `claude setup-token` sur un ordinateur avec un navigateur et collez le jeton, comme dans
+   le terminal), un modèle sur le serveur avec Ollama, ou tout serveur compatible OpenAI.
+3. **La maison** : votre ville, cherchée avec Open-Meteo pour la météo et les temps de
+   trajet.
+4. **L'app** : l'app Lineup est la façon de lui parler ; les guides, le journal
+   alimentaire et la position s'activent ici ; Telegram aussi, si vous le voulez.
+5. **Associer** : une fois l'agent construit et prêt à répondre, un QR code à scanner avec
+   l'app Lineup (un code d'association valable dix minutes, une fois), et un bouton pour
+   Lineup sur le web.
+
+Les réponses passent par les étapes de l'assistant d'installation du terminal
+(`scripts/setup.py`), donc `.env` est le même que si vous aviez répondu dans un terminal :
+écrit en mode 600, lisible par root seulement, jamais réaffiché. Les mails, l'agenda, les
+appareils de la maison, WhatsApp et toutes les autres fonctions s'ajoutent ensuite, comme
+dans [setup.md](setup.md#ensuite-ajoutez-ce-que-vous-voulez) (`sudo lineup setup
+--terminal`, choisissez **add**).
+
+**Comment elle reste à vous** ([la conception](../design/one-click-deploy.md#the-setup-page)) :
+
+- **Un code d'installation la verrouille.** Le serveur ne garde que l'empreinte SHA-256 du
+  code et compare en temps constant. Les mauvais essais ralentissent une adresse (cinq par
+  minute, puis une attente qui grandit, vingt en tout), et beaucoup d'essais venus de
+  partout font attendre les mauvais essais dix minutes ; le bon code passe toujours et
+  n'est jamais effacé par de mauvais essais, donc personne ne peut gâcher votre
+  installation en devinant. Il est créé sur le serveur à son premier démarrage
+  (15 caractères, environ 73 bits) et affiché là seulement : la sortie de l'installation,
+  la console, `sudo lineup setup-code` (un fichier lisible par root seulement). Ou il est
+  créé dans votre navigateur, comme ci-dessus.
+- **Une heure**, à partir du premier démarrage de la page, pour la déverrouiller.
+- **Une session, une fois.** Le bon code ouvre une session, dans le navigateur qui l'a
+  tapé, et il est effacé : il n'ouvre rien d'autre, pas même un second onglet ailleurs (un
+  rechargement dans le même navigateur continue). La session dure une heure ; une fois vos
+  réponses envoyées, vous avez 30 minutes pour associer l'app, puis la page se ferme. Quand
+  vous appuyez sur **J'ai fini** (ou à la fin de l'un ou l'autre délai), `/setup`
+  disparaît pour de bon et son conteneur est supprimé.
+- **Root ne lui fait pas confiance.** La page tourne sous son propre utilisateur, sans
+  privilèges, et écrit dans un seul dossier ; root y prend ses réponses une fois, seulement
+  sous forme d'un simple fichier de cet utilisateur, vérifie chaque clé et chaque valeur
+  dans une courte liste, et écrit `.env` lui-même, avec le jeton d'API de l'agent qu'il
+  crée. Root crée aussi le code d'association de l'app et ne donne à la page que son lien :
+  la page n'a jamais le jeton. Rien de ce qu'elle écrit ne peut changer quels conteneurs
+  tournent ni comment, ni changer les réponses une fois prises
+  ([pourquoi](../design/one-click-deploy.md#root-does-not-trust-the-page)).
+- **HTTPS dès le premier démarrage**, par Caddy
+  ([compose/deploy.yml](../../compose/deploy.yml), [deploy/Caddyfile](../../deploy/Caddyfile)) :
+  sans nom de domaine, Let's Encrypt donne à l'adresse IP du serveur un certificat de six
+  jours, renouvelé par Caddy. Le premier prend une minute ou deux : d'ici là, le navigateur
+  ne peut pas se connecter.
+- **Ses propres règles** : elle ne charge rien d'ailleurs, n'exécute aucun script en ligne,
+  ne peut pas être mise dans un cadre, n'accepte d'écritures que d'elle-même (un cookie de
+  session et un jeton CSRF à chaque fois), et ne journalise aucune requête. Rien de ce qui
+  est tapé dessus n'apparaît jamais dans un journal ; la seule ligne qui contient un secret
+  est le code d'installation créé sur le serveur, exprès, pour qui contrôle le serveur.
+
+**Fermée ?** Après l'heure : `sudo lineup setup --new-code`, ou redémarrez le serveur
+depuis le panneau de l'hébergeur et lisez le nouveau code sur sa console.
+
+**Un nom plutôt qu'une adresse IP** : faites pointer un enregistrement DNS vers le serveur,
+et mettez `LINEUP_ADDRESS=<le nom>` dans la cloud config (ou dans
+`/etc/lineup/lineup.conf`, puis `sudo lineup setup`). Un serveur derrière une box à la
+maison a une adresse privée qu'aucun certificat public ne peut nommer : donnez-lui un nom,
+ou suivez plutôt [setup.md](setup.md).
+
+## Ce qu'elle fait
+
+[deploy/install.sh](../../deploy/install.sh), dans l'ordre ; relancé, il ne change rien de
+ce qui est déjà là :
+
+1. S'arrête s'il ne tourne pas en root sur Debian ou Ubuntu.
+2. Installe `curl`, `git`, `python3` et les certificats s'il en manque un.
+3. Installe Docker avec le script de Docker lui-même ([get.docker.com](https://get.docker.com)),
+   si `docker compose` n'est pas encore là, depuis un dossier temporaire à lui.
+4. Ajoute un fichier de swap de 2 Go sur un serveur avec moins de 3,5 Go de mémoire et
+   sans swap.
+5. Clone le code dans `/opt/lineup` (`main`, ou la version que vous indiquez).
+6. Trouve l'adresse du serveur (celle avec laquelle il sort), sauf si vous en avez donné
+   une.
+7. Installe la commande `lineup` (`/usr/local/bin/lineup`), un message à la connexion tant
+   que l'installation n'est pas finie, `lineup.service`, qui démarre Lineup à chaque
+   démarrage, et `lineup-apply.path`, qui prend les réponses de la page d'installation.
+8. Ouvre la page d'installation : Caddy et la page, dans un simple conteneur Python avec le
+   code monté en lecture seule, pour qu'elle s'ouvre en quelques secondes pendant que
+   l'image de l'agent se construit plus tard.
+
+Quand la page a les réponses, `lineup apply` les met dans `/opt/lineup/.env`, construit
+l'agent et le démarre derrière le même Caddy ; quand l'installation est finie, il supprime
+la page.
+
+Rien d'autre n'est changé : aucun utilisateur ajouté, aucune règle de pare-feu, aucun
+réglage SSH.
+
+Les réglages, dans l'environnement ou dans `/etc/lineup/install.env` :
+
+| Réglage | Par défaut | |
+|---|---|---|
+| `LINEUP_DIR` | `/opt/lineup` | Où vont le code et `.env`. |
+| `LINEUP_REF` | `main` | Une branche ou une version (`v1.2.3`). |
+| `LINEUP_REPO` | celui du projet | Votre propre copie du dépôt. |
+| `LINEUP_SWAP` | `2G` | La taille du fichier de swap ; `0` pour aucun. |
+| `LINEUP_ADDRESS` | son IPv4 | Le nom ou l'adresse IP pour lesquels sont le certificat et la page. |
+| `LINEUP_SETUP_HASH` | aucun | L'empreinte SHA-256 d'un secret d'installation créé ailleurs ; aucun : un code créé sur le serveur. |
+| `ACME_CA` | Let's Encrypt | Un autre annuaire ACME (une autorité de test). |
+
+## La commande lineup
+
+En root (`sudo lineup ...`) :
+
+| Commande | Fait |
+|---|---|
+| `lineup setup` | Ouvre la page d'installation pour une heure (ou dit que c'est déjà installé). |
+| `lineup setup --new-code` | La même chose avec un nouveau code : l'ancien ne marche plus, ses essais et son heure sont oubliés. |
+| `lineup setup-code` | Le code créé sur ce serveur, tant que la page est ouverte. |
+| `lineup setup-close` | Ferme la page d'installation tout de suite ; fait tout seul 30 minutes après l'envoi de vos réponses. |
+| `lineup setup --reopen` | Sur un serveur déjà installé : la page à nouveau, depuis le début, avec un nouveau code ; le `.env` actuel est mis de côté sous `.env.before-reopen-<date>`. La seule façon de faire prendre les réponses de la page une seconde fois. |
+| `lineup setup --terminal` | Les questions de [setup.md](setup.md) ici à la place (`scripts/setup.py`), puis construit et démarre l'agent. Relancé : ajouter des fonctions, ou tout recommencer. |
+| `lineup status` | Ce qui tourne, et si l'agent répond. |
+| `lineup logs` | Le journal de l'agent, au fil de l'eau (Ctrl-C pour arrêter). |
+| `lineup start`, `lineup stop` | Le démarrer ou l'arrêter. |
+| `lineup update` | Récupère le code le plus récent de la branche, reconstruit, redémarre. Sur une version, `git -C /opt/lineup checkout v1.2.3` d'abord. |
+
+Tout le reste marche comme dans [setup.md](setup.md) : `cd /opt/lineup` puis
+`scripts/dc`, `python3 scripts/setup.py`, les commandes de la documentation.
+
+**Au démarrage**, `lineup.service` lance `lineup start --boot` dès que Docker tourne : les
+conteneurs reviennent ; un serveur pas encore installé rouvre sa page, avec un nouveau code
+sur sa console.
+
+**Pour le retirer** : `sudo lineup stop`, `sudo systemctl disable lineup.service
+lineup-apply.path`, puis supprimez `/opt/lineup`, `/etc/lineup`, `/var/lib/lineup`,
+`/usr/local/bin/lineup`, `/etc/systemd/system/lineup*` et `/etc/update-motd.d/99-lineup`.
+Les données restent dans les volumes de Docker (`docker volume ls`) jusqu'à ce que vous
+les supprimiez.
+
+## Testé
+
+**Le 2026-12-08**, dans un Ubuntu 24.04 (arm64) tout neuf avec systemd comme premier
+processus, un conteneur privilégié sur un Mac jouant le rôle d'un nouveau serveur :
+
+- L'installation lancée comme une cloud config la lance (sans terminal), puis
+  `lineup setup --terminal` rempli (un faux serveur de modèle sur la machine, aucun
+  fournisseur de modèle appelé) : l'agent construit, démarré, répondant à `/health` et à
+  un `/v1/ask` ; après un redémarrage, il est revenu tout seul.
+- L'installation avec `LINEUP_SETUP_HASH` et `ACME_CA` pointant vers
+  [Pebble](https://github.com/letsencrypt/pebble), l'autorité de test de Let's Encrypt,
+  sur le même réseau : Caddy a obtenu un certificat de six jours pour l'adresse IP nue du
+  serveur (le profil `shortlived`) et a servi la page avec. Chromium, par un proxy sur ce
+  réseau, a ouvert `/setup#<secret>` et passé chaque étape ; l'agent a été construit et
+  démarré par `lineup-apply.path`, le QR code a montré un lien d'association créé par root,
+  et **J'ai fini** a supprimé la page. Puis, en root sur le serveur : `.env` en mode 600
+  avec le jeton créé par root, `status/` en `root:10001` 750 ; un second `apply.env` déposé
+  sous l'utilisateur de la page a été refusé et journalisé, `.env` inchangé ; la minuterie
+  de fermeture était posée ; un code d'association demandé après la fenêtre a été refusé ;
+  `lineup setup-close` n'a laissé aucun `drop/` ; `/setup` a répondu 404. Puis un
+  redémarrage, et l'agent a de nouveau répondu.
+- Les règles de la page (le code, les essais, l'heure, CSRF, l'usage unique, rien laissé
+  ouvert, rien de tapé dans un journal) par `tests/test_setup_web.py`, et ses QR codes
+  comparés à la bibliothèque `qrcode`.
+
+Pas fait : la vraie cloud-init d'un hébergeur, Let's Encrypt lui-même (Pebble le remplace ;
+faire confiance au HTTPS de Pebble a été la seule ligne ajoutée au Caddyfile pour le test),
+Debian, une machine de moins de 3,5 Go, `lineup update`, un téléphone scannant le QR code
+dans l'app Lineup.

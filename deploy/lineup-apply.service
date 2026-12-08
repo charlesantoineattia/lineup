@@ -1,0 +1,10 @@
+# Started by lineup-apply.path.
+[Unit]
+Description=Lineup: apply what the setup page wrote
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lineup apply
+TimeoutStartSec=45min

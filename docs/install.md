@@ -1,9 +1,10 @@
 # Install on a server, in one command
 
 For a new server rented at a hosting company, or any computer running Debian or Ubuntu:
-one command, or one block pasted when the server is made, installs Docker and Lineup and
-starts it at every boot. The questions that follow are the same as in
-[setup.md](setup.md); everything it does can be done by hand from there.
+one command, or one block pasted when the server is made, installs Docker and Lineup,
+opens a setup page in your browser for the questions, and starts Lineup at every boot.
+The questions are the same as in [setup.md](setup.md); everything this does can be done
+by hand from there.
 
 ## What you need
 
@@ -14,6 +15,8 @@ starts it at every boot. The questions that follow are the same as in
   browser, the knowledge base). With less than 3.5 GB and no swap, the install adds a 2 GB
   swap file, which the first build needs.
 - **20 GB of disk.**
+- **Ports 80 and 443** open to the server (the provider's firewall, if you use one), for
+  its HTTPS certificate and the page; and 22 for SSH.
 - An API key for the model you choose (step 2 of [setup.md](setup.md#2-the-model)), or
   your Claude subscription's token, or a local model.
 
@@ -25,18 +28,18 @@ Log in to the server (`ssh root@<its address>`, or the provider's web console) a
 curl -fsSL https://raw.githubusercontent.com/robinalexandre/lineup/main/deploy/install.sh | sudo sh
 ```
 
-It installs what is missing, then asks the questions right away. When they are answered
-it builds the agent (a few minutes the first time) and starts it:
+It installs what is missing, then opens the setup page and says where, with its code:
 
 ```
 lineup: installing Docker, from Docker's own script (get.docker.com)
 lineup: fetching the code (main) into /opt/lineup
 lineup: installed. One step is left, the questions: a name, the AI model, where you live, how
 lineup: you talk to it. They write /opt/lineup/.env, readable by root only.
-lineup: starting them now (Ctrl-C to stop; sudo lineup setup asks them again)
-...
-lineup: building and starting (the first build takes a few minutes)
-lineup: the agent answers.
+lineup: the setup page is open for an hour:  https://203.0.113.5/setup
+lineup: its setup code (typed on the page; also in  sudo lineup setup-code):  7KQ4M-XH2PT-9WRCA
+lineup: the browser may say the connection failed for a minute or two, while the address
+lineup: gets its certificate: reload then.
+lineup: or answer them in this terminal instead:  sudo lineup setup --terminal
 ```
 
 Rather read the script before running it? Download it, read it, then run it:
@@ -65,10 +68,76 @@ runcmd:
 ```
 
 The server installs everything by itself in a few minutes after its first start (its log
-is `/var/log/cloud-init-output.log`). Then log in once and run `sudo lineup setup`.
+is `/var/log/cloud-init-output.log`), then opens its setup page. Its code is on the
+server's console (the provider's panel has a console view), or with
+`sudo lineup setup-code`.
 
 The cloud config holds no secret, and must not: whatever runs on the server can read it
-back, and the provider keeps it.
+back, and the provider keeps it. What it may hold is `LINEUP_SETUP_HASH`, the SHA-256 of a
+setup secret made in your browser: useless to whoever reads it. Then the browser that made
+it opens `https://<the server>/setup#<the secret>` and you type nothing; what comes after
+`#` is never sent to a server, and the page takes it out of the address bar.
+
+## The setup page
+
+At `https://<the server's address>/setup`, in English or French, phone or computer:
+
+1. **You**: the assistant's name, your first name, its language, your time zone.
+2. **The AI**: an API key (Anthropic, OpenAI, Mistral, Gemini, Groq, OpenRouter, with a
+   link to where each is made), your **Claude subscription** (run `claude setup-token` on
+   a computer with a browser and paste the token, as in the terminal), a model on the
+   server with Ollama, or any OpenAI-compatible server.
+3. **Home**: your town, looked up with Open-Meteo for the weather and travel times.
+4. **The app**: the Lineup app is the way to talk to it; guides, food journal and
+   location are switched on here; Telegram as well, if you want it.
+5. **Pair**: once the agent is built and answers, a QR code to scan with the Lineup app
+   (a pairing code valid ten minutes, once), and a button for Lineup on the web.
+
+The answers go through the terminal wizard's own steps (`scripts/setup.py`), so `.env` is
+the same as if you had answered in a terminal: written mode 600, readable by root only,
+never shown back. Mail, calendar, home devices, WhatsApp and every other feature are added
+afterwards, as in [setup.md](setup.md#then-add-what-you-want) (`sudo lineup setup
+--terminal`, choose **add**).
+
+**How it is kept yours** ([the design](design/one-click-deploy.md#the-setup-page)):
+
+- **A setup code locks it.** The server keeps only the code's SHA-256 and compares in
+  constant time. Wrong tries slow an address down (five a minute, then a growing wait,
+  twenty in all), and many from everywhere make wrong tries wait ten minutes; the right
+  code always gets in and is never deleted by wrong ones, so nobody can spoil your setup
+  by guessing. It is made on the server at its first start (15 characters, about 73 bits) and
+  shown only there: the install's output, the console, `sudo lineup setup-code` (a file
+  readable by root only). Or it is made in your browser, as above.
+- **An hour**, from the page's first start, to unlock it.
+- **One session, once.** The right code opens one session, in the browser that typed it,
+  and is deleted: it opens nothing else, not even a second tab elsewhere (a reload in the
+  same browser carries on). The session lasts an hour; once your answers are in, you have
+  30 minutes to pair the app, then the page closes. Once you press **I'm done** (or at the
+  end of either), `/setup` is gone for good and its container removed.
+- **Root does not trust it.** The page runs as its own user, without privileges, and
+  writes into one folder; root takes its answers from there once, only as a plain file of
+  that user, checks every key and value against a short list, and writes `.env` itself,
+  with the agent's API token it makes. Root also mints the app's pairing code and gives
+  the page only its link: the page never holds the token. Nothing it writes can change
+  which containers run or how, nor change the answers once taken
+  ([why](design/one-click-deploy.md#root-does-not-trust-the-page)).
+- **HTTPS from the first boot**, by Caddy ([compose/deploy.yml](../compose/deploy.yml),
+  [deploy/Caddyfile](../deploy/Caddyfile)): with no domain name, Let's Encrypt gives the
+  server's IP address a certificate of six days, renewed by Caddy. The first one takes a
+  minute or two: until then the browser can't connect.
+- **Its own rules**: it loads nothing from elsewhere, runs no inline script, can't be put
+  in a frame, takes writes only from itself (a session cookie and a CSRF token on each),
+  and logs no request. Nothing typed on it ever appears in a log; the only line that
+  carries a secret is the setup code made on the server, on purpose, for whoever controls
+  the server.
+
+**Closed?** After the hour: `sudo lineup setup --new-code`, or
+restart the server from the provider's panel and read the new code on its console.
+
+**A name instead of an IP address**: point a DNS record to the server, and set
+`LINEUP_ADDRESS=<the name>` in the cloud config (or `/etc/lineup/lineup.conf`, then
+`sudo lineup setup`). A server behind a home router has a private address that no public
+certificate can name: give it a name, or use [setup.md](setup.md) instead.
 
 ## What it does
 
@@ -78,17 +147,20 @@ already there:
 1. Stops unless it runs as root on Debian or Ubuntu.
 2. Installs `curl`, `git`, `python3` and the certificates if one is missing.
 3. Installs Docker with Docker's own script ([get.docker.com](https://get.docker.com)), if
-   `docker compose` is not there yet.
+   `docker compose` is not there yet, from a temporary folder of its own.
 4. Adds a 2 GB swap file on a server with less than 3.5 GB of memory and no swap.
 5. Clones the code into `/opt/lineup` (`main`, or the release you name).
-6. Installs the `lineup` command (`/usr/local/bin/lineup`), a message at login while setup
-   is not done, and `lineup.service`, which starts Lineup at every boot.
-7. From a terminal, asks the questions (`lineup setup`); from a cloud config, waits for
-   you to run it.
+6. Finds the server's address (the one it goes out with), unless you gave one.
+7. Installs the `lineup` command (`/usr/local/bin/lineup`), a message at login while setup
+   is not done, `lineup.service`, which starts Lineup at every boot, and
+   `lineup-apply.path`, which takes the setup page's answers.
+8. Opens the setup page: Caddy and the page, in a plain Python container with the code
+   mounted read-only, so it opens in seconds while the agent's image is built later.
 
-Nothing else is changed: no user is added, no firewall rule, no SSH setting. The
-provider's firewall, if you use one, needs port 22 for SSH, and ports 80 and 443 only if
-you reach the agent through Caddy ([setup.md, step 4](setup.md#4-reaching-the-agent)).
+When the page has the answers, `lineup apply` moves them to `/opt/lineup/.env`, builds the
+agent and starts it behind the same Caddy; when setup is done it removes the page.
+
+Nothing else is changed: no user is added, no firewall rule, no SSH setting.
 
 Settings, in the environment or in `/etc/lineup/install.env`:
 
@@ -98,6 +170,9 @@ Settings, in the environment or in `/etc/lineup/install.env`:
 | `LINEUP_REF` | `main` | A branch or a release tag (`v1.2.3`). |
 | `LINEUP_REPO` | the project's | Your own copy of the repository. |
 | `LINEUP_SWAP` | `2G` | The swap file's size; `0` for none. |
+| `LINEUP_ADDRESS` | its own IPv4 | The name or IP address the certificate and the page are for. |
+| `LINEUP_SETUP_HASH` | none | The SHA-256 of a setup secret made elsewhere; none: a code made on the server. |
+| `ACME_CA` | Let's Encrypt | Another ACME directory (a test CA). |
 
 ## The lineup command
 
@@ -105,7 +180,12 @@ Run as root (`sudo lineup ...`):
 
 | Command | Does |
 |---|---|
-| `lineup setup` | The questions of [setup.md](setup.md) (`scripts/setup.py`), which write `/opt/lineup/.env`; then it builds and starts the agent. Run again: add features, or start over. |
+| `lineup setup` | Opens the setup page for an hour (or says it is already set up). |
+| `lineup setup --new-code` | The same with a new code: the last one is dead, its tries and its hour forgotten. |
+| `lineup setup-code` | The code made on this server, while the page is open. |
+| `lineup setup-close` | Closes the setup page now; done by itself 30 minutes after your answers are in. |
+| `lineup setup --reopen` | On a server already set up: the page again, from the start, with a new code; the current `.env` is kept aside as `.env.before-reopen-<date>`. The only way the page's answers are taken a second time. |
+| `lineup setup --terminal` | The questions of [setup.md](setup.md) here instead (`scripts/setup.py`), then builds and starts the agent. Run again: add features, or start over. |
 | `lineup status` | What runs, and whether the agent answers. |
 | `lineup logs` | The agent's log, as it goes (Ctrl-C to stop). |
 | `lineup start`, `lineup stop` | Start or stop it. |
@@ -115,20 +195,37 @@ Everything else works as in [setup.md](setup.md): `cd /opt/lineup` and use `scri
 `python3 scripts/setup.py`, the docs' commands.
 
 **At boot**, `lineup.service` runs `lineup start --boot` once Docker runs: the containers
-come back, and a server not set up yet says so on its console.
+come back; a server not set up yet opens its page again, with a new code on its console.
 
-**To remove it**: `sudo lineup stop`, `sudo systemctl disable lineup.service`, then
-delete `/opt/lineup`, `/etc/lineup`, `/usr/local/bin/lineup`,
-`/etc/systemd/system/lineup.service` and `/etc/update-motd.d/99-lineup`. The data stays
-in Docker's volumes (`docker volume ls`) until you remove them.
+**To remove it**: `sudo lineup stop`, `sudo systemctl disable lineup.service
+lineup-apply.path`, then delete `/opt/lineup`, `/etc/lineup`, `/var/lib/lineup`,
+`/usr/local/bin/lineup`, `/etc/systemd/system/lineup*` and `/etc/update-motd.d/99-lineup`.
+The data stays in Docker's volumes (`docker volume ls`) until you remove them.
 
 ## Tested
 
 **On 2026-12-08**, in a fresh Ubuntu 24.04 (arm64) with systemd as its first process, a
-privileged container on a Mac standing in for a new server: the install run as a cloud
-config runs it (no terminal), from Docker's install to the message asking for
-`sudo lineup setup`; `lineup setup` answered (a stub model server on the machine, no
-model provider called); the agent built, started and answering `/health` and one
-`/v1/ask`; then the machine restarted, and `lineup.service` brought the agent back,
-answering again with nothing typed. Not run: a provider's real cloud-init, Debian, a
-machine with less than 3.5 GB (the swap file), `lineup update`.
+privileged container on a Mac standing in for a new server:
+
+- The install run as a cloud config runs it (no terminal), then `lineup setup --terminal`
+  answered (a stub model server on the machine, no model provider called): the agent
+  built, started, answering `/health` and one `/v1/ask`; after a restart it came back by
+  itself.
+- The install with `LINEUP_SETUP_HASH` and `ACME_CA` pointing to
+  [Pebble](https://github.com/letsencrypt/pebble), Let's Encrypt's test CA, on the same
+  network: Caddy got a six-day certificate for the server's bare IP address (the
+  `shortlived` profile) and served the page with it. Chromium, through a proxy on that
+  network, opened `/setup#<secret>` and went through every step; the agent was built and
+  started by `lineup-apply.path`, the QR code showed a pairing link root minted, and
+  **I'm done** removed the page. Then, as root on the server: `.env` mode 600 with root's
+  own token, `status/` `root:10001` 750; a second `apply.env` dropped as the page's user
+  was refused and logged, `.env` unchanged; the closing timer was set; a pairing code asked
+  after the window was refused; `lineup setup-close` left no `drop/`; `/setup` answered
+  404. Then a restart, and the agent answered again.
+- The page's rules (the code, the tries, the hour, CSRF, one-time use, nothing left open,
+  nothing typed in a log) by `tests/test_setup_web.py`, and its QR codes against the
+  `qrcode` library.
+
+Not run: a provider's real cloud-init, Let's Encrypt itself (Pebble stands in; the trust
+of Pebble's own HTTPS was the one line added to the Caddyfile for the test), Debian, a
+machine under 3.5 GB, `lineup update`, a phone scanning the QR code into the Lineup app.

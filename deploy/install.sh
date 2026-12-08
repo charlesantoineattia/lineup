@@ -12,6 +12,10 @@
 #   LINEUP_REF    the branch or release tag to check out (main)
 #   LINEUP_SWAP   the swap file made on a machine with less than 3.5 GB of memory and no
 #                 swap, for the first build (2G; 0: none)
+#   LINEUP_ADDRESS     the server's address for HTTPS, a name or an IP (its own public IPv4)
+#   LINEUP_SETUP_HASH  the SHA-256 of a setup secret made in the user's browser (the site's
+#                      cloud config); without it the server makes a code and shows it here
+#   ACME_CA            another ACME directory than Let's Encrypt's (a test CA)
 set -eu
 
 say() { printf '%s\n' "lineup: $*"; }
@@ -19,13 +23,23 @@ fail() { printf '%s\n' "lineup: $*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || fail "run this as root (sudo sh install.sh)."
 if [ -r /etc/lineup/install.env ]; then
-  # Only the settings above: the file is the cloud config's, written as root.
-  eval "$(grep -E '^LINEUP_(DIR|REPO|REF|SWAP)=[A-Za-z0-9_./:@+-]*$' /etc/lineup/install.env)"
+  # Only the settings above, in a plain form: the file is the cloud config's.
+  eval "$(grep -E '^(LINEUP_(DIR|REPO|REF|SWAP|ADDRESS|SETUP_HASH)|ACME_CA)=[A-Za-z0-9_./:@+-]*$' \
+    /etc/lineup/install.env)"
 fi
 LINEUP_DIR=${LINEUP_DIR:-/opt/lineup}
 LINEUP_REPO=${LINEUP_REPO:-https://github.com/robinalexandre/lineup.git}
 LINEUP_REF=${LINEUP_REF:-main}
 LINEUP_SWAP=${LINEUP_SWAP:-2G}
+LINEUP_ADDRESS=${LINEUP_ADDRESS:-}
+LINEUP_SETUP_HASH=${LINEUP_SETUP_HASH:-}
+ACME_CA=${ACME_CA:-}
+case "$LINEUP_SETUP_HASH" in
+  "" | [0-9a-f]*) ;;
+  *) fail "LINEUP_SETUP_HASH is a SHA-256 in hexadecimal" ;;
+esac
+[ -z "$LINEUP_SETUP_HASH" ] || [ "${#LINEUP_SETUP_HASH}" = 64 ] \
+  || fail "LINEUP_SETUP_HASH is a SHA-256 in hexadecimal (64 characters)"
 
 # shellcheck disable=SC1091
 . /etc/os-release 2>/dev/null || fail "no /etc/os-release: this script knows Debian and Ubuntu."
@@ -82,17 +96,33 @@ else
   git clone --quiet --branch "$LINEUP_REF" "$LINEUP_REPO" "$LINEUP_DIR"
 fi
 
+if [ -z "$LINEUP_ADDRESS" ]; then
+  # The address this server goes out with (no packet is sent to find it).
+  LINEUP_ADDRESS=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+  case "$LINEUP_ADDRESS" in
+    "") say "no address found: set LINEUP_ADDRESS in /etc/lineup/lineup.conf (a name or an IP)" ;;
+    10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].* | 100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].*)
+      say "this server's address, $LINEUP_ADDRESS, is private: no public certificate can name"
+      say "it. Give a name pointing here instead: LINEUP_ADDRESS in /etc/lineup/lineup.conf." ;;
+  esac
+fi
+
 mkdir -p /etc/lineup
 umask 022
 cat >/etc/lineup/lineup.conf <<EOF
 # Written by deploy/install.sh: where Lineup is, read by the lineup command.
 LINEUP_DIR=$LINEUP_DIR
+LINEUP_ADDRESS=$LINEUP_ADDRESS
+ACME_CA=$ACME_CA
 EOF
 ln -sf "$LINEUP_DIR/deploy/lineup" /usr/local/bin/lineup
-install -m 644 "$LINEUP_DIR/deploy/lineup.service" /etc/systemd/system/lineup.service
+for unit in lineup.service lineup-apply.path lineup-apply.service; do
+  install -m 644 "$LINEUP_DIR/deploy/$unit" "/etc/systemd/system/$unit"
+done
 install -m 755 "$LINEUP_DIR/deploy/motd.sh" /etc/update-motd.d/99-lineup 2>/dev/null || true
 systemctl daemon-reload
 systemctl enable lineup.service >/dev/null 2>&1
+systemctl enable --now lineup-apply.path >/dev/null 2>&1
 
 if lineup configured; then
   say "already set up: starting it"
@@ -103,8 +133,13 @@ fi
 
 say "installed. One step is left, the questions: a name, the AI model, where you live, how"
 say "you talk to it. They write $LINEUP_DIR/.env, readable by root only."
-if [ -t 1 ] && { : </dev/tty; } 2>/dev/null; then
-  say "starting them now (Ctrl-C to stop; sudo lineup setup asks them again)"
-  exec lineup setup </dev/tty
+if [ -n "$LINEUP_SETUP_HASH" ] && [ ! -e /var/lib/lineup/setup/drop/state.json ]; then
+  # The secret stays in the user's browser; only its hash comes here, in root's folder,
+  # which the page only reads (at its first start).
+  install -d -m 755 /var/lib/lineup/setup
+  install -d -m 750 -o root -g 10001 /var/lib/lineup/setup/status
+  printf '%s\n' "$LINEUP_SETUP_HASH" >/var/lib/lineup/setup/status/given.sha256
+  chmod 644 /var/lib/lineup/setup/status/given.sha256
 fi
-say "log in to this server and run:  sudo lineup setup"
+lineup setup
+say "or answer them in this terminal instead:  sudo lineup setup --terminal"

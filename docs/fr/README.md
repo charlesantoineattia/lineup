@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: 4731e12f1d01520bd5e5c87f5bd0a4500c2cbd1c6a2fe84aea8c2728e7d666e7
+source-sha256: 60dfe9829777376296e8ac518a8e25d8152019df868a593ab623e90a34ab7e1a
 ---
 
 # Lineup
@@ -63,11 +63,12 @@ fournisseur de modèle que vous choisissez voit vos questions et ce que Lineup l
 répondre, comme avec n'importe quel assistant d'IA ; avec un modèle local, rien ne sort du
 tout. La liste complète : [ce qui sort de mon serveur](faq.md#quest-ce-qui-sort-de-mon-serveur-).
 
-À venir, pour que personne n'ait besoin d'un terminal : un bouton qui crée le serveur dans
-votre propre compte chez un hébergeur, avec une page de configuration dans le navigateur,
-puis une installation en un clic sur les serveurs de la maison (Umbrel, CasaOS, Synology,
-Home Assistant). Rien de cela n'existe encore ; le plan est dans
-[docs/design/one-click-deploy.md](../design/one-click-deploy.md).
+Pas besoin de terminal sur un nouveau serveur : collez un bloc dans le formulaire de
+l'hébergeur en le créant, puis répondez à quelques questions sur sa propre page
+d'installation, dans votre navigateur ([docs/install.md](../install.md)). À venir : un
+bouton qui crée le serveur dans votre propre compte DigitalOcean, puis une installation en
+un clic sur les serveurs de la maison (Umbrel, CasaOS, Synology, Home Assistant) ; le plan
+est dans [docs/design/one-click-deploy.md](../design/one-click-deploy.md).
 
 ## Démarrage rapide
 

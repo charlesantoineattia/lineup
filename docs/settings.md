@@ -91,7 +91,9 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | Setting | Default | What it does |
 |---|---|---|
 | `AGENT_BIND` | `127.0.0.1` | `0.0.0.0` opens port 8000 to the home network, in plain HTTP. |
-| `AGENT_DOMAIN` | unset | The agent's domain name, with `compose/caddy.yml` or `compose/traefik.yml`. |
+| `AGENT_DOMAIN` | unset | The agent's domain name, with `compose/caddy.yml` or `compose/traefik.yml`; with `compose/deploy.yml` ([install.md](install.md)) a name or an IP address. |
+| `ACME_CA` | Let's Encrypt | `compose/deploy.yml`: the ACME directory Caddy gets its certificate from. |
+| `LINEUP_SETUP_STATE` | `/var/lib/lineup/setup` | `compose/deploy.yml`: the setup page's state on the server, gone once setup is done. |
 | `TRAEFIK_NETWORK`, `TRAEFIK_ENTRYPOINT`, `TRAEFIK_CERTRESOLVER` | `proxy`, `websecure`, `letsencrypt` | Your Traefik's Docker network, HTTPS entry point and certificate resolver. |
 | `TS_AUTHKEY`, `TS_HOSTNAME` | required, `home-agent` | Tailscale: an auth key and the node's name (`compose/tailscale.yml`). |
 | `TS_SERVE` | `serve` | `funnel`: a public address. `serve-browser`: also the remote browser's page, tailnet only. |

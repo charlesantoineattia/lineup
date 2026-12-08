@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Lineup setup</title>
+<link rel="stylesheet" href="/setup/setup.css">
+<script type="module" src="/setup/setup.js"></script>
+</head>
+<body>
+<header class="bar">
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Lineup</span>
+  <label class="lang"><span class="visually-hidden" data-t="language"></span>
+    <select id="ui-lang">
+      <option value="en">English</option>
+      <option value="fr">Français</option>
+    </select>
+  </label>
+</header>
+
+<main id="main">
+  <noscript><p class="card error">This page needs JavaScript. / Cette page a besoin de JavaScript.</p></noscript>
+
+  <ol class="steps" id="steps" hidden>
+    <li data-step="you" data-t="step_you"></li>
+    <li data-step="model" data-t="step_model"></li>
+    <li data-step="home" data-t="step_home"></li>
+    <li data-step="talk" data-t="step_talk"></li>
+    <li data-step="pair" data-t="step_pair"></li>
+  </ol>
+
+  <section class="card" id="loading">
+    <p data-t="loading"></p>
+  </section>
+
+  <section class="card" id="closed" hidden>
+    <h1 data-t="closed_title"></h1>
+    <p id="closed-text"></p>
+    <pre><code>sudo lineup setup --new-code</code></pre>
+    <p data-t="closed_reboot"></p>
+  </section>
+
+  <form class="card" id="unlock" hidden novalidate>
+    <h1 data-t="unlock_title"></h1>
+    <p data-t="unlock_text"></p>
+    <label for="code" data-t="unlock_label"></label>
+    <input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false"
+           inputmode="text" placeholder="XXXXX-XXXXX-XXXXX" required>
+    <p class="hint" data-t="unlock_hint"></p>
+    <p class="error" id="unlock-error" role="alert" hidden></p>
+    <button type="submit" class="primary" data-t="unlock_button"></button>
+  </form>
+
+  <form class="card" id="you" hidden novalidate>
+    <h1 data-t="you_title"></h1>
+    <p data-t="you_text"></p>
+    <label for="language" data-t="you_language"></label>
+    <select id="language" name="language">
+      <option value="en">English</option>
+      <option value="fr">Français</option>
+    </select>
+    <label for="assistant_name" data-t="you_assistant"></label>
+    <input id="assistant_name" name="assistant_name" maxlength="60" placeholder="Assistant" autocomplete="off">
+    <label for="user_name" data-t="you_name"></label>
+    <input id="user_name" name="user_name" maxlength="60" autocomplete="given-name">
+    <label for="timezone" data-t="you_timezone"></label>
+    <input id="timezone" name="timezone" maxlength="60" autocomplete="off" spellcheck="false">
+    <p class="hint" data-t="you_timezone_hint"></p>
+    <p class="error" id="you-error" role="alert" hidden></p>
+    <div class="nav"><button type="submit" class="primary" data-t="next"></button></div>
+  </form>
+
+  <form class="card" id="model" hidden novalidate>
+    <h1 data-t="model_title"></h1>
+    <p data-t="model_text"></p>
+    <fieldset>
+      <legend class="visually-hidden" data-t="model_title"></legend>
+      <div id="providers" class="choices"></div>
+    </fieldset>
+    <div id="model-subscription" hidden>
+      <p data-t="sub_text"></p>
+      <ol class="how">
+        <li data-t="sub_step1"></li>
+        <li data-t="sub_step2"></li>
+        <li data-t="sub_step3"></li>
+      </ol>
+      <label for="subscription_token" data-t="sub_token"></label>
+      <input id="subscription_token" type="password" autocomplete="off" spellcheck="false">
+      <p class="hint" data-t="sub_extra"></p>
+    </div>
+    <div id="model-url" hidden>
+      <label for="base_url" data-t="model_url"></label>
+      <input id="base_url" type="url" placeholder="https://models.example.com/v1" spellcheck="false">
+    </div>
+    <div id="model-key">
+      <label for="api_key" id="api-key-label" data-t="model_key"></label>
+      <input id="api_key" type="password" autocomplete="off" spellcheck="false">
+      <p class="hint"><a id="key-link" target="_blank" rel="noopener noreferrer" hidden data-t="model_key_link"></a></p>
+    </div>
+    <label for="model_name" id="model-name-label" data-t="model_name"></label>
+    <input id="model_name" maxlength="120" spellcheck="false" autocomplete="off">
+    <p class="hint" id="model-name-hint" data-t="model_name_hint"></p>
+    <p class="error" id="model-error" role="alert" hidden></p>
+    <div class="nav">
+      <button type="button" class="back" data-back="you" data-t="back"></button>
+      <button type="submit" class="primary" data-t="next"></button>
+    </div>
+  </form>
+
+  <form class="card" id="home" hidden novalidate>
+    <h1 data-t="home_title"></h1>
+    <p data-t="home_text"></p>
+    <label for="city" data-t="home_city"></label>
+    <div class="row">
+      <input id="city" maxlength="120" autocomplete="address-level2">
+      <button type="button" id="city-lookup" data-t="home_lookup"></button>
+    </div>
+    <p class="hint" data-t="home_hint"></p>
+    <p class="found" id="city-found" hidden></p>
+    <p class="error" id="city-error" role="alert" hidden></p>
+    <div class="nav">
+      <button type="button" class="back" data-back="model" data-t="back"></button>
+      <button type="submit" class="primary" data-t="next"></button>
+    </div>
+  </form>
+
+  <form class="card" id="talk" hidden novalidate>
+    <h1 data-t="talk_title"></h1>
+    <p data-t="talk_text"></p>
+    <label class="check"><input type="checkbox" id="guides" checked> <span data-t="talk_guides"></span></label>
+    <label class="check"><input type="checkbox" id="meals"> <span data-t="talk_meals"></span></label>
+    <label class="check"><input type="checkbox" id="location"> <span data-t="talk_location"></span></label>
+    <details id="telegram">
+      <summary data-t="tg_title"></summary>
+      <p data-t="tg_text"></p>
+      <label for="tg_token" data-t="tg_token"></label>
+      <input id="tg_token" type="password" autocomplete="off" spellcheck="false">
+      <p class="hint" data-t="tg_hint"></p>
+      <button type="button" id="tg-find" data-t="tg_find"></button>
+      <p class="found" id="tg-found" hidden></p>
+      <p class="error" id="tg-error" role="alert" hidden></p>
+    </details>
+    <p class="hint" data-t="talk_later"></p>
+    <p class="error" id="finish-error" role="alert" hidden></p>
+    <div class="nav">
+      <button type="button" class="back" data-back="home" data-t="back"></button>
+      <button type="submit" class="primary" id="finish" data-t="finish"></button>
+    </div>
+  </form>
+
+  <section class="card" id="wait" hidden aria-live="polite">
+    <h1 data-t="wait_title"></h1>
+    <p class="spinner" id="wait-text"></p>
+    <p class="hint" data-t="wait_hint"></p>
+  </section>
+
+  <section class="card" id="pair" hidden>
+    <h1 data-t="pair_title"></h1>
+    <p data-t="pair_text"></p>
+    <figure class="qr"><img id="qr" alt="" width="240" height="240"></figure>
+    <p class="hint" id="pair-expires"></p>
+    <p class="actions">
+      <a class="button" id="web-link" target="_blank" rel="noopener noreferrer" data-t="pair_web"></a>
+      <button type="button" id="pair-again" data-t="pair_again"></button>
+    </p>
+    <p data-t="pair_later"></p>
+    <div class="nav"><button type="button" class="primary" id="done" data-t="done"></button></div>
+  </section>
+
+  <section class="card" id="finished" hidden>
+    <h1 data-t="finished_title"></h1>
+    <p data-t="finished_text"></p>
+  </section>
+
+  <section class="card" id="failed" hidden>
+    <h1 data-t="failed_title"></h1>
+    <p data-t="failed_text"></p>
+    <pre><code>sudo lineup logs</code></pre>
+  </section>
+</main>
+<footer class="foot"><p data-t="footer"></p></footer>
+</body>
+</html>

@@ -193,9 +193,13 @@ set their own model key and wait for the user to type a mailbox password.
 ### The approach
 
 1. **Locked by a setup secret.** The page does nothing until it gets the secret, compared in
-   constant time with a hash kept in the data volume. Five wrong tries a minute per
-   address, twenty in all, then the secret is dead and a new one is needed. The secret is
-   spent the moment setup succeeds.
+   constant time with a hash kept in the data volume. Wrong tries slow an address down:
+   five a minute, then a wait that doubles up to two minutes, twenty in all for that
+   address (an IPv6 address counts by its /64) in that opening. A hundred wrong tries from
+   everywhere in ten minutes make wrong tries wait ten minutes; the right secret is checked
+   first and always gets in. None of it deletes the secret or locks the owner out:
+   otherwise anyone on the internet could kill a user's setup by guessing badly. The secret is spent the moment setup
+   succeeds.
 2. **Where the secret comes from, by path** (never shown on the page itself):
    - *Deploy page or OAuth (generic, DigitalOcean)*: the site's page makes a secret of 128
      random bits **in the user's browser** (Web Crypto), puts only its SHA-256 in the cloud
@@ -211,7 +215,7 @@ set their own model key and wait for the user to type a mailbox password.
      root only, the console and a `99-` MOTD on a VPS, as DigitalOcean's first-boot
      guidance has it ([marketplace-partners](https://github.com/digitalocean/marketplace-partners)).
      Typed by hand, it is five words from a list of 7,776 (about 64 bits): easier to copy
-     from a log than hex, and far beyond reach with twenty tries in all.
+     from a log than hex, and far beyond reach at a few hundred tries an hour.
 3. **HTTPS from the first boot.** Let's Encrypt issues certificates for an IP address since
    2026-01-15, with the six-day "shortlived" profile they require, by the http-01 or
    tls-alpn-01 challenge ([Let's Encrypt](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability));
@@ -236,6 +240,59 @@ set their own model key and wait for the user to type a mailbox password.
 6. **The page itself** follows the iCloud login page's rules: loads nothing from elsewhere,
    no inline script, can't be framed, posts only to itself, secrets typed into password
    fields and never echoed back, the secret and every field kept out of the access log.
+
+### Root does not trust the page
+
+As built (deploy/, scripts/setup_web.py): the page runs as uid 10001 in a container with
+no capability, a read-only file system and the code mounted read-only. It is the part
+facing the internet, so the host's root, which applies its answers, treats it as
+compromised:
+
+- **One folder it writes.** `/var/lib/lineup/setup` is root's; the page writes only in
+  `drop/` (its own uid) and reads root's `status/` (how the build goes, the hash given by
+  the cloud config) read-only. Root writes its status and log only in `status/`, so a link
+  left in `drop/` can't make root overwrite a file.
+- **Nothing copied, everything checked.** `deploy/setup_drop.py` reads `drop/apply.env`
+  only as a regular file, not a link (`O_NOFOLLOW`), one name, owned by uid 10001, under
+  64 KB. Each key must be one the page writes, each value in its form (an enum, a token
+  shape, plain text without `$`, quotes, backticks, backslashes or `#`); one out of place
+  refuses the file. The Compose files, the image's parts, the address and the public URL
+  are root's own: a key that could change what Docker runs (`COMPOSE_*`, `DOCKER_*`,
+  `AGENT_IMAGE`, `SYSTEM_PACKAGES`, a path, a port) is refused. Root then writes `.env`
+  itself, through a new file renamed into place.
+- **Taken once.** After the first answers, a mark in root's `status/` refuses any later
+  `apply.env` (logged, the file removed unread), as does a `.env` that holds a token; only
+  `lineup setup --reopen`, typed on the server, takes answers again.
+- **Root's secrets stay root's.** The agent's API token is made by root, never taken from
+  the page; root mints the app's pairing code with it and leaves only the code's link in
+  `status/pair.json` for the page to show. `status/` is `root:10001`, mode 750, and the
+  file 640: nobody else on the host reads it, and root deletes it once the page showed
+  it. A new code is asked for by a file in `drop/`, which root answers by minting one,
+  only within 30 minutes of the answers being taken (its marker's time) and ten times at
+  most. At the end of those 30 minutes a timer root set (`systemd-run`) runs
+  `lineup setup-close`: the page's container stops and `drop/` goes, whatever the page did;
+  a boot after that time does the same.
+- **The caller's own address.** The limits count tries per caller, so the address must
+  be the caller's: Caddy has a fixed address on a fixed subnet (`compose/deploy.yml`) and
+  sets `X-Forwarded-For` to the address it was reached from, overwriting what the caller
+  sent; the page (`--trust-proxy`) and the agent (`FORWARDED_ALLOW_IPS`) take that header
+  from Caddy's address only. Two callers get two budgets; a forged header changes
+  nothing. The agent's own port is published on `127.0.0.1` only (root mints pairing codes
+  through it), where a caller comes from Docker's gateway, never trusted.
+- **One reading of a line.** `.env` is split on `\n` only, everywhere (the page, root, the
+  wizard): `str.splitlines()` also breaks on `\x0b`, `\x0c`, `\x1c`-`\x1e`, `\x85`,
+  ` ` and ` `, so a value holding one could read as a second `KEY=` line to one
+  parser and not to another. Values must be printable, and root refuses a file on which
+  the two ways of splitting disagree.
+- **The secret opens one session, once.** The first right secret is deleted as it opens
+  a session, whose cookie (`__Host-`, `HttpOnly`, `Secure`, `SameSite=Strict`) lasts an
+  hour; once the answers are applied, 30 minutes to pair, then the page closes for good.
+  A page restarted after its secret was used, spent or out of time serves nothing: only
+  the owner opens it again, from the server (`sudo lineup setup --new-code`, or a
+  restart).
+
+What a compromised page can still do: write wrong answers within those forms (a wrong
+model key, a wrong town), which the owner sees and fixes; read the answers typed into it.
 
 ### What it asks
 
@@ -338,8 +395,8 @@ and "coming next" for the rest, never that a button works before it does.
    Content-Security-Policy. Allow it on that one page, or host the deploy page apart?
 4. **A Claude subscription in the page**: worth the work (running `claude setup-token` in
    the container), or API keys and local models only at first?
-5. **Is one hour the right window** for the setup page, and is twenty wrong tries in all
-   right before a new secret is needed?
+5. **Is one hour the right window** for the setup page, and are twenty wrong tries per
+   address and a ten-minute pause after a hundred from everywhere the right limits?
 6. **Support**: when a non-technical user is stuck on their own server, what does the
    project offer, given that it has no access by design? A diagnostic the user copies from
    the page (with secrets removed)?
