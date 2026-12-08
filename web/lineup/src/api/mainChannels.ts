@@ -5,6 +5,7 @@
  */
 
 import { queryOptions } from '@tanstack/react-query';
+import { language } from '../shared/i18n';
 import type { HubClient } from './client';
 
 export interface MainChannel {
@@ -29,14 +30,15 @@ export interface MainChannels {
 }
 
 export function mainChannelsQuery(client: HubClient) {
+  const lang = language();
   return queryOptions({
-    queryKey: ['main-channels'] as const,
-    queryFn: () => client.request<MainChannels>('/main-channels', { query: { lang: 'fr' } }),
+    queryKey: ['main-channels', lang] as const,
+    queryFn: () => client.request<MainChannels>('/main-channels', { query: { lang } }),
   });
 }
 
 export function setMainChannels(client: HubClient, main: string[]): Promise<MainChannels> {
-  return client.request<MainChannels>('/main-channels', { method: 'PUT', query: { lang: 'fr' }, body: { main } });
+  return client.request<MainChannels>('/main-channels', { method: 'PUT', query: { lang: language() }, body: { main } });
 }
 
 /** The channels with `id` turned on or off, in the hub's order. */

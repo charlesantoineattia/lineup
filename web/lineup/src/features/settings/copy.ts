@@ -351,6 +351,17 @@ const en: typeof fr = {
     notSetUp: 'It needs setting up on the server first.',
   },
 
+  mainChannels: {
+    title: 'Main chat',
+    get footer() {
+      return `${assistantName()} writes to you and asks its questions here. The first answer counts.`;
+    },
+    lastOne: 'At least one is needed.',
+    notConfigured: 'Not set up',
+    off: 'This hub doesn’t let you choose the main chat yet.',
+    refused: 'The hub refused this choice: at least one chat is needed, among those set up.',
+  },
+
   featureOff: {
     title: (label: string) => `“${label}” is off on your hub`,
     titleUnknown: 'This feature is off on your hub',
@@ -402,3 +413,4 @@ export const sentinelCopy = localized({ fr: fr.sentinel, en: en.sentinel });
 export const featuresCopy = localized({ fr: fr.features, en: en.features });
 export const featureOffCopy = localized({ fr: fr.featureOff, en: en.featureOff });
 export const approvalsCopy = localized({ fr: fr.approvals, en: en.approvals });
+export const mainChannelsCopy = localized({ fr: fr.mainChannels, en: en.mainChannels });

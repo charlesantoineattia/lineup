@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newsReadBatches } from '../../api/dev';
 import type { AttentionItem, Overview } from '../../api/overview';
 import { undoWindow } from '../../shared/staging';
+import { dataStrings, frenchLeft, inEnglish } from '../../test/english';
 import { clone, fixtures } from '../../test/fixtures';
 import { mockFetch, renderApp, signIn, type MockRoutes } from '../../test/renderApp';
 
@@ -167,6 +168,19 @@ describe('Nouveautés: marquer comme lu', () => {
     await screen.findByRole('region', { name: 'Nouveautés' });
     expect(titles()).toEqual([HANDOFF]);
     expect(within(news()).queryByRole('button', { name: 'Tout marquer lu' })).toBeNull();
+  });
+});
+
+describe('News: mark as read, in English', () => {
+  it('offers “Mark as read” and “Mark all as read”, and says so in its toast', async () => {
+    inEnglish();
+    hub();
+    const section = await screen.findByRole('region', { name: 'New' });
+    expect(within(section).getByRole('button', { name: 'Mark all as read' })).toBeInTheDocument();
+    const row = [...section.querySelectorAll('.row')].find((node) => node.querySelector('.row__title')?.textContent === MERGED) as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: 'Mark as read' }));
+    expect(toastText()).toContain('Marked as read');
+    expect(frenchLeft(section, dataStrings(fixtures.overview, RUN))).toEqual([]);
   });
 });
 

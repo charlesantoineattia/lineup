@@ -13,9 +13,8 @@ import { mainChannelsQuery, setMainChannels, withChannel, type MainChannel, type
 import { offers } from '../../shared/assistant';
 import { useToast } from '../../shared/toast';
 import { assistantErrorText, FormSection } from './AssistantParts';
-import { settingsCopy } from './copy';
+import { mainChannelsCopy as copy } from './copy';
 
-const copy = settingsCopy.mainChannels;
 
 export function mainChannelsErrorText(error: unknown): string {
   if (isHubError(error, 'invalid')) return copy.refused;

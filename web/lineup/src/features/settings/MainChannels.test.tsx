@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MainChannel, MainChannels } from '../../api/mainChannels';
 import { aboutStore } from '../../shared/assistant';
+import { dataStrings, frenchLeft, inEnglish } from '../../test/english';
 import { fixtures } from '../../test/fixtures';
 import { mockFetch, renderApp, signIn, type MockRoutes } from '../../test/renderApp';
 
@@ -129,5 +130,17 @@ describe('Réglages › Discussion principale', () => {
   it('shows a chat a later hub adds, with its own label', async () => {
     open(hubKeeping([channel('lineup', 'Lineup'), channel('signal', 'Signal', { main: false })]));
     expect(await screen.findByRole('switch', { name: 'Signal' })).not.toBeChecked();
+  });
+
+  it('speaks English, and asks the hub for its labels in English', async () => {
+    inEnglish();
+    const calls = open(hubKeeping(THREE));
+    expect(await screen.findByRole('heading', { name: 'Main chat' })).toBeInTheDocument();
+    expect(screen.getByText('Not set up')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'WhatsApp' }));
+    expect(await screen.findByText('At least one is needed.')).toBeInTheDocument();
+    const section = screen.getByRole('heading', { name: 'Main chat' }).closest('section') ?? document.body;
+    expect(frenchLeft(section, dataStrings(answer(THREE)))).toEqual([]);
+    expect(calls.find((c) => c.path.startsWith('/hub/v1/main-channels'))?.path).toContain('lang=en');
   });
 });

@@ -243,6 +243,13 @@ const en: typeof fr = {
     since: (elapsed: string) => `for ${elapsed}`,
   },
 
+  read: {
+    action: 'Mark as read',
+    all: 'Mark all as read',
+    toast: 'Marked as read',
+    allToast: 'News marked as read',
+  },
+
   empty: 'Nothing here yet.',
 
   hero: {

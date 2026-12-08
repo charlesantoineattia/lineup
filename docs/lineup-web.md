@@ -85,8 +85,9 @@ The app speaks French or English, every screen in both:
    browser's language, English when it is neither.
 
 Dates, times, numbers and lists follow the language and the browser's region ("26 Nov",
-"7:30 PM" in `en-US`, "19:30" in `en-GB`). The labels of Réglages › Fonctionnalités are
-asked in the same language (`GET /features?lang=`). What the hub and the user wrote
+"7:30 PM" in `en-US`, "19:30" in `en-GB`). The labels of Réglages › Fonctionnalités and
+Discussion principale are asked in the same language (`GET /features?lang=`,
+`GET /main-channels?lang=`). What the hub and the user wrote
 (reminders, notes, sessions, recipes, the assistant's replies) shows as it was written.
 
 ## Discussion
