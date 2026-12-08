@@ -505,6 +505,16 @@ def test_the_answers_write_the_env_the_terminal_wizard_writes(page):
     assert path.read_text().startswith("# Written by scripts/setup.py")
 
 
+@pytest.mark.parametrize("language", ["es", "zh"])
+def test_the_page_offers_the_languages_only_the_model_speaks(language):
+    env = web.build_env({**ANSWERS, "language": language}, address=ADDRESS)
+    assert env["LANGUAGE"] == language
+    html = (SCRIPTS / "setup_web" / "index.html").read_text()
+    assert f'<option value="{language}">' in html
+    with pytest.raises(web.BadAnswer):
+        web.build_env({**ANSWERS, "language": "de"}, address=ADDRESS)
+
+
 def test_next_everywhere_turns_on_the_groups_defaults():
     env = web.build_env({"model": {"provider": "anthropic", "api_key": API_KEY}}, address=ADDRESS)
     on = {k: v for k, v in env.items() if v in {"true", "false", "off", "small"}}

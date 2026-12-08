@@ -9,7 +9,7 @@ To add a language, copy the "en" entry and translate it.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -2336,5 +2336,38 @@ LANGUAGES: dict[str, Strings] = {
 }
 
 
+# Languages the assistant answers in although the code has no words of its own in them: the
+# model is told the language and given examples in it, the code's own messages stay English.
+MODEL_LANGUAGES: dict[str, Strings] = {
+    "es": replace(
+        LANGUAGES["en"],
+        name="Spanish",
+        briefing_phrases='"el resumen", "mi mañana", "mi día"',
+        recap_phrases='"el repaso", "mi tarde", "cierra el día"',
+        detail_offer='"¿Quieres los detalles de {spot}?"',
+        number_examples="8:20, 13 nudos, 1,5 m",
+        leave_example='"sal a las ocho y veinte"',
+        chat_detail_offer='"¿Quieres los detalles?"',
+        remember_phrases='"recuerda que", "ten en cuenta", "apunta que"',
+        when_examples='"sábado 28 nov. a las 9:00", "mañana a las 9:00", "hoy a las 14:30"',
+    ),
+    "zh": replace(
+        LANGUAGES["en"],
+        name="Simplified Chinese",
+        briefing_phrases="“早间简报”、“我的早上”、“我的一天”",
+        recap_phrases="“今日回顾”、“我的晚上”、“总结一下今天”",
+        detail_offer="“要看 {spot} 的详情吗？”",
+        number_examples="8:20、13 节、1.5 米",
+        leave_example="“八点二十出发”",
+        chat_detail_offer="“要看详情吗？”",
+        remember_phrases="“记住”、“别忘了”、“记一下我”",
+        when_examples="“11月28日周六 9:00”、“明天 9:00”、“今天 14:30”",
+    ),
+}
+
+# Every value LANGUAGE takes: the languages the code speaks, then those only the model does.
+SUPPORTED_LANGUAGES: tuple[str, ...] = (*LANGUAGES, *MODEL_LANGUAGES)
+
+
 def strings(language: str) -> Strings:
-    return LANGUAGES.get(language, LANGUAGES["en"])
+    return LANGUAGES.get(language) or MODEL_LANGUAGES.get(language) or LANGUAGES["en"]

@@ -106,6 +106,14 @@ def test_the_essential_path_alone_asks_little_and_writes_a_working_env(tmp_path,
     assert settings.llm_model == "claude-test" and settings.web_search_backend == "native"
 
 
+@pytest.mark.parametrize("language", ["es", "zh"])
+def test_the_wizard_takes_a_language_only_the_model_speaks(tmp_path, language):
+    answers = essentials(identity=["", "", "de", language, "UTC"], channels=("",))
+    env, output = run_with(tmp_path, answers, ["sk-secret"])
+    assert env["LANGUAGE"] == language
+    assert "en, fr, es, zh are supported" in output
+
+
 def test_setup_writes_env_without_printing_secrets(tmp_path):
     answers = essentials(
         identity=["Nova", "Sam", "fr", "Europe/Paris"],

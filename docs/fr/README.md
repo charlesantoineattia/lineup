@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: 93e9135815f362fc2f38c2da27047c9a8d8e66300aed9d30afd45adcf16e3304
+source-sha256: c87fceedb487f4e4f328f7e7f58917ffe74741f96527fad3980e5e3605c43aea
 ---
 
 # Lineup
@@ -277,7 +277,7 @@ plus courantes, [.env.example](../../.env.example) les liste toutes avec un comm
 | `LLM_BASE_URL` | celle du fournisseur | L'adresse d'un serveur compatible OpenAI. |
 | `ENGINE`, `CLAUDE_CODE_OAUTH_TOKEN` | `api`, vide | `subscription` : Claude répond sur votre forfait Claude ([docs/subscription.md](subscription.md)) ; `chatgpt-subscription` : ChatGPT sur votre forfait ChatGPT par Codex ([docs/chatgpt-subscription.md](chatgpt-subscription.md)). |
 | `ASSISTANT_NAME`, `USER_NAME` | `Assistant`, vide | Comment il s'appelle, et comment il vous appelle. |
-| `LANGUAGE`, `TIMEZONE` | `en`, `UTC` | `en` ou `fr` ; un fuseau horaire IANA. |
+| `LANGUAGE`, `TIMEZONE` | `en`, `UTC` | `en`, `fr`, `es` ou `zh` ; un fuseau horaire IANA. |
 | `HOME_LATITUDE`, `HOME_LONGITUDE`, `HOME_CITY`, `HOME_COUNTRY` | vide | La maison : météo, temps de trajet, résultats locaux. |
 | `HA_URL`, `HA_TOKEN` | URL locale, vide | Home Assistant, si vous l'utilisez ; sans jeton, pas d'outils Home Assistant. Les appareils pilotés directement ont leurs propres réglages ([home-devices.md](home-devices.md)). |
 | `COMPOSE_FILE`, `EXTRAS` | l'agent seul, `documents` | Docker : les fichiers de `compose/` utilisés, et les parties en option intégrées à l'image. |

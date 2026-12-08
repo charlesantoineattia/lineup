@@ -60,7 +60,7 @@ Will the agent run with Docker Compose (no: straight with Python)? [Y/n]:
 # The assistant
 Assistant name (what you call it) [Assistant]:
 Your first name, as it should call you (empty: no name): Sam
-Language: en or fr [en]:
+Language: en, fr, es, zh [en]:
 Time zone (IANA name) [Etc/UTC]: Europe/Paris
 
 # 2. The model: who answers?

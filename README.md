@@ -250,7 +250,7 @@ Environment variables, usually in `.env`. The wizard writes the common ones,
 | `LLM_BASE_URL` | the provider's | An OpenAI-compatible server's address. |
 | `ENGINE`, `CLAUDE_CODE_OAUTH_TOKEN` | `api`, unset | `subscription`: Claude answers on your Claude plan ([docs/subscription.md](docs/subscription.md)); `chatgpt-subscription`: ChatGPT on your ChatGPT plan through Codex ([docs/chatgpt-subscription.md](docs/chatgpt-subscription.md)). |
 | `ASSISTANT_NAME`, `USER_NAME` | `Assistant`, unset | What it calls itself, and you. |
-| `LANGUAGE`, `TIMEZONE` | `en`, `UTC` | `en` or `fr`; an IANA time zone. |
+| `LANGUAGE`, `TIMEZONE` | `en`, `UTC` | `en`, `fr`, `es` or `zh`; an IANA time zone. |
 | `HOME_LATITUDE`, `HOME_LONGITUDE`, `HOME_CITY`, `HOME_COUNTRY` | unset | Home: weather, travel time, local results. |
 | `HA_URL`, `HA_TOKEN` | local URL, unset | Home Assistant, if you use it; no token means no Home Assistant tools. The devices driven directly have their own settings ([home-devices.md](docs/home-devices.md)). |
 | `COMPOSE_FILE`, `EXTRAS` | the agent alone, `documents` | Docker: the files of `compose/` in use, and the optional parts built into the image. |
