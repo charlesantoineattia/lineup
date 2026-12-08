@@ -371,8 +371,16 @@ final class PositionsGate {
     private(set) var failed = false
     private let authenticator: Authenticator
 
-    init(authenticator: @escaping Authenticator = AppLock.evaluate) {
+    init(authenticator: @escaping Authenticator = PositionsGate.launchAuthenticator) {
         self.authenticator = authenticator
+    }
+
+    /// The device owner, except in a demo launched with `-PositionsAuth refuse` (UI tests): it
+    /// refuses at once, with no system passcode sheet to take the test's next tap.
+    nonisolated static var launchAuthenticator: Authenticator {
+        let demo = ProcessInfo.processInfo.arguments.contains("-HubMock")
+        guard demo, UserDefaults.standard.string(forKey: "PositionsAuth") == "refuse" else { return AppLock.evaluate }
+        return { _ in false }
     }
 
     var biometry: AppLock.Biometry { AppLock.currentBiometry() }
