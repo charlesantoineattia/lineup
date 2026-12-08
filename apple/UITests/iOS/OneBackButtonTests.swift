@@ -8,13 +8,13 @@ final class OneBackButtonTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(tab: String) -> XCUIApplication {
+    private func launch(tab: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         // In French whatever the simulator's language, so the system's own "Autre" is named so.
         app.launchArguments = [
             "-HubMock", "1", "-HubMockClock", "fixed", "-HubTab", tab,
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
-        ]
+        ] + extra
         app.launch()
         return app
     }
@@ -90,9 +90,12 @@ final class OneBackButtonTests: XCTestCase {
         add(shot)
     }
 
+    /// « Mes positions » asks for the device owner as it opens; the system's passcode sheet
+    /// would take the Back tap, so the demo refuses at once and the screen shows its lock.
     func testAScreenPushedByALinkInPlacesShowsOneBackButton() {
-        let app = launch(tab: "places")
+        let app = launch(tab: "places", extra: ["-PositionsAuth", "refuse"])
         open(app, row: "Mes positions")
+        XCTAssertTrue(app.staticTexts["Identification refusée. Réessaie."].waitForExistence(timeout: 10), app.debugDescription)
         back(app, from: "Mes positions")
         checkOneBar(app, "Lieux")
     }
