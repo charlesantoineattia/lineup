@@ -103,6 +103,14 @@ export const todayCopy = {
 
   empty: 'Rien ici pour l’instant.',
 
+  /** « Nouveautés »: a row read, or the whole section (DESIGN §5). */
+  read: {
+    action: 'Marquer comme lu',
+    all: 'Tout marquer lu',
+    toast: 'Marqué comme lu',
+    allToast: 'Nouveautés marquées comme lues',
+  },
+
   /** The Perso hero card (DESIGN §7.1). */
   hero: {
     label: 'À la une en Perso',

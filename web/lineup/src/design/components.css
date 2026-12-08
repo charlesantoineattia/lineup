@@ -49,6 +49,18 @@
 .list-section__title {
   padding: 0 var(--space-s) var(--space-xs);
 }
+.list-section__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-s);
+}
+.list-section__action {
+  min-height: 28px;
+  padding-block: 2px;
+  font-size: var(--text-footnote);
+  font-weight: 600;
+}
 .list-section__rows {
   display: grid;
 }

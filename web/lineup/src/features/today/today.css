@@ -101,6 +101,25 @@
   filter: brightness(1.05);
 }
 
+/* « Marquer comme lu » at the end of a row of « Nouveautés » */
+.today-read {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label-secondary);
+}
+button.today-read:hover,
+button.today-read:focus-visible {
+  background: var(--fill-selected);
+  color: var(--tint);
+}
+
 /* The Perso hero card (DESIGN §7.1) */
 .perso-hero {
   --hero-tint: var(--domain-sport);

@@ -49,6 +49,8 @@ const API = {
     fixture(url.searchParams.get('stream') ? 'session-messages-agent' : 'session-messages'),
   'POST /hub/v1/handoffs/draft': () => fixture('handoff-draft'),
   'GET /hub/v1/dev': () => fixture('dev'),
+  // « Tout marquer lu »: what it read (the overview stays the fixture's).
+  'POST /hub/v1/dev/news/read': () => JSON.stringify({ prs: [], issues: [], builds: [] }),
   'GET /hub/v1/reminders': () => fixture('reminders'),
   'GET /hub/v1/handoffs': () => fixture('handoffs'),
   'GET /hub/v1/tasks': () => fixture('tasks'),
@@ -211,6 +213,38 @@ try {
         height: 800,
         signedIn: true,
         scrollToEnd: true,
+      }),
+    );
+    // « Nouveautés »: « Marquer comme lu » on a row (hovered), then « Tout marquer lu » pressed.
+    const news = (page) => page.getByRole('region', { name: 'Nouveautés' });
+    for (const width of [1280, 420]) {
+      files.push(
+        await shoot(browser, base, {
+          name: 'today-news',
+          path: '/lineup/today',
+          scheme,
+          width,
+          height: 800,
+          signedIn: true,
+          act: async (page) => {
+            await news(page).scrollIntoViewIfNeeded();
+            await news(page).getByRole('button', { name: 'Marquer comme lu' }).first().hover();
+          },
+        }),
+      );
+    }
+    files.push(
+      await shoot(browser, base, {
+        name: 'today-news-read-all',
+        path: '/lineup/today',
+        scheme,
+        width: 1280,
+        height: 800,
+        signedIn: true,
+        act: async (page) => {
+          await news(page).scrollIntoViewIfNeeded();
+          await news(page).getByRole('button', { name: 'Tout marquer lu' }).click();
+        },
       }),
     );
     files.push(await shoot(browser, base, { name: 'pairing', path: '/lineup/pair', scheme, width: 1280, height: 800, signedIn: false }));

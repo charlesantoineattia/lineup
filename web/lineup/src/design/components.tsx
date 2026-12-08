@@ -191,26 +191,39 @@ export function ItemRow(props: ItemRowProps) {
   );
 }
 
-/** A list section with its uppercase header (DESIGN §12.2). */
+/** A list section with its uppercase header (DESIGN §12.2), and a button at its end if any. */
 export function ListSection({
   title,
   children,
   id,
   footer,
+  action,
 }: {
   title?: string;
   children: ReactNode;
   id?: string;
   footer?: ReactNode;
+  /** A plain button at the end of the header (« Tout marquer lu »). */
+  action?: { label: string; onClick: () => void };
 }) {
   const headingId = id ? `${id}-title` : undefined;
+  const heading = title ? (
+    <h2 className="list-section__title t-section-header" id={headingId}>
+      {title}
+    </h2>
+  ) : null;
   return (
     <section className="list-section" aria-labelledby={headingId} id={id}>
-      {title ? (
-        <h2 className="list-section__title t-section-header" id={headingId}>
-          {title}
-        </h2>
-      ) : null}
+      {heading && action ? (
+        <div className="list-section__header">
+          {heading}
+          <button type="button" className="button button--plain list-section__action" onClick={action.onClick}>
+            {action.label}
+          </button>
+        </div>
+      ) : (
+        heading
+      )}
       <ul className="list-section__rows">{children}</ul>
       {footer}
     </section>

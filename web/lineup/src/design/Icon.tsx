@@ -80,6 +80,13 @@ const PATHS = {
   ),
   // Rappels and Handoffs actions
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  // envelope.open: « Marquer comme lu »
+  envelopeOpen: (
+    <>
+      <path d="M3.5 10 12 4l8.5 6v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z" />
+      <path d="m3.5 10 8.5 6 8.5-6" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   trash: (
