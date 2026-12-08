@@ -22,7 +22,20 @@ import { isHubError } from '../api/errors';
 import { TimerAlarms } from '../features/timers/TimerAlarms';
 import { CommandPalette } from './CommandPalette';
 import { shellCopy } from './copy';
-import { CHAT, currentPlace, KNOWLEDGE, offered, PERSO_PLACES, PRO_PLACES, SEARCH, SETTINGS, TODAY, type Place } from './places';
+import {
+  CHAT,
+  currentPlace,
+  DREAMS,
+  KNOWLEDGE,
+  offered,
+  PERSO_PLACES,
+  PORTRAIT,
+  PRO_PLACES,
+  SEARCH,
+  SETTINGS,
+  TODAY,
+  type Place,
+} from './places';
 import { useShortcuts } from './useShortcuts';
 import './shell.css';
 
@@ -95,6 +108,8 @@ export function Shell() {
             <SidebarItem place={TODAY} scope={scope} />
             {offered(CHAT) ? <SidebarItem place={CHAT} scope={scope} /> : null}
             {offered(KNOWLEDGE) ? <SidebarItem place={KNOWLEDGE} scope={scope} /> : null}
+            {offered(PORTRAIT) ? <SidebarItem place={PORTRAIT} scope={scope} /> : null}
+            {offered(DREAMS) ? <SidebarItem place={DREAMS} scope={scope} /> : null}
           </ul>
           {proPlaces.length > 0 ? (
             <SidebarGroup title={shellCopy.groups.pro} places={proPlaces} scope={scope} collapsed={scope === 'perso'} />

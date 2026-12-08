@@ -66,7 +66,9 @@ and « Déconnecter », then the assistant's Relances, Sentinelle and Autorisati
 `/workout/<guide>/<session>` with its Bilan), `recipes` (Recettes and Guides, the overview
 with scaled ingredients, the cooking stepper, and the recipe actions: add as a meal, edit,
 delete, ask the assistant), `meals` (Journal alimentaire), `timers` (Minuteurs) and `tasks`
-(the assistant's tasks).
+(the assistant's tasks). Under Savoir in the sidebar, `night`: Portrait (what the assistant
+learned about the user, docs/hub-api.md §21) and Rêves (its nights, §22), each shown while
+`/about` lists `portrait` or `dreams`.
 
 Shared and free for every feature: `design/Dialog.tsx` (sheet, confirmation, field error,
 the grouped form classes of `dialog.css`), `design/Menu.tsx` (the « Plus » menu),
@@ -90,6 +92,7 @@ app anywhere else, so the paths are the native app's deep links (`hub://…`):
 | `hub://workout/<guideId>/<session>` | `/lineup/workout/<guideId>/<session>` |
 | `hub://meals[/<YYYY-MM-DD>][?new=photo\|text]` | `/lineup/meals[/<day>][?new=…]` |
 | `hub://today`, `hub://timers` | `/lineup/today`, `/lineup/timers` |
+| `hub://portrait`, `hub://dreams` | `/lineup/portrait`, `/lineup/dreams` |
 | `hub://pair?host=…&code=…` | `/lineup/pair?host=…&code=…` (fills the code in; the person confirms) |
 
 The lists have the kind's root (`/lineup/pr`, `/lineup/reminder?space=pro`…) and the

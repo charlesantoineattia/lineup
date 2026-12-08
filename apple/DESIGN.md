@@ -142,7 +142,7 @@ when switching tabs).
 | **Aujourd'hui** | `tray.full` | The sentence and the inbox, scoped. Badge = "À traiter" count in the launch scope |
 | **Pro** | `chevron.left.forwardslash.chevron.right` | Hub list: Pull requests, Revues demandées, Pipelines, Issues, Rappels, Handoffs, Sessions, Savoir |
 | **Perso** | `figure.run` | Hero card, then Sport, Journal alimentaire, Recettes, Guides, Rappels, Tâches de l’assistant, Savoir |
-| **Assistant** (the name set on the hub) | `sparkles` | What the assistant does by herself: Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3) |
+| **Assistant** (the name set on the hub) | `sparkles` | What the assistant knows of you and does by herself: Portrait, Rêves, Relances, Sentinelle, Autorisations (the screens of Réglages › Assistant, §9.3) |
 | **Lieux** | `mappin.and.ellipse` | "Position" (this iPhone's location sharing), then the places it watches with their tasks (Lieux surveillés) |
 | **Recherche** | `magnifyingglass` (system search tab role) | One field over everything, scope-aware |
 
@@ -167,6 +167,8 @@ TabView
 │   ├─ Tâches de l’assistant
 │   └─ Savoir
 ├─ Assistant
+│   ├─ Ce que je sais de toi (portrait, mémoire, habitudes devinées, autorisations)
+│   ├─ Rêves (cette nuit, les nuits d’avant)
 │   ├─ Relances
 │   ├─ Sentinelle
 │   └─ Autorisations
@@ -317,6 +319,8 @@ trapped and restored on close.
 `hub://log/<id>` (a logged session, in its log form §7.6; the assistant's `add_workout_session` link),
 `hub://workout/<guideId>/<sessionIndex>`, `hub://meals/<date>?new=photo|text`,
 `hub://timers`, `hub://note/<id>` (a fiche of Savoir, §7.12),
+`hub://portrait` (what the assistant knows of you) and `hub://dreams` (its nights), both
+under the assistant's tab (§3.1),
 `hub://pair?host=<host>&code=<code>`.
 
 Each one but `pair` is also a universal link, the one the assistant sends:

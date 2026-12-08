@@ -1,0 +1,73 @@
+{
+  "portrait": {
+    "adopted": {
+      "since": "2026-11-19",
+      "rev": "9f2c4e1a0b7d3c55",
+      "sections": [
+        {
+          "title": "Comment tu travailles",
+          "items": [
+            { "id": "p_4e2a9c0b1d3f", "text": "Tu avances par petites tâches courtes, le matin surtout." },
+            { "id": "p_7b1d0e3a9c2f", "text": "Tu préfères une réponse courte, puis le détail si tu le demandes." }
+          ]
+        },
+        {
+          "title": "Tes rythmes",
+          "items": [{ "id": "p_2c9e4a1b7d0f", "text": "Tu fais le point sur ta semaine le dimanche soir." }]
+        }
+      ]
+    },
+    "waiting": {
+      "night": "2026-11-25",
+      "what_moved": "Tu cuisines plus le soir, et tu demandes la météo avant de sortir courir.",
+      "rev": "1b9e0c4d2a8f7e63",
+      "sections": [
+        {
+          "title": "Comment tu travailles",
+          "items": [
+            { "id": "p_a1b2c3d4e5f6", "text": "Tu avances par petites tâches courtes, le matin surtout." },
+            { "id": "p_b2c3d4e5f6a1", "text": "Tu relis tes notes avant chaque réunion importante." }
+          ]
+        },
+        {
+          "title": "Ce qui compte pour toi en ce moment",
+          "items": [
+            { "id": "p_c3d4e5f6a1b2", "text": "Courir trois fois par semaine, quand il ne pleut pas." },
+            { "id": "p_d4e5f6a1b2c3", "text": "Cuisiner plus souvent le soir, des recettes simples." }
+          ]
+        },
+        {
+          "title": "Tes rythmes",
+          "items": [{ "id": "p_e5f6a1b2c3d4", "text": "Tu fais le point sur ta semaine le dimanche soir." }]
+        }
+      ]
+    }
+  },
+  "memory": {
+    "facts": [
+      { "id": "f_2b1c0e9d4a7f", "text": "A un chat nommé Miso", "since": "2026-10-02", "until": null },
+      { "id": "f_8d3a6c1e0b9f", "text": "Préfère les rappels à 9 h plutôt qu’au réveil", "since": "2026-11-04", "until": null },
+      { "id": "f_5e0b2d7c9a1f", "text": "Jo vient dormir à la maison", "since": "2026-11-20", "until": "2026-11-30" }
+    ],
+    "unavailable": false
+  },
+  "to_keep": [{ "id": "k_7d0a3c9b1e2f", "night": "2026-11-25", "text": "Fait les courses le samedi matin" }],
+  "guesses": {
+    "days": 14,
+    "checked": 20,
+    "came_true": 13,
+    "sure_checked": 9,
+    "sure_came_true": 7,
+    "sure_from": 0.7,
+    "told_in_the_briefing": true,
+    "today": [
+      { "what": "Demande la météo de l’après-midi pour courir", "confidence": 0.8 },
+      { "what": "Ajoute un repas au journal le midi", "confidence": 0.6 }
+    ],
+    "recent": [
+      { "day": "2026-11-25", "what": "Demande une recette pour le soir", "confidence": 0.7, "came_true": true },
+      { "day": "2026-11-25", "what": "Regarde les pull requests du matin", "confidence": 0.5, "came_true": false },
+      { "day": "2026-11-24", "what": "Demande la météo de l’après-midi pour courir", "confidence": 0.8, "came_true": true }
+    ]
+  }
+}

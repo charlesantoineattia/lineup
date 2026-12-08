@@ -83,6 +83,28 @@ export const KNOWLEDGE: Place = {
   matches: under('/note'),
 };
 
+export const PORTRAIT: Place = {
+  id: 'portrait',
+  feature: 'portrait',
+  title: shellCopy.place.portrait,
+  icon: 'portrait',
+  color: 'var(--assistant-text)',
+  to: paths.portrait(),
+  space: null,
+  matches: under('/portrait'),
+};
+
+export const DREAMS: Place = {
+  id: 'dreams',
+  feature: 'dreams',
+  title: shellCopy.place.dreams,
+  icon: 'moon',
+  color: 'var(--assistant-text)',
+  to: paths.dreams(),
+  space: null,
+  matches: under('/dreams'),
+};
+
 export const PRO_PLACES: Place[] = [
   {
     id: 'pullRequests',
@@ -257,7 +279,7 @@ export const TIMERS: Place = {
   matches: under('/timers'),
 };
 
-export const ALL_PLACES: Place[] = [TODAY, CHAT, KNOWLEDGE, ...PRO_PLACES, ...PERSO_PLACES, SEARCH, SETTINGS, TIMERS];
+export const ALL_PLACES: Place[] = [TODAY, CHAT, KNOWLEDGE, PORTRAIT, DREAMS, ...PRO_PLACES, ...PERSO_PLACES, SEARCH, SETTINGS, TIMERS];
 
 /** Whether the server offers what the place shows. */
 export function offered(place: Place): boolean {

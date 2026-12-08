@@ -93,6 +93,7 @@ from lineup_agent.hub_chat import LINEUP, AppChat, open_chat
 from lineup_agent.hub_chat import router as hub_chat_router
 from lineup_agent.hub_dev import open_dev
 from lineup_agent.hub_dev import router as hub_dev_router
+from lineup_agent.hub_dreams import router as hub_dreams_router
 from lineup_agent.hub_features import open_features, switches, with_choices
 from lineup_agent.hub_features import router as hub_features_router
 from lineup_agent.hub_followups import router as hub_followups_router
@@ -107,6 +108,7 @@ from lineup_agent.hub_location import router as hub_location_router
 from lineup_agent.hub_meals import router as hub_meals_router
 from lineup_agent.hub_notes import router as hub_notes_router
 from lineup_agent.hub_overview import router as hub_overview_router
+from lineup_agent.hub_portrait import router as hub_portrait_router
 from lineup_agent.hub_push import PushCenter
 from lineup_agent.hub_push import router as hub_push_router
 from lineup_agent.hub_relay import build_relay
@@ -2462,6 +2464,20 @@ def start_hub(
     return tasks
 
 
+def serve_portrait_and_dreams(app: FastAPI, registry: object) -> set[str]:
+    """What the assistant learned of the user (the memory, the portrait) and its nights,
+    for the Lineup app (hub_portrait.py, hub_dreams.py); the features they serve."""
+    kept = getattr(registry, "kept", None)
+    app.state.memory = getattr(kept, "memory", None)
+    app.state.profile = getattr(kept, "profile", None)
+    features: set[str] = set()
+    if app.state.memory is not None or app.state.profile is not None:
+        features.add("portrait")
+    if app.state.dreamer is not None:
+        features.add("dreams")
+    return features
+
+
 def serve_guides(app: FastAPI, store: GuideStore | None) -> None:
     """The guides the hub serves; a guide saved from the chat reaches the app's list by a
     silent push."""
@@ -3134,7 +3150,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # What the night learns of the user, told by the briefing too; it runs after the dream.
     foresight = getattr(registry, "foresight", None)
     app.state.foresight = foresight if app.state.dreamer is not None else None
+    night_features = serve_portrait_and_dreams(app, registry)
     if app.state.hub is not None:
+        app.state.hub_features |= night_features
         # What the Lineup app hands to the assistant: a request answered in the chat, a
         # handoff sent to a coding job (hub_assistant.py).
         ask = (lambda text: ask_from_app(app, text)) if app.state.chats else None
@@ -3269,6 +3287,8 @@ app.include_router(hub_kb_router)
 app.include_router(hub_push_router)
 app.include_router(hub_autonomy_router)
 app.include_router(hub_followups_router)
+app.include_router(hub_portrait_router)
+app.include_router(hub_dreams_router)
 app.include_router(hub_sentinel_router)
 app.include_router(hub_guides_router)
 app.include_router(hub_meals_router)

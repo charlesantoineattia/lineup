@@ -123,6 +123,9 @@ src/lineup_agent/
   hub_features.py   the optional features the Lineup app checks for (FEATURES, one list):
                     GET /about, GET/PUT /features, HUB_DIR/features.json; a new feature
                     the app shows registers there (docs/hub-api.md §2.5)
+  hub_portrait.py   what the assistant learned of the user, in Lineup: the portrait line by
+                    line, the memory's facts, the guesses (docs/hub-api.md §21);
+                    hub_dreams.py its nights, dreams and ideas kept or dropped (§22)
   hub_overview.py   GET /hub/v1/overview, Lineup's Today: built from what the hub serves;
                     a later feature plugs its items into app.state.hub_overview_extras
   lineup_links.py   hub:// deep links and their universal links under /lineup, and the

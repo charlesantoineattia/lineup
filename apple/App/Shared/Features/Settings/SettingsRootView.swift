@@ -35,6 +35,10 @@ struct SettingsRootView: View {
             SentinelSettings()
         case .approvals:
             ApprovalsSettings()
+        case .portrait:
+            PortraitScreen()
+        case .dreams:
+            DreamsScreen()
         case .assistantHome:
             AssistantHome()
         case .placesHome:
@@ -268,7 +272,7 @@ struct SettingsWindow: View {
         case .pairDevice: .devices
         case .outbox: .data
         case .places, .placesHome: .devices
-        case .followUps, .sentinel, .approvals, .assistantHome: .assistant
+        case .followUps, .sentinel, .approvals, .portrait, .dreams, .assistantHome: .assistant
         case .root: nil
         }
     }

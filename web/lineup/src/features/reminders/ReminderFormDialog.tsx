@@ -105,6 +105,7 @@ function takePart(into: ReminderDraft, from: ReminderDraft, part: Part): Reminde
 export function ReminderFormDialog({
   reminder,
   space = 'perso',
+  title = '',
   groups,
   now,
   onClose,
@@ -112,6 +113,8 @@ export function ReminderFormDialog({
 }: {
   reminder?: Reminder;
   space?: Space;
+  /** A new reminder's title, prefilled (a dream's proposal, an idea); the user saves it. */
+  title?: string;
   groups: string[];
   now: Date;
   onClose: () => void;
@@ -121,7 +124,7 @@ export function ReminderFormDialog({
   const toast = useToast();
   const text = useMemo(() => new ReminderText(now), [now]);
   const [original, setOriginal] = useState<Reminder | undefined>(reminder);
-  const [initial] = useState(() => (reminder ? draftFrom(reminder, text.today) : newDraft(text.today, space)));
+  const [initial] = useState(() => (reminder ? draftFrom(reminder, text.today) : { ...newDraft(text.today, space), title }));
   const [draft, setDraft] = useState<ReminderDraft>(initial);
   const [theirs, setTheirs] = useState<ReminderDraft | null>(null);
   const [showsProblems, setShowsProblems] = useState(false);

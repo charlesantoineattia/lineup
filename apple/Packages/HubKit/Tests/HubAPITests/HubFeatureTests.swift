@@ -12,6 +12,8 @@ struct HubFeatureTests {
         #expect(HubFeature(rootPath: "/kb/graph") == .knowledge)
         #expect(HubFeature(rootPath: "/meals") == .meals)
         #expect(HubFeature(rootPath: "/location/zones") == .location)
+        #expect(HubFeature(rootPath: "/portrait") == .portrait)
+        #expect(HubFeature(rootPath: "/dreams") == .dreams)
         #expect(HubFeature(rootPath: "/dev/builds/b1") == nil)
         #expect(HubFeature(rootPath: "/overview") == nil)
     }

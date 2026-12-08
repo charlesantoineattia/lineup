@@ -129,6 +129,8 @@ final class ShellLinkTests: XCTestCase {
             ("hub://meals", .meals(.day(nil))),
             ("hub://timers", .timers(.board)),
             ("hub://note/acme-deploy-window", .knowledge(.note(id: "acme-deploy-window"))),
+            ("hub://portrait", .settings(.portrait)),
+            ("hub://dreams", .settings(.dreams)),
         ]
         for (text, route) in cases {
             XCTAssertEqual(DeepLink(text), .route(route), text)

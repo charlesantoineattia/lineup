@@ -47,6 +47,8 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | Savoir: map, list, note, search | same |
 | Lieux: position, places, tasks per place, "Mes positions" behind Face ID | same |
 | The assistant's tab (iPhone) and sidebar item (Mac): follow-ups, sentinel, approvals | hub-driven: titled with `assistant_name` |
+| Portrait (`hub://portrait`): the portrait the night proposes, adopted line by line; the adopted one, the memory's facts, the facts a night would keep, the guesses checked, the standing approvals | here only; hub-driven: listed while the hub serves `portrait` (hub-api.md §21). Not in the earlier build: there the portrait was read and adopted in the chat only |
+| Rêves (`hub://dreams`): last night's dream, its proposal, the facts and the idea of the morning, and the nights before; keep, drop, or turn into a reminder | here only; hub-driven: listed while the hub serves `dreams` (§22). Not in the earlier build: there the dream came in the briefing only |
 | Recherche and the Mac palette | same; a feature off on the hub leaves them |
 | Feature off screen ("Coupée sur ton hub", "Rallumer") | here only |
 
@@ -59,6 +61,7 @@ Last compared: 2026-12-07, file by file, after renaming the earlier build's pers
 | Notifications, with "hide work titles" | same; the stored choice is read whatever the earlier build named its key (see §6) |
 | Séances, Journal alimentaire, Sessions | same |
 | Assistant: Relances, Sentinelle, Autorisations | hub-driven: the section takes `assistant_name` |
+| Assistant: Portrait, Rêves | here only, hub-driven (`portrait`, `dreams` in `GET /about`) |
 | Sécurité (Pro lock, Face ID) | same |
 | Appareils (devices, position sharing, pair another device) | same |
 | Données (sources, storage, retention, outbox) | same |

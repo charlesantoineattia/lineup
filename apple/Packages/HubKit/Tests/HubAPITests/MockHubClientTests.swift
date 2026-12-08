@@ -57,6 +57,8 @@ struct MockHubClientTests {
         _ = try await mock.send(Routes.Sentinel.devices())
         _ = try await mock.send(Routes.Autonomy.overview())
         _ = try await mock.send(Routes.Autonomy.settings())
+        _ = try await mock.send(Routes.Portrait.page())
+        _ = try await mock.send(Routes.Dreams.page())
         let image = try await mock.send(Routes.Images.guide("images/847a90a36fa88b38bb3a8fcb607a1854252f02c1329d0a1cbc9913eadb226261.png"))
         #expect(image.count > 1000)
     }
@@ -245,6 +247,64 @@ struct MockHubClientTests {
         #expect(try await mock.send(Routes.FollowUps.settings()) == settings)
         await #expect(throws: APIError.invalid(field: "default_days", detail: "default_days is a whole number of days, 1 to 30.")) {
             try await mock.send(Routes.FollowUps.updateSettings(FollowUpSettingsUpdate(defaultDays: 31)))
+        }
+    }
+
+    @Test("Portrait: adopted only with the rev shown, lines dropped and reworded, facts reworded and forgotten")
+    func portrait() async throws {
+        let mock = fixedMock()
+        let page = try await mock.send(Routes.Portrait.page())
+        let waiting = try #require(page.portrait?.waiting)
+        #expect(page.portrait?.adopted?.sections.count == 5 && page.toKeep.count == 1)
+        #expect(page.memory?.facts.count == 4 && page.guesses?.cameTrue == 13)
+
+        await #expect(throws: APIError.self) { try await mock.send(Routes.Portrait.adopt(PortraitAdoption(rev: "old"))) }
+        let first = waiting.sections[0].items[0].id
+        let second = waiting.sections[0].items[1].id
+        let adopted = try await mock.send(Routes.Portrait.adopt(PortraitAdoption(rev: waiting.rev, drop: [first], edits: [second: "Le matin, tôt"])))
+        #expect(adopted.portrait?.waiting == nil)
+        #expect(adopted.portrait?.adopted?.sections.first?.items.map(\.text) == ["Le matin, tôt"])
+        #expect(adopted.portrait?.adopted?.since == LocalDay(year: 2026, month: 11, day: 26))
+
+        let line = try #require(adopted.portrait?.adopted?.sections.last?.items.last)
+        let forgotten = try await mock.send(Routes.Portrait.forgetLine(line.id))
+        #expect(forgotten.portrait?.adopted?.sections.flatMap(\.items).contains(line) == false)
+        await #expect(throws: APIError.notFound) { try await mock.send(Routes.Portrait.forgetLine(line.id)) }
+        #expect(try await mock.send(Routes.Portrait.forgetAdopted()).portrait?.adopted == nil)
+
+        let fact = try #require(page.memory?.facts.first)
+        let reworded = try await mock.send(Routes.Portrait.rewordFact(fact.id, text: "A deux chats"))
+        #expect(reworded.memory?.facts.first?.text == "A deux chats" && reworded.memory?.facts.first?.id != fact.id)
+        await #expect(throws: APIError.invalid(field: "text", detail: "Never keep passwords, keys or tokens in memory.")) {
+            try await mock.send(Routes.Portrait.rewordFact(try #require(reworded.memory?.facts.first?.id), text: "Le mot de passe du Wi-Fi"))
+        }
+        let after = try await mock.send(Routes.Portrait.forgetFact(try #require(reworded.memory?.facts.first?.id)))
+        #expect(after.memory?.facts.count == 3)
+    }
+
+    @Test("Dreams: last night and the nights before; a fact kept reaches the memory, an answer is kept")
+    func dreams() async throws {
+        let mock = fixedMock()
+        let page = try await mock.send(Routes.Dreams.page())
+        let last = try #require(page.lastNight)
+        #expect(page.nights.count == 4 && page.ideas && last.proposal != nil && last.idea != nil)
+        #expect(page.nights[1].text == nil && page.nights[1].idea?.answer == .kept)
+
+        let kept = try await mock.send(Routes.Dreams.answerFact(last.night, last.facts[0].id, .kept)).night
+        #expect(kept.facts[0].answer == .kept)
+        let portrait = try await mock.send(Routes.Portrait.page())
+        #expect(portrait.toKeep.isEmpty && portrait.memory?.facts.last?.text == last.facts[0].text)
+        await #expect(throws: APIError.server(status: 409, code: "answered", detail: "This fact was already answered.")) {
+            try await mock.send(Routes.Dreams.answerFact(last.night, last.facts[0].id, .dropped))
+        }
+        #expect(try await mock.send(Routes.Dreams.answerDream(last.night, .dropped)).night.answer == .dropped)
+        #expect(try await mock.send(Routes.Dreams.answerIdea(last.night, .kept)).night.idea?.answer == .kept)
+        #expect(try await mock.send(Routes.Dreams.page()).lastNight?.answer == .dropped)
+        await #expect(throws: APIError.notFound) {
+            try await mock.send(Routes.Dreams.answerDream(page.nights[1].night, .kept))
+        }
+        await #expect(throws: APIError.notFound) {
+            try await mock.send(Routes.Dreams.answerIdea(page.nights[2].night, .kept))
         }
     }
 

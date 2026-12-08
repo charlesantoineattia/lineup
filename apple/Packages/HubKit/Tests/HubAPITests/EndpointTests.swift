@@ -275,12 +275,41 @@ struct EndpointTests {
             Routes.Autonomy.updateSettings(AutonomySettingsUpdate(threshold: 4)).routeDescription,
             Routes.Autonomy.grant(GrantForm(tool: "flag_email", pattern: ["account": "iCloud"])).routeDescription,
             Routes.Autonomy.revoke("g").routeDescription,
+            Routes.Portrait.page().routeDescription,
+            Routes.Portrait.adopt(PortraitAdoption(rev: "r")).routeDescription,
+            Routes.Portrait.drop(rev: "r").routeDescription,
+            Routes.Portrait.forgetAdopted().routeDescription,
+            Routes.Portrait.rewordLine("p", text: "x").routeDescription,
+            Routes.Portrait.forgetLine("p").routeDescription,
+            Routes.Portrait.rewordFact("f", text: "x").routeDescription,
+            Routes.Portrait.forgetFact("f").routeDescription,
+            Routes.Dreams.page().routeDescription,
+            Routes.Dreams.answerDream(LocalDay(year: 2026, month: 11, day: 25), .kept).routeDescription,
+            Routes.Dreams.answerFact(LocalDay(year: 2026, month: 11, day: 25), "f", .kept).routeDescription,
+            Routes.Dreams.answerIdea(LocalDay(year: 2026, month: 11, day: 25), .dropped).routeDescription,
         ]
         let shapes = Set(routes.map { $0.replacing(/\/(r|h|t|p|b|i|s|g|l|m|n|d|c|f)(?=\/|$)/, with: "/{id}") })
         // docs/hub-api.md §13 without the three machine routes (ingest, open, webhook), the
-        // places, and the follow-ups, sentinel and standing approvals of Réglages › Assistant.
-        #expect(routes.count == 114)
-        #expect(shapes.count == 114)
+        // places, the follow-ups, sentinel and standing approvals of Réglages › Assistant, and
+        // the portrait and the dreams (§21, §22).
+        #expect(routes.count == 126)
+        #expect(shapes.count == 126)
+    }
+
+    @Test("Portrait and dreams: adopting carries the rev shown, the lines dropped and reworded; an answer is kept or dropped")
+    func nightWrites() throws {
+        func body(_ data: Data?) throws -> String { String(decoding: try #require(data), as: UTF8.self) }
+        let adoption = PortraitAdoption(rev: "1b9e", drop: ["p_1"], edits: ["p_2": "Le soir"])
+        #expect(try body(Routes.Portrait.adopt(adoption).body) == #"{"drop":["p_1"],"edits":{"p_2":"Le soir"},"rev":"1b9e"}"#)
+        #expect(try body(Routes.Portrait.drop(rev: "1b9e").body) == #"{"rev":"1b9e"}"#)
+        #expect(try body(Routes.Portrait.rewordFact("f_1", text: "A un chat").body) == #"{"text":"A un chat"}"#)
+        #expect(Routes.Portrait.forgetAdopted().routeDescription == "DELETE /portrait/adopted")
+        #expect(Routes.Portrait.forgetLine("p_4e2a").routeDescription == "DELETE /portrait/items/p_4e2a")
+        let night = LocalDay(year: 2026, month: 11, day: 25)
+        #expect(Routes.Dreams.answerFact(night, "k_7d0a", .kept).routeDescription == "POST /dreams/2026-11-25/facts/k_7d0a")
+        #expect(try body(Routes.Dreams.answerIdea(night, .dropped).body) == #"{"answer":"dropped"}"#)
+        #expect(Routes.Dreams.page(days: 90).query == [QueryItem("days", "90")])
+        #expect(Routes.Portrait.adopt(adoption).idempotencyKey == nil)
     }
 
     @Test("Assistant's settings: one change per follow-up PATCH, a label cleared with \"\", a new grant idempotent")

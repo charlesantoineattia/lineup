@@ -1,0 +1,20 @@
+{
+  "night": {
+    "night": "2026-11-25",
+    "text": "Tu reviens au potager chaque dimanche, et la météo de l'après-midi décide de tout. Les semis attendent depuis deux semaines.",
+    "proposal": "Un rappel samedi pour préparer les semis ?",
+    "told_at": "2026-11-26T07:05:00Z",
+    "answer": "kept",
+    "facts": [
+      {"id": "k_7d0a3c9b1e2f", "text": "Cuisine avec des amis le dimanche", "answer": "kept"},
+      {"id": "k_8e1b4d0c2f3a", "text": "Préfère qu'on lui parle du potager le week-end", "answer": "kept"}
+    ],
+    "idea": {
+      "morning": "2026-11-26",
+      "text": "Je peux te préparer la liste de courses du samedi à partir des recettes de la semaine ?",
+      "told_at": "2026-11-26T07:05:00Z",
+      "taken": null,
+      "answer": "dropped"
+    }
+  }
+}

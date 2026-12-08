@@ -1,0 +1,122 @@
+/* Portrait and Rêves: the grouped rows of Réglages (settings.css), plus a night's card. */
+
+.night {
+  max-width: 720px;
+}
+.night__head {
+  display: grid;
+  gap: var(--space-xs);
+}
+.night__subhead {
+  padding: var(--space-s) var(--space-m) 0;
+  color: var(--label-secondary);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+}
+.night__line--dropped .t-body {
+  color: var(--label-tertiary);
+  text-decoration: line-through;
+}
+.night__line--edited .t-body {
+  color: var(--assistant-text);
+}
+.night__moved {
+  display: grid;
+  gap: var(--space-xxs);
+  padding: var(--space-s) var(--space-m);
+  background: var(--assistant-fill);
+}
+.night__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+  justify-content: flex-end;
+  padding: var(--space-s) var(--space-m);
+}
+.night__state {
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+.night__state--kept {
+  color: var(--status-ok-text);
+}
+.night__good {
+  color: var(--status-ok-text);
+}
+.night__bad {
+  color: var(--status-attention-text);
+}
+.night__score {
+  display: grid;
+  gap: var(--space-xxs);
+  padding: var(--space-m);
+}
+.night__score .t-title3 {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A night: the dream, its proposal, the facts, the idea. */
+.night-card {
+  display: grid;
+  gap: var(--space-s);
+  padding: var(--space-m);
+}
+.night-card + .night-card {
+  border-top: 1px solid var(--separator);
+}
+.night-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-m);
+}
+.night-card__dream {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+.night-card__block {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-s) var(--space-m);
+  border-radius: var(--radius-md);
+  background: var(--fill-quaternary);
+}
+.night-card__block--idea {
+  background: var(--assistant-fill);
+}
+.night-card__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--assistant-text);
+}
+.night-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-m);
+}
+.night-card__row > p {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.night-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.night-card__actions [aria-pressed='true'],
+.night [aria-pressed='true'] {
+  border-radius: var(--radius-sm);
+  background: var(--fill-selected);
+  font-weight: 600;
+}

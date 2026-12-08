@@ -20,8 +20,8 @@ enum Place: String, Hashable, Sendable, CaseIterable {
     case guides
     case persoReminders
     case tasks
-    /// What the assistant does by herself (Relances, Sentinelle, Autorisations): an iPhone tab, a Mac
-    /// sidebar item.
+    /// What the assistant knows of the user and does by herself (Portrait, Rêves, Relances,
+    /// Sentinelle, Autorisations): an iPhone tab, a Mac sidebar item.
     case assistant
     /// The position this iPhone shares and the places it watches: an iPhone tab, a Mac sidebar
     /// item.
@@ -137,7 +137,9 @@ enum Place: String, Hashable, Sendable, CaseIterable {
         case .timers: .timers
         case .meals: .meals
         case .knowledge: .knowledge
-        case .settings(.assistantHome), .settings(.followUps), .settings(.sentinel), .settings(.approvals): .assistant
+        case .settings(.assistantHome), .settings(.followUps), .settings(.sentinel), .settings(.approvals),
+            .settings(.portrait), .settings(.dreams):
+            .assistant
         case .settings(.placesHome), .settings(.places): .places
         case .search, .onboarding, .settings: nil
         }

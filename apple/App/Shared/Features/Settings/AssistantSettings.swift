@@ -3,9 +3,10 @@ import HubCore
 import HubDesign
 import SwiftUI
 
-/// The assistant: what she does by herself, each on its own screen. Relances (the emails she follows
-/// up), Sentinelle (the home's rules and the devices on the Wi-Fi) and Autorisations (the
-/// writes she makes without asking).
+/// The assistant: what she knows of the user and does by herself, each on its own screen.
+/// Portrait (what she learned), Rêves (her nights), Relances (the emails she follows up),
+/// Sentinelle (the home's rules and the devices on the Wi-Fi) and Autorisations (the writes she
+/// makes without asking).
 struct AssistantSettings: View {
     @Environment(HubCapabilities.self) private var capabilities
 
@@ -44,12 +45,16 @@ struct AssistantHome: View {
 
 /// One of the assistant's screens, as Réglages › Assistant and the assistant's tab list it.
 enum AssistantScreen: CaseIterable {
+    case portrait
+    case dreams
     case followUps
     case sentinel
     case approvals
 
     var route: SettingsRoute {
         switch self {
+        case .portrait: .portrait
+        case .dreams: .dreams
         case .followUps: .followUps
         case .sentinel: .sentinel
         case .approvals: .approvals
@@ -65,6 +70,8 @@ enum AssistantScreen: CaseIterable {
 
     private var title: String {
         switch self {
+        case .portrait: NightCopy.portraitTitle
+        case .dreams: NightCopy.dreamsTitle
         case .followUps: SettingsCopy.string("settings.followups.title")
         case .sentinel: SettingsCopy.string("settings.sentinel.title")
         case .approvals: SettingsCopy.string("settings.approvals.title")
@@ -73,6 +80,8 @@ enum AssistantScreen: CaseIterable {
 
     private var symbol: String {
         switch self {
+        case .portrait: "person.crop.circle.badge.checkmark"
+        case .dreams: "moon.stars.fill"
         case .followUps: "arrowshape.turn.up.left.fill"
         case .sentinel: "shield.lefthalf.filled"
         case .approvals: "checkmark.seal.fill"
@@ -81,6 +90,8 @@ enum AssistantScreen: CaseIterable {
 
     var footer: String {
         switch self {
+        case .portrait: NightCopy.string("night.portrait.footer")
+        case .dreams: NightCopy.string("night.dreams.footer.list")
         case .followUps: SettingsCopy.string("settings.assistant.followups.footer")
         case .sentinel: SettingsCopy.string("settings.assistant.sentinel.footer")
         case .approvals: SettingsCopy.string("settings.assistant.approvals.footer")

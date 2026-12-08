@@ -1,0 +1,77 @@
+{
+  "today": "2026-11-26",
+  "last_night": {
+    "night": "2026-11-25",
+    "text": "Tu reviens au potager chaque dimanche, et la météo de l'après-midi décide de tout. Les semis attendent depuis deux semaines.",
+    "proposal": "Un rappel samedi pour préparer les semis ?",
+    "told_at": "2026-11-26T07:05:00Z",
+    "answer": null,
+    "facts": [
+      {"id": "k_7d0a3c9b1e2f", "text": "Cuisine avec des amis le dimanche", "answer": null},
+      {"id": "k_8e1b4d0c2f3a", "text": "Préfère qu'on lui parle du potager le week-end", "answer": "kept"}
+    ],
+    "idea": {
+      "morning": "2026-11-26",
+      "text": "Je peux te préparer la liste de courses du samedi à partir des recettes de la semaine ?",
+      "told_at": "2026-11-26T07:05:00Z",
+      "taken": null,
+      "answer": null
+    }
+  },
+  "nights": [
+    {
+      "night": "2026-11-25",
+      "text": "Tu reviens au potager chaque dimanche, et la météo de l'après-midi décide de tout. Les semis attendent depuis deux semaines.",
+      "proposal": "Un rappel samedi pour préparer les semis ?",
+      "told_at": "2026-11-26T07:05:00Z",
+      "answer": null,
+      "facts": [
+        {"id": "k_7d0a3c9b1e2f", "text": "Cuisine avec des amis le dimanche", "answer": null},
+        {"id": "k_8e1b4d0c2f3a", "text": "Préfère qu'on lui parle du potager le week-end", "answer": "kept"}
+      ],
+      "idea": {
+        "morning": "2026-11-26",
+        "text": "Je peux te préparer la liste de courses du samedi à partir des recettes de la semaine ?",
+        "told_at": "2026-11-26T07:05:00Z",
+        "taken": null,
+        "answer": null
+      }
+    },
+    {
+      "night": "2026-11-23",
+      "text": null,
+      "proposal": null,
+      "told_at": null,
+      "answer": null,
+      "facts": [],
+      "idea": {
+        "morning": "2026-11-24",
+        "text": "Et si je te disais le dimanche soir ce que la semaine prévoit pour le jardin ?",
+        "told_at": "2026-11-24T07:02:00Z",
+        "taken": true,
+        "answer": "kept"
+      }
+    },
+    {
+      "night": "2026-11-22",
+      "text": "Trois questions sur les tomates en un jour : le potager devient un vrai projet.",
+      "proposal": null,
+      "told_at": "2026-11-23T07:04:00Z",
+      "answer": "dropped",
+      "facts": [],
+      "idea": null
+    },
+    {
+      "night": "2026-11-19",
+      "text": "Jo et Sam reviennent souvent dans tes questions du jeudi : un dîner qui devient une habitude ?",
+      "proposal": null,
+      "told_at": "2026-11-20T07:06:00Z",
+      "answer": "kept",
+      "facts": [
+        {"id": "k_9f2c5e1d3a4b", "text": "Reçoit Jo et Sam le jeudi soir", "answer": "dropped"}
+      ],
+      "idea": null
+    }
+  ],
+  "ideas": true
+}

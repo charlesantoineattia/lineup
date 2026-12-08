@@ -126,7 +126,7 @@ extension Place {
         case .sport, .recipes, .guides: [.guides]
         case .meals: [.meals]
         case .tasks: [.tasks]
-        case .assistant: [.followups, .sentinel, .autonomy]
+        case .assistant: [.portrait, .dreams, .followups, .sentinel, .autonomy]
         case .places: [.location]
         }
     }
@@ -163,6 +163,8 @@ extension SettingsRoute {
         case .followUps: [.followups]
         case .sentinel: [.sentinel]
         case .approvals: [.autonomy]
+        case .portrait: [.portrait]
+        case .dreams: [.dreams]
         case .places, .placesHome: [.location]
         case .section(let section): section.feature.map { [$0] } ?? []
         default: []

@@ -20,8 +20,14 @@ final class ReminderFormModel {
     var isSaving = false
     var showsProblems = false
 
-    init(reminder: Reminder?, space: Space, today: LocalDay) {
-        let draft = reminder.map { ReminderDraft($0, today: today) } ?? ReminderDraft(today: today, space: space)
+    /// `prefill`: the title and details of a new reminder written from the assistant's words (a
+    /// dream's proposal, an idea of the night), which the user reads and saves or not.
+    init(reminder: Reminder?, space: Space, today: LocalDay, prefill: (title: String, details: String)? = nil) {
+        var draft = reminder.map { ReminderDraft($0, today: today) } ?? ReminderDraft(today: today, space: space)
+        if reminder == nil, let prefill {
+            draft.title = String(prefill.title.prefix(ReminderDraft.titleLimit))
+            draft.details = String(prefill.details.prefix(ReminderDraft.detailsLimit))
+        }
         self.draft = draft
         initial = draft
         original = reminder
@@ -104,6 +110,12 @@ struct ReminderFormView: View {
 
     init(reminder: Reminder?, space: Space) {
         _model = State(initialValue: ReminderFormModel(reminder: reminder, space: space, today: ReminderText().today))
+    }
+
+    /// A new reminder, its title and details already written (from a dream or an idea).
+    init(prefilledTitle title: String, details: String = "", space: Space) {
+        _model = State(
+            initialValue: ReminderFormModel(reminder: nil, space: space, today: ReminderText().today, prefill: (title, details)))
     }
 
     /// Opens on the form after a `412`, for the screenshots of that state.

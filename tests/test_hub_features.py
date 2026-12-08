@@ -12,6 +12,7 @@ from lineup_agent import (
     hub_assistant,
     hub_autonomy,
     hub_dev,
+    hub_dreams,
     hub_features,
     hub_followups,
     hub_github,
@@ -21,6 +22,7 @@ from lineup_agent import (
     hub_meals,
     hub_notes,
     hub_overview,
+    hub_portrait,
     hub_sentinel,
     hub_sessions,
     hub_webhook,
@@ -115,13 +117,15 @@ def test_every_name_the_server_can_list_is_in_the_list():
         "autonomy",
         "followups",
         "sentinel",
+        "portrait",
+        "dreams",
     }
 
 
 def test_the_assistants_own_features_are_listed_for_their_switch():
     own = {f.name for f in FEATURES if not f.in_app}
+    assert BY_NAME["dreams"].in_app and BY_NAME["dreams"].runs is not None
     assert own >= {
-        "dreams",
         "foresight",
         "memory_notes",
         "workouts",
@@ -194,6 +198,8 @@ def test_the_app_switches_the_boolean_settings_and_hides_the_others():
         (hub_autonomy, {"autonomy"}),
         (hub_followups, {"followups"}),
         (hub_sentinel, {"sentinel"}),
+        (hub_portrait, {"portrait"}),
+        (hub_dreams, {"dreams"}),
         (hub_notes, {"reminders", "handoffs", "tasks", "handoff_signing"}),
         (hub_assistant, {"requests", "jobs"}),
     ],

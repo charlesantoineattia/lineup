@@ -516,6 +516,12 @@ def notes_text(notes: dict[str, str], limit: int = MAX_NOTES_CHARS) -> str:
     return "\n\n".join(blocks) or "(none)"
 
 
+def open_facts(dream: dict[str, Any]) -> list[str]:
+    """The facts a night would keep that the user has not answered yet in the app."""
+    answered = dream.get("facts_answered") or {}
+    return [fact for fact in dream.get("keep") or [] if fact not in answered]
+
+
 class DreamBook:
     """The dreams, on the data volume: the night each was dreamt, its text ("" when the
     night had nothing to tell), the facts its deep sleep would keep, and when it was told,
@@ -552,13 +558,46 @@ class DreamBook:
 
     def pending(self, night: str) -> dict[str, Any] | None:
         """What the night of ``night`` left (a dream, facts to keep) while it has not been
-        told; an older one is never told."""
+        told; an older one is never told. Facts the user already answered in the app are
+        left out."""
         for dream in self._all():
             if dream.get("night") != night or dream.get("told"):
                 continue
-            if dream.get("text") or dream.get("keep"):
-                return dream
+            if dream.get("text") or open_facts(dream):
+                return {**dream, "keep": open_facts(dream)}
         return None
+
+    def nights(self, limit: int = KEEP_DREAMS) -> list[dict[str, Any]]:
+        """The nights that left something (a dream or facts to keep), newest first."""
+        return [d for d in reversed(self._all()) if d.get("text") or d.get("keep")][:limit]
+
+    def night(self, night: str) -> dict[str, Any] | None:
+        return next((d for d in self._all() if d.get("night") == night), None)
+
+    def answer(self, night: str, answer: str, at: str) -> dict[str, Any]:
+        """The user kept or dropped the night's dream in the app (hub_dreams.py)."""
+        return self._change(night, lambda dream: dream.update(answer=answer, answered_at=at))
+
+    def answer_fact(self, night: str, fact: str, answer: str, at: str) -> dict[str, Any]:
+        """The user kept a fact the night would keep (the memory took it) or dropped it."""
+
+        def change(dream: dict[str, Any]) -> None:
+            if fact not in (dream.get("keep") or []):
+                raise KeyError(fact)
+            answers = dict(dream.get("facts_answered") or {})
+            answers[fact] = {"answer": answer, "at": at}
+            dream["facts_answered"] = answers
+
+        return self._change(night, change)
+
+    def _change(self, night: str, change: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
+        dreams = self._all()
+        for dream in dreams:
+            if dream.get("night") == night and (dream.get("text") or dream.get("keep")):
+                change(dream)
+                self._save(dreams)
+                return dream
+        raise KeyError(night)
 
     def mark_told(self, night: str, at: str) -> None:
         dreams = self._all()
@@ -622,6 +661,14 @@ class Dreamer:
         # Which old days and notes a far night revisits: a matter of variety, not security.
         self._rng = rng or random.Random()  # noqa: S311
         self._check_seconds = check_seconds
+
+    @property
+    def book(self) -> DreamBook:
+        return self._book
+
+    @property
+    def timezone(self) -> ZoneInfo:
+        return self._tz
 
     def far_night(self, night: date) -> bool:
         return self._far_every > 0 and night.toordinal() % self._far_every == 0
@@ -770,8 +817,11 @@ class Dreamer:
         weak = await self._weak_notes(trace.themes, set(recent))
         # The search already brought older notes: a far night adds its old days only.
         far = self._far_text(night, {} if weak else older) if self.far_night(night) else ""
+        answered = {"kept": " (kept by the user)", "dropped": " (dropped by the user)"}
         past = "\n".join(
-            f"- ({d['night']}) {' '.join(str(d['text']).split())}" for d in self._book.dreamt()
+            f"- ({d['night']}) {' '.join(str(d['text']).split())}"
+            f"{answered.get(str(d.get('answer')), '')}"
+            for d in self._book.dreamt()
         )
         fragments = MAX_FRAGMENT_CHARS if trace.gist else MAX_JOURNAL_CHARS
         return MATERIAL.format(

@@ -637,3 +637,63 @@ extension Routes {
         public static func revoke(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/autonomy/grants/\(segment(id))") }
     }
 }
+
+// What the assistant learned about the user (§21) and what it thought about at night (§22).
+// Every write answers the whole page (or the night) as it is now, takes no `If-Match` and no
+// `Idempotency-Key`: adopting carries the `rev` of the text shown instead, and the rest is
+// safe to repeat or answers `404`/`409` once done.
+extension Routes {
+    public enum Portrait {
+        public static func page() -> Endpoint<PortraitPage> { .get("/portrait") }
+
+        /// The waiting portrait, read whole, becomes the one every request reads.
+        public static func adopt(_ adoption: PortraitAdoption) -> Endpoint<PortraitPage> {
+            .send(.post, "/portrait/adopt", body: adoption)
+        }
+
+        /// The waiting portrait is refused.
+        public static func drop(rev: String) -> Endpoint<PortraitPage> {
+            .send(.post, "/portrait/drop", body: PortraitRev(rev: rev))
+        }
+
+        /// No portrait read by the requests any more; one that waits stays.
+        public static func forgetAdopted() -> Endpoint<PortraitPage> { .send(.delete, "/portrait/adopted") }
+
+        public static func rewordLine(_ id: String, text: String) -> Endpoint<PortraitPage> {
+            .send(.patch, "/portrait/items/\(segment(id))", body: NightText(text: text))
+        }
+
+        public static func forgetLine(_ id: String) -> Endpoint<PortraitPage> {
+            .send(.delete, "/portrait/items/\(segment(id))")
+        }
+
+        public static func rewordFact(_ id: String, text: String) -> Endpoint<PortraitPage> {
+            .send(.patch, "/portrait/facts/\(segment(id))", body: NightText(text: text))
+        }
+
+        public static func forgetFact(_ id: String) -> Endpoint<PortraitPage> {
+            .send(.delete, "/portrait/facts/\(segment(id))")
+        }
+    }
+
+    public enum Dreams {
+        /// `days`: how far back, 1 to 90.
+        public static func page(days: Int = 30) -> Endpoint<DreamsPage> {
+            .get("/dreams", query: [QueryItem("days", String(days))])
+        }
+
+        public static func answerDream(_ night: LocalDay, _ answer: NightAnswer) -> Endpoint<NightResponse> {
+            .send(.post, "/dreams/\(night)/answer", body: NightAnswerForm(answer: answer))
+        }
+
+        /// `kept`: the memory remembers the fact, with its own guards; `dropped`: never asked again.
+        public static func answerFact(_ night: LocalDay, _ id: String, _ answer: NightAnswer) -> Endpoint<NightResponse> {
+            .send(.post, "/dreams/\(night)/facts/\(segment(id))", body: NightAnswerForm(answer: answer))
+        }
+
+        /// The idea of the morning after `night`.
+        public static func answerIdea(_ night: LocalDay, _ answer: NightAnswer) -> Endpoint<NightResponse> {
+            .send(.post, "/dreams/\(night)/idea", body: NightAnswerForm(answer: answer))
+        }
+    }
+}

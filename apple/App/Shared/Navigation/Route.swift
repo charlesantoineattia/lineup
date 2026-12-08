@@ -282,7 +282,13 @@ enum SettingsRoute: Hashable, Sendable {
     case followUps
     case sentinel
     case approvals
-    /// The assistant's tab (iPhone) and sidebar item (Mac): Relances, Sentinelle and Autorisations.
+    /// `hub://portrait`: what the assistant learned about the user (the portrait, the memory,
+    /// the guesses), every change a tap of theirs.
+    case portrait
+    /// `hub://dreams`: what the assistant thought about at night.
+    case dreams
+    /// The assistant's tab (iPhone) and sidebar item (Mac): Portrait, Rêves, Relances, Sentinelle
+    /// and Autorisations.
     case assistantHome
     /// The Lieux tab (iPhone) and sidebar item (Mac): the position this iPhone shares, then
     /// the places it watches.
