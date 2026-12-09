@@ -1,0 +1,34 @@
+{
+  "signer": "lineup",
+  "fingerprint": "SHA256:Wb3cY3m1d6qQb0n6cFQe4d2l0pXo8sXJm3r1h0Yc5tA",
+  "computers": [
+    {
+      "computer": "mac",
+      "status": "waiting",
+      "published": true,
+      "request": {
+        "id": "2026-12-09-mac-allow-lineup-handoffs-to-self-run",
+        "requested_at": "2026-12-09 10:00",
+        "requested_by": "iphone",
+        "closed_at": null
+      }
+    },
+    {
+      "computer": "windows",
+      "status": "approved",
+      "published": true,
+      "request": {
+        "id": "2026-12-08-windows-allow-lineup-handoffs-to-self-run",
+        "requested_at": "2026-12-08 18:30",
+        "requested_by": "iphone",
+        "closed_at": "2026-12-08 18:42"
+      }
+    },
+    {
+      "computer": "linux",
+      "status": "none",
+      "published": true,
+      "request": null
+    }
+  ]
+}
