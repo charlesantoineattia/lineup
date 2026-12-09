@@ -27,6 +27,8 @@ struct PositionHistoryView: View {
     @State private var shownTo: Date?
     @State private var pending = 0
     @State private var retentionDays: Int?
+    /// « Dernière position connue »: nil until read, and from an older hub.
+    @State private var last: LocationState.Last?
     @State private var loaded = false
     @State private var loadingMore = false
     @State private var error: APIError?
@@ -126,6 +128,17 @@ struct PositionHistoryView: View {
             .settingsForm()
         } else if !loaded {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if stays.isEmpty, let last {
+            Form {
+                lastKnownSection(last)
+                Section {
+                    EmptyView()
+                } footer: {
+                    SettingsFooter(
+                        SettingsCopy.string(retentionDays == 0 ? "settings.positions.off.detail" : "settings.positions.empty.detail"))
+                }
+            }
+            .settingsForm()
         } else if retentionDays == 0 {
             ContentUnavailableView(
                 SettingsCopy.string("settings.positions.off"), systemImage: "location.slash",
@@ -149,6 +162,7 @@ struct PositionHistoryView: View {
     private var list: some View {
         let days = Self.days(of: stays)
         return List {
+            if let last { lastKnownSection(last) }
             if let shownFrom, let shownTo {
                 Section {
                     EmptyView()
@@ -177,6 +191,28 @@ struct PositionHistoryView: View {
         .refreshable { await load() }
     }
 
+    /// Where the phone was last, how long ago, and its battery then: for a phone left somewhere.
+    private func lastKnownSection(_ last: LocationState.Last) -> some View {
+        Section {
+            Button {
+                focus = LocationStay(
+                    start: last.recordedAt, end: last.recordedAt, latitude: last.latitude, longitude: last.longitude,
+                    accuracyM: last.accuracyM)
+                focusToken += 1
+            } label: {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Label(SettingsCopy.string("settings.positions.lastknown"), systemImage: "location.fill")
+                        .foregroundStyle(Color.hub.tint)
+                    Text("\(Self.time(last.recordedAt)) · \(SettingsCopy.lastKnown(last))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     private func row(_ stay: LocationStay) -> some View {
         let isLast = stay.id == stays.first?.id
         return Button {
@@ -189,8 +225,13 @@ struct PositionHistoryView: View {
                     .font(.body.monospacedDigit())
                     .foregroundStyle(isLast ? Color.hub.tint : Color.primary)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(stay.place ?? placeholder)
-                        .foregroundStyle(stay.place == nil ? Color.secondary : Color.primary)
+                    if stay.isMove {
+                        Label(SettingsCopy.string("settings.positions.move"), systemImage: "arrow.triangle.turn.up.right.diamond")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text(stay.place ?? placeholder)
+                            .foregroundStyle(stay.place == nil ? Color.secondary : Color.primary)
+                    }
                     Text(Self.detail(stay))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -216,6 +257,10 @@ struct PositionHistoryView: View {
     /// was still naming, as long as the screen stays open.
     private func load() async {
         let bounds = period.bounds(now: Date())
+        // An older hub has no such route: the line stays hidden.
+        let current = try? await model.repository.client.send(Routes.Location.current())
+        guard gate.isOpen else { return }
+        last = current?.location.last
         guard let first = await page(from: bounds.from, to: bounds.to) else { return }
         stays = first.stays
         nextTo = first.nextTo
@@ -263,6 +308,7 @@ struct PositionHistoryView: View {
 
     private func forget() {
         stays = []
+        last = nil
         nextTo = nil
         pending = 0
         loaded = false
@@ -295,10 +341,12 @@ struct PositionHistoryView: View {
         return "\(time(stay.start)) – \(time(stay.end))"
     }
 
-    /// « 212 positions · à 65 m près ».
+    /// « 212 positions · à 65 m près »; a move: « 2,4 km · 31 positions ».
     static func detail(_ stay: LocationStay) -> String {
         var parts = [SettingsCopy.positions(stay.count)]
-        if let accuracy = stay.accuracyM {
+        if stay.isMove {
+            if let metres = stay.distanceM { parts.insert(distance(metres), at: 0) }
+        } else if let accuracy = stay.accuracyM {
             parts.append(SettingsCopy.string("settings.positions.accuracy \(distance(accuracy))"))
         }
         return parts.joined(separator: " · ")

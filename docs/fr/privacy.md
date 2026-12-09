@@ -1,6 +1,6 @@
 ---
 source: docs/privacy.md
-source-sha256: 0873e72f70ecb8b599f6f89beeec01daf9a39ca65303054b9ded5fd368144c3d
+source-sha256: 5bbb569e9598e0bd1dcff951913a90aaeee0b2b0318dc0274da9ee34631df028
 ---
 
 # Politique de confidentialité de l'app Lineup
@@ -125,8 +125,14 @@ modifiables à tout moment dans les réglages de votre appareil.
 - **Face ID ou Touch ID** : pour verrouiller des parties de l'app. La vérification se fait
   sur votre appareil.
 - **Position** : désactivée par défaut. Une fois activée, l'app prévient votre hub quand
-  vous arrivez à un des lieux choisis ou le quittez, et à peu près où vous êtes. Elle ne suit
-  jamais votre trajet.
+  vous arrivez à un des lieux choisis ou le quittez, quand vous arrivez quelque part et en
+  repartez, et à peu près où vous êtes. Elle ne suit votre trajet que si vous activez aussi
+  le « Suivi régulier », un second interrupteur, désactivé par défaut : elle envoie alors une
+  position tous les 100 m environ en arrière-plan, avec le niveau de batterie, pour que votre
+  historique montre les trajets courts et que votre hub sache où votre téléphone était en
+  dernier. Les positions ne vont qu'à votre hub. Si votre téléphone se tait avec le suivi
+  régulier activé, votre hub vous le dit dans vos propres discussions, avec cette dernière
+  position.
 - **Réseau local** : pour joindre votre hub quand il tourne chez vous, sur votre réseau.
 
 ## La démo

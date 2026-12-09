@@ -7,17 +7,28 @@ import HubCore
     import UIKit
 #endif
 
-/// Tells the hub where the iPhone is, sparingly: iOS's significant location changes (a few
-/// hundred metres, cell towers, no GPS) and the boundaries of the zones the hub names
-/// (`GET /location/zones`, at most 20). Both wake the app in the background, so nothing runs
-/// between two reports. Off by default; `DeviceSettings.shareLocation` turns it on, after
-/// the "Toujours" authorization, and turning it off deletes what the hub kept. macOS has
-/// none of this: the service is inert there.
+/// Tells the hub where the iPhone is. Off by default; `DeviceSettings.shareLocation` turns it
+/// on, after the "Toujours" authorization, and turning it off deletes what the hub kept. macOS
+/// has none of this: the service is inert there.
+///
+/// With sharing on, always: iOS's significant location changes (a few hundred metres, cell
+/// towers, no GPS), its visits (an arrival and a departure, with their times) and the
+/// boundaries of the zones the hub names (`GET /location/zones`, at most 20). All three wake
+/// the app in the background, even after the system ended it, and cost next to nothing.
+///
+/// « Suivi régulier » (`DeviceSettings.regularTracking`, off by default) adds Core Location's
+/// standard updates in the background: a position every 100 m or so, at about a hundred metres'
+/// accuracy (Wi-Fi and cell towers more than GPS), so short trips show in the history and a
+/// lost phone has a recent last position. iOS pauses them once the phone stands still; a
+/// 150 m region around where it stopped, a departure visit or a significant change starts them
+/// again. Chosen over `CLLocationUpdate.liveUpdates`: those give no distance filter nor accuracy
+/// to lower (about one GPS fix a second while moving), and a relaunch after termination comes
+/// from the same three wake-ups either way, which restart the updates (`arm`).
 ///
 /// Every report goes through a `LocationOutbox` kept on the device: one that fails (the Wi-Fi
-/// dropping as the user leaves home, the hub restarting) stays queued and is sent again at
-/// the next event, when the app comes to the foreground, or after a short wait; Réglages
-/// shows the failure and the count waiting.
+/// dropping as the user leaves home, the hub restarting) stays queued and is sent again at the
+/// next event, when the app comes to the foreground, or after a short wait; Réglages shows the
+/// failure and the count waiting.
 @Observable @MainActor
 final class LocationService: NSObject {
     enum Authorization: Sendable {
@@ -43,9 +54,18 @@ final class LocationService: NSObject {
     #if os(iOS)
         @ObservationIgnored private var manager: CLLocationManager?
         @ObservationIgnored private var activation: (any NSObjectProtocol)?
-        /// When the app last asked for a fresh position in the foreground (`requestFresh`).
+        /// When the app last asked for a fresh position (`requestFresh`).
         @ObservationIgnored private var freshAskedAt: Date?
+        /// The answer to that request has not come yet: the next fix is it.
+        @ObservationIgnored private var freshPending = false
+        /// Standard updates are running (regular tracking on, not paused by iOS).
+        @ObservationIgnored private var updating = false
     #endif
+
+    /// The region that starts regular tracking again once the phone leaves where it stopped.
+    nonisolated static let fenceID = "lineup.regular-tracking.fence"
+    nonisolated static let fenceRadius: Double = 150
+    nonisolated static let trackingDistance: Double = 100
 
     override init() {
         super.init()
@@ -69,12 +89,19 @@ final class LocationService: NSObject {
         #if os(iOS)
             manager?.delegate = nil
             manager = nil
+            updating = false
             if let activation { NotificationCenter.default.removeObserver(activation) }
             activation = nil
         #endif
         retry?.cancel()
         retry = nil
         model = nil
+    }
+
+    /// Regular tracking is wanted and allowed: sharing on, the switch on, "Toujours" given.
+    var tracksRegularly: Bool {
+        guard let model, model.settings.device.shareLocation, model.settings.device.regularTracking else { return false }
+        return authorization == .always
     }
 
     /// The toggle: on asks for "Toujours" (a system prompt, after When in use), then arms;
@@ -86,15 +113,13 @@ final class LocationService: NSObject {
             if on {
                 arm()
                 watchActivation()
-                let manager = self.manager ?? CLLocationManager()
-                if manager.authorizationStatus == .notDetermined {
-                    manager.requestWhenInUseAuthorization()
-                } else if manager.authorizationStatus == .authorizedWhenInUse {
-                    manager.requestAlwaysAuthorization()
-                }
+                askAlways()
             } else {
                 if let manager {
+                    manager.stopUpdatingLocation()
+                    manager.stopMonitoringVisits()
                     manager.stopMonitoringSignificantLocationChanges()
+                    manager.allowsBackgroundLocationUpdates = false
                     for region in manager.monitoredRegions { manager.stopMonitoring(for: region) }
                 }
                 stop()
@@ -106,6 +131,30 @@ final class LocationService: NSObject {
                 Task { _ = try? await model.repository.client.send(Routes.Location.forget()) }
             }
         #endif
+    }
+
+    /// « Suivi régulier »: on asks for "Toujours" when it is not given yet, then starts the
+    /// updates; off stops them. Either way a fresh position goes to the hub at once, so it knows
+    /// whether to watch for a lost phone.
+    func setRegularTracking(_ on: Bool) {
+        guard let model else { return }
+        model.settings.updateDevice { $0.regularTracking = on }
+        #if os(iOS)
+            if on { askAlways() }
+            applyTracking()
+            requestFresh(force: true)
+        #endif
+    }
+
+    /// The hub's silent push: it has not heard from this iPhone for a while (hub_lost_phone.py).
+    /// Answering, with a position when iOS gives one, is enough to tell it the phone is fine.
+    func ping() async {
+        #if os(iOS)
+            guard let model, model.settings.device.shareLocation else { return }
+            requestFresh(force: true)
+            await refreshZones()
+        #endif
+        await flush()
     }
 
     /// "Réessayer" in Réglages, and every chance the app gets: sends what waits, in order.
@@ -123,10 +172,11 @@ final class LocationService: NSObject {
         while let report = outbox.next {
             do throws(APIError) {
                 switch report {
-                case .transition(let crossing):
+                case .transition(var crossing):
+                    crossing.position = crossing.position.map { outgoing($0) }
                     _ = try await model.repository.client.send(Routes.Location.transition(crossing))
-                case .fix(let fix):
-                    _ = try await model.repository.client.send(Routes.Location.update(fix))
+                case .fix(let fix), .visit(let fix):
+                    _ = try await model.repository.client.send(Routes.Location.update(outgoing(fix)))
                 }
                 settle(report, .sent)
                 lastSentAt = model.repository.now()
@@ -143,6 +193,15 @@ final class LocationService: NSObject {
                 }
             }
         }
+    }
+
+    private func outgoing(_ fix: LocationFix) -> LocationFix {
+        #if os(iOS)
+            let level = Double(UIDevice.current.batteryLevel)
+            return outbox.outgoing(fix, tracking: tracksRegularly ? .regular : .light, battery: level >= 0 ? level : nil)
+        #else
+            return outbox.outgoing(fix, tracking: nil, battery: nil)
+        #endif
     }
 
     private func settle(_ report: LocationOutbox.Report, _ outcome: LocationOutbox.Outcome) {
@@ -173,12 +232,76 @@ final class LocationService: NSObject {
             self.manager = manager
             manager.delegate = self
             manager.pausesLocationUpdatesAutomatically = true
-            manager.allowsBackgroundLocationUpdates = false
+            UIDevice.current.isBatteryMonitoringEnabled = true
             authorization = Self.authorization(of: manager.authorizationStatus)
             guard authorization == .always || authorization == .whenInUse else { return }
             manager.startMonitoringSignificantLocationChanges()
+            manager.startMonitoringVisits()
+            applyTracking()
             requestFresh()
             Task { await self.refreshZones() }
+        }
+
+        private func askAlways() {
+            let manager = self.manager ?? CLLocationManager()
+            if manager.authorizationStatus == .notDetermined {
+                manager.requestWhenInUseAuthorization()
+            } else if manager.authorizationStatus == .authorizedWhenInUse {
+                manager.requestAlwaysAuthorization()
+            }
+        }
+
+        /// Starts or stops the standard updates as regular tracking wants them. Background
+        /// updates are allowed only while it is on: the `location` background mode serves it alone.
+        private func applyTracking() {
+            guard let manager else { return }
+            if tracksRegularly {
+                manager.allowsBackgroundLocationUpdates = true
+                // The blue pill in the status bar while updates run: the user sees that Lineup is
+                // following them and can stop it from there (Apple's guidance for background updates).
+                manager.showsBackgroundLocationIndicator = true
+                manager.distanceFilter = Self.trackingDistance
+                manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+                manager.activityType = .other
+                manager.pausesLocationUpdatesAutomatically = true
+                if !updating {
+                    manager.startUpdatingLocation()
+                    updating = true
+                }
+            } else {
+                manager.stopUpdatingLocation()
+                updating = false
+                manager.allowsBackgroundLocationUpdates = false
+                manager.distanceFilter = kCLDistanceFilterNone
+                manager.desiredAccuracy = kCLLocationAccuracyBest
+                stopFence()
+            }
+        }
+
+        /// iOS paused the updates (the phone stands still): a region around here starts them
+        /// again as soon as the phone leaves it.
+        private func paused(at location: CLLocation?) {
+            updating = false
+            guard tracksRegularly, let manager, let location else { return }
+            let fence = CLCircularRegion(center: location.coordinate, radius: Self.fenceRadius, identifier: Self.fenceID)
+            fence.notifyOnEntry = false
+            fence.notifyOnExit = true
+            manager.startMonitoring(for: fence)
+        }
+
+        /// The phone moves again (it left the fence, a departure visit, a significant change).
+        private func resume() {
+            stopFence()
+            guard tracksRegularly, let manager, !updating else { return }
+            manager.startUpdatingLocation()
+            updating = true
+        }
+
+        private func stopFence() {
+            guard let manager else { return }
+            for region in manager.monitoredRegions where region.identifier == Self.fenceID {
+                manager.stopMonitoring(for: region)
+            }
         }
 
         private func watchActivation() {
@@ -199,36 +322,45 @@ final class LocationService: NSObject {
         /// One current position while the app is in front, at most every 5 minutes. Significant
         /// changes alone leave the hub with the fix iOS had cached when monitoring started, and
         /// nothing newer until the iPhone moves several hundred metres: a day at home reads as a
-        /// position many hours old. The answer comes through `didUpdateLocations` as `.manual`.
-        private func requestFresh() {
-            guard let manager, authorization == .always || authorization == .whenInUse,
-                UIApplication.shared.applicationState == .active
-            else { return }
+        /// position many hours old. `force` asks now, in the background too ("Toujours" given):
+        /// the switch of regular tracking, the hub's ping. The answer comes through
+        /// `didUpdateLocations` as `.manual`.
+        private func requestFresh(force: Bool = false) {
+            guard let manager, authorization == .always || authorization == .whenInUse else { return }
+            let active = UIApplication.shared.applicationState == .active
+            guard active || (force && authorization == .always) else { return }
             let now = Date.now
-            if let freshAskedAt, now.timeIntervalSince(freshAskedAt) < 300 { return }
+            if !force, let freshAskedAt, now.timeIntervalSince(freshAskedAt) < 300 { return }
             freshAskedAt = now
+            freshPending = true
             manager.requestLocation()
         }
 
-        /// A fix that arrives after a foreground request is its answer; any other is a
-        /// significant change.
+        /// The first fix after a request is its answer; any other comes from regular tracking's
+        /// updates while they run, else from a significant change.
         private func source(of fix: LocationFix) -> LocationSource {
-            guard let freshAskedAt, fix.recordedAt >= freshAskedAt.addingTimeInterval(-1) else { return .significant }
-            return .manual
+            if freshPending, let freshAskedAt, fix.recordedAt >= freshAskedAt.addingTimeInterval(-1) {
+                freshPending = false
+                return .manual
+            }
+            return updating ? .continuous : .significant
         }
 
-        /// Monitors the hub's zones (the device's limit is 20). A region already monitored with
-        /// the same centre and radius is left alone: registering it again resets its state, and a
-        /// crossing iOS was about to deliver (the app relaunched in the background by a
-        /// significant change, say) would be lost. Then asks each region's state, which is how
-        /// crossings are found (`didDetermineState`).
+        /// Monitors the hub's zones (the device's limit is 20, one less while regular tracking
+        /// keeps a fence). A region already monitored with the same centre and radius is left
+        /// alone: registering it again resets its state, and a crossing iOS was about to deliver
+        /// (the app relaunched in the background by a significant change, say) would be lost.
+        /// Then asks each region's state, which is how crossings are found (`didDetermineState`).
+        /// The hub's answer also says which sources it takes.
         func refreshZones() async {
             guard let model, let manager, case .paired = model.pairing else { return }
             do throws(APIError) {
-                let zones = Array(try await model.repository.client.send(Routes.Location.zones()).zones.prefix(20))
+                let answer = try await model.repository.client.send(Routes.Location.zones())
+                let room = tracksRegularly ? 19 : 20
+                let zones = Array(answer.zones.prefix(room))
                 let wanted = Dictionary(zones.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                 var kept = Set<String>()
-                for region in manager.monitoredRegions {
+                for region in manager.monitoredRegions where region.identifier != Self.fenceID {
                     if let circle = region as? CLCircularRegion, let zone = wanted[region.identifier],
                         Self.matches(circle, zone, in: manager)
                     {
@@ -242,6 +374,7 @@ final class LocationService: NSObject {
                 }
                 for zone in zones { manager.requestState(for: Self.region(for: zone, in: manager)) }
                 outbox.keepZones(Set(wanted.keys))
+                if let sources = answer.sources { outbox.sources = Set(sources) }
                 save()
                 zoneCount = zones.count
             } catch {
@@ -270,6 +403,13 @@ final class LocationService: NSObject {
             await flush()
         }
 
+        private func visited(_ visit: LocationFix) async {
+            outbox.visit(visit)
+            save()
+            if visit.departedAt != nil { resume() }
+            await flush()
+        }
+
         private func zone(_ id: String, inside: Bool, position: LocationFix?) async {
             guard let model else { return }
             outbox.zone(id, inside: inside, at: model.repository.now(), position: position)
@@ -282,6 +422,17 @@ final class LocationService: NSObject {
                 latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
                 accuracyM: location.horizontalAccuracy >= 0 ? location.horizontalAccuracy : nil,
                 recordedAt: location.timestamp, source: source)
+        }
+
+        /// iOS gives `distantPast` for an arrival it did not see, `distantFuture` until the departure.
+        nonisolated static func visitFix(
+            latitude: Double, longitude: Double, accuracy: Double, arrival: Date, departure: Date, now: Date
+        ) -> LocationFix {
+            let arrived = arrival == .distantPast ? nil : arrival
+            let departed = departure == .distantFuture ? nil : departure
+            return LocationFix(
+                latitude: latitude, longitude: longitude, accuracyM: accuracy >= 0 ? accuracy : nil,
+                recordedAt: departed ?? arrived ?? now, source: .visit, arrivedAt: arrived, departedAt: departed)
         }
 
         private static func authorization(of status: CLAuthorizationStatus) -> Authorization {
@@ -315,26 +466,52 @@ final class LocationService: NSObject {
             Task { @MainActor in
                 var sourced = fix
                 sourced.source = self.source(of: fix)
+                if sourced.source == .significant { self.resume() }
                 await self.received(sourced)
             }
         }
 
+        nonisolated func locationManager(_ manager: CLLocationManager, didVisit visit: CLVisit) {
+            let fix = Self.visitFix(
+                latitude: visit.coordinate.latitude, longitude: visit.coordinate.longitude,
+                accuracy: visit.horizontalAccuracy, arrival: visit.arrivalDate, departure: visit.departureDate, now: .now)
+            Task { @MainActor in await self.visited(fix) }
+        }
+
+        nonisolated func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
+            let here = manager.location
+            Task { @MainActor in self.paused(at: here) }
+        }
+
+        nonisolated func locationManagerDidResumeLocationUpdates(_ manager: CLLocationManager) {
+            Task { @MainActor in
+                self.updating = true
+                self.stopFence()
+            }
+        }
+
         /// Called for `requestState(for:)` and at each crossing, alongside the enter and exit
-        /// callbacks: the outbox turns a change of state into a crossing, once.
+        /// callbacks: the outbox turns a change of state into a crossing, once. The fence is
+        /// regular tracking's own, never a zone of the hub.
         nonisolated func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
-            guard state != .unknown else { return }
+            guard state != .unknown, region.identifier != Self.fenceID else { return }
             let zone = region.identifier
             let position = manager.location.map { Self.fix($0, source: .region) }
             Task { @MainActor in await self.zone(zone, inside: state == .inside, position: position) }
         }
 
         nonisolated func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
+            guard region.identifier != Self.fenceID else { return }
             let zone = region.identifier
             let position = manager.location.map { Self.fix($0, source: .region) }
             Task { @MainActor in await self.zone(zone, inside: true, position: position) }
         }
 
         nonisolated func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
+            if region.identifier == Self.fenceID {
+                Task { @MainActor in self.resume() }
+                return
+            }
             let zone = region.identifier
             let position = manager.location.map { Self.fix($0, source: .region) }
             Task { @MainActor in await self.zone(zone, inside: false, position: position) }

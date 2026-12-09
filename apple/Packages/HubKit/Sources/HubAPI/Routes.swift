@@ -612,6 +612,9 @@ extension Routes {
             .send(.post, "/location/transitions", body: transition)
         }
         public static func forget() -> Endpoint<NoContent> { .send(.delete, "/location") }
+        /// The last known position and the latest crossings, for « Dernière position connue »
+        /// only: never cached. An older hub answers `404` or `405`.
+        public static func current() -> Endpoint<LocationResponse> { .get("/location") }
         /// A page of stays, newest first, for « Mes positions » only: never cached. Without a
         /// period, the last three days.
         public static func history(from: Date? = nil, to: Date? = nil, limit: Int? = nil) -> Endpoint<LocationHistoryPage> {
@@ -624,6 +627,10 @@ extension Routes {
         public static func historySettings() -> Endpoint<LocationHistorySettings> { .get("/location/settings") }
         public static func setHistorySettings(days: Int) -> Endpoint<LocationHistorySettings> {
             .send(.put, "/location/settings", body: LocationHistorySettingsForm(historyDays: days))
+        }
+        /// After how many hours of silence a phone on regular tracking is said lost; 0: never.
+        public static func setLostPhoneHours(_ hours: Int) -> Endpoint<LocationHistorySettings> {
+            .send(.put, "/location/settings", body: LocationHistorySettingsForm(lostPhoneHours: hours))
         }
 
         public static func addZone(_ place: LocationPlaceForm, idempotencyKey: String? = nil) -> Endpoint<LocationZoneResponse> {

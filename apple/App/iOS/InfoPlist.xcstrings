@@ -123,25 +123,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With “Always”, Lineup tells the assistant when you arrive at or leave a place, even when the app is closed, without tracking your route. Your location goes only to your hub; if place names are turned on there, it sends it to a map service to name the spot when you’re away from your places."
+            "value" : "With “Always”, Lineup tells the assistant when you arrive at or leave a place, even when the app is closed. If you turn on regular tracking (off by default), it also sends a position about every 100 m, for your history and a lost phone. Your location goes only to your hub; if place names are turned on there, it sends it to a map service to name the spot when you’re away from your places."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con «Siempre», Lineup avisa al asistente cuando llegas a un lugar o sales de él, incluso con la app cerrada, sin seguir tu trayecto. Tu ubicación solo va a tu hub; si allí están activados los nombres de lugares, la envía a un servicio de mapas para nombrar el sitio cuando estás fuera de tus lugares."
+            "value" : "Con «Siempre», Lineup avisa al asistente cuando llegas a un lugar o sales de él, incluso con la app cerrada. Si activas el seguimiento regular (desactivado por defecto), también envía una posición cada 100 m aproximadamente, para tu historial y un teléfono perdido. Tu ubicación solo va a tu hub; si allí están activados los nombres de lugares, la envía a un servicio de mapas para nombrar el sitio cuando estás fuera de tus lugares."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec « Toujours », Lineup prévient l’assistant quand tu arrives à un lieu ou le quittes, même fermée, sans suivre ton trajet. Ta position ne va qu’à ton hub ; si les noms de lieux y sont activés, il la transmet hors de tes lieux à un service de cartes pour nommer l’endroit."
+            "value" : "Avec « Toujours », Lineup prévient l’assistant quand tu arrives à un lieu ou le quittes, même fermée. Si tu actives le suivi régulier (désactivé par défaut), elle envoie aussi une position tous les 100 m environ, pour ton historique et un téléphone perdu. Ta position ne va qu’à ton hub ; si les noms de lieux y sont activés, il la transmet hors de tes lieux à un service de cartes pour nommer l’endroit."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择“始终”后，即使 Lineup 已关闭，它也会在你到达或离开某个地点时告诉助手，但不会追踪你的路线。你的位置只发送到你的 hub；如果 hub 上开启了地点名称，当你不在自己的地点时，hub 会把位置发送给地图服务来识别地名。"
+            "value" : "选择“始终”后，即使 Lineup 已关闭，它也会在你到达或离开某个地点时告诉助手。如果你开启定期跟踪（默认关闭），它还会大约每 100 米发送一个位置，用于你的历史记录和找回丢失的手机。你的位置只发送到你的 hub；如果 hub 上开启了地点名称，当你不在自己的地点时，hub 会把位置发送给地图服务来识别地名。"
           }
         }
       }

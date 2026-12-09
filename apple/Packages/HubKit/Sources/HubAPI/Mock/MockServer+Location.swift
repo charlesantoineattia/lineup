@@ -8,7 +8,10 @@ extension MockServer {
     func locationRoute(_ request: MockRequest, parts: [String], ifMatch: String?) throws(APIError) -> MockResponse {
         switch (request.method, Self.shape(parts, words: ["location", "zones", "transitions", "tasks", "run", "enabled", "history", "settings"])) {
         case ("GET", "location/zones"):
-            return .json(LocationZonesResponse(zones: db.locationZones))
+            return .json(LocationZonesResponse(zones: db.locationZones, sources: Self.sources))
+
+        case ("GET", "location"):
+            return .json(LocationResponse(location: db.location))
 
         case ("POST", "location/zones"):
             let form = try Self.checked(request.decode(LocationPlaceForm.self))
@@ -129,17 +132,28 @@ extension MockServer {
             return try .json(historyPage(request))
 
         case ("GET", "location/settings"):
-            return .json(LocationHistorySettings(historyDays: db.locationHistoryDays))
+            return .json(historySettings)
 
         case ("PUT", "location/settings"):
             let form = try request.decode(LocationHistorySettingsForm.self)
-            guard (0...366).contains(form.historyDays) else {
-                throw .invalid(field: "history_days", detail: "history_days must be a whole number from 0 to 366.")
+            guard form.historyDays != nil || form.lostPhoneHours != nil else {
+                throw .invalid(field: "history_days", detail: "history_days or lost_phone_hours is required.")
             }
-            db.locationHistoryDays = form.historyDays
-            let oldest = db.clock.now.addingTimeInterval(-Double(form.historyDays) * 86_400)
-            db.locationStays.removeAll { form.historyDays == 0 || $0.end < oldest }
-            return .json(LocationHistorySettings(historyDays: db.locationHistoryDays))
+            if let hours = form.lostPhoneHours {
+                guard (0...72).contains(hours) else {
+                    throw .invalid(field: "lost_phone_hours", detail: "lost_phone_hours must be a whole number from 0 to 72.")
+                }
+                db.lostPhoneHours = hours
+            }
+            if let days = form.historyDays {
+                guard (0...366).contains(days) else {
+                    throw .invalid(field: "history_days", detail: "history_days must be a whole number from 0 to 366.")
+                }
+                db.locationHistoryDays = days
+                let oldest = db.clock.now.addingTimeInterval(-Double(days) * 86_400)
+                db.locationStays.removeAll { days == 0 || $0.end < oldest }
+            }
+            return .json(historySettings)
 
         case ("DELETE", "location"):
             db.location = LocationState()
@@ -149,6 +163,13 @@ extension MockServer {
         default:
             throw .notFound
         }
+    }
+
+    static let sources = ["significant", "region", "manual", "continuous", "visit"]
+
+    private var historySettings: LocationHistorySettings {
+        LocationHistorySettings(
+            historyDays: db.locationHistoryDays, lostPhoneHours: db.lostPhoneHours, maxLostPhoneHours: 72)
     }
 
     /// As the hub: the stays of the period, newest first, `limit` at a time.
@@ -170,7 +191,7 @@ extension MockServer {
         let page = Array(inside.prefix(limit))
         return LocationHistoryPage(
             stays: page, from: from, to: to, nextTo: inside.count > limit ? page.last?.start : nil,
-            retentionDays: days, pending: page.filter { $0.zone == nil && $0.address == nil }.count)
+            retentionDays: days, pending: page.filter { $0.zone == nil && $0.address == nil && !$0.isMove }.count)
     }
 
     /// As the hub: a position recorded before the one kept is answered, not kept.
@@ -243,6 +264,6 @@ extension MockServer {
     private static func last(of fix: LocationFix, now: Date) -> LocationState.Last {
         LocationState.Last(
             latitude: fix.latitude, longitude: fix.longitude, accuracyM: fix.accuracyM,
-            recordedAt: fix.recordedAt, receivedAt: now, source: fix.source.rawValue)
+            recordedAt: fix.recordedAt, receivedAt: now, source: fix.source.rawValue, battery: fix.battery)
     }
 }

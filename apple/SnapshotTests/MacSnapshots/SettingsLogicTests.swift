@@ -42,6 +42,19 @@ final class SettingsLogicTests: XCTestCase {
         XCTAssertEqual(DeviceSettings.LaunchScope.lastUsed.scope(lastUsed: .perso), .perso)
     }
 
+    func testRegularTrackingIsOffByDefaultAndKept() throws {
+        XCTAssertFalse(DeviceSettings().regularTracking)
+        let older = try JSONDecoder().decode(DeviceSettings.self, from: Data(#"{"share_location": true}"#.utf8))
+        XCTAssertTrue(older.shareLocation)
+        XCTAssertFalse(older.regularTracking)
+        let model = AppModel.preview()
+        model.settings.updateDevice { $0.regularTracking = true }
+        defer { model.settings.updateDevice { $0.regularTracking = false } }
+        let saved = try XCTUnwrap(DeviceSettingsStorage.defaults.data(forKey: DeviceSettingsStorage.settingsKey))
+        XCTAssertTrue(String(decoding: saved, as: UTF8.self).contains(#""regular_tracking":true"#))
+        XCTAssertTrue(try JSONDecoder().decode(DeviceSettings.self, from: saved).regularTracking)
+    }
+
     func testTodaySectionsAreKeptPerScopeInTheDeviceSettings() throws {
         let model = AppModel.preview()
         model.settings.updateDevice { $0.todaySections.move(.ready, by: -7, in: .all) }

@@ -2069,13 +2069,20 @@ Query: `q` (required, 1 to 200 characters once its spaces are folded), `limit` (
 The Lineup app on the phone tells the hub where the user is (`hub_location.py`,
 [location.md](location.md)), so the assistant can answer "where am I?"
 (`get_my_location`) and tasks can run on an arrival or a departure. The app uses the
-phone's significant location changes and the boundaries of a few named zones, never
-continuous updates. With `LOCATION_ENABLED` off, every route below answers `404
-not_found` and `/about` does not list `location`.
+phone's significant location changes, its visits and the boundaries of a few named zones;
+with regular tracking on (a switch in the app, off by default), standard updates about every
+100 m too. With `LOCATION_ENABLED` off, every route below answers `404 not_found` and
+`/about` does not list `location`.
+
+API level 3 ([compat.md](compat.md#api-levels)) brought `GET /location`, the `continuous` and
+`visit` sources, `tracking` and `battery` on a position, moves in the history and
+`lost_phone_hours`. The app learns the sources from `GET /location/zones` and reads
+`404 not_found` on `GET /location` as "not on this server"; a level 2 hub ignores the new
+fields.
 
 | Method + path | Request | Response |
 |---|---|---|
-| `GET /location/zones` | | `{"zones": [Zone]}`: home first (`HOME_LATITUDE/LONGITUDE` and `HOME_MOVES`, named `LOCATION_HOME_NAME`, radius 120 m), then the `WIND_SPOTS` and `SURF_SPOTS` in season (500 m), `LOCATION_ZONES` and the places the app added, 20 at most (iOS's limit), ids from the names. `source` says where each comes from (`home`, `spot`, `config`, `app`); only the app's are `editable` |
+| `GET /location/zones` | | `{"zones": [Zone], "sources": [...]}`: `sources` lists the `source` values `PUT /location` takes (an app maps the others to `significant` for a hub that does not list it, or lists none); home first (`HOME_LATITUDE/LONGITUDE` and `HOME_MOVES`, named `LOCATION_HOME_NAME`, radius 120 m), then the `WIND_SPOTS` and `SURF_SPOTS` in season (500 m), `LOCATION_ZONES` and the places the app added, 20 at most (iOS's limit), ids from the names. `source` says where each comes from (`home`, `spot`, `config`, `app`); only the app's are `editable` |
 | `POST /location/zones` | `{"name", "latitude", "longitude", "radius_m"?}` (100 to 5000 m, 120 by default); `Idempotency-Key` | `201 {"zone": Zone}`, kept in `places.json` of the hub's folder. `409 name_taken` when a zone has that name (or its id), `409 too_many` at 20 zones |
 | `PUT /location/zones/{id}` | the `POST` body, whole | `{"zone": Zone}`; the id stays. The tasks waiting for the place follow a new name. `409 read_only` for a place of the configuration |
 | `DELETE /location/zones/{id}` | | `204`; the tasks waiting for the place lose it, and one whose last place it was is deleted with it; `204` too when it is gone already. `409 read_only` for a place of the configuration |
@@ -2085,12 +2092,13 @@ not_found` and `/about` does not list `location`.
 | `PUT /location/tasks/{id}/enabled` | `{"enabled": bool}`; `If-Match`? | `{"task": ZoneTask}`: the switch alone. Off, the file gets `paused: yes` and no crossing starts it |
 | `DELETE /location/tasks/{id}` | `If-Match`? | `204` |
 | `POST /location/tasks/{id}/run` | | `202 {"task": ZoneTask, "started_at": instant}`: the task starts now, as its crossing would start it, told it was started by hand to try it; its answer reaches the user as task reports do. `503 disabled` when the server runs no tasks (nothing reaches the user) |
-| `PUT /location` | `{"latitude", "longitude", "accuracy_m"?, "recorded_at"?: instant, "source"?: "significant" \| "region" \| "manual"}` | `{"location": Location}`. Replaces the last position, unless the one kept was recorded later (iOS hands out an older, cached fix when monitoring starts): that one is answered `200` and not kept as the last |
+| `PUT /location` | `{"latitude", "longitude", "accuracy_m"?, "recorded_at"?: instant, "source"?: "significant" \| "region" \| "manual" \| "continuous" \| "visit", "arrived_at"?, "departed_at"?: instant (a visit), "tracking"?: "regular" \| "light", "battery"?: 0…1}` | `{"location": Location}`. Replaces the last position, unless the one kept was recorded later (iOS hands out an older, cached fix when monitoring starts, a visit comes late): that one is answered `200` and not kept as the last, but goes to the history all the same. A visit's `recorded_at` defaults to its departure, else its arrival, and the history keeps it at both. `tracking` says whether the phone's regular tracking is on (the lost-phone watch, below) and is kept per device even from an older fix; `battery` is kept with the last position |
+| `GET /location` | | `{"location": Location}`: the last known position and the latest crossings, « Dernière position connue ». Same rights as the history (below) |
 | `POST /location/transitions` | `{"zone": id, "kind": "enter" \| "exit", "at"?: instant, "position"?: the `PUT` body}` | `{"transition": Transition \| null, "location": Location}`. A transition repeating the zone's latest one (iOS reports an enter twice) is dropped (`null`). One whose `at` is over 30 minutes old (the app retried it after being offline) is kept, but the `on_zone` tasks do not run for it |
 | `DELETE /location` | | `204`: the last position and every kept position are deleted (the app's switch turned off) |
 | `GET /location/history?from&to&limit` | `from`, `to`: instants (by default the last 3 days, fewer when fewer are kept, up to now); `limit`: stays per page, 1 to 1000, 200 by default | `{"stays": [Stay], "from", "to", "next_to": instant \| null, "retention_days": n, "pending": n}`: the period's stays, newest first. `next_to`: the `to` of the next, older page (null: the period is whole); a page never splits a stay. `from` is cut to the days kept. `pending`: how many stays are not named yet; the hub names them in the background (with `LOCATION_PLACE_NAMES`), the app asks again. `422 invalid` for a bad instant, `from` not before `to`, or a `limit` out of range |
-| `GET /location/settings` | | `{"history_days": n, "default_days": 3, "max_days": 366}`: how many days of positions the hub keeps (`LOCATION_HISTORY_DAYS` until the app changes it); 0: the last position only |
-| `PUT /location/settings` | `{"history_days": 0…366}` | The same body. Lowered, the positions past the new time are deleted at once; 0 deletes them all and keeps none from then on |
+| `GET /location/settings` | | `{"history_days": n, "default_days": 3, "max_days": 366, "lost_phone_hours": n, "default_lost_phone_hours": 6, "max_lost_phone_hours": 72}`: how many days of positions the hub keeps (`LOCATION_HISTORY_DAYS` until the app changes it; 0: the last position only), and after how many hours of silence a phone on regular tracking is said lost (`LOCATION_LOST_PHONE_HOURS`; 0: never) |
+| `PUT /location/settings` | `{"history_days"?: 0…366, "lost_phone_hours"?: 0…72}`, at least one | The same body. Days lowered, the positions past the new time are deleted at once; 0 deletes them all and keeps none from then on |
 
 ```json
 Zone = {"id": "beach", "name": "Beach", "latitude": 0.32, "longitude": 0.04, "radius_m": 500,
@@ -2108,7 +2116,8 @@ ZoneTask = {"id": "2026-12-04-wind", "rev": "9b1c…", "zone": "beach" | null, "
             // /v1/departure included); PUT, DELETE and run answer 404.
 Location = {
   "last": {"latitude": 0.32, "longitude": 0.04, "accuracy_m": 65, "recorded_at": instant,
-           "received_at": instant, "source": "region", "device": "d_3f9a1c2b"} | null,
+           "received_at": instant, "source": "region", "device": "d_3f9a1c2b",
+           "tracking"?: "regular", "battery"?: 0.42} | null,
   "transitions": [{"zone": "beach", "name": "Beach", "home": false, "kind": "enter",
                    "at": instant, "device": "d_3f9a1c2b"}, ...]   // newest first, 20 at most
 }
@@ -2120,8 +2129,19 @@ Stay = {"start": instant, "end": instant, "latitude": 0.21, "longitude": -0.06, 
             // consecutive positions at one place: start and end are its first and last
             // positions, latitude/longitude its most precise one, count how many it holds.
             // address: each key only when known; null in a zone (its name says the place),
-            // until named, and without LOCATION_PLACE_NAMES
+            // until named, and without LOCATION_PLACE_NAMES.
+            // A move adds "moving": true, "distance_m": 2400, "path": [[lat, lon], ...]
+            // (oldest first, 100 points at most): brief stays in a row, never named
 ```
+
+- **Lost phone** (`hub_lost_phone.py`): for each device whose newest position said
+  `"tracking": "regular"`, the hub takes the latest of its `last_seen_at` (any request) and
+  its last position. Silent for half of `lost_phone_hours`, it sends one silent push with
+  `"changed": ["location"]` (the app asks for a position and its zones); silent for the
+  whole delay, outside `LOCATION_QUIET_START`–`LOCATION_QUIET_END`, it tells the user once
+  in the main chats (marked as telling positions, hidden from a browser without its passkey
+  check), or by ntfy without the position. Heard again, it counts anew. The state is kept
+  in `location.json` (`phones`), which `GET`/`PUT` never return.
 
 - **What is kept**: the last position and the latest 20 transitions in `location.json`;
   every position the app sends (an older fix too) in `location-history.sqlite`, one row

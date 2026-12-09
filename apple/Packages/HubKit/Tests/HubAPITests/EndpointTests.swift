@@ -363,6 +363,47 @@ struct EndpointTests {
         ])
         #expect(Routes.Location.history().query.isEmpty)
         #expect(Routes.Location.setHistorySettings(days: 0).body.map { String(decoding: $0, as: UTF8.self) } == #"{"history_days":0}"#)
+        #expect(Routes.Location.setLostPhoneHours(6).body.map { String(decoding: $0, as: UTF8.self) } == #"{"lost_phone_hours":6}"#)
+        #expect(Routes.Location.current().routeDescription == "GET /location")
+    }
+
+    @Test("A visit carries its arrival and departure, and a plain position stays as an older hub knows it")
+    func locationReports() throws {
+        let arrived = Date(timeIntervalSince1970: 1_795_000_000)
+        let visit = LocationFix(
+            latitude: 48.86, longitude: 2.34, accuracyM: 40, recordedAt: arrived, source: .visit, arrivedAt: arrived,
+            tracking: .regular, battery: 0.5)
+        let sent = try #require(Routes.Location.update(visit).body.map { String(decoding: $0, as: UTF8.self) })
+        #expect(sent.contains(#""source":"visit""#) && sent.contains(#""arrived_at":"2026-11-18T11:06:40Z""#))
+        #expect(sent.contains(#""tracking":"regular""#) && sent.contains(#""battery":0.5"#) && !sent.contains("departed_at"))
+        let plain = LocationFix(latitude: 48.86, longitude: 2.34, accuracyM: nil, recordedAt: arrived, source: .significant)
+        let old = try #require(Routes.Location.update(plain).body.map { String(decoding: $0, as: UTF8.self) })
+        #expect(!old.contains("tracking") && !old.contains("battery") && !old.contains("arrived_at"))
+    }
+
+    @Test("A move and the lost-phone setting decode, and an older hub's answers still do")
+    func locationAnswers() throws {
+        let decoder = HubJSON.decoder()
+        let move = try decoder.decode(LocationStay.self, from: Data(#"""
+            {"start": "2026-11-26T12:56:00Z", "end": "2026-11-26T13:04:00Z", "latitude": 48.86, "longitude": 2.34,
+             "accuracy_m": 65, "count": 14, "zone": null, "address": null, "moving": true, "distance_m": 2400,
+             "path": [[48.86, 2.34], [48.855, 2.35]]}
+            """#.utf8))
+        #expect(move.isMove && move.place == nil && move.distanceM == 2400 && move.path?.count == 2)
+        let stay = try decoder.decode(LocationStay.self, from: Data(#"""
+            {"start": "2026-11-26T12:56:00Z", "end": "2026-11-26T13:04:00Z", "latitude": 48.86, "longitude": 2.34,
+             "count": 1, "zone": {"id": "home", "name": "Maison"}}
+            """#.utf8))
+        #expect(!stay.isMove && stay.place == "Maison")
+        let older = try decoder.decode(LocationHistorySettings.self, from: Data(#"{"history_days": 3, "default_days": 3, "max_days": 366}"#.utf8))
+        #expect(older.lostPhoneHours == nil)
+        let zones = try decoder.decode(LocationZonesResponse.self, from: Data(#"{"zones": []}"#.utf8))
+        #expect(zones.sources == nil)
+        let last = try decoder.decode(LocationResponse.self, from: Data(#"""
+            {"location": {"last": {"latitude": 48.86, "longitude": 2.34, "accuracy_m": 30, "recorded_at": "2026-11-26T12:56:00Z",
+             "received_at": "2026-11-26T12:56:02Z", "source": "continuous", "device": "d_1", "battery": 0.18}, "transitions": []}}
+            """#.utf8))
+        #expect(last.location.last?.battery == 0.18)
     }
 
     var sampleLog: LogIn {

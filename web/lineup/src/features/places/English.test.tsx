@@ -45,6 +45,18 @@ describe('Places in English', () => {
     expect(french()).toEqual([]);
   });
 
+  it('offers the lost-phone setting when the hub has it', async () => {
+    const settings = fixtures.locationSettingsLostPhone;
+    open({ 'GET /hub/v1/location/settings': { body: settings } });
+    const picker = await screen.findByRole('combobox', { name: 'Lost phone' });
+    expect(picker).toHaveValue('6');
+    expect(within(picker).getByRole('option', { name: 'Never' })).toBeInTheDocument();
+    expect(
+      screen.getByText('With regular tracking on in the iPhone app, if the phone sends nothing for this long, the assistant tells you once with its last position.'),
+    ).toBeInTheDocument();
+    expect(french(settings)).toEqual([]);
+  });
+
   it('asks before keeping fewer days', async () => {
     open();
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Keep the history' }), '1');

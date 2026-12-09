@@ -65,7 +65,9 @@ struct StayMapView {
             self.select = select
         }
 
-        func show(_ stays: [LocationStay], lastID: LocationStay.ID?, on map: MKMapView) {
+        /// A move has no marker of its own: the line follows its path instead.
+        func show(_ all: [LocationStay], lastID: LocationStay.ID?, on map: MKMapView) {
+            let stays = all.filter { !$0.isMove }
             var wanted: [LocationStay.ID: LocationStay] = [:]
             for stay in stays { wanted[stay.id] = stay }
             let gone = shown.filter { id, annotation in
@@ -80,18 +82,25 @@ struct StayMapView {
                 for annotation in added { shown[annotation.stay.id] = annotation }
                 map.addAnnotations(added)
             }
-            let ids = stays.map(\.id)
+            let ids = all.map(\.id)
             if ids != lineIDs {
                 lineIDs = ids
                 if let line { map.removeOverlay(line) }
                 line = nil
-                if stays.count > 1 {
-                    var points = stays.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+                var points = all.flatMap { Self.points(of: $0) }
+                if points.count > 1 {
                     let path = MKPolyline(coordinates: &points, count: points.count)
                     map.addOverlay(path, level: .aboveRoads)
                     line = path
                 }
             }
+        }
+
+        static func points(of stay: LocationStay) -> [CLLocationCoordinate2D] {
+            if stay.isMove, let path = stay.path, !path.isEmpty {
+                return path.compactMap { $0.count == 2 ? CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) : nil }
+            }
+            return [CLLocationCoordinate2D(latitude: stay.latitude, longitude: stay.longitude)]
         }
 
         func centre(on stay: LocationStay, in map: MKMapView) {

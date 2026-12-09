@@ -1,7 +1,8 @@
 /**
  * Where the user is (docs/hub-api.md §15): the places the phone watches, the tasks the
  * assistant runs on arriving or leaving there, and how many days of positions the hub keeps.
- * The position history (`GET /location/history`) is read only with a step-up token from a
+ * The position history (`GET /location/history`) and the last position (`GET /location`) are
+ * read only with a step-up token from a
  * passkey check (`auth/passkey.ts`, §2.7), the web's lock in place of the native app's Face
  * ID: never cached, neither by react-query, the client's ETag copies nor the service worker.
  * Every route answers `404` while the hub's location is off.
@@ -51,6 +52,40 @@ export interface LocationSettings {
   history_days: number;
   default_days: number;
   max_days: number;
+  /** Hours of silence before the lost-phone alert, 0 for never; absent from an older hub. */
+  lost_phone_hours?: number;
+  default_lost_phone_hours?: number;
+  max_lost_phone_hours?: number;
+}
+
+export type PositionSource = 'significant' | 'region' | 'manual' | 'continuous' | 'visit';
+
+export interface LastPosition {
+  latitude: number;
+  longitude: number;
+  accuracy_m: number | null;
+  recorded_at: string;
+  received_at: string;
+  source: PositionSource | string;
+  device: string;
+  /** 0 to 1, when the phone sent it. */
+  battery?: number;
+  tracking?: 'regular' | 'light' | string;
+}
+
+export interface ZoneTransition {
+  zone: string;
+  name: string;
+  home: boolean;
+  kind: ZoneKind;
+  at: string;
+  device: string;
+}
+
+export interface LocationNow {
+  last: LastPosition | null;
+  /** Newest first. */
+  transitions: ZoneTransition[];
 }
 
 export interface PlaceForm {
@@ -90,6 +125,11 @@ export interface Stay {
   count: number;
   zone: { id: string; name: string } | null;
   address: StayAddress | null;
+  /** The phone on its way between two stays: never in a zone, never named. */
+  moving?: boolean;
+  distance_m?: number;
+  /** `[latitude, longitude]`, oldest first. */
+  path?: [number, number][];
 }
 
 export interface LocationHistory {
@@ -107,6 +147,14 @@ export const STEP_UP_HEADER = 'X-Hub-Step-Up';
 export function getLocationHistory(client: HubClient, stepUp: string, query: { from?: string; to?: string; limit?: number } = {}) {
   return client.request<LocationHistory>('/location/history', {
     query,
+    headers: { [STEP_UP_HEADER]: stepUp },
+    etag: false,
+  });
+}
+
+/** The last position and the latest crossings, behind the same check; an older hub answers 404 or 405. */
+export function getLocationNow(client: HubClient, stepUp: string) {
+  return client.request<{ location: LocationNow }>('/location', {
     headers: { [STEP_UP_HEADER]: stepUp },
     etag: false,
   });
@@ -152,6 +200,11 @@ export function locationSettingsQuery(client: HubClient) {
 /** Lowered, the hub deletes the positions past the new time at once. */
 export function setHistoryDays(client: HubClient, days: number) {
   return client.request<LocationSettings>('/location/settings', { method: 'PUT', body: { history_days: days } });
+}
+
+/** 0 turns the lost-phone alert off. */
+export function setLostPhoneHours(client: HubClient, hours: number) {
+  return client.request<LocationSettings>('/location/settings', { method: 'PUT', body: { lost_phone_hours: hours } });
 }
 
 export function addZone(client: HubClient, place: PlaceForm) {

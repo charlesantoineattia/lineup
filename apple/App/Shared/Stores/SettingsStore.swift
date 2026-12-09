@@ -251,6 +251,9 @@ struct DeviceSettings: Codable, Hashable, Sendable {
     var showAutomations = false
     /// Appareils › Position: tells the hub where this iPhone is (LocationService). Off by default.
     var shareLocation = false
+    /// Appareils › Position › Suivi régulier: background updates every 100 m or so, for short
+    /// trips and a lost phone (LocationService). Off by default: it costs battery.
+    var regularTracking = false
     var listDensity: ListDensity = .comfortable
     /// Aujourd'hui's sections, in the order chosen on this device, one per scope (DESIGN §5).
     var todaySections = TodaySectionOrder()
@@ -271,6 +274,7 @@ struct DeviceSettings: Codable, Hashable, Sendable {
         case liveActivity = "live_activity"
         case showAutomations = "show_automations"
         case shareLocation = "share_location"
+        case regularTracking = "regular_tracking"
         case listDensity = "list_density"
         case todaySections = "today_sections"
     }
@@ -287,6 +291,7 @@ struct DeviceSettings: Codable, Hashable, Sendable {
         liveActivity = (try? c.decodeIfPresent(Bool.self, forKey: .liveActivity)).flatMap { $0 } ?? d.liveActivity
         showAutomations = (try? c.decodeIfPresent(Bool.self, forKey: .showAutomations)).flatMap { $0 } ?? d.showAutomations
         shareLocation = (try? c.decodeIfPresent(Bool.self, forKey: .shareLocation)).flatMap { $0 } ?? d.shareLocation
+        regularTracking = (try? c.decodeIfPresent(Bool.self, forKey: .regularTracking)).flatMap { $0 } ?? d.regularTracking
         listDensity = (try? c.decodeIfPresent(ListDensity.self, forKey: .listDensity)).flatMap { $0 } ?? d.listDensity
         todaySections = (try? c.decodeIfPresent(TodaySectionOrder.self, forKey: .todaySections)).flatMap { $0 } ?? d.todaySections
     }

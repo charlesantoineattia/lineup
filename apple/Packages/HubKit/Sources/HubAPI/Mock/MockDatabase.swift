@@ -43,6 +43,7 @@ struct MockDatabase: Sendable {
     var location = LocationState()
     var locationStays: [LocationStay] = []
     var locationHistoryDays = 3
+    var lostPhoneHours = 6
     var followUps: [FollowUp] = []
     var followUpSettings = FollowUpSettings(enabled: true, defaultDays: 5)
     var sentinel = SentinelOverview(rules: [])

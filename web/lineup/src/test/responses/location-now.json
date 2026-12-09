@@ -1,0 +1,18 @@
+{
+  "location": {
+    "last": {
+      "latitude": 48.8571,
+      "longitude": 2.3518,
+      "accuracy_m": 35,
+      "recorded_at": "2026-12-08T08:00:00Z",
+      "received_at": "2026-12-08T08:00:04Z",
+      "source": "continuous",
+      "device": "d_3f9a1c2b",
+      "battery": 0.18,
+      "tracking": "regular"
+    },
+    "transitions": [
+      {"zone": "home", "name": "Maison", "home": true, "kind": "enter", "at": "2026-12-08T07:40:00Z", "device": "d_3f9a1c2b"}
+    ]
+  }
+}

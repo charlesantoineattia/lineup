@@ -104,3 +104,63 @@ private func fix(_ at: Date, source: LocationSource = .significant) -> LocationF
     #expect(outbox.transitions.count == LocationOutbox.maxTransitions)
     #expect(outbox.transitions.last?.at == morning.addingTimeInterval(Double(LocationOutbox.maxTransitions + 5) * 60))
 }
+
+private func visit(arrived: Date, departed: Date? = nil) -> LocationFix {
+    LocationFix(
+        latitude: 48.86, longitude: 2.34, accuracyM: 40, recordedAt: departed ?? arrived, source: .visit,
+        arrivedAt: arrived, departedAt: departed)
+}
+
+@Test func aVisitHandedLateIsSentAllTheSame() throws {
+    var outbox = LocationOutbox()
+    outbox.add(fix(afternoon, source: .continuous))
+    outbox.settle(.fix(fix(afternoon, source: .continuous)), .sent)
+    // iOS tells the visit after newer positions went: it still leaves, on its own queue.
+    outbox.visit(visit(arrived: morning))
+    #expect(outbox.pendingCount == 1)
+    // The same arrival with its departure replaces the one waiting.
+    outbox.visit(visit(arrived: morning, departed: morning.addingTimeInterval(3600)))
+    #expect(outbox.visits.count == 1 && outbox.visits[0].departedAt != nil)
+    outbox.add(fix(afternoon.addingTimeInterval(60)))
+    let report = try #require(outbox.next)
+    guard case .visit = report else { Issue.record("the visit goes before the position"); return }
+    outbox.settle(report, .failed)
+    #expect(outbox.pendingCount == 2)
+    outbox.settle(report, .sent)
+    #expect(outbox.visits.isEmpty && outbox.next == .fix(fix(afternoon.addingTimeInterval(60))))
+}
+
+@Test func theVisitQueueKeepsTheLatestOnly() {
+    var outbox = LocationOutbox()
+    for hour in 0..<(LocationOutbox.maxVisits + 3) {
+        outbox.visit(visit(arrived: morning.addingTimeInterval(Double(hour) * 3600)))
+    }
+    #expect(outbox.visits.count == LocationOutbox.maxVisits)
+    #expect(outbox.visits.first?.arrivedAt == morning.addingTimeInterval(3 * 3600))
+}
+
+@Test func aReportLeavesAsTheHubReadsIt() {
+    var outbox = LocationOutbox()
+    let arrived = visit(arrived: morning, departed: afternoon)
+    // An older hub said nothing: the sources it takes are the first three.
+    let plain = outbox.outgoing(arrived, tracking: .regular, battery: 0.42)
+    #expect(plain.source == .significant && plain.arrivedAt == nil && plain.recordedAt == afternoon)
+    #expect(plain.tracking == .regular && plain.battery == 0.42)
+    outbox.sources = ["significant", "region", "manual", "continuous", "visit"]
+    let kept = outbox.outgoing(arrived, tracking: .light, battery: -1)
+    #expect(kept.source == .visit && kept.arrivedAt == morning && kept.departedAt == afternoon)
+    #expect(kept.tracking == .light && kept.battery == nil)
+    outbox.sources = ["significant", "region", "manual"]
+    #expect(outbox.outgoing(fix(morning, source: .continuous), tracking: nil, battery: nil).source == .significant)
+    #expect(outbox.outgoing(fix(morning, source: .manual), tracking: nil, battery: nil).source == .manual)
+}
+
+@Test func anOutboxSavedByAnOlderAppStillOpens() throws {
+    let saved = #"{"transitions":[],"inside":{"home":true},"sentFixAt":800000000}"#
+    let outbox = try JSONDecoder().decode(LocationOutbox.self, from: Data(saved.utf8))
+    #expect(outbox.inside == ["home": true] && outbox.visits.isEmpty && outbox.sources == nil)
+    var again = outbox
+    again.visit(visit(arrived: morning))
+    again.sources = ["visit"]
+    #expect(try JSONDecoder().decode(LocationOutbox.self, from: JSONEncoder().encode(again)) == again)
+}

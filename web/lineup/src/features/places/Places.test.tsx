@@ -7,7 +7,9 @@ import { aboutStore } from '../../shared/assistant';
 import { clone, fixtures } from '../../test/fixtures';
 import { mockFetch, renderApp, signIn, type MockRoutes } from '../../test/renderApp';
 import { b64url, decoded, fakeWebAuthn, notAllowed, type FakeWebAuthn } from '../../test/webauthn';
-import { keptChoices } from './placesModel';
+import { distanceText, keptChoices, lostPhoneChoices, zoneAt } from './placesModel';
+
+const NBSP = ' ';
 
 const NNBSP = ' ';
 
@@ -89,6 +91,32 @@ describe('Lieux', () => {
       ['PUT', '/hub/v1/location/settings', { history_days: 1 }],
       ['PUT', '/hub/v1/location/settings', { history_days: 30 }],
     ]);
+  });
+
+  it('sets how long a silent phone waits before the assistant warns, on a hub that offers it', async () => {
+    const { calls } = open({
+      'GET /hub/v1/location/settings': { body: fixtures.locationSettingsLostPhone },
+      'PUT /hub/v1/location/settings': (init) => ({ body: { ...fixtures.locationSettingsLostPhone, ...JSON.parse(String(init.body)) } }),
+    });
+    const picker = await screen.findByRole('combobox', { name: 'Téléphone perdu' });
+    expect(picker).toHaveValue('6');
+    expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual(
+      ['Jamais', '3 h', '6 h', '12 h', '24 h', '48 h'].map((text) => text.replace(' ', NBSP)),
+    );
+    expect(
+      screen.getByText('Avec le suivi régulier activé sur l’iPhone, si le téléphone n’envoie plus rien pendant ce temps, l’assistant te prévient une fois avec sa dernière position.'),
+    ).toBeInTheDocument();
+    await userEvent.selectOptions(picker, '0');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Téléphone perdu' })).toHaveValue('0'));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(writes(calls)).toEqual([['PUT', '/hub/v1/location/settings', { lost_phone_hours: 0 }]]);
+  });
+
+  it('on an older hub, has no lost-phone setting', async () => {
+    open();
+    expect(await screen.findByRole('combobox', { name: 'Garder l’historique' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Téléphone perdu' })).toBeNull();
+    expect(screen.queryByText(/Avec le suivi régulier/)).toBeNull();
   });
 
   it('turns a task off at once, and puts a switch back when the hub refuses it', async () => {
@@ -386,6 +414,57 @@ describe('« Mes positions » behind a passkey', () => {
     expect(screen.getByRole('button', { name: 'Déverrouiller avec une clé d’accès' })).toBeInTheDocument();
   });
 
+  it('shows the last known position with its place, age and battery, and a move with its distance', async () => {
+    const recorded = new Date(Date.now() - 2 * 3_600_000 - 60_000).toISOString();
+    const now = { location: { ...fixtures.locationNow.location, last: { ...fixtures.locationNow.location.last!, recorded_at: recorded } } };
+    const move = {
+      start: at(5),
+      end: at(5.5),
+      latitude: 0.26,
+      longitude: 0.02,
+      accuracy_m: 30,
+      count: 9,
+      zone: null,
+      address: null,
+      moving: true,
+      distance_m: 2400,
+      path: [
+        [0.25, 0.02],
+        [0.27, 0.02],
+      ],
+    };
+    const { calls } = open({
+      ...unlockRoutes,
+      'GET /hub/v1/location/history': { body: { ...page, stays: [move, ...page.stays] } },
+      'GET /hub/v1/location': { body: now },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Déverrouiller avec une clé d’accès' }));
+    const last = await within(screen.getByTestId('positions')).findByTestId('last-position');
+    expect(last.textContent).toContain('Dernière position connue');
+    expect(last.textContent).toMatch(/Maison · il y a 2\sh · batterie 18\s%/);
+
+    const moving = within(screen.getByTestId('positions')).getByText(/^En déplacement/);
+    expect(moving.textContent).toMatch(/^En déplacement · 2,4\skm$/);
+    const row = moving.closest('li')!;
+    expect(row.textContent).not.toMatch(/9\sposition/);
+    expect(screen.queryByText('Lieu pas encore nommé')).toBeNull();
+
+    const read = calls.find((call) => call.path === '/hub/v1/location')!;
+    expect(read.headers.get('X-Hub-Step-Up')).toBe('su_token');
+    expect(read.headers.has('If-None-Match')).toBe(false);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Verrouiller' }));
+    expect(screen.queryByTestId('last-position')).toBeNull();
+  });
+
+  it('on an older hub, shows the stays without a last position', async () => {
+    open(unlockRoutes);
+    await userEvent.click(await screen.findByRole('button', { name: 'Déverrouiller avec une clé d’accès' }));
+    expect(await screen.findByText('Bureau')).toBeInTheDocument();
+    expect(screen.queryByTestId('last-position')).toBeNull();
+    expect(screen.queryByText('Dernière position connue')).toBeNull();
+  });
+
   it('locks the stays as soon as the page is hidden', async () => {
     open(unlockRoutes);
     await userEvent.click(await screen.findByRole('button', { name: 'Déverrouiller avec une clé d’accès' }));
@@ -435,5 +514,24 @@ describe('the kept days', () => {
     expect(keptChoices(3)).toEqual([0, 1, 3, 7, 14, 30, 90, 180, 365]);
     expect(keptChoices(366)).toEqual([0, 1, 3, 7, 14, 30, 90, 180, 365, 366]);
     expect(keptChoices(5)).toContain(5);
+  });
+
+  it('lists the lost-phone hours with the hub’s own', () => {
+    expect(lostPhoneChoices(6)).toEqual([0, 3, 6, 12, 24, 48]);
+    expect(lostPhoneChoices(72)).toEqual([0, 3, 6, 12, 24, 48, 72]);
+  });
+});
+
+describe('the positions’ words', () => {
+  it('writes distances as the screen does', () => {
+    expect(distanceText(843)).toBe(`840${NBSP}m`);
+    expect(distanceText(2400)).toBe(`2,4${NBSP}km`);
+    expect(distanceText(36_400)).toBe(`36${NBSP}km`);
+  });
+
+  it('finds the place a point lies in', () => {
+    const zones = fixtures.locationZones.zones;
+    expect(zoneAt(zones, 48.8571, 2.3518)?.name).toBe('Maison');
+    expect(zoneAt(zones, 48.87, 2.3522)).toBeNull();
   });
 });

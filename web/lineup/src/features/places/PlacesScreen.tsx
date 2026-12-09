@@ -25,6 +25,7 @@ import {
   placeNames,
   runTask,
   setHistoryDays,
+  setLostPhoneHours,
   setTaskEnabled,
   updateTask,
   updateZone,
@@ -42,6 +43,7 @@ import { PlaceEditorDialog } from './PlaceEditorDialog';
 import { PositionsPanel } from './PositionsPanel';
 import {
   keptChoices,
+  lostPhoneChoices,
   lostTasks,
   newPlaceDraft,
   newTaskDraft,
@@ -80,6 +82,8 @@ export function PlacesScreen() {
       : null;
   const lost = loaded ? lostTasks(tasks, zones) : [];
   const historyDays = settingsQuery.data?.history_days;
+  // Absent from an older hub, which never warns of a silent phone.
+  const lostPhoneHours = settingsQuery.data?.lost_phone_hours;
 
   const reload = () => queryClient.invalidateQueries({ queryKey: ['location'] });
   const failed = (error: unknown) => toast.show({ text: placesErrorText(error, copy.off) });
@@ -119,6 +123,16 @@ export function PlacesScreen() {
     }
   };
 
+  const watchPhone = async (hours: number) => {
+    const key = locationSettingsQuery(hub).queryKey;
+    try {
+      const answer = await setLostPhoneHours(hub, hours);
+      queryClient.setQueryData(key, (old) => (old ? { ...old, ...answer } : answer));
+    } catch (error) {
+      failed(error);
+    }
+  };
+
   const run = async (id: string, title: string): Promise<string | null> => {
     try {
       await runTask(hub, id);
@@ -144,14 +158,15 @@ export function PlacesScreen() {
         {copy.title}
       </h1>
 
-      <FormSection>
-        <PositionsPanel />
+      <FormSection footer={lostPhoneHours !== undefined ? copy.positions.lostPhoneFooter : undefined}>
+        <PositionsPanel zones={zones} />
         {historyDays !== undefined ? (
           <KeptDaysRow
             value={historyDays}
             onChange={(days) => (days < historyDays ? setLowering(days) : void keep(days))}
           />
         ) : null}
+        {lostPhoneHours !== undefined ? <LostPhoneRow value={lostPhoneHours} onChange={(hours) => void watchPhone(hours)} /> : null}
       </FormSection>
 
       {problem ? (
@@ -246,6 +261,22 @@ function KeptDaysRow({ value, onChange }: { value: number; onChange: (days: numb
         {keptChoices(value).map((days) => (
           <option key={days} value={days}>
             {copy.positions.keptDays(days)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function LostPhoneRow({ value, onChange }: { value: number; onChange: (hours: number) => void }) {
+  const id = useId();
+  return (
+    <div className="form-row">
+      <label htmlFor={id}>{copy.positions.lostPhone}</label>
+      <select id={id} className="assistant__select" value={value} onChange={(event) => onChange(Number(event.target.value))}>
+        {lostPhoneChoices(value).map((hours) => (
+          <option key={hours} value={hours}>
+            {copy.positions.lostPhoneHours(hours)}
           </option>
         ))}
       </select>

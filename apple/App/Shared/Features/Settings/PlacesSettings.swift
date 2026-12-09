@@ -22,6 +22,8 @@ struct PlacesSettings: View {
     @State private var started: String?
     @State private var historyDays: Int?
     @State private var lowering: Int?
+    /// Nil from a hub without the lost-phone watch: the picker stays hidden.
+    @State private var lostPhoneHours: Int?
 
     var body: some View {
         Form {
@@ -43,6 +45,17 @@ struct PlacesSettings: View {
                 }
             } footer: {
                 SettingsFooter(SettingsCopy.string("settings.positions.link.footer"))
+            }
+            if let lostPhoneHours {
+                Section {
+                    Picker(SettingsCopy.string("settings.positions.lostphone"), selection: lostPhoneBinding(lostPhoneHours)) {
+                        ForEach(Self.lostPhoneChoices(lostPhoneHours), id: \.self) { hours in
+                            Text(SettingsCopy.lostPhoneHours(hours)).tag(hours)
+                        }
+                    }
+                } footer: {
+                    SettingsFooter(SettingsCopy.string("settings.positions.lostphone.footer"))
+                }
             }
             if let error {
                 Section {
@@ -252,7 +265,27 @@ struct PlacesSettings: View {
         }
         loaded = true
         // An older hub has no history setting: the picker stays hidden.
-        historyDays = try? await client.send(Routes.Location.historySettings()).historyDays
+        let settings = try? await client.send(Routes.Location.historySettings())
+        historyDays = settings?.historyDays
+        lostPhoneHours = settings?.lostPhoneHours
+    }
+
+    static func lostPhoneChoices(_ current: Int) -> [Int] {
+        Array(Set([0, 3, 6, 12, 24, 48, current])).sorted()
+    }
+
+    private func lostPhoneBinding(_ current: Int) -> Binding<Int> {
+        Binding {
+            lostPhoneHours ?? current
+        } set: { hours in
+            Task {
+                do throws(APIError) {
+                    lostPhoneHours = try await client.send(Routes.Location.setLostPhoneHours(hours)).lostPhoneHours
+                } catch {
+                    self.error = error
+                }
+            }
+        }
     }
 
     /// The menu's durations, with the hub's own when it is none of them.

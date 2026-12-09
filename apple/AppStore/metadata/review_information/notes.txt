@@ -24,10 +24,11 @@ All optional, asked when the feature is first used:
 - Photo library: attaching a photo to a meal.
 - Microphone: a voice message to the assistant.
 - Face ID: optional lock of the work space and of the position history.
-- Location: off by default, turned on by the user in Settings > Devices > Location. It uses region monitoring and significant location changes for the user's own places, never continuous tracking, and sends them only to the user's own hub.
+- Location: off by default, turned on by the user in Settings > Devices > Location (or the top of Places). It uses region monitoring for the user's own places, visits and significant location changes, and sends positions only to the user's own hub; the publisher receives none.
 - Local network: reaching a hub that runs at home.
 
 BACKGROUND MODES
+- location: only for "Regular tracking" ("Suivi régulier"), a switch in Settings > Devices > Location, off by default. When on, the app gets background updates about every 100 m (paused by iOS when still, blue indicator shown) so the history on the user's own server keeps short trips, and that server can give them the phone's last known position, on another device, if it goes silent for hours. Off: no background updates.
 - audio: the spoken cues of a guided workout keep playing while the screen is locked (Personal > a workout programme > start the guided session, then lock the phone).
 - fetch and remote-notification: refresh the lists and widgets when the hub reports a change.
 Notifications are optional: the app works fully without them.

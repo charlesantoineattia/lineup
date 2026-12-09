@@ -66,6 +66,22 @@ describe('passkeys in English', () => {
     const at = (hours: number) => new Date(day.getTime() + hours * 3_600_000).toISOString();
     const page = {
       stays: [
+        {
+          start: at(3),
+          end: at(4),
+          latitude: 0.24,
+          longitude: 0.02,
+          accuracy_m: 40,
+          count: 9,
+          zone: null,
+          address: null,
+          moving: true,
+          distance_m: 2400,
+          path: [
+            [0.23, 0.02],
+            [0.25, 0.02],
+          ],
+        },
         { start: at(0), end: at(3), latitude: 0.23, longitude: 0.02, accuracy_m: 65, count: 212, zone: { id: 'office', name: 'Office' }, address: null },
       ],
       from: at(-72),
@@ -74,6 +90,8 @@ describe('passkeys in English', () => {
       retention_days: 3,
       pending: 0,
     };
+    const recorded = new Date(Date.now() - 2 * 3_600_000 - 60_000).toISOString();
+    const now = { location: { ...fixtures.locationNow.location, last: { ...fixtures.locationNow.location.last!, recorded_at: recorded } } };
     const routes = {
       'GET /hub/v1/overview': { body: fixtures.overview },
       'GET /hub/v1/location/zones': { body: fixtures.locationZones },
@@ -85,6 +103,7 @@ describe('passkeys in English', () => {
       },
       'POST /hub/v1/passkeys/step-up': { body: { step_up: 'su_token', expires_at: '2026-11-26T09:05:00Z' } },
       'GET /hub/v1/location/history': { body: page },
+      'GET /hub/v1/location': { body: now },
     };
     signIn();
     mockFetch(routes);
@@ -92,13 +111,17 @@ describe('passkeys in English', () => {
     const unlock = await screen.findByRole('button', { name: 'Unlock with a passkey' });
     const positions = screen.getByTestId('positions');
     expect(positions.textContent).toContain('They open here with this browser’s passkey');
-    const data = dataStrings(fixtures.locationZones, fixtures.locationSettings, page);
+    const data = dataStrings(fixtures.locationZones, fixtures.locationSettings, page, now);
     expect(frenchLeft(positions, data)).toEqual([]);
 
     await userEvent.click(unlock);
     await within(positions).findByRole('list');
     expect(positions.textContent).toMatch(/212 positions/);
     expect(positions.textContent).toMatch(/within 65\sm/);
+    expect(positions.textContent).toMatch(/On the way · 2\.4\skm/);
+    const last = within(positions).getByTestId('last-position');
+    expect(last.textContent).toContain('Last known position');
+    expect(last.textContent).toMatch(/Maison · 2\sh ago · battery 18%/);
     expect(within(positions).getByRole('button', { name: 'Lock' })).toBeInTheDocument();
     expect(frenchLeft(positions, data)).toEqual([]);
   });

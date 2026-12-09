@@ -14,7 +14,13 @@ Read, the positions come as stays: consecutive positions in the same zone, or wi
 ``STAY_RADIUS_M`` of the stay's most precise fix, make one stay ("Office, 9:00 to 18:00")
 with its number of positions. A stay outside the zones gets its place in words from the
 reverse geocoder (tools/place_names.py), when it is on, asked for its most precise fix and
-kept on that row.
+kept on that row. Brief stays in a row (the phone on the way, reporting every 100 m with
+Lineup's regular tracking) are one move instead, with its distance and its path, never
+named.
+
+A visit (iOS's arrivals and departures) is kept as two positions, at the arrival and at the
+departure. A phone standing still keeps reporting: of three positions in a row at one spot,
+the middle one goes, so the history keeps when the stay began and when it ended.
 """
 
 from __future__ import annotations
@@ -47,6 +53,15 @@ PURGE_EVERY_S = 3600
 # Two positions this close (metres) are the same place; a phone standing still in a city
 # reports fixes a few hundred metres apart from the cell towers.
 STAY_RADIUS_M = 250
+# Three positions in a row this close (metres): the phone stood still, the middle one goes.
+STILL_M = 100
+# A stay outside the zones shorter than this, followed or preceded by another, is a move.
+BRIEF_S = 300
+# The points a move's path gives at most.
+PATH_POINTS = 100
+# Hours without anything from the phone, with regular tracking on, before the user is told.
+DEFAULT_LOST_PHONE_HOURS = 6
+MAX_LOST_PHONE_HOURS = 72
 # Lookups that fail in a row before a naming pass stops (OpenStreetMap unreachable).
 NAMING_FAILURES = 3
 BATCH = 500
@@ -112,6 +127,8 @@ class Stay:
     count: int = 1
     address: dict[str, Any] | None = None
     rows: list[Row] = field(default_factory=list, repr=False)
+    # Brief stays in a row: the way from one place to the next, newest point first.
+    moving: bool = False
 
     def takes(self, row: Row, zone: dict[str, Any] | None) -> bool:
         if self.zone is not None or zone is not None:
@@ -121,17 +138,43 @@ class Stay:
     def add(self, row: Row) -> None:
         self.start, self.end = min(self.start, row.at), max(self.end, row.at)
         self.count += 1
+        self.rows.append(row)
         if _precision(row) < _precision(self.anchor):
             self.anchor = row
         if self.address is None and row.address:
             self.address = row.address
 
+    def brief(self, left_at: int) -> bool:
+        """Passed through: outside the zones, no visit, and the next stay began (``left_at``)
+        less than BRIEF_S after this one did. A lone position hours before the next is a
+        stay, not a passage."""
+        return (
+            self.zone is None
+            and left_at - self.start < BRIEF_S
+            and all(row.source != "visit" for row in self.rows)
+        )
+
     @property
     def named(self) -> dict[str, Any] | None:
+        if self.moving:
+            return None
         return self.anchor.address or self.address
 
+    @property
+    def distance_m(self) -> float:
+        points = [row.here for row in self.rows]
+        return sum(distance_m(a, b) for a, b in zip(points, points[1:], strict=False))
+
+    def path(self) -> list[list[float]]:
+        """The move's points, oldest first, at most PATH_POINTS (the first and last kept)."""
+        points = [[row.latitude, row.longitude] for row in reversed(self.rows)]
+        if len(points) <= PATH_POINTS:
+            return points
+        step = (len(points) - 1) / (PATH_POINTS - 1)
+        return [points[round(i * step)] for i in range(PATH_POINTS)]
+
     def as_json(self) -> dict[str, Any]:
-        return {
+        shown = {
             "start": iso(datetime.fromtimestamp(self.start, UTC)),
             "end": iso(datetime.fromtimestamp(self.end, UTC)),
             "latitude": self.anchor.latitude,
@@ -141,6 +184,9 @@ class Stay:
             "zone": {"id": self.zone["id"], "name": self.zone["name"]} if self.zone else None,
             "address": None if self.zone else self.named,
         }
+        if self.moving:
+            shown |= {"moving": True, "distance_m": round(self.distance_m), "path": self.path()}
+        return shown
 
 
 def _precision(row: Row) -> float:
@@ -168,53 +214,103 @@ def stays_of(
             stays[-1].add(row)
             continue
         if len(stays) == limit:
-            return stays, stays[-1].start
-        stays.append(Stay(row.at, row.at, row, zone, address=row.address))
-    return stays, None
+            end = stays[-1].start
+            return moves_of(stays), end
+        stays.append(Stay(row.at, row.at, row, zone, address=row.address, rows=[row]))
+    return moves_of(stays), None
+
+
+def moves_of(stays: list[Stay]) -> list[Stay]:
+    """Brief stays in a row (newest first) made one move: the phone was on its way. The
+    newest stay is never brief: nothing says the phone left it."""
+    brief = [i > 0 and stay.brief(stays[i - 1].start) for i, stay in enumerate(stays)]
+    merged: list[Stay] = []
+    for i, stay in enumerate(stays):
+        last = merged[-1] if merged else None
+        if last is not None and brief[i] and (last.moving or brief[i - 1]):
+            last.moving = True
+            last.start = min(last.start, stay.start)
+            last.count += stay.count
+            last.rows.extend(stay.rows)
+            if _precision(stay.anchor) < _precision(last.anchor):
+                last.anchor = stay.anchor
+            continue
+        merged.append(stay)
+    return merged
 
 
 class HistorySettings:
-    """How many days of positions the hub keeps: ``LOCATION_HISTORY_DAYS`` until the app
-    changes it, then the file's."""
+    """How many days of positions the hub keeps (``LOCATION_HISTORY_DAYS``) and after how
+    many hours of silence a phone on regular tracking is said lost
+    (``LOCATION_LOST_PHONE_HOURS``, 0: never), until the app changes them, then the file's."""
 
-    def __init__(self, path: Path, default_days: int) -> None:
+    def __init__(
+        self, path: Path, default_days: int, default_lost_hours: int = DEFAULT_LOST_PHONE_HOURS
+    ) -> None:
         self.path = path
         self.default_days = max(0, min(MAX_DAYS, default_days))
-        self._days = self._load()
+        self.default_lost_hours = max(0, min(MAX_LOST_PHONE_HOURS, default_lost_hours))
+        self._days, self._lost_hours = self._load()
 
-    def _load(self) -> int:
+    def _load(self) -> tuple[int, int]:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
-            return self.default_days
+            return self.default_days, self.default_lost_hours
         except (OSError, ValueError) as exc:
             log.warning("Location settings %s unreadable (%s): the default", self.path, exc)
-            return self.default_days
-        days = data.get("history_days") if isinstance(data, dict) else None
-        if isinstance(days, bool) or not isinstance(days, int) or not 0 <= days <= MAX_DAYS:
+            return self.default_days, self.default_lost_hours
+        data = data if isinstance(data, dict) else {}
+        days = data.get("history_days")
+        if not _whole(days, MAX_DAYS):
             log.warning("Location settings %s hold no valid history_days: the default", self.path)
-            return self.default_days
-        return days
+            days = self.default_days
+        hours = data.get("lost_phone_hours", self.default_lost_hours)
+        if not _whole(hours, MAX_LOST_PHONE_HOURS):
+            hours = self.default_lost_hours
+        return days, hours
 
     @property
     def days(self) -> int:
         return self._days
 
+    @property
+    def lost_phone_hours(self) -> int:
+        return self._lost_hours
+
     def set_days(self, days: int, by: str) -> None:
+        self._write(days, self._lost_hours, by)
+        self._days = days
+
+    def set_lost_phone_hours(self, hours: int, by: str) -> None:
+        self._write(self._days, hours, by)
+        self._lost_hours = hours
+
+    def _write(self, days: int, hours: int, by: str) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         handle, temporary = tempfile.mkstemp(dir=self.path.parent, prefix=".location-settings-")
         try:
             with os.fdopen(handle, "w", encoding="utf-8") as file:
-                json.dump({"history_days": days, "updated_by": by}, file)
+                json.dump({"history_days": days, "lost_phone_hours": hours, "updated_by": by}, file)
                 file.write("\n")
             os.replace(temporary, self.path)
         except BaseException:
             Path(temporary).unlink(missing_ok=True)
             raise
-        self._days = days
 
     def as_json(self) -> dict[str, Any]:
-        return {"history_days": self.days, "default_days": self.default_days, "max_days": MAX_DAYS}
+        return {
+            "history_days": self.days,
+            "default_days": self.default_days,
+            "max_days": MAX_DAYS,
+            "lost_phone_hours": self.lost_phone_hours,
+            "default_lost_phone_hours": self.default_lost_hours,
+            "max_lost_phone_hours": MAX_LOST_PHONE_HOURS,
+        }
+
+
+def _whole(value: Any, high: int) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= high
 
 
 class LocationHistory:
@@ -249,24 +345,52 @@ class LocationHistory:
             self._db.close()
 
     def add(self, fix: dict[str, Any]) -> bool:
-        """Keeps a position unless the history is off or it is older than the days kept."""
-        when = parse_instant(fix.get("recorded_at"))
-        if self.days == 0 or when is None or when < self.cutoff():
-            return False
-        with self._lock:
+        """Keeps a position unless the history is off or it is older than the days kept; a
+        visit at its arrival and at its departure."""
+        instants = [fix.get("arrived_at"), fix.get("departed_at")]
+        if fix.get("source") != "visit" or not any(instants):
+            instants = [fix.get("recorded_at")]
+        kept = False
+        for when in filter(None, map(parse_instant, instants)):
+            if self.days == 0 or when < self.cutoff():
+                continue
+            at = int(when.timestamp())
+            with self._lock:
+                self._db.execute(
+                    "INSERT OR IGNORE INTO positions (at, latitude, longitude, accuracy_m, source) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (
+                        at,
+                        fix["latitude"],
+                        fix["longitude"],
+                        fix.get("accuracy_m"),
+                        fix.get("source"),
+                    ),
+                )
+                self._thin(at)
+            kept = True
+        if kept:
+            self.purge()
+        return kept
+
+    def _thin(self, at: int) -> None:
+        """A phone standing still: of the three newest positions at one spot, the middle one
+        goes, unless it is a visit's or the most precise of the three."""
+        three = self._db.execute(
+            "SELECT at, latitude, longitude, accuracy_m, source FROM positions "
+            "ORDER BY at DESC LIMIT 3"
+        ).fetchall()
+        if len(three) < 3 or three[0][0] != at:
+            return
+        rows = [Row(a, lat, lon, acc, src, None) for a, lat, lon, acc, src in three]
+        newest, middle, oldest = rows
+        if middle.source == "visit" or _precision(middle) < min(map(_precision, (newest, oldest))):
+            return
+        if all(distance_m(middle.here, row.here) <= STILL_M for row in (newest, oldest)):
             self._db.execute(
-                "INSERT OR IGNORE INTO positions (at, latitude, longitude, accuracy_m, source) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (
-                    int(when.timestamp()),
-                    fix["latitude"],
-                    fix["longitude"],
-                    fix.get("accuracy_m"),
-                    fix.get("source"),
-                ),
+                "DELETE FROM positions WHERE at = ? AND latitude = ? AND longitude = ?",
+                (middle.at, middle.latitude, middle.longitude),
             )
-        self.purge()
-        return True
 
     def set_days(self, days: int, by: str) -> int:
         """Changes how many days are kept; back, how many positions went at once."""
@@ -337,7 +461,7 @@ class LocationHistory:
         row.address = words
 
     def unnamed(self, stays: Iterable[Stay]) -> list[Stay]:
-        return [s for s in stays if s.zone is None and not s.named]
+        return [s for s in stays if s.zone is None and not s.moving and not s.named]
 
     def name_in_background(self, stays: list[Stay]) -> int:
         """Starts naming these stays' places, newest first, unless a pass already runs;

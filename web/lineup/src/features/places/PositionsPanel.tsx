@@ -1,7 +1,8 @@
 /**
  * « Mes positions » in a browser (docs/hub-api.md §2.7, §15): locked until this browser's
- * passkey is checked, the way the native app asks for Face ID or Touch ID. The stays live in
- * this component's state only, never in a cache; they go when the page is hidden, when the
+ * passkey is checked, the way the native app asks for Face ID or Touch ID. The last known
+ * position and the stays (the moves between them included) live in this component's state
+ * only, never in a cache; they go when the page is hidden, when the
  * step-up token runs out or on « Verrouiller ». Without a passkey, a domain name or WebAuthn,
  * the panel says why the history stays in the app.
  */
@@ -10,13 +11,21 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { isHubError } from '../../api/errors';
 import { hub } from '../../api/hub';
-import { getLocationHistory, type LocationHistory, type Stay } from '../../api/location';
+import {
+  getLocationHistory,
+  getLocationNow,
+  type LastPosition,
+  type LocationHistory,
+  type LocationZone,
+  type Stay,
+} from '../../api/location';
 import { getPasskeyStatus, type PasskeyStatus } from '../../api/passkeys';
 import { forgetStepUp, PasskeyCancelled, passkeysSupported, STEP_UP_MS, unlockWithPasskey } from '../../auth/passkey';
 import { Icon } from '../../design/Icon';
-import { clock, dayTitle } from '../../shared/format';
+import { agoAge, clock, dayTitle } from '../../shared/format';
 import { positionsCopy as copy } from '../passkeys/copy';
 import { placesCopy } from './copy';
+import { distanceText, zoneAt } from './placesModel';
 
 export const passkeyStatusQuery = () => ({
   queryKey: ['passkeys', 'me'] as const,
@@ -43,6 +52,7 @@ function localDay(date: Date): string {
 }
 
 function placeOf(stay: Stay): string {
+  if (stay.moving) return [copy.moving, stay.distance_m !== undefined ? distanceText(stay.distance_m) : null].filter(Boolean).join(' · ');
   if (stay.zone) return stay.zone.name;
   const address = stay.address;
   if (!address) return copy.unnamed;
@@ -59,9 +69,19 @@ function byDay(stays: Stay[]): [string, Stay[]][] {
   return [...days.entries()];
 }
 
-export function PositionsPanel() {
+/** An older hub has no `GET /location`: the last position is then left out. */
+async function lastPosition(stepUp: string): Promise<LastPosition | null> {
+  try {
+    return (await getLocationNow(hub, stepUp)).location.last;
+  } catch {
+    return null;
+  }
+}
+
+export function PositionsPanel({ zones = [] }: { zones?: LocationZone[] }) {
   const statusQuery = useQuery(passkeyStatusQuery());
   const [history, setHistory] = useState<LocationHistory | null>(null);
+  const [last, setLast] = useState<LastPosition | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +90,7 @@ export function PositionsPanel() {
     forgetStepUp();
     setToken(null);
     setHistory(null);
+    setLast(null);
   }, []);
 
   useEffect(() => {
@@ -99,9 +120,10 @@ export function PositionsPanel() {
     setError(null);
     try {
       const granted = await unlockWithPasskey(hub);
-      const page = await getLocationHistory(hub, granted);
+      const [page, position] = await Promise.all([getLocationHistory(hub, granted), lastPosition(granted)]);
       setToken(granted);
       setHistory(page);
+      setLast(position);
     } catch (caught) {
       failed(caught);
     } finally {
@@ -151,7 +173,25 @@ export function PositionsPanel() {
           {error}
         </p>
       ) : null}
+      {history && last ? <LastPositionRow position={last} zones={zones} /> : null}
       {history ? <StayList history={history} onMore={() => void more()} working={working} /> : null}
+    </div>
+  );
+}
+
+function LastPositionRow({ position, zones }: { position: LastPosition; zones: LocationZone[] }) {
+  const zone = zoneAt(zones, position.latitude, position.longitude);
+  const detail = [
+    zone ? zone.name : copy.outside,
+    agoAge(new Date(position.recorded_at)),
+    position.battery !== undefined ? copy.battery(Math.round(position.battery * 100)) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className="places-positions__last" data-testid="last-position">
+      <span className="t-body">{copy.last}</span>
+      <span className="t-footnote t-secondary">{detail}</span>
     </div>
   );
 }
@@ -165,13 +205,16 @@ function StayList({ history, onMore, working }: { history: LocationHistory; onMo
           <h3 className="t-section-header">{dayTitle(day)}</h3>
           <ul>
             {stays.map((stay) => (
-              <li key={`${stay.start}-${stay.end}`} className="places-positions__stay">
+              <li
+                key={`${stay.start}-${stay.end}`}
+                className={`places-positions__stay${stay.moving ? ' places-positions__stay--moving' : ''}`}
+              >
                 <span className="t-body">{placeOf(stay)}</span>
                 <span className="t-footnote t-secondary">
                   {[
                     copy.span(clock(new Date(stay.start)), clock(new Date(stay.end))),
-                    copy.count(stay.count),
-                    stay.accuracy_m !== null ? copy.accuracy(Math.round(stay.accuracy_m)) : null,
+                    stay.moving ? null : copy.count(stay.count),
+                    !stay.moving && stay.accuracy_m !== null ? copy.accuracy(Math.round(stay.accuracy_m)) : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')}
