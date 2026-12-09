@@ -101,6 +101,8 @@ class Strings:
     calendar_add_summary: str
     calendar_where: str
     calendar_notes: str
+    # The calendar a new event goes to, when the model named one (accounts.py).
+    calendar_in: str
     # A draft saved in the turn, noted under the reply so none goes unseen; and the
     # warning when it carries files after the request read content written by others.
     draft_line: str
@@ -489,6 +491,7 @@ class Strings:
     mail_send_why_write: str
     mail_send_why_smtp: str
     mail_send_in_app: str  # {number}
+    mail_send_why_oauth: str
     # Follow-ups (followups.py): the code's question when nobody answered an email, its
     # three answers and what it says back, and how the tools' writes read.
     followup_question: str  # {who} {subject} {days}
@@ -722,6 +725,7 @@ LANGUAGES: dict[str, Strings] = {
         draft_no_change="nothing changes",
         calendar_add_summary='Add to the calendar "{title}", {when}{where}{notes}',
         calendar_where=", at {location}",
+        calendar_in=", in the calendar {calendar}",
         calendar_notes=" (notes: {notes})",
         draft_line='Draft saved: {to}, "{subject}"{files}',
         draft_files=", attached: {files}",
@@ -1417,6 +1421,8 @@ LANGUAGES: dict[str, Strings] = {
         mail_send_why_smtp="No SMTP server known for this mailbox: set smtp_host in MAIL_ACCOUNTS.",
         mail_send_in_app="✉️ {number}: this email comes from content written by others and is too "
         "long to check here. Open it in the Lineup app to read it whole and send it.",
+        mail_send_why_oauth="Sending from a mailbox signed in with Microsoft or Google is not "
+        "supported yet.",
         followup_question="📭 No answer from {who} to “{subject}” for {days}.",
         followup_one_day="1 day",
         followup_days="{days} days",
@@ -1696,6 +1702,7 @@ LANGUAGES: dict[str, Strings] = {
         draft_no_change="rien ne change",
         calendar_add_summary="Ajouter au calendrier « {title} », {when}{where}{notes}",
         calendar_where=", à {location}",
+        calendar_in=", dans le calendrier {calendar}",
         calendar_notes=" (notes : {notes})",
         draft_line="Brouillon enregistré : {to}, « {subject} »{files}",
         draft_files=", pièces jointes : {files}",
@@ -2446,6 +2453,8 @@ LANGUAGES: dict[str, Strings] = {
         mail_send_in_app="✉️ {number} : ce mail vient d'un contenu écrit par d'autres et il est "
         "trop long pour être vérifié ici. Ouvre-le dans l'app Lineup pour le lire en entier et "
         "l'envoyer.",
+        mail_send_why_oauth="L’envoi depuis une boîte connectée avec Microsoft ou Google n’est "
+        "pas encore possible.",
         followup_question="📭 Pas de réponse de {who} à « {subject} » depuis {days}.",
         followup_one_day="1 jour",
         followup_days="{days} jours",
@@ -2715,6 +2724,7 @@ LANGUAGES: dict[str, Strings] = {
         draft_no_change="nada cambia",
         calendar_add_summary="Añadir al calendario «{title}», {when}{where}{notes}",
         calendar_where=", en {location}",
+        calendar_in=", en el calendario {calendar}",
         calendar_notes=" (notas: {notes})",
         draft_line="Borrador guardado: {to}, «{subject}»{files}",
         draft_files=", adjuntos: {files}",
@@ -3452,6 +3462,8 @@ LANGUAGES: dict[str, Strings] = {
         mail_send_in_app="✉️ {number}: este correo viene de un contenido escrito por otros y es "
         "demasiado largo para revisarlo aquí. Ábrelo en la app Lineup para leerlo entero y "
         "enviarlo.",
+        mail_send_why_oauth="Todavía no se puede enviar desde un buzón conectado con Microsoft "
+        "o Google.",
         followup_question="📭 Sin respuesta de {who} a «{subject}» desde hace {days}.",
         followup_one_day="1 día",
         followup_days="{days} días",
@@ -3731,6 +3743,7 @@ LANGUAGES: dict[str, Strings] = {
         draft_no_change="没有改动",
         calendar_add_summary="添加到日历：“{title}”，{when}{where}{notes}",
         calendar_where="，地点：{location}",
+        calendar_in="，日历：{calendar}",
         calendar_notes="（备注：{notes}）",
         draft_line="草稿已保存：{to}，“{subject}”{files}",
         draft_files="，附件：{files}",
@@ -4380,6 +4393,7 @@ LANGUAGES: dict[str, Strings] = {
         mail_send_why_smtp="这个邮箱没有已知的 SMTP 服务器：请在 MAIL_ACCOUNTS 中设置 smtp_host。",
         mail_send_in_app="✉️ {number}：这封邮件来自别人写的内容，太长，无法在这里核对。"
         "请在 Lineup 应用中打开它，完整阅读后再发送。",
+        mail_send_why_oauth="暂不支持从通过 Microsoft 或 Google 登录的邮箱发送邮件。",
         followup_question="📭 {who} 已经 {days}没有回复“{subject}”了。",
         followup_one_day="1 天",
         followup_days="{days} 天",

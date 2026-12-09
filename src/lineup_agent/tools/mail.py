@@ -26,6 +26,7 @@ import hashlib
 import imaplib
 import logging
 import re
+import ssl
 import threading
 import time
 from collections.abc import Awaitable, Callable, Iterator
@@ -571,6 +572,35 @@ def _message_ids(imap: imaplib.IMAP4, uids: list[str]) -> dict[str, str]:
     return found
 
 
+def verified_tls() -> ssl.SSLContext:
+    """The only TLS the mail code opens: the server's certificate checked against the
+    system's authorities and its name (imaplib's own default checks neither). There is no
+    setting to turn it off."""
+    context = ssl.create_default_context()
+    context.check_hostname = True
+    context.verify_mode = ssl.CERT_REQUIRED
+    return context
+
+
+def open_imap(host: str, port: int, timeout: float) -> imaplib.IMAP4_SSL:
+    return imaplib.IMAP4_SSL(host, port, timeout=timeout, ssl_context=verified_tls())
+
+
+def login_imap(imap: imaplib.IMAP4, account: MailAccount) -> None:
+    """A password LOGIN, or XOAUTH2 (RFC 7628's SASL, as Gmail and Outlook take it) for an
+    account signed in with OAuth."""
+    try:
+        sasl = account.xoauth2()
+    except Exception as exc:
+        # The refresh token refused or the provider unreachable: a login that failed.
+        raise imaplib.IMAP4.error(f"no access token ({type(exc).__name__})") from None
+    if sasl is None:
+        assert account.password is not None
+        imap.login(account.username, account.password.get_secret_value())
+        return
+    imap.authenticate("XOAUTH2", lambda _challenge: sasl.encode())
+
+
 class ImapMailbox:
     def __init__(self, account: MailAccount) -> None:
         self.name = account.name
@@ -586,9 +616,9 @@ class ImapMailbox:
             )
         with slots:
             for attempt in range(BUSY_RETRIES + 1):
-                imap = imaplib.IMAP4_SSL(acc.host, acc.port, timeout=timeout)
+                imap = open_imap(acc.host, acc.port, timeout)
                 try:
-                    imap.login(acc.username, acc.password.get_secret_value())
+                    login_imap(imap, acc)
                 except imaplib.IMAP4.error as exc:
                     imap.shutdown()
                     if attempt == BUSY_RETRIES or not _BUSY.search(str(exc)):
