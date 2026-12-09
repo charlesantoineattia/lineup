@@ -30,8 +30,9 @@ extension MockDatabase {
         let turn = "t_5a8c2e0b7d14"
         let email = ChatEmail(
             account: "iCloud", from: "Sam Lee <sam@example.com>", to: ["max@example.com"], cc: ["kim@example.com", "lea@example.com"],
-            bcc: ["sam.lee@example.org"], recipients: 4, subject: "Commande 1042 à la librairie",
-            preview: """
+            bcc: ["sam.lee@example.org"], recipients: 4, subject: words("Commande 1042 à la librairie"),
+            preview: words(
+                """
                 Bonjour Max,
 
                 Le total de la commande 1042 s’élève à 120,50 €. Je te joins le reçu de la librairie.
@@ -40,22 +41,22 @@ extension MockDatabase {
 
                 Bonne journée,
                 Sam
-                """,
+                """),
             attachments: [ChatEmailAttachment(name: "recu-1042.pdf", type: "application/pdf", size: 48_213)],
             digest: "9b1f0c7e3a5d2846e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7")
-        let summary = "Envoyer le brouillon « Commande 1042 à la librairie » à Max Carter (iCloud)"
+        let summary = words("Envoyer le brouillon « Commande 1042 à la librairie » à Max Carter (iCloud)")
         let request = ChatMessage(
-            id: "m_6d2f9a0c4e18", seq: chat.nextSeq, role: .user, text: "Réponds à Max pour la commande 1042, avec le reçu.",
+            id: "m_6d2f9a0c4e18", seq: chat.nextSeq, role: .user, text: words("Réponds à Max pour la commande 1042, avec le reçu."),
             createdAt: asked, turn: turn, device: "d_3f2a9c81", read: .none)
         chat.messages.append(request)
         let reply = ChatMessage(
             id: "m_b3e70d5a9c21", seq: chat.nextSeq, role: .assistant,
-            text: "J’ai préparé la réponse à Max dans tes brouillons, avec le reçu. Relis-la : elle part seulement quand tu touches **Envoyer**.",
+            text: words("J’ai préparé la réponse à Max dans tes brouillons, avec le reçu. Relis-la : elle part seulement quand tu touches **Envoyer**."),
             createdAt: answered, turn: turn, mark: .done, read: .others)
         chat.messages.append(reply)
         let item = ChatItem(number: 4, rev: "c81e4f2a90b7", summary: summary, read: .others, status: .pending, email: email)
         let card = ChatMessage(
-            id: "m_f0a4c6e2b819", seq: chat.nextSeq, role: .assistant, kind: .proposals, text: "1 action attend ton accord.",
+            id: "m_f0a4c6e2b819", seq: chat.nextSeq, role: .assistant, kind: .proposals, text: words("1 action attend ton accord."),
             createdAt: answered, turn: turn, mark: .waiting, items: [item], read: .others)
         chat.messages.append(card)
         chat.proposals.append(
@@ -69,7 +70,7 @@ extension MockDatabase {
         let email = proposal.email
         let account = mailSend.accounts.accounts.first { $0.name == email?.account }
         guard let account, account.canSend, account.send else {
-            return .failure(MockSendRefusal(text: "L’envoi est coupé pour cette boîte : rien n’a été envoyé."))
+            return .failure(MockSendRefusal(text: words("L’envoi est coupé pour cette boîte : rien n’a été envoyé.")))
         }
         let send = MailSend(
             id: "s_\(nextHex(10))", at: clock.now, account: account.name, from: email?.from ?? account.address, to: email?.to ?? [],
@@ -83,7 +84,7 @@ extension MockDatabase {
     }
 
     /// The note the card's item carries while its send is held.
-    var heldNote: String { "Envoi dans \(mailSend.accounts.undoSeconds) s : tu peux encore annuler." }
+    var heldNote: String { words("Envoi dans %@ s : tu peux encore annuler.", "\(mailSend.accounts.undoSeconds)") }
 
     /// Sends what is held once its seconds are over.
     mutating func finishHeldSends() {
@@ -106,7 +107,7 @@ extension MockDatabase {
         else { return }
         var card = chat.messages[index]
         card.items[item].status = sent ? .done : .failed
-        card.items[item].note = sent ? "Envoyé." : "Annulé : rien n’a été envoyé."
+        card.items[item].note = words(sent ? "Envoyé." : "Annulé : rien n’a été envoyé.")
         card.items[item].hold = nil
         card.items[item].undoUntil = nil
         if card.items.allSatisfy(\.status.isFinal) { card.mark = .done }
