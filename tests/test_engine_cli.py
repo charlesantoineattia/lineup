@@ -357,6 +357,18 @@ async def test_the_program_installs_in_the_background_and_says_how_far_it_is(tmp
     assert calls == ["1.2.3"]
 
 
+async def test_a_relative_data_dir_still_gives_a_path_runnable_from_another_folder(
+    tmp_path, monkeypatch
+):
+    # DATA_DIR=data, as in .env.example: the SDK starts the program from its config folder,
+    # where "data/engines/..." would not exist.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(engine_cli, "install", lambda cli, root: root / "tool")
+    program = Program(bare(), Path("data") / "engines")
+    path = await program.ensure()
+    assert path == tmp_path / "data" / "engines" / "tool" and path.is_absolute()
+
+
 async def test_a_download_that_failed_is_tried_again_later_a_mismatch_is_not(tmp_path, monkeypatch):
     failures = [Unreachable("Tool 1.2.3: download failed (ConnectError)")]
 

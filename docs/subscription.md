@@ -6,7 +6,7 @@
 | **What you need** | `LLM_PROVIDER=anthropic`, a token from `claude setup-token`, the `subscription` extra (the Agent SDK, under 1 MB; the agent downloads Claude Code itself at its first start, some 400 MB of disk). An API key as well is optional. |
 | **Settings** | `ENGINE=subscription`, `CLAUDE_CODE_OAUTH_TOKEN`, `SUBSCRIPTION_MODEL`, `SUBSCRIPTION_DISPLAYS`; the wizard's "claude-subscription" model choice. |
 | **Check it works** | The startup log says who answers what, e.g. `engine: Claude subscription (...) for chat, the API (...) for the rest`. |
-| **Verified** | The first start's install was run for real: Claude Code downloaded from Anthropic, checked against its pin and run (`claude --version`) from the data volume, in the image on Linux arm64 and on macOS arm64, then started again without the network. Answering on a real plan: not run yet, the test suite only, where the SDK is replaced by a scripted stand-in. |
+| **Verified** | The first start's install was run for real: Claude Code downloaded from Anthropic, checked against its pin and run (`claude --version`) from the data volume, in the image on Linux arm64 and on macOS arm64, then started again without the network. Answering on a real plan: run on a Claude Max plan, in Docker on macOS arm64 with `DATA_DIR=data` as in `.env.example`; the rest of the engine is covered by the test suite, where the SDK is replaced by a scripted stand-in. |
 
 Claude can answer in two ways. With an API key (`LLM_PROVIDER=anthropic` and
 `LLM_API_KEY`), every reply is a request to Anthropic's API, billed by use. With

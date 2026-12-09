@@ -1,6 +1,6 @@
 ---
 source: docs/subscription.md
-source-sha256: 5ed7ebe03bf82087e05f6fe447257230e1a2c2c157e95e50e69fb87f2a83eafb
+source-sha256: d5b4743dc4e76a33901351a82dae2dadf2d557662cf3c497ea2cd37dab8013d3
 ---
 
 # Claude avec votre abonnement Claude
@@ -11,7 +11,7 @@ source-sha256: 5ed7ebe03bf82087e05f6fe447257230e1a2c2c157e95e50e69fb87f2a83eafb
 | **Ce qu'il vous faut** | `LLM_PROVIDER=anthropic`, un jeton donné par `claude setup-token`, l'extra `subscription` (le SDK Agent, moins de 1 Mo ; l'agent télécharge Claude Code lui-même à son premier démarrage, environ 400 Mo de disque). Une clé d'API en plus est facultative. |
 | **Réglages** | `ENGINE=subscription`, `CLAUDE_CODE_OAUTH_TOKEN`, `SUBSCRIPTION_MODEL`, `SUBSCRIPTION_DISPLAYS` ; le choix de modèle « claude-subscription » de l'assistant d'installation. |
 | **Vérifier que ça marche** | Le journal de démarrage dit qui répond à quoi, par exemple `engine: Claude subscription (...) for chat, the API (...) for the rest`. |
-| **Vérifié** | L'installation du premier démarrage a été faite pour de vrai : Claude Code téléchargé depuis Anthropic, vérifié par rapport à son épinglage et lancé (`claude --version`) depuis le volume de données, dans l'image sous Linux arm64 et sur macOS arm64, puis redémarré sans réseau. Répondre avec un vrai abonnement : pas encore essayé, seulement la suite de tests, où le SDK est remplacé par un remplaçant scénarisé. |
+| **Vérifié** | L'installation du premier démarrage a été faite pour de vrai : Claude Code téléchargé depuis Anthropic, vérifié par rapport à son épinglage et lancé (`claude --version`) depuis le volume de données, dans l'image sous Linux arm64 et sur macOS arm64, puis redémarré sans réseau. Répondre avec un vrai abonnement : essayé avec un abonnement Claude Max, dans Docker sur macOS arm64 avec `DATA_DIR=data` comme dans `.env.example` ; le reste du moteur est couvert par la suite de tests, où le SDK est remplacé par un remplaçant scénarisé. |
 
 Claude peut répondre de deux façons. Avec une clé d'API (`LLM_PROVIDER=anthropic` et
 `LLM_API_KEY`), chaque réponse est une requête à l'API d'Anthropic, facturée à l'usage.

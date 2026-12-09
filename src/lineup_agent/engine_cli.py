@@ -358,7 +358,9 @@ class Program:
 
     def __init__(self, cli: Cli, root: Path, clock: Callable[[], float] = time.monotonic) -> None:
         self.cli = cli
-        self.root = root
+        # Absolute: the SDK starts the program from another folder (its config dir), so a
+        # relative DATA_DIR such as "data" would point nowhere.
+        self.root = root.absolute()
         self.state: State = "waiting"
         self.error = ""
         self.path: Path | None = None
