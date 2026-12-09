@@ -1,6 +1,6 @@
 ---
 source: docs/standing-approvals.md
-source-sha256: 66ac39cb37a505781d4c944f934a2e8a808c17d530b0d08f33bf8061f0e8298f
+source-sha256: b6f9eaf8ddb2c1f01d5dc51e9990015ea125c6050e19ad881baa2afd154bd462
 ---
 
 # Accords permanents : les écritures que vous approuvez toujours, faites sans demander
@@ -39,18 +39,19 @@ de sam@example.com dans « Locataires/Sam » ». Le code lit l'expéditeur dans 
 jamais dans ce que le modèle a écrit, et une telle règle ne couvre que les mails de cet
 expéditeur : plus étroite qu'une règle pour tout le dossier, jamais plus large. Une ligne
 From se falsifie facilement, alors l'expéditeur ne compte que si votre fournisseur s'en est
-porté garant : un seul en-tête From avec une seule adresse, et un en-tête
-`Authentication-Results` écrit sous le nom de votre fournisseur (son authserv-id, les
-`auth_servers` du compte, [trouvés d'après l'hôte](mail-calendar.md) par défaut) qui dit
-`dmarc=pass` pour ce domaine ou `dkim=pass` avec un domaine de signature (`header.d`) aligné
-avec lui. Un expéditeur peut écrire de tels en-têtes lui aussi, sous n'importe quel nom :
-seul le plus haut de chacun des noms de votre fournisseur compte (votre fournisseur ajoute
-le sien en haut), tous les autres sont ignorés, et les commentaires et les chaînes entre
-guillemets ne sont jamais lus comme des résultats. Sinon le mail est traité comme venant de
-personne en particulier : la règle d'un expéditeur ne s'applique pas et le classement
-attend votre geste. Un fournisseur qui n'écrit pas d'`Authentication-Results` sous son nom
-(Outlook omet ce nom) ne se porte jamais garant : seules les règles pour tout un dossier
-s'y appliquent.
+porté garant : un seul en-tête From avec une seule adresse simple, et, dans les en-têtes
+`Authentication-Results` que votre fournisseur met en haut, `dmarc=pass` pour ce domaine ou
+`dkim=pass` avec un domaine de signature (`header.d`) aligné avec lui. Ces en-têtes sont lus
+tels que reçus, depuis le haut, tant qu'ils portent l'un des noms exacts de votre
+fournisseur (ses authserv-ids : ceux de Gmail et d'iCloud sont connus, tout autre
+fournisseur demande les [`auth_servers`](mail-calendar.md) du compte) ; le premier sous un
+autre nom, un nom répété ou un mot encodé (`=?`) arrête la lecture. Un expéditeur peut
+écrire de tels en-têtes lui aussi, sous n'importe quel nom, mais seulement sous ceux de
+votre fournisseur, où rien n'est lu ; les commentaires et les chaînes entre guillemets ne
+sont jamais lus comme des résultats. Sinon le mail est traité comme venant de personne en
+particulier : la règle d'un expéditeur ne s'applique pas et le classement attend votre
+geste. Avec un fournisseur ni connu ni nommé (Outlook n'écrit aucun nom), aucune règle
+d'expéditeur ne s'applique jamais : seules les règles pour tout un dossier.
 
 ## Comment une règle naît
 

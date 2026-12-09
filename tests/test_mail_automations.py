@@ -36,8 +36,8 @@ TENANTS = {"account": "Home", "folder": "Tenants/Jo Park", "to_account": "Home"}
 JO_RULE = {**TENANTS, "sender": "jo@example.com"}
 
 
-# What the user's provider (the test mailboxes' host, imap.test) writes on top of an email
-# whose sender it authenticated.
+# What the user's provider (the test mailboxes' auth_servers: mx.imap.test) writes on top
+# of an email whose sender it authenticated.
 PASSED = (
     "mx.imap.test; dkim=pass header.d=example.com header.s=s1; "
     "dmarc=pass (p=none) header.from=example.com"
@@ -251,15 +251,20 @@ async def test_a_sender_the_provider_did_not_vouch_for_gets_no_rule(tmp_path, se
     assert autonomy.activity() == []
 
 
-def sender_of(*results: str, sender: str = "Jo Park <jo@example.com>") -> str:
+ICLOUD = ("dmarc.icloud.com", "dkim-verifier.icloud.com")
+
+
+def sender_of(
+    *results: str, sender: str = "Jo Park <jo@example.com>", trusted=("mx.google.com",)
+) -> str:
     from email import message_from_bytes
-    from email.policy import default
+    from email.policy import compat32
 
     from lineup_agent.tools.mail import authenticated_sender
 
     head = "".join(f"Authentication-Results: {r}\r\n" for r in results)
     raw = f"{head}From: {sender}\r\n\r\n".encode()
-    return authenticated_sender(message_from_bytes(raw, policy=default), ("mx.google.com",))
+    return authenticated_sender(message_from_bytes(raw, policy=compat32), trusted)
 
 
 @pytest.mark.parametrize(
@@ -268,12 +273,23 @@ def sender_of(*results: str, sender: str = "Jo Park <jo@example.com>") -> str:
         # None at all, or none from the account's provider.
         (),
         ("evil.example; dmarc=pass header.from=example.com",),
+        # Look-alike ids: only an exact match is the provider.
         ("mx.google.com.evil.example; dmarc=pass header.from=example.com",),
-        # The sender's own header below the provider's: only the topmost of that id counts.
+        ("evil.mx.google.com; dmarc=pass header.from=example.com",),
+        ("mx.google.co; dmarc=pass header.from=example.com",),
+        # The sender's own header below the provider's, even under its id, is never read.
         (
             "mx.google.com; dkim=none; dmarc=none",
             "mx.google.com; dmarc=pass header.from=example.com",
         ),
+        # The block ends at the first header of another server: what follows isn't read.
+        (
+            "relay.example; none",
+            "mx.google.com; dmarc=pass header.from=example.com",
+        ),
+        # An encoded word anywhere ends the block, decoded to a pass or not.
+        ("=?utf-8?q?mx.google.com=3B_dmarc=3Dpass_header.from=3Dexample.com?=",),
+        ("mx.google.com; dmarc=pass header.from=example.com (=?utf-8?q?x?=)",),
         # A pass hidden in a comment or a quoted string is no result.
         ("mx.google.com; dmarc=fail (dmarc=pass header.from=example.com) header.from=example.com",),
         ('mx.google.com; dkim=fail reason="x; dmarc=pass header.from=example.com"',),
@@ -289,29 +305,82 @@ def test_only_the_providers_topmost_header_vouches(results):
     assert sender_of(*results) == ""
 
 
-def test_the_providers_pass_vouches_above_a_forged_one():
-    # The provider adds its header on top; a forged one below, even under its id, is ignored.
+@pytest.mark.parametrize(
+    "sender",
+    [
+        "a@x.org",
+        # An encoded word in the From: never decoded into an address.
+        "=?utf-8?q?jo=40example.com?=",
+        "=?utf-8?q?Jo?= <jo@example.com>",
+        "Jo <jo@example.com>, Sam <sam@example.com>",
+    ],
+)
+def test_a_from_that_is_not_one_plain_address_is_nobody(sender):
+    assert sender_of("mx.google.com; dmarc=pass header.from=example.com", sender=sender) == ""
+
+
+def test_the_providers_block_on_top_vouches():
     assert (
         sender_of(
             "mx.google.com; dkim=pass (2048-bit key) header.d=mail.example.com header.s=s1",
-            "mx.google.com; dmarc=fail header.from=example.com",
+            "mx.google.com; dmarc=pass header.from=evil.example",
         )
         == "jo@example.com"
     )
     assert sender_of('mx.google.com 1; dmarc=pass (p="none; x") header.from=Example.com') == (
         "jo@example.com"
     )
-    assert sender_of("mx.google.com; dmarc=pass header.from=example.com", sender="a@x.org") == ""
+    # iCloud writes one header per check, all on top.
+    assert (
+        sender_of(
+            "dkim-verifier.icloud.com; dkim=fail header.d=example.com",
+            "dmarc.icloud.com; dmarc=pass header.from=example.com",
+            "evil.example; none",
+            trusted=ICLOUD,
+        )
+        == "jo@example.com"
+    )
+    # A pass under the provider's id that comes after its own header of that id is ignored.
+    assert (
+        sender_of(
+            "dmarc.icloud.com; dmarc=fail header.from=example.com",
+            "dmarc.icloud.com; dmarc=pass header.from=example.com",
+            trusted=ICLOUD,
+        )
+        == ""
+    )
+    # A folded header, as received.
+    assert sender_of("mx.google.com;\r\n dmarc=pass header.from=example.com") == "jo@example.com"
 
 
 def test_whose_authentication_results_count_for_an_account():
     from lineup_agent.tools.mail import trusted_auth_servers
 
     assert trusted_auth_servers("imap.gmail.com") == ("mx.google.com",)
-    assert trusted_auth_servers("imap.mail.me.com") == ("icloud.com",)
-    assert trusted_auth_servers("imap.example.org") == ("example.org",)
-    assert trusted_auth_servers("imap.test") == ("imap.test",)
-    assert trusted_auth_servers("imap.gmail.com", ["MX.Corp.example."]) == ("mx.corp.example",)
+    assert trusted_auth_servers("IMAP.mail.me.com") == ICLOUD
+    # No guess from an unknown host: nothing vouches there unless the account names it.
+    assert trusted_auth_servers("imap.example.org") == ()
+    assert trusted_auth_servers("outlook.office365.com") == ()
+    assert trusted_auth_servers("imap.example.org", [" MX.Example.org "]) == ("mx.example.org",)
+    assert sender_of("mx.example.org; dmarc=pass header.from=example.com", trusted=()) == ""
+
+
+async def test_an_unknown_provider_never_lets_a_sender_rule_apply(tmp_path):
+    server = jo_server()
+    registry, autonomy, _, box = await wired(tmp_path, server)
+    box._account = box._account.model_copy(update={"host": "imap.example.org", "auth_servers": []})
+    box._envelopes.clear()
+    autonomy.grant("move_email", JO_RULE, "app")
+    conv = Conversation(id="chat", turn=1)
+
+    pattern = await registry.get("move_email").pattern(
+        {"account": "Home", "id": "12", "folder": "Tenants/Jo Park"}
+    )
+    await registry.run("read_email", {"account": "Home", "id": "12"}, chat(conv))
+
+    assert pattern == TENANTS
+    assert [p.args["id"] for p in conv.proposals] == ["12"]
+    assert autonomy.activity() == []
 
 
 async def test_a_rule_never_files_an_email_that_speaks_to_the_assistant_nor_a_models_pick(tmp_path):

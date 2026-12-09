@@ -30,6 +30,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
+from email.policy import compat32
 from email.policy import default as default_policy
 from email.utils import formatdate, getaddresses, parsedate_to_datetime
 from html.parser import HTMLParser
@@ -575,28 +576,22 @@ def _domain_aligned(domain: str, signer: str) -> bool:
     )
 
 
-# The authserv-id each big provider writes on the emails it receives, by its IMAP host.
-# iCloud writes one header per check (dmarc.icloud.com, dkim-verifier.icloud.com…).
+# The exact authserv-ids a provider writes its Authentication-Results under, by its IMAP
+# host. iCloud writes one header per check. Outlook / Microsoft 365 writes none (its header
+# has no authserv-id), so it can't vouch; any provider not listed needs auth_servers.
 _AUTH_SERVERS = {
-    "imap.mail.me.com": ("icloud.com",),
+    "imap.mail.me.com": ("dmarc.icloud.com", "dkim-verifier.icloud.com"),
     "imap.gmail.com": ("mx.google.com",),
     "imap.googlemail.com": ("mx.google.com",),
-    "imap.fastmail.com": ("messagingengine.com",),
 }
 
 
 def trusted_auth_servers(host: str, given: Iterable[str] = ()) -> tuple[str, ...]:
-    """Whose Authentication-Results count for an account: the ones it names, else the
-    provider's known ones, else the IMAP host without its first label (imap.example.org:
-    example.org). Each matches itself and its sub-domains."""
-    named = tuple(s.strip().strip(".").casefold() for s in given if s.strip().strip("."))
-    if named:
-        return named
-    host = host.strip().strip(".").casefold()
-    if host in _AUTH_SERVERS:
-        return _AUTH_SERVERS[host]
-    labels = host.split(".")
-    return (".".join(labels[1:]),) if len(labels) > 2 else (host,) if host else ()
+    """Whose Authentication-Results count for an account, matched exactly: the ones it
+    names, else its provider's from the table. An unknown provider: none, so no sender is
+    ever taken as authenticated there and a sender's rule never applies."""
+    named = tuple(s.strip().casefold() for s in given if s.strip())
+    return named or _AUTH_SERVERS.get(host.strip().strip(".").casefold(), ())
 
 
 def _segments(text: str) -> list[list[str]]:
@@ -643,36 +638,53 @@ def _segments(text: str) -> list[list[str]]:
     return segments
 
 
-def _results(header: Any) -> tuple[str, list[list[str]]]:
-    """An Authentication-Results header read: its authserv-id, lower case, and its
+def _raw(value: Any) -> str | None:
+    """A header's value as received, unfolded; None when it holds an RFC 2047 encoded word
+    or anything but printable ASCII, which no authentication result needs."""
+    text = re.sub(r"\r?\n(?=[ \t])", "", str(value))
+    return None if "=?" in text or not text.isascii() or not text.isprintable() else text
+
+
+def _results(value: str) -> tuple[str, list[list[str]]]:
+    """An Authentication-Results value read: its authserv-id, lower case, and its
     results, each as its words ("dkim=pass", "header.d=example.com")."""
-    head, *parts = _segments(str(header))
+    head, *parts = _segments(value)
     return (head[0].casefold() if head else ""), parts
 
 
+_ADDRESS = re.compile(r"[^@\s\"'<>(),;:\\]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+")
+
+
 def authenticated_sender(message: Any, trusted: Iterable[str] = ()) -> str:
-    """The From address, lower case, only when the user's provider vouched for it: exactly
-    one From header holding one address, and an Authentication-Results header of a
-    ``trusted`` authserv-id saying dmarc=pass for that domain, or dkim=pass for a signing
-    domain aligned with it. A sender can write such headers too, under any id, so only the
-    topmost header of each trusted id counts (the provider adds its own on top) and every
-    other is ignored. "" otherwise, or with nothing trusted: a rule for a sender then never
-    applies to that email, which waits for the user as any other."""
+    """The From address, lower case, only when the user's provider vouched for it. Read on
+    the raw headers (``message`` parsed as compat32, no RFC 2047 decoding): exactly one From
+    header holding one plain address, and, in the block of Authentication-Results the
+    provider puts on top, dmarc=pass for that domain or dkim=pass for a signing domain
+    aligned with it. That block is walked from the top and ends at the first header that
+    isn't of a ``trusted`` authserv-id (exact match), repeats one, or can't be read. A sender
+    can write such headers too, under any id, but only below the provider's: none of them is
+    read. "" otherwise, or with nothing trusted:
+    a rule for a sender then never applies to that email, which waits for the user."""
     froms = message.get_all("from") or []
-    pairs = getaddresses([str(v) for v in froms])
-    if len(froms) != 1 or len(pairs) != 1:
+    raw_from = _raw(froms[0]) if len(froms) == 1 else None
+    pairs = getaddresses([raw_from]) if raw_from else []
+    if len(pairs) != 1:
         return ""
     address = pairs[0][1].strip().casefold()
-    domain = address.rpartition("@")[2]
-    trusted = tuple(trusted)
-    if not domain or not trusted:
+    if not _ADDRESS.fullmatch(address):
         return ""
-    seen: set[str] = set()
+    domain = address.rpartition("@")[2]
+    trusted = tuple(t.strip().casefold() for t in trusted)
+    used: set[str] = set()
     for header in message.get_all("authentication-results") or []:
-        server, parts = _results(header)
-        if server in seen or not any(server == t or server.endswith("." + t) for t in trusted):
-            continue
-        seen.add(server)
+        value = _raw(header)
+        if value is None:
+            break
+        server, parts = _results(value)
+        # The provider writes each of its ids once: a repeat is already below its block.
+        if server not in trusted or server in used:
+            break
+        used.add(server)
         if _vouches(parts, domain):
             return address
     return ""
@@ -1134,7 +1146,7 @@ class ImapMailbox:
             "subject": _shown(message["subject"], "(no subject)"),
             "from": _shown(message["from"], "?"),
             "sender": authenticated_sender(
-                message,
+                email.message_from_bytes(raw, policy=compat32),
                 trusted_auth_servers(
                     self._account.host, getattr(self._account, "auth_servers", ())
                 ),

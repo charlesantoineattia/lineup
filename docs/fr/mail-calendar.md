@@ -1,6 +1,6 @@
 ---
 source: docs/mail-calendar.md
-source-sha256: 2f951fb519311a98ed6d6538c262263e2bfb4d3036965f87b7d38ac1a68522bc
+source-sha256: e8205ef5ee3a198fa1954f8fddbf11e54011af421da77a50a8849ccd696fc936
 ---
 
 # Mails, agenda et contacts
@@ -100,7 +100,7 @@ Une liste JSON sur une seule ligne, un objet par compte :
 | `mailbox` | `INBOX` | La boîte de réception. |
 | `drafts`, `sent`, `trash` | trouvés tout seuls | Les noms exacts des dossiers, seulement quand l'assistant se trompe (voir « Dossiers spéciaux »). |
 | `realtime` | `true` | `false` exclut ce compte des [nouveaux mails dès leur arrivée](#les-nouveaux-mails-dès-leur-arrivée) : ses mails ne sont alors lus que par vos tâches et quand vous le demandez. |
-| `auth_servers` | d'après l'hôte | Les noms sous lesquels votre fournisseur écrit ses en-têtes `Authentication-Results` (par exemple `["mx.google.com"]`), les seuls crus pour dire qui a envoyé un mail, pour qu'une [règle d'expéditeur](standing-approvals.md) s'applique. Vide : ceux de Gmail, d'iCloud et de Fastmail sont connus, tout autre hôte donne son domaine (`imap.example.org` : `example.org`). |
+| `auth_servers` | fournisseurs connus | Les noms exacts (authserv-ids) sous lesquels votre fournisseur écrit ses en-têtes `Authentication-Results` (par exemple `["mx.google.com"]`), les seuls crus pour dire qui a envoyé un mail, pour qu'une [règle d'expéditeur](standing-approvals.md) s'applique. Vide : ceux de Gmail (`imap.gmail.com`) et d'iCloud (`imap.mail.me.com`) sont connus ; avec tout autre fournisseur, aucune règle d'expéditeur ne s'applique tant que vous ne les nommez pas ici, tels qu'en haut d'un mail reçu. |
 
 ### Fournisseurs
 

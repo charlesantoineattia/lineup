@@ -32,16 +32,18 @@ A filing rule may also fix the sender (or the sender's domain): "file the emails
 sam@example.com in “Tenants/Sam”". The code reads the sender from the email itself, never
 from what the model wrote, and such a rule covers only that sender's emails: narrower than
 a rule for the whole folder, never wider. A From line is easy to forge, so the sender counts
-only when your provider vouched for it: one From header with one address, and an
-`Authentication-Results` header written under your provider's name (its authserv-id, the
-account's `auth_servers`, [found from the host](mail-calendar.md) by default) saying
-`dmarc=pass` for that domain or `dkim=pass` with a signing domain (`header.d`) aligned with
-it. A sender can write such headers too, under any name, so only the topmost one of each of
-your provider's names counts (your provider adds its own on top), every other is ignored,
-and comments and quoted strings are never read as results. Otherwise the email is treated
-as from nobody in particular: a sender's rule doesn't apply and the filing waits for your
-tap. A provider that writes no `Authentication-Results` under its name (Outlook leaves the
-name out) never vouches: only rules for a whole folder apply there.
+only when your provider vouched for it: one From header with one plain address, and, in
+the `Authentication-Results` headers your provider puts on top, `dmarc=pass` for that domain
+or `dkim=pass` with a signing domain (`header.d`) aligned with it. Those headers are read as
+received, from the top, while they carry one of your provider's exact names (its
+authserv-ids: Gmail's and iCloud's are known, any other provider needs the account's
+[`auth_servers`](mail-calendar.md)); the first one under another name, a name repeated, or
+an encoded word (`=?`) ends the reading. A sender can write such headers too, under any
+name, but only below your provider's, where nothing is read; comments and quoted strings are
+never read as results. Otherwise the email is treated as from nobody in particular: a
+sender's rule doesn't apply and the filing waits for your tap. With a provider neither known
+nor named (Outlook writes no name at all), no sender's rule ever applies: only rules for a
+whole folder do.
 
 ## How a rule is made
 
