@@ -532,7 +532,7 @@ public enum Routes {
         }
 
         public static func decline(_ selection: ChatProposalSelection, idempotencyKey: String? = nil) -> Endpoint<ChatOutcomeResponse> {
-            Endpoint.send(.post, "/chat/proposals/decline", body: selection, creating: true).reusing(idempotencyKey)
+            Endpoint.send(.post, "/chat/proposals/decline", body: selection.declining, creating: true).reusing(idempotencyKey)
         }
 
         public static func choose(_ id: String, selected: [String]) -> Endpoint<ChatChoiceResponse> {
@@ -782,6 +782,24 @@ extension Routes {
         /// The user opened it: none of its offers is new any more.
         public static func seen(_ id: String) -> Endpoint<WatchSummaryResponse> {
             .send(.post, "/watches/\(segment(id))/seen", body: [String: String]())
+        }
+    }
+
+    /// Sending emails (`mail_send`): the mailboxes' switches, the sends, and the cancel of a send
+    /// held after its tap. The send itself is a proposal approved alone (`Routes.Chat.approve`).
+    public enum MailSend {
+        public static func accounts() -> Endpoint<MailSendAccounts> { .get("/mail/send/accounts") }
+
+        /// Off by default; `409 cannot_send` for a mailbox with no way to send.
+        public static func setSend(_ account: String, _ on: Bool) -> Endpoint<MailSendAccountResponse> {
+            .send(.put, "/mail/send/accounts/\(segment(account))", body: MailSendSwitch(send: on))
+        }
+
+        public static func activity() -> Endpoint<MailSendActivity> { .get("/mail/send/activity") }
+
+        /// Nothing is sent; `409 too_late` once it went.
+        public static func cancel(hold id: String) -> Endpoint<MailSendHoldResponse> {
+            .send(.post, "/mail/send/holds/\(segment(id))/cancel", body: [String: String]())
         }
     }
 }
