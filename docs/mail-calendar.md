@@ -89,6 +89,7 @@ One JSON list on one line, one object per account:
 | `mailbox` | `INBOX` | The inbox. |
 | `drafts`, `sent`, `trash` | found by itself | The exact folder names, only when the agent picks the wrong ones (see "Special folders"). |
 | `realtime` | `true` | `false` leaves this account out of [new mail as it arrives](#new-mail-as-it-arrives): its mail is then only read by your tasks and when you ask. |
+| `auth_servers` | from the host | The names your provider signs its `Authentication-Results` headers with (e.g. `["mx.google.com"]`), the only ones trusted to say who sent an email, so that a [rule for a sender](standing-approvals.md) can apply. Empty: Gmail's, iCloud's and Fastmail's are known, any other host gives its domain (`imap.example.org`: `example.org`). |
 
 ### Providers
 

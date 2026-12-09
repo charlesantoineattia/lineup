@@ -1,6 +1,6 @@
 ---
 source: docs/standing-approvals.md
-source-sha256: 319a81e7bf36432c5524217b601b2cc64ac4a6b60fb7e8bf4f5991a895b868ca
+source-sha256: 66ac39cb37a505781d4c944f934a2e8a808c17d530b0d08f33bf8061f0e8298f
 ---
 
 # Accords permanents : les écritures que vous approuvez toujours, faites sans demander
@@ -39,13 +39,18 @@ de sam@example.com dans « Locataires/Sam » ». Le code lit l'expéditeur dans 
 jamais dans ce que le modèle a écrit, et une telle règle ne couvre que les mails de cet
 expéditeur : plus étroite qu'une règle pour tout le dossier, jamais plus large. Une ligne
 From se falsifie facilement, alors l'expéditeur ne compte que si votre fournisseur s'en est
-porté garant : un seul en-tête From avec une seule adresse, et le premier en-tête
-`Authentication-Results` (celui que votre fournisseur ajoute en haut) qui dit `dmarc=pass`
-pour ce domaine ou `dkim=pass` pour un domaine aligné avec lui. Sinon le mail est traité
-comme venant de personne en particulier : la règle d'un expéditeur ne s'applique pas et le
-classement attend votre geste. Un fournisseur qui n'ajoute pas son propre
-`Authentication-Results` laisserait le premier à l'expéditeur : Gmail, iCloud, Outlook et
-Fastmail ajoutent le leur, un petit hébergeur peut-être pas.
+porté garant : un seul en-tête From avec une seule adresse, et un en-tête
+`Authentication-Results` écrit sous le nom de votre fournisseur (son authserv-id, les
+`auth_servers` du compte, [trouvés d'après l'hôte](mail-calendar.md) par défaut) qui dit
+`dmarc=pass` pour ce domaine ou `dkim=pass` avec un domaine de signature (`header.d`) aligné
+avec lui. Un expéditeur peut écrire de tels en-têtes lui aussi, sous n'importe quel nom :
+seul le plus haut de chacun des noms de votre fournisseur compte (votre fournisseur ajoute
+le sien en haut), tous les autres sont ignorés, et les commentaires et les chaînes entre
+guillemets ne sont jamais lus comme des résultats. Sinon le mail est traité comme venant de
+personne en particulier : la règle d'un expéditeur ne s'applique pas et le classement
+attend votre geste. Un fournisseur qui n'écrit pas d'`Authentication-Results` sous son nom
+(Outlook omet ce nom) ne se porte jamais garant : seules les règles pour tout un dossier
+s'y appliquent.
 
 ## Comment une règle naît
 

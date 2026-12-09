@@ -25,7 +25,7 @@ import imaplib
 import re
 import threading
 import time
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
@@ -570,16 +570,93 @@ def _message_ids(imap: imaplib.IMAP4, uids: list[str]) -> dict[str, str]:
 def _domain_aligned(domain: str, signer: str) -> bool:
     """DMARC's relaxed alignment, read simply: one domain is the other or under it."""
     signer = signer.strip().strip(".").casefold()
-    return bool(signer) and (
+    return "." in signer and (
         domain == signer or domain.endswith("." + signer) or signer.endswith("." + domain)
     )
 
 
-def authenticated_sender(message: Any) -> str:
+# The authserv-id each big provider writes on the emails it receives, by its IMAP host.
+# iCloud writes one header per check (dmarc.icloud.com, dkim-verifier.icloud.com…).
+_AUTH_SERVERS = {
+    "imap.mail.me.com": ("icloud.com",),
+    "imap.gmail.com": ("mx.google.com",),
+    "imap.googlemail.com": ("mx.google.com",),
+    "imap.fastmail.com": ("messagingengine.com",),
+}
+
+
+def trusted_auth_servers(host: str, given: Iterable[str] = ()) -> tuple[str, ...]:
+    """Whose Authentication-Results count for an account: the ones it names, else the
+    provider's known ones, else the IMAP host without its first label (imap.example.org:
+    example.org). Each matches itself and its sub-domains."""
+    named = tuple(s.strip().strip(".").casefold() for s in given if s.strip().strip("."))
+    if named:
+        return named
+    host = host.strip().strip(".").casefold()
+    if host in _AUTH_SERVERS:
+        return _AUTH_SERVERS[host]
+    labels = host.split(".")
+    return (".".join(labels[1:]),) if len(labels) > 2 else (host,) if host else ()
+
+
+def _segments(text: str) -> list[list[str]]:
+    """RFC 8601's header value as its ";"-separated parts, each a list of words: comments
+    (nested, with escapes) dropped, a quoted string kept whole inside its word, so neither
+    a ";" nor a "dmarc=pass" written in one starts a result of its own."""
+    segments: list[list[str]] = [[]]
+    word: list[str] = []
+    depth, quoted, i = 0, False, 0
+
+    def end_word() -> None:
+        if word:
+            segments[-1].append("".join(word))
+            word.clear()
+
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and (quoted or depth):
+            if quoted and i + 1 < len(text):
+                word.append(text[i + 1])
+            i += 2
+            continue
+        if quoted:
+            if c == '"':
+                quoted = False
+            else:
+                word.append(c)
+        elif depth:
+            depth += 1 if c == "(" else -1 if c == ")" else 0
+        elif c == "(":
+            end_word()
+            depth = 1
+        elif c == '"':
+            quoted = True
+        elif c == ";":
+            end_word()
+            segments.append([])
+        elif c.isspace():
+            end_word()
+        else:
+            word.append(c)
+        i += 1
+    end_word()
+    return segments
+
+
+def _results(header: Any) -> tuple[str, list[list[str]]]:
+    """An Authentication-Results header read: its authserv-id, lower case, and its
+    results, each as its words ("dkim=pass", "header.d=example.com")."""
+    head, *parts = _segments(str(header))
+    return (head[0].casefold() if head else ""), parts
+
+
+def authenticated_sender(message: Any, trusted: Iterable[str] = ()) -> str:
     """The From address, lower case, only when the user's provider vouched for it: exactly
-    one From header holding one address, and the first Authentication-Results header (the
-    one the receiving provider adds on top) saying dmarc=pass for that domain, or dkim=pass
-    for a signing domain aligned with it. "" otherwise: a rule for a sender then never
+    one From header holding one address, and an Authentication-Results header of a
+    ``trusted`` authserv-id saying dmarc=pass for that domain, or dkim=pass for a signing
+    domain aligned with it. A sender can write such headers too, under any id, so only the
+    topmost header of each trusted id counts (the provider adds its own on top) and every
+    other is ignored. "" otherwise, or with nothing trusted: a rule for a sender then never
     applies to that email, which waits for the user as any other."""
     froms = message.get_all("from") or []
     pairs = getaddresses([str(v) for v in froms])
@@ -587,25 +664,35 @@ def authenticated_sender(message: Any) -> str:
         return ""
     address = pairs[0][1].strip().casefold()
     domain = address.rpartition("@")[2]
-    results = message.get_all("authentication-results") or []
-    if not domain or not results:
+    trusted = tuple(trusted)
+    if not domain or not trusted:
         return ""
-    text = re.sub(r"\([^()]*\)", " ", str(results[0]))
-    for part in text.split(";")[1:]:
-        words = part.split()
+    seen: set[str] = set()
+    for header in message.get_all("authentication-results") or []:
+        server, parts = _results(header)
+        if server in seen or not any(server == t or server.endswith("." + t) for t in trusted):
+            continue
+        seen.add(server)
+        if _vouches(parts, domain):
+            return address
+    return ""
+
+
+def _vouches(parts: list[list[str]], domain: str) -> bool:
+    """dmarc=pass for the From's domain, or dkim=pass signed by a domain aligned with it."""
+    for words in parts:
         if not words or "=" not in words[0]:
             continue
         method, _, outcome = words[0].casefold().partition("=")
+        method = method.partition("/")[0]
         props = dict(w.casefold().split("=", 1) for w in words[1:] if "=" in w)
         if outcome != "pass":
             continue
         if method == "dmarc" and props.get("header.from") == domain:
-            return address
-        if method == "dkim":
-            signer = props.get("header.d") or props.get("header.i", "").rpartition("@")[2]
-            if _domain_aligned(domain, signer):
-                return address
-    return ""
+            return True
+        if method == "dkim" and _domain_aligned(domain, props.get("header.d", "")):
+            return True
+    return False
 
 
 class ImapMailbox:
@@ -1046,7 +1133,12 @@ class ImapMailbox:
         found = {
             "subject": _shown(message["subject"], "(no subject)"),
             "from": _shown(message["from"], "?"),
-            "sender": authenticated_sender(message),
+            "sender": authenticated_sender(
+                message,
+                trusted_auth_servers(
+                    self._account.host, getattr(self._account, "auth_servers", ())
+                ),
+            ),
             "message_id": str(message["message-id"] or "").strip(),
         }
         if len(self._envelopes) >= _MAX_ENVELOPES:

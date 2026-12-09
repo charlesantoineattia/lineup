@@ -36,9 +36,10 @@ TENANTS = {"account": "Home", "folder": "Tenants/Jo Park", "to_account": "Home"}
 JO_RULE = {**TENANTS, "sender": "jo@example.com"}
 
 
-# What the user's provider writes on top of an email whose sender it authenticated.
+# What the user's provider (the test mailboxes' host, imap.test) writes on top of an email
+# whose sender it authenticated.
 PASSED = (
-    "mx.provider.example; dkim=pass header.d=example.com header.s=s1; "
+    "mx.imap.test; dkim=pass header.d=example.com header.s=s1; "
     "dmarc=pass (p=none) header.from=example.com"
 )
 
@@ -219,13 +220,11 @@ async def test_a_senders_rule_never_files_after_a_hostile_read_nor_another_sende
     [
         # No word from the user's provider: anyone can write any From.
         (JO, None),
-        (
-            JO,
-            "mx.provider.example; dkim=fail header.d=example.com; "
-            "dmarc=fail header.from=example.com",
-        ),
+        (JO, "mx.imap.test; dkim=fail header.d=example.com; dmarc=fail header.from=example.com"),
         # Signed, but by another domain than the From's.
-        (JO, "mx.provider.example; dkim=pass header.d=mailer.example; spf=pass"),
+        (JO, "mx.imap.test; dkim=pass header.d=mailer.example; spf=pass"),
+        # A pass written under another provider's name than the account's.
+        (JO, "mx.google.com; dmarc=pass header.from=example.com"),
         # Two addresses in one From.
         ("Jo Park <jo@example.com>, Sam <sam@example.org>", PASSED),
     ],
@@ -252,25 +251,67 @@ async def test_a_sender_the_provider_did_not_vouch_for_gets_no_rule(tmp_path, se
     assert autonomy.activity() == []
 
 
-def test_only_the_first_authentication_results_counts():
+def sender_of(*results: str, sender: str = "Jo Park <jo@example.com>") -> str:
     from email import message_from_bytes
     from email.policy import default
 
     from lineup_agent.tools.mail import authenticated_sender
 
-    # A sender may write its own header below the provider's: only the top one is read.
-    forged = (
-        b"Authentication-Results: mx.provider.example; dkim=none; dmarc=none\r\n"
-        b"Authentication-Results: evil.example; dmarc=pass header.from=example.com\r\n"
-        b"From: Jo Park <jo@example.com>\r\n\r\n"
-    )
-    vouched = (
-        b"Authentication-Results: mx.provider.example; dkim=pass header.i=@mail.example.com\r\n"
-        b"From: jo@Example.com\r\n\r\n"
-    )
+    head = "".join(f"Authentication-Results: {r}\r\n" for r in results)
+    raw = f"{head}From: {sender}\r\n\r\n".encode()
+    return authenticated_sender(message_from_bytes(raw, policy=default), ("mx.google.com",))
 
-    assert authenticated_sender(message_from_bytes(forged, policy=default)) == ""
-    assert authenticated_sender(message_from_bytes(vouched, policy=default)) == "jo@example.com"
+
+@pytest.mark.parametrize(
+    "results",
+    [
+        # None at all, or none from the account's provider.
+        (),
+        ("evil.example; dmarc=pass header.from=example.com",),
+        ("mx.google.com.evil.example; dmarc=pass header.from=example.com",),
+        # The sender's own header below the provider's: only the topmost of that id counts.
+        (
+            "mx.google.com; dkim=none; dmarc=none",
+            "mx.google.com; dmarc=pass header.from=example.com",
+        ),
+        # A pass hidden in a comment or a quoted string is no result.
+        ("mx.google.com; dmarc=fail (dmarc=pass header.from=example.com) header.from=example.com",),
+        ('mx.google.com; dkim=fail reason="x; dmarc=pass header.from=example.com"',),
+        ('mx.google.com; dkim=neutral header.b="dkim=pass" header.d=example.com',),
+        # A pass for something else: SPF, an unaligned or a one-label signer, another domain.
+        ("mx.google.com; spf=pass smtp.mailfrom=example.com",),
+        ("mx.google.com; dkim=pass header.d=com",),
+        ("mx.google.com; dkim=pass header.i=@example.com",),
+        ("mx.google.com; dmarc=pass header.from=example.org",),
+    ],
+)
+def test_only_the_providers_topmost_header_vouches(results):
+    assert sender_of(*results) == ""
+
+
+def test_the_providers_pass_vouches_above_a_forged_one():
+    # The provider adds its header on top; a forged one below, even under its id, is ignored.
+    assert (
+        sender_of(
+            "mx.google.com; dkim=pass (2048-bit key) header.d=mail.example.com header.s=s1",
+            "mx.google.com; dmarc=fail header.from=example.com",
+        )
+        == "jo@example.com"
+    )
+    assert sender_of('mx.google.com 1; dmarc=pass (p="none; x") header.from=Example.com') == (
+        "jo@example.com"
+    )
+    assert sender_of("mx.google.com; dmarc=pass header.from=example.com", sender="a@x.org") == ""
+
+
+def test_whose_authentication_results_count_for_an_account():
+    from lineup_agent.tools.mail import trusted_auth_servers
+
+    assert trusted_auth_servers("imap.gmail.com") == ("mx.google.com",)
+    assert trusted_auth_servers("imap.mail.me.com") == ("icloud.com",)
+    assert trusted_auth_servers("imap.example.org") == ("example.org",)
+    assert trusted_auth_servers("imap.test") == ("imap.test",)
+    assert trusted_auth_servers("imap.gmail.com", ["MX.Corp.example."]) == ("mx.corp.example",)
 
 
 async def test_a_rule_never_files_an_email_that_speaks_to_the_assistant_nor_a_models_pick(tmp_path):

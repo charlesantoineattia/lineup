@@ -183,7 +183,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `MAIL_ACCOUNTS` | `[]` | IMAP accounts, a JSON list of `name`, `host`, `username`, `password`; optional `port` (993), `mailbox`, `write` (drafts, flags, filing), `address`, `drafts`, `sent`, `trash`, `realtime` (`true`; `false` leaves the account out of the watch below). |
+| `MAIL_ACCOUNTS` | `[]` | IMAP accounts, a JSON list of `name`, `host`, `username`, `password`; optional `port` (993), `mailbox`, `write` (drafts, flags, filing), `address`, `drafts`, `sent`, `trash`, `realtime` (`true`; `false` leaves the account out of the watch below), `auth_servers` (whose `Authentication-Results` say who sent an email; from the host when empty). |
 | `DELIVERIES_ENABLED` | `true` | With a mailbox: parcels noted from shipping emails. |
 | `FOLLOW_UPS`, `FOLLOW_UP_DAYS` | `true`, `5` | With an account that writes and a chat: when nobody answered an email you sent, ask after that many days whether to draft a reminder ([follow-ups](mail-calendar.md#follow-ups)). |
 | `MAIL_REALTIME` | `true` | With a mailbox and a chat or ntfy: watch each inbox (IMAP IDLE) and tell what matters as soon as it arrives ([new mail as it arrives](mail-calendar.md#new-mail-as-it-arrives)). |

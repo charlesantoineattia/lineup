@@ -1,6 +1,6 @@
 ---
 source: docs/mail-calendar.md
-source-sha256: a05eb067a73df2f5ffd8a16dc4b68074962688059884fb324f890e89294f028e
+source-sha256: 2f951fb519311a98ed6d6538c262263e2bfb4d3036965f87b7d38ac1a68522bc
 ---
 
 # Mails, agenda et contacts
@@ -100,6 +100,7 @@ Une liste JSON sur une seule ligne, un objet par compte :
 | `mailbox` | `INBOX` | La boîte de réception. |
 | `drafts`, `sent`, `trash` | trouvés tout seuls | Les noms exacts des dossiers, seulement quand l'assistant se trompe (voir « Dossiers spéciaux »). |
 | `realtime` | `true` | `false` exclut ce compte des [nouveaux mails dès leur arrivée](#les-nouveaux-mails-dès-leur-arrivée) : ses mails ne sont alors lus que par vos tâches et quand vous le demandez. |
+| `auth_servers` | d'après l'hôte | Les noms sous lesquels votre fournisseur écrit ses en-têtes `Authentication-Results` (par exemple `["mx.google.com"]`), les seuls crus pour dire qui a envoyé un mail, pour qu'une [règle d'expéditeur](standing-approvals.md) s'applique. Vide : ceux de Gmail, d'iCloud et de Fastmail sont connus, tout autre hôte donne son domaine (`imap.example.org` : `example.org`). |
 
 ### Fournisseurs
 

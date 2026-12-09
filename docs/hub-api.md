@@ -2905,9 +2905,11 @@ Action = {
   comes from the user's own filing history (not the model's answer about the email) and the
   email holds no words aimed at an assistant; otherwise it is a card.
 - **Sender.** A rule's `sender` or `domain` is matched only against a From the user's
-  provider authenticated: one From header with one address, and the first
-  `Authentication-Results` header saying `dmarc=pass` for its domain or `dkim=pass` for an
-  aligned signing domain. Any other email is matched as if it had no sender: only a rule for
+  provider authenticated: one From header with one address, and the topmost
+  `Authentication-Results` header of one of the account's trusted authserv-ids
+  (`auth_servers`, else from the IMAP host) saying `dmarc=pass` for its domain or `dkim=pass`
+  with an aligned `header.d`, read as RFC 8601 (comments and quoted strings are not
+  results); other headers are ignored. Any other email is matched as if it had no sender: only a rule for
   the whole folder can apply to it.
 - **Undo** puts a filed email back where it came from (its inbox, or the user's own folder
   it was in), found again in the folder by the UID the server gave when filing it

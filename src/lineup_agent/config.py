@@ -161,6 +161,10 @@ class MailAccount(BaseModel):
     # Watch the inbox for new mail as it arrives (IMAP IDLE, mail_watch.py) when
     # MAIL_REALTIME is on. Off: this account is only read by the tasks and on request.
     realtime: bool = True
+    # The authserv-ids of the Authentication-Results headers the provider writes on the
+    # emails it receives (e.g. "mx.google.com"): only those vouch for a sender, so a rule
+    # for a sender can apply. Empty: found from the host (tools/mail.trusted_auth_servers).
+    auth_servers: list[str] = []
 
 
 class McpServer(BaseModel):
