@@ -97,10 +97,15 @@ scripts/dc exec -e KB_PUSH_TOKEN=github_pat_... agent python -m lineup_agent.kb_
 ```
 
 Then set `KB_REPO` and `KB_GITHUB_TOKEN` as above. Every commit is sent, without the
-assistant's memory notes (`assistant/facts/`): they hold what `memory.md` holds, so they go
-to a repository only in a folder it encrypts, through `NOTES_REPO`
-([memory-notes.md](memory-notes.md)). A repository that already has a history of its own
-refuses the push; nothing is overwritten.
+assistant's memory notes: they hold what `memory.md` holds, so they go to a repository only
+in a folder it encrypts, through `NOTES_REPO` ([memory-notes.md](memory-notes.md)). The
+folders left out of every commit are `assistant/facts`, the `MEMORY_NOTES_PATH` the agent
+reads (from `.env` too), every folder the agent ever wrote its memory notes to (a past
+`MEMORY_NOTES_PATH` included), and any you add with `--leave-out <folder>`. When a commit
+would still hold a file shaped like one of those notes (`assistant-….md` with
+`source: assistant`) elsewhere, nothing is pushed and the command names it, for
+`--leave-out`. A repository that already has a history of its own refuses the push; nothing
+is overwritten.
 
 ## Backups and export
 

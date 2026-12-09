@@ -1400,7 +1400,7 @@ def memory_notes_folder(settings: Settings) -> str | None:
     if not settings.memory_notes or settings.memory_store == "off":
         return None
     if kb_store.on_server(settings):
-        return settings.memory_notes_path.strip("/") or kb_store.MEMORY_FOLDER
+        return kb_store.memory_folder(settings)
     if not (settings.notes_repo and settings.github_token):
         return None
     default = default_notes_folder(folder_name(settings.assistant_name))

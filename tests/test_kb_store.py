@@ -126,6 +126,8 @@ async def test_the_memory_is_mirrored_into_the_store(tmp_path, store):
     (tmp_path / "memory.md").write_text(MEMORY)
     (facts,) = build_memory_mirrors(store, memory, None, MEMORY_FOLDER)
     assert await facts.sync() == 2
+    # Recorded before its first write, so a push leaves it out whatever the settings say.
+    assert store.private_folders() == [MEMORY_FOLDER]
     notes = {p: store.read(p) for p in store.paths(MEMORY_FOLDER, ".md")}
     assert notes == {f"{MEMORY_FOLDER}/{name}": text for name, text in fact_notes(MEMORY).items()}
     assert await facts.sync() == 0
@@ -310,14 +312,133 @@ async def test_the_export_is_the_notes_as_files(store):
     assert boiler == b"# The boiler\n"
 
 
-def test_the_command_pushes_to_a_path_and_needs_a_token_for_github(tmp_path, store, capsys):
-    remote = tmp_path / "remote.git"
-    Repo.init_bare(str(remote), mkdir=True, default_branch=b"main").close()
+def test_the_command_pushes_to_a_path_and_needs_a_token_for_github(
+    monkeypatch, tmp_path, store, capsys
+):
+    monkeypatch.chdir(tmp_path)
+    settings_with(monkeypatch)
+    remote = empty_remote(tmp_path)
     assert kb_store.main(["--store", str(store.root), "push", str(remote)]) == 0
-    assert "Pushed" in capsys.readouterr().out
+    assert f"without {MEMORY_FOLDER}." in capsys.readouterr().out
     assert kb_store.main(["--store", str(store.root), "push", "me/notes"]) == 2
     assert "KB_PUSH_TOKEN" in capsys.readouterr().err
     assert kb_store.main(["--store", str(tmp_path / "none"), "export"]) == 1
+
+
+def test_the_command_refuses_without_the_agents_settings(monkeypatch, tmp_path, store, capsys):
+    monkeypatch.chdir(tmp_path)
+    settings_with(monkeypatch)
+    monkeypatch.delenv("AGENT_API_TOKEN")
+    remote = empty_remote(tmp_path)
+    assert kb_store.main(["--store", str(store.root), "push", str(remote)]) == 1
+    assert "AGENT_API_TOKEN" in capsys.readouterr().err
+    assert remote_files(remote) is None
+
+
+# --- The memory's notes never leave, wherever they were written -----------------------------
+
+
+def empty_remote(tmp_path: Path) -> Path:
+    remote = tmp_path / "remote.git"
+    Repo.init_bare(str(remote), mkdir=True, default_branch=b"main").close()
+    return remote
+
+
+def remote_files(remote: Path) -> set[str] | None:
+    """The files of every commit of the remote's main; None when nothing was pushed."""
+    with Repo(str(remote)) as repo:
+        try:
+            head = repo.refs[b"refs/heads/main"]
+        except KeyError:
+            return None
+        return {
+            e.path.decode()
+            for entry in repo.get_walker(include=[head])
+            for e in iter_tree_contents(repo.object_store, entry.commit.tree)
+        }
+
+
+def mirrored(folder: str) -> dict[str, str]:
+    return {f"{folder}/{name}": text for name, text in fact_notes(MEMORY).items()}
+
+
+async def test_a_renamed_folder_is_left_out_with_the_one_before(tmp_path, store):
+    memory = Memory(LocalFile(tmp_path / "memory.md"), "UTC", "Nova")
+    (tmp_path / "memory.md").write_text(MEMORY)
+    (before,) = build_memory_mirrors(store, memory, None, MEMORY_FOLDER)
+    await before.sync()
+    # MEMORY_NOTES_PATH set later: the mirror writes there, the old notes stay in the history.
+    (after,) = build_memory_mirrors(store, memory, None, "mine/facts")
+    await after.sync()
+    await store.commit({"knowledge/boiler.md": "# The boiler\n"}, "add")
+    assert store.private_folders() == ["assistant/facts", "mine/facts"]
+    remote = empty_remote(tmp_path)
+
+    store.push(str(remote), leave_out=())
+
+    assert remote_files(remote) == {"README.md", "knowledge/boiler.md"}
+    assert not any(b"Sam" in blob for blob in _all_blobs(remote))
+
+
+def test_a_store_written_before_the_record_names_its_folders_in_its_commits(store):
+    store.write(mirrored("past/facts"), "mirror the memory in past/facts")
+    assert store.private_folders() == []
+    assert store.left_out(["mine/facts", "mine/facts/procedures"]) == ["mine/facts", "past/facts"]
+
+
+async def test_the_folder_comes_from_the_settings_the_agent_reads_not_the_environment(
+    monkeypatch, tmp_path, store, capsys
+):
+    # Written by hand, so neither the record nor the commits name the folder: only .env does.
+    await store.commit({"elsewhere/facts/topics.json": '{"ab": ["tea"]}\n'}, "add")
+    await store.commit(mirrored("elsewhere/facts"), "add")
+    monkeypatch.chdir(tmp_path)
+    settings_with(monkeypatch)
+    monkeypatch.delenv("MEMORY_NOTES_PATH", raising=False)
+    remote = empty_remote(tmp_path)
+
+    # Without it, the notes are found by their shape and nothing is pushed.
+    assert kb_store.main(["--store", str(store.root), "push", str(remote)]) == 1
+    assert "Nothing was pushed" in capsys.readouterr().err
+    assert remote_files(remote) is None
+
+    (tmp_path / ".env").write_text("MEMORY_NOTES_PATH=elsewhere/facts\n")
+    assert kb_store.main(["--store", str(store.root), "push", str(remote)]) == 0
+    assert "elsewhere/facts" in capsys.readouterr().out
+    assert remote_files(remote) == {"README.md"}
+
+
+async def test_a_note_of_the_memory_left_anywhere_refuses_the_push(tmp_path, store):
+    await store.commit({"knowledge/boiler.md": "# The boiler\n"}, "add")
+    await store.commit(mirrored("old/facts"), "add")
+    # Gone from main since: still in a commit that would be sent.
+    await store.commit(dict.fromkeys(mirrored("old/facts")), "remove")
+    remote = empty_remote(tmp_path)
+
+    with pytest.raises(kb_store.PushRefused, match="old/facts/assistant-"):
+        store.push(str(remote))
+    assert remote_files(remote) is None
+    assert "refs/lineup" not in str(list(store.path.rglob("*")))
+
+    store.push(str(remote), leave_out=["old/facts"])
+    assert remote_files(remote) == {"README.md", "knowledge/boiler.md"}
+
+
+async def test_a_note_merely_named_like_one_of_the_memory_is_sent(tmp_path, store):
+    await store.commit({"knowledge/assistant-setup.md": "# How I set the assistant up\n"}, "add")
+    remote = empty_remote(tmp_path)
+    store.push(str(remote))
+    assert remote_files(remote) == {"README.md", "knowledge/assistant-setup.md"}
+
+
+async def test_a_record_that_cannot_be_read_mirrors_nothing_and_pushes_nothing(tmp_path, store):
+    (store.path / kb_store.PRIVATE_FILE).write_text("not json")
+    memory = Memory(LocalFile(tmp_path / "memory.md"), "UTC", "Nova")
+    (tmp_path / "memory.md").write_text(MEMORY)
+    (facts,) = build_memory_mirrors(store, memory, None, MEMORY_FOLDER)
+    assert await facts.sync() == 0 and store.paths(MEMORY_FOLDER) == {}
+    with pytest.raises(ToolError, match="cannot be read"):
+        store.push(str(empty_remote(tmp_path)))
 
 
 # --- The backup ------------------------------------------------------------------------------

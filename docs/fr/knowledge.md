@@ -1,6 +1,6 @@
 ---
 source: docs/knowledge.md
-source-sha256: 3cf9bc3ae799a88e4ca8f57703898cc1e263b9d3c2e80ad4a7838a0bccdc1716
+source-sha256: 30b44bec81e79f75077b15c98841c827a4c82bd14e568c0265aee43e95db0d6c
 ---
 
 # Base de connaissances
@@ -109,10 +109,15 @@ scripts/dc exec -e KB_PUSH_TOKEN=github_pat_... agent python -m lineup_agent.kb_
 ```
 
 Puis réglez `KB_REPO` et `KB_GITHUB_TOKEN` comme ci-dessus. Tous les commits sont envoyés,
-sans les notes de la mémoire de l'assistant (`assistant/facts/`) : elles contiennent ce que
-contient `memory.md`, alors elles ne vont dans un dépôt que dans un dossier qu'il chiffre,
-par `NOTES_REPO` ([memory-notes.md](memory-notes.md)). Un dépôt qui a déjà un historique à
-lui refuse l'envoi ; rien n'est écrasé.
+sans les notes de la mémoire de l'assistant : elles contiennent ce que contient `memory.md`,
+alors elles ne vont dans un dépôt que dans un dossier qu'il chiffre, par `NOTES_REPO`
+([memory-notes.md](memory-notes.md)). Les dossiers retirés de chaque commit sont
+`assistant/facts`, le `MEMORY_NOTES_PATH` que lit l'agent (y compris dans `.env`), chaque
+dossier où l'agent a un jour écrit ses notes de mémoire (un ancien `MEMORY_NOTES_PATH`
+compris), et ceux que vous ajoutez avec `--leave-out <dossier>`. Si un commit contient
+encore ailleurs un fichier qui a la forme d'une de ces notes (`assistant-….md` avec
+`source: assistant`), rien n'est envoyé et la commande le nomme, pour `--leave-out`. Un
+dépôt qui a déjà un historique à lui refuse l'envoi ; rien n'est écrasé.
 
 ## Sauvegardes et export
 

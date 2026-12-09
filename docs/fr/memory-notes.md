@@ -1,6 +1,6 @@
 ---
 source: docs/memory-notes.md
-source-sha256: e05f6b8cde4e5cd46aa3772c918f441012aec298eaad80613e604fbeaaefa378
+source-sha256: f177f37b66057d84d60cb508220c0fb6acf2de66d5d61f3faff6d5e0a591f272
 ---
 
 # La mémoire sur la carte des connaissances
@@ -31,7 +31,8 @@ vous-même sur les mêmes sujets.
   notes contiennent ce que contient `memory.md`, donc un dossier hors de la zone chiffrée
   ne reçoit rien, et le journal de l'agent le dit. Déplacer les notes de votre serveur vers
   un dépôt ([knowledge.md](knowledge.md#déplacer-les-notes-vers-un-dépôt-plus-tard)) laisse ce
-  dossier de côté ; l'agent l'y réécrit une fois `NOTES_REPO` réglé.
+  dossier de côté, et tous ceux où les notes ont été écrites avant ; l'agent les y réécrit
+  une fois `NOTES_REPO` réglé.
 - **Un fait, un fichier** : `assistant-<words of the fact>-<8 hex of its hash>.md`, pour
   qu'un fait garde sa note où qu'il se trouve dans `memory.md`. Un fait qui disparaît de
   `memory.md` emporte sa note avec lui ; un fichier du dossier dont le nom ne commence pas
