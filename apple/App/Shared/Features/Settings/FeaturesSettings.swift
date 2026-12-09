@@ -25,8 +25,55 @@ struct FeaturesSettings: View {
     /// Folded during a search; each new search opens every group it finds in.
     @State private var foldedInSearch: Set<String> = []
     @AppStorage("settings.features.open") private var openStored = ""
+    /// "Add to the server" (§2.9): the row being confirmed, then the one whose job is followed.
+    @State private var addAsked: FeatureState?
+    @State private var serverJob = ServerJobProgress()
 
     var body: some View {
+        ScrollViewReader { proxy in
+            form.onChange(of: serverJob.following) { _, name in
+                guard let name else { return }
+                withAnimation { proxy.scrollTo(ServerJobRow.id(name), anchor: .center) }
+            }
+        }
+        .onChange(of: query) { foldedInSearch = [] }
+        // An alert, not a confirmation dialog: iOS 26 shows a dialog's Cancel only as a tap outside.
+        .alert(
+            SettingsCopy.string("settings.features.server_add.confirm"),
+            isPresented: Binding(get: { addAsked != nil }, set: { if !$0 { addAsked = nil } }),
+            presenting: addAsked
+        ) { feature in
+            Button(CommonCopy.cancel, role: .cancel) {}
+                .accessibilityIdentifier("server-add.cancel")
+            Button(SettingsCopy.string("settings.features.server_add.add")) { Task { await addToServer(feature) } }
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("server-add.confirm")
+        } message: { feature in
+            Text(feature.serverAdd?.confirm ?? "")
+        }
+        .task(id: serverJob.following) { await followServerJob() }
+        .sheet(item: $configuring) { item in
+            FeatureConfigureSheet(
+                feature: item.feature, turnOnAfterSave: item.turnOn,
+                openAccounts: { router.open(.settings(.section(.accounts))) }
+            ) { after in
+                if let after { replace(with: after) }
+                Task { await load() }
+            }
+        }
+        .confirmationDialog(
+            SettingsCopy.string("settings.configure.restart.confirm"), isPresented: $confirmRestart, titleVisibility: .visible
+        ) {
+            Button(SettingsCopy.string("settings.configure.restart")) { Task { await restartServer() } }
+            Button(CommonCopy.cancel, role: .cancel) {}
+        } message: {
+            Text(SettingsCopy.string("settings.configure.restart.message"))
+        }
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private var form: some View {
         Form {
             if let error, features == nil {
                 Section {
@@ -56,29 +103,10 @@ struct FeaturesSettings: View {
                     features: features, toConnect: toConnect, assistant: model.capabilities.assistantName,
                     query: $query, isOpen: isOpen, isOn: binding, restart: restart,
                     onRestart: { confirmRestart = true },
-                    configure: { configuring = Configuring(feature: $0, turnOn: false) })
+                    configure: { configuring = Configuring(feature: $0, turnOn: false) },
+                    addToServer: { addAsked = $0 }, serverJob: serverJob)
             }
         }
-        .onChange(of: query) { foldedInSearch = [] }
-        .sheet(item: $configuring) { item in
-            FeatureConfigureSheet(
-                feature: item.feature, turnOnAfterSave: item.turnOn,
-                openAccounts: { router.open(.settings(.section(.accounts))) }
-            ) { after in
-                if let after { replace(with: after) }
-                Task { await load() }
-            }
-        }
-        .confirmationDialog(
-            SettingsCopy.string("settings.configure.restart.confirm"), isPresented: $confirmRestart, titleVisibility: .visible
-        ) {
-            Button(SettingsCopy.string("settings.configure.restart")) { Task { await restartServer() } }
-            Button(CommonCopy.cancel, role: .cancel) {}
-        } message: {
-            Text(SettingsCopy.string("settings.configure.restart.message"))
-        }
-        .task { await load() }
-        .refreshable { await load() }
     }
 
     /// Open as this device keeps it; while searching, every group found is open until folded.
@@ -129,6 +157,49 @@ struct FeaturesSettings: View {
             restart?.needed = false
         } catch {
             model.toasts.show(ToastItem(FeatureConfigureSheet.message(for: error), symbol: "exclamationmark.triangle.fill"))
+        }
+    }
+
+    /// Asks root's supervisor for the row's part, once confirmed; its job is then followed.
+    private func addToServer(_ feature: FeatureState) async {
+        addAsked = nil
+        guard let part = feature.serverAdd, feature.canAddToServer else { return }
+        do {
+            let answer = try await model.repository.client.send(Routes.Features.addServerPart(part))
+            serverJob = ServerJobProgress(following: feature.name, job: answer.job)
+        } catch {
+            model.toasts.show(ToastItem(FeatureConfigureSheet.message(for: error), symbol: "exclamationmark.triangle.fill"))
+        }
+    }
+
+    /// The followed job read every two seconds until it ends; while the agent starts again the
+    /// hub does not answer, which says the server is restarting.
+    private func followServerJob() async {
+        guard let name = serverJob.following else { return }
+        let client = model.repository.client
+        while !Task.isCancelled, serverJob.following == name {
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            do {
+                let parts = try await client.send(Routes.Features.serverParts())
+                serverJob.job = parts.job
+                serverJob.restarting = false
+            } catch {
+                serverJob.restarting = true
+                continue
+            }
+            guard let job = serverJob.job, job.isFinal else { continue }
+            serverJob.following = nil
+            serverJob.ended = name
+            let label = job.label ?? features?.first { $0.name == name }?.label ?? name
+            if job.succeeded {
+                model.toasts.show(ToastItem(SettingsCopy.string("settings.features.server_add.done \(label)"), symbol: "checkmark.circle.fill"))
+            } else {
+                let why = [job.stateLabel, job.reasonText].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ")
+                model.toasts.show(ToastItem(why.isEmpty ? SettingsCopy.string("settings.features.server_add.failed") : why, symbol: "exclamationmark.triangle.fill"))
+            }
+            await model.capabilities.refresh(using: client)
+            await load()
         }
     }
 
@@ -189,13 +260,19 @@ struct FeaturesList: View {
     let restart: FeatureRestart?
     let onRestart: @MainActor @Sendable () -> Void
     let configure: (FeatureState) -> Void
+    /// "Add to the server" on a row the supervisor may complete (§2.9), and the job followed.
+    let addToServer: (FeatureState) -> Void
+    let serverJob: ServerJobProgress
 
     init(
         features: [FeatureState], toConnect: [ToConnect], assistant: String, query: Binding<String> = .constant(""),
         isOpen: @escaping (String) -> Binding<Bool> = { _ in .constant(true) },
         isOn: @escaping (FeatureState) -> Binding<Bool>, restart: FeatureRestart? = nil,
-        onRestart: @escaping @MainActor @Sendable () -> Void = {}, configure: @escaping (FeatureState) -> Void = { _ in }
+        onRestart: @escaping @MainActor @Sendable () -> Void = {}, configure: @escaping (FeatureState) -> Void = { _ in },
+        addToServer: @escaping (FeatureState) -> Void = { _ in }, serverJob: ServerJobProgress = ServerJobProgress()
     ) {
+        self.addToServer = addToServer
+        self.serverJob = serverJob
         self.restart = restart
         self.onRestart = onRestart
         self.configure = configure
@@ -252,7 +329,10 @@ struct FeaturesList: View {
                     ForEach(group.features) { feature in
                         FeatureRow(
                             feature: feature, assistant: assistant, isOn: isOn(feature),
-                            configure: feature.hasConfigure ? { configure(feature) } : nil)
+                            configure: feature.hasConfigure ? { configure(feature) } : nil,
+                            addToServer: feature.canAddToServer ? { addToServer(feature) } : nil,
+                            serverJob: serverJob.shown(for: feature.name))
+                        .id(ServerJobRow.id(feature.name))
                     }
                 }
             } header: {
@@ -456,13 +536,23 @@ struct FeatureRow: View {
     let isOn: Binding<Bool>
     /// Its Configure sheet, when the hub describes one.
     var configure: (() -> Void)?
+    /// "Add to the server", when root's supervisor may add what it lacks (§2.9).
+    var addToServer: (() -> Void)?
+    /// Its part being added on the server, or how that ended.
+    var serverJob: ServerJobProgress?
 
     var body: some View {
         if feature.kind == .onEachDevice {
             NavigationLink(value: SettingsRoute.section(.notifications)) { content }
                 .accessibilityIdentifier("feature.\(feature.name)")
         } else {
-            content.accessibilityIdentifier("feature.\(feature.name)")
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                content.accessibilityIdentifier("feature.\(feature.name)")
+                if let serverJob {
+                    ServerJobRow(progress: serverJob)
+                        .accessibilityIdentifier("server-job.\(feature.name)")
+                }
+            }
         }
     }
 
@@ -473,6 +563,13 @@ struct FeatureRow: View {
         ) {
             trailing
         } actions: {
+            if let addToServer, serverJob == nil {
+                Button(SettingsCopy.string("settings.features.server_add"), action: addToServer)
+                    .font(.hub.footnote.weight(.semibold))
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(SettingsCopy.string("settings.features.server_add_for \(feature.label)"))
+                    .accessibilityIdentifier("server-add.\(feature.name)")
+            }
             if let configure {
                 Button(SettingsCopy.string("settings.features.configure"), action: configure)
                     .font(.hub.footnote.weight(.semibold))
@@ -521,6 +618,67 @@ struct FeatureRow: View {
         case .toConnect: .status(.waiting)
         case .off, .onEachDevice: .neutral
         }
+    }
+}
+
+/// The part root's supervisor is adding for a row (§2.9): the row followed, the last job read,
+/// and whether the hub answers (it does not while the agent starts again). Once it ended, how
+/// stays said under that row while the screen is open.
+struct ServerJobProgress: Hashable {
+    var following: String?
+    var job: ServerJob?
+    var restarting = false
+    var ended: String?
+
+    init(following: String? = nil, job: ServerJob? = nil) {
+        self.following = following
+        self.job = job
+    }
+
+    /// What the row of `name` shows, if anything.
+    func shown(for name: String) -> ServerJobProgress? {
+        following == name || ended == name ? self : nil
+    }
+}
+
+/// Under the row: "On the server", the step in the hub's words and how far it went; once it
+/// failed, why.
+struct ServerJobRow: View {
+    let progress: ServerJobProgress
+
+    /// The row the screen scrolls to once a part of `name` is asked for.
+    static func id(_ name: String) -> String { "server-job.\(name)" }
+
+    var body: some View {
+        let job = progress.job
+        let failed = job?.isFinal == true && job?.succeeded == false
+        let text =
+            progress.restarting && job?.isFinal != true
+            ? SettingsCopy.string("settings.features.server_add.restarting")
+            : (job?.stateLabel).flatMap { $0.isEmpty ? nil : $0 } ?? SettingsCopy.string("settings.features.server_add.restarting")
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            HStack(spacing: Spacing.s) {
+                Text(SettingsCopy.string("settings.features.server_add.progress"))
+                    .font(.hub.footnote)
+                    .foregroundStyle(.secondary)
+                Text(text)
+                    .font(.hub.footnote.weight(.semibold))
+                    .foregroundStyle(failed ? Color.hub.statusPendingText : .primary)
+            }
+            if job?.isFinal != true {
+                ProgressView(value: job?.progress ?? 0)
+                    .accessibilityLabel(text)
+            }
+            if failed, let reason = job?.reasonText, !reason.isEmpty {
+                Text(reason).font(.hub.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .padding(Spacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .padding(.top, Spacing.xs)
+        .padding(.bottom, Spacing.s)
+        .accessibilityElement(children: .combine)
     }
 }
 
