@@ -329,6 +329,7 @@ Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire
 - **Home Assistant tenu en laisse** : seulement les domaines d'entités que vous exposez, jamais un domaine interdit, et un service seulement sur son propre domaine. _En option : Home Assistant._ [En savoir plus](../README.md#security-model)
 - **Un jeton pour chaque client** : l'API demande un jeton comparé en temps constant ; chaque appareil appairé et chaque envoyeur a le sien, gardé haché ; les quelques adresses ouvertes sont listées. _Intégré._ [En savoir plus](../README.md#security-model)
 - **Un tableau par fonction** : ce que chaque fonction peut faire et ne pas faire, sur sa propre page. _Intégré._ [En savoir plus](../README.md#security-model)
+- **Des mises à jour sur votre oui** : chaque nouvelle version proposée dans votre discussion avec ses nouveautés, dans votre langue ; installée quand vous touchez le bouton (ou toute seule, si vous l'avez choisi), vérifiée, et annulée si elle échoue. _En option : un serveur du script d'installation ou du lien Hostinger (allumé par défaut)._ [En savoir plus](updates.md)
 
 ## Auto-hébergement
 

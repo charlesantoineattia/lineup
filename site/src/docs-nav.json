@@ -11,6 +11,7 @@
         ["clean-install", "Tested on a clean machine", "Testé sur une machine neuve"],
         ["settings", "Settings", "Réglages"],
         ["deployment", "Deployment", "Déploiement"],
+        ["updates", "Updates", "Mises à jour"],
         ["secrets", "Secrets", "Secrets"],
         ["subscription", "Claude subscription", "Abonnement Claude"],
         ["chatgpt-subscription", "ChatGPT subscription", "Abonnement ChatGPT"]

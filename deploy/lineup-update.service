@@ -1,0 +1,10 @@
+# Started by lineup-update.path.
+[Unit]
+Description=Lineup: install the release the agent asked for
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lineup self-update
+TimeoutStartSec=90min

@@ -15,7 +15,7 @@ notes repository), §6 (reminders, handoffs and assistant tasks; signed runs wit
 notes repository, and its GitHub webhook), §11 (push notifications), §14 (the knowledge
 base),
 §16 (the home sentinel), §17 (standing approvals), §18 (follow-ups), §20 (the chat), §21
-(the portrait) and §22 (the dreams).
+(the portrait), §22 (the dreams) and §24 (the server's updates).
 A route of the full contract that is not listed in §13 answers `404 not_found`, which the
 app reads as "not set up on this server".
 
@@ -52,7 +52,8 @@ Every error is `{"detail": string, "code": string, "field"?: string}`.
 | 403 | `no_passkey` | The position history from a browser that has no passkey (§2.7) |
 | 403 | `untrusted_pairing` | The position history from a native app paired with a browser's code (§2.7) |
 | 404 | `not_found` | Unknown route or id, or the feature is not configured or turned off (§2.5) |
-| 409 | `not_set_up` | A feature the app cannot turn on: `missing` says what to do on the server (§2.5) |
+| 409 | `not_set_up` | A feature the app cannot turn on: `missing` says what to do on the server (§2.5); an update on a server updated by hand (§24) |
+| 409 | `not_latest`, `busy` | An update of another release than the newest found, or while one is under way (§24) |
 | 409 | `enrollment_closed` | A passkey enrolled outside the minutes after pairing, or a second one (§2.7) |
 | 409 | `challenge_expired` | A passkey answer with no live challenge: expired, already used, or never asked (§2.7) |
 | 409 | `no_passkey` | Passkey check options asked by a browser with no passkey for this address (§2.7) |
@@ -1933,6 +1934,7 @@ hub should never put a title or a body in a relayed push: the generic alert abov
 | `GET /portrait`, `POST /portrait/adopt`, `/drop`, `DELETE /portrait/adopted`, `PATCH`/`DELETE /portrait/items/{id}`, `PATCH`/`DELETE /portrait/facts/{id}` | `app` | §21 |
 | `GET /dreams`, `POST /dreams/{night}/answer`, `/facts/{id}`, `/idea` | `app` | §22 |
 | `GET /mail/{account}/{id}/folder-suggestion`, `POST …/accept`, `POST …/dismiss` | `app` | §23 |
+| `GET /updates`, `PUT /updates`, `POST /updates/install` (API level 2) | `app` | §24 |
 
 ## 14. Knowledge base
 
@@ -2754,3 +2756,40 @@ Suggestion = {
   `create_email_folder` then `move_email`; declining the move dismisses the sender too.
 - **Kept**: who is filed where in `DATA_DIR/mail-folder-index.json` (read again daily), the
   dismissals in `DATA_DIR/mail-folder-suggestions.json`.
+
+## 24. Updates of the server
+
+API level 2 ([compat.md](compat.md#api-levels)): an app checks `api_level` in `GET /about`
+before it shows the screen, and reads `404 not_found` as "not on this server". What it does
+and how the server installs a release: [updates.md](updates.md).
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /updates?lang=fr` | | `Updates` |
+| `PUT /updates` | `{"mode": "ask" \| "auto" \| "never"}` | `Updates`, the choice saved |
+| `POST /updates/install` | `{"version": "1.4.0"}` | `202 Updates`: the server's root side was asked to install it |
+
+```json
+Updates = {
+  "mode": "ask",                        // the choice; before any, SELF_UPDATE
+  "default_mode": "ask",
+  "current": "1.3.0",
+  "latest": {                           // the newest later release of this major, or null
+    "version": "1.4.0",
+    "published_at": "2026-12-15T10:00:00Z",
+    "notes": ["Ton serveur se met à jour tout seul.", "..."]   // in `lang`, else the server's
+  } | null,
+  "installable": true,                  // false: this server is updated by hand
+  "installing": false,                  // an install asked for, not finished yet
+  "status": {"state": "done" | "rolled_back" | "failed" | "broken" | "fetching" |
+             "restarting" | "checking", "version": "1.4.0", "from": "1.3.0",
+             "reason": "download" | "unhealthy" | "refused" | "busy" | null, "at": "..."} | null,
+  "checked_at": instant | null
+}
+```
+
+- `POST /updates/install` installs only `latest.version`: another version answers `409
+  not_latest`; a server updated by hand `409 not_set_up`; an install under way `409 busy`.
+- Only a paired app chooses the mode or installs: no tool of the model, no deep link. The
+  chat's Install button (a choice, §20.6) does the same as `POST /updates/install`.
+- **Kept** in `DATA_DIR/self-update.json`.

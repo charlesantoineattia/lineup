@@ -1,0 +1,12 @@
+# The agent asked for a release, once the user said yes in the chat or the app: lineup
+# self-update reads the request as hostile, checks the version against the project's
+# releases and installs it, rolled back if the agent does not answer (docs/updates.md).
+# deploy/install.sh installs it; lineup start does on a server installed before.
+[Unit]
+Description=Lineup: an update the agent asked for
+
+[Path]
+PathExists=/var/lib/lineup/update/request/update
+
+[Install]
+WantedBy=multi-user.target

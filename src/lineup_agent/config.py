@@ -531,6 +531,16 @@ class Settings(BaseSettings):
     # services.json next to .env. The agent also starts again when the warden changes .env.
     service_switches_dir: str | None = None
 
+    # --- Updates of the server (self_update.py, docs/updates.md) ------------------------
+    # Before a choice made in the app: ask (each release proposed in the main chats), auto
+    # (installed by itself, during the day) or never (none looked for).
+    self_update: Literal["ask", "auto", "never"] = "ask"
+    # Set by the deploy files, not by hand: the folder where the agent asks the server's
+    # root side for a release, and the file where that side says how it went. Unset: the
+    # server is updated by hand, and only told about a release.
+    self_update_requests: str | None = None
+    self_update_status: str | None = None
+
     # --- Remote browser the user logs into (compose/browser.yml, docs/browser.md) ------
     # Chrome's control port, on an internal network only (the browser-cdp relay); set by
     # compose/browser.yml. Empty: no remote browser tools.

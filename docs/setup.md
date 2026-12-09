@@ -9,12 +9,15 @@ them):
 ```bash
 git clone https://github.com/robinalexandre/lineup.git
 cd lineup
+git checkout "$(git tag -l 'v*' --sort=-v:refname | head -n 1)"   # the latest release
 python3 scripts/setup.py        # asks steps 2 to 5, writes .env
 scripts/dc up -d --build        # the first build takes a few minutes
 curl -s --retry 10 --retry-all-errors --retry-delay 2 localhost:8000/health
 ```
 
-The last line waits for the agent to start, then prints `{"status":"ok",...}`.
+The last line waits for the agent to start, then prints `{"status":"ok",...}`. The third
+line takes the latest release, which the published images and the updates follow
+([updates.md](updates.md)); leave it out for the newest code of `main`, as a developer.
 [clean-install.md](clean-install.md) is this path run from scratch on a clean Ubuntu 24.04,
 with what it printed.
 
@@ -370,10 +373,12 @@ If something is off:
 | `The model server answered 404` | `LLM_MODEL` isn't a model of that provider, or `LLM_BASE_URL` lacks its `/v1`. |
 | The Tailscale address has no certificate | Enable HTTPS certificates in the tailnet's DNS settings, then restart the sidecar. |
 
-**Update**: `git pull && scripts/dc up -d --build`, or `scripts/update.sh`, which does
-both and leaves the coding jobs' coder container running unless it changed
-([jobs.md](jobs.md#updating-without-ending-its-sessions)) (without Docker: `git pull`,
-`pip install ".[documents]"` with the extras you use, restart).
+**Update**: on a release, `git fetch --tags`, `git checkout` the newest `v` tag as above,
+then `scripts/dc up -d --build`; the assistant tells you in the chat when a release is out
+([updates.md](updates.md)). On `main`: `git pull && scripts/dc up -d --build`, or
+`scripts/update.sh`, which does both and leaves the coding jobs' coder container running
+unless it changed ([jobs.md](jobs.md#updating-without-ending-its-sessions)) (without
+Docker: `git pull`, `pip install ".[documents]"` with the extras you use, restart).
 
 **Back up** two things:
 
@@ -452,6 +457,7 @@ wasn't verified against the real service.
 | Tasks | "remind me tomorrow at ten", "every Monday tell me...", the briefing by itself every morning | a chat channel or `NTFY_URL` (step 5) | [tasks.md](tasks.md) |
 | Notes for your coding sessions | reminders and handoff notes in a repository, pull requests waiting for you, your repositories read | a GitHub token, a notes repository | [tasks.md](tasks.md#the-notes-repository) |
 | Standing approvals | the email you file in the same folder every month, or the reminder list you tick, done without asking once you said so; off by default | mail or Apple Reminders, a chat channel | [standing-approvals.md](standing-approvals.md) |
+| Updates | each new release proposed in your main chat with what's new and an Install button, installed, checked and rolled back by itself if it fails; on by default (`SELF_UPDATE=ask`) | a server of `deploy/install.sh` or the Hostinger link; a chat channel | [updates.md](updates.md) |
 
 ### Chat channels
 

@@ -328,6 +328,7 @@ Enforced in the code, whatever the model is told: what it reads can't make it ac
 - **Home Assistant on a leash**: only the entity domains you expose, never a denylisted one, and a service only on its own domain. _Optional: Home Assistant._ [More](../README.md#security-model)
 - **Tokens for every client**: the API needs a token compared in constant time; each paired device and each uploader has its own, stored as a hash; the few open addresses are listed. _Built in._ [More](../README.md#security-model)
 - **A per-feature table**: what each feature may and may not do, on its own page. _Built in._ [More](../README.md#security-model)
+- **Updates on your yes**: each new release proposed in your chat with what's new, in your language; installed on your tap (or by itself, if you chose), checked, and rolled back if it fails. _Optional: a server of the install script or the Hostinger link (on by default there)._ [More](updates.md)
 
 ## Self-hosting
 

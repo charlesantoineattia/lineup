@@ -188,6 +188,30 @@ const fr = {
     allFeatures: 'Voir les fonctionnalités',
   },
 
+  updates: {
+    title: 'Mises à jour',
+    mode: 'Nouvelle version',
+    modes: { ask: 'Demander à chaque fois', auto: 'Automatique', never: 'Jamais' } as Record<string, string>,
+    get footer() {
+      return `Une fois par jour, entre 9 h et 20 h, ${assistantName()} regarde si une nouvelle version est sortie. En automatique, il l’installe tout seul ; sinon il te la propose dans la discussion principale.`;
+    },
+    current: (version: string) => `Version du serveur : ${version}`,
+    latest: (version: string) => `Nouvelle version : ${version}`,
+    upToDate: 'Le serveur est à jour.',
+    install: 'Installer',
+    installing: 'Installation en cours…',
+    installed: 'Installation demandée',
+    byHand: 'Ce serveur se met à jour à la main.',
+    status: {
+      done: (version: string) => `Dernière mise à jour : ${version}, réussie.`,
+      rolled_back: (version: string) => `La mise à jour vers la ${version} n’a pas marché : le serveur est revenu à la version d’avant.`,
+      failed: (version: string) => `La mise à jour vers la ${version} n’a pas pu se faire. Rien n’a changé.`,
+      broken: (version: string) => `La mise à jour vers la ${version} a échoué, et le retour en arrière aussi : le serveur a besoin d’un coup d’œil.`,
+    } as Record<string, (version: string) => string>,
+    off: 'Ce hub ne gère pas encore ses mises à jour.',
+    refused: 'Cette version n’est plus celle à installer, ou une installation est déjà en cours.',
+  },
+
   approvals: {
     off: 'Le hub ne garde pas d’autorisations.',
     enabled: 'Agir sans demander',
@@ -393,6 +417,30 @@ const en: typeof fr = {
     notConfigured: 'Not set up',
     off: 'This hub doesn’t let you choose the main chat yet.',
     refused: 'The hub refused this choice: at least one chat is needed, among those set up.',
+  },
+
+  updates: {
+    title: 'Updates',
+    mode: 'New version',
+    modes: { ask: 'Ask each time', auto: 'Automatic', never: 'Never' },
+    get footer() {
+      return `Once a day, between 9 am and 8 pm, ${assistantName()} checks whether a new version is out. On automatic, it installs it by itself; otherwise it offers it to you in the main chat.`;
+    },
+    current: (version: string) => `Server version: ${version}`,
+    latest: (version: string) => `New version: ${version}`,
+    upToDate: 'The server is up to date.',
+    install: 'Install',
+    installing: 'Installing…',
+    installed: 'Install requested',
+    byHand: 'This server is updated by hand.',
+    status: {
+      done: (version: string) => `Last update: ${version}, done.`,
+      rolled_back: (version: string) => `The update to ${version} didn’t work: the server went back to the version before.`,
+      failed: (version: string) => `The update to ${version} couldn’t be done. Nothing changed.`,
+      broken: (version: string) => `The update to ${version} failed, and going back did too: the server needs a look.`,
+    },
+    off: 'This hub doesn’t manage its updates yet.',
+    refused: 'This version is no longer the one to install, or an install is already under way.',
   },
 
   featureOff: {
@@ -611,6 +659,30 @@ const es: typeof fr = {
     refused: 'El hub rechazó esta elección: se necesita al menos un chat, entre los configurados.',
   },
 
+  updates: {
+    title: 'Actualizaciones',
+    mode: 'Nueva versión',
+    modes: { ask: 'Preguntar cada vez', auto: 'Automático', never: 'Nunca' },
+    get footer() {
+      return `Una vez al día, entre las 9:00 y las 20:00, ${assistantName()} mira si ha salido una nueva versión. En automático, la instala solo; si no, te la propone en el chat principal.`;
+    },
+    current: (version: string) => `Versión del servidor: ${version}`,
+    latest: (version: string) => `Nueva versión: ${version}`,
+    upToDate: 'El servidor está al día.',
+    install: 'Instalar',
+    installing: 'Instalando…',
+    installed: 'Instalación solicitada',
+    byHand: 'Este servidor se actualiza a mano.',
+    status: {
+      done: (version: string) => `Última actualización: ${version}, completada.`,
+      rolled_back: (version: string) => `La actualización a ${version} no funcionó: el servidor volvió a la versión anterior.`,
+      failed: (version: string) => `La actualización a ${version} no se pudo hacer. No ha cambiado nada.`,
+      broken: (version: string) => `La actualización a ${version} falló, y la vuelta atrás también: hay que revisar el servidor.`,
+    },
+    off: 'Este hub aún no gestiona sus actualizaciones.',
+    refused: 'Esta versión ya no es la que hay que instalar, o ya hay una instalación en curso.',
+  },
+
   featureOff: {
     title: (label: string) => `«${label}» está desactivada en tu hub`,
     titleUnknown: 'Esta función está desactivada en tu hub',
@@ -826,6 +898,30 @@ const zh: typeof fr = {
     refused: 'hub 拒绝了此选择：至少需要一个已设置的聊天。',
   },
 
+  updates: {
+    title: '更新',
+    mode: '新版本',
+    modes: { ask: '每次都询问', auto: '自动', never: '从不' },
+    get footer() {
+      return `每天一次，在 9:00 到 20:00 之间，${assistantName()} 会查看是否有新版本。设为自动时，它会自行安装；否则会在主聊天中向你提议。`;
+    },
+    current: (version: string) => `服务器版本：${version}`,
+    latest: (version: string) => `新版本：${version}`,
+    upToDate: '服务器已是最新。',
+    install: '安装',
+    installing: '正在安装…',
+    installed: '已请求安装',
+    byHand: '此服务器需要手动更新。',
+    status: {
+      done: (version: string) => `上次更新：${version}，已完成。`,
+      rolled_back: (version: string) => `更新到 ${version} 未成功：服务器已回到之前的版本。`,
+      failed: (version: string) => `无法更新到 ${version}。没有任何改动。`,
+      broken: (version: string) => `更新到 ${version} 失败，回退也失败了：服务器需要检查一下。`,
+    },
+    off: '此 hub 尚不能管理自己的更新。',
+    refused: '这个版本已不是要安装的版本，或已有安装正在进行。',
+  },
+
   featureOff: {
     title: (label: string) => `“${label}”已在你的 hub 上关闭`,
     titleUnknown: '此功能已在你的 hub 上关闭',
@@ -883,3 +979,4 @@ export const mainChannelsCopy = localized({
   es: es.mainChannels,
   zh: zh.mainChannels,
 });
+export const updatesCopy = localized({ fr: fr.updates, en: en.updates, es: es.updates, zh: zh.updates });

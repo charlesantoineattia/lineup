@@ -9,7 +9,9 @@
 # from /etc/lineup/install.env (a cloud config writes that file):
 #   LINEUP_DIR    where the code goes (/opt/lineup)
 #   LINEUP_REPO   the repository to clone (the project's own)
-#   LINEUP_REF    the branch or release tag to check out (main)
+#   LINEUP_REF    the release tag or branch to check out (the latest release, which its
+#                 images and the server's updates follow; main: the newest code, for
+#                 developers, updated by hand)
 #   LINEUP_SWAP   the swap file made on a machine with less than 3.5 GB of memory and no
 #                 swap (2G; 0: none)
 #   LINEUP_BUILD  yes: build the images here from the code, never pull the published ones
@@ -51,7 +53,7 @@ if [ -r /etc/lineup/lineup.conf ] && [ -z "${LINEUP_BUILD:-}" ]; then
 fi
 LINEUP_DIR=${LINEUP_DIR:-/opt/lineup}
 LINEUP_REPO=${LINEUP_REPO:-https://github.com/robinalexandre/lineup.git}
-LINEUP_REF=${LINEUP_REF:-main}
+LINEUP_REF=${LINEUP_REF:-}
 LINEUP_SWAP=${LINEUP_SWAP:-2G}
 LINEUP_ADDRESS=${LINEUP_ADDRESS:-}
 LINEUP_SETUP_HASH=${LINEUP_SETUP_HASH:-}
@@ -122,9 +124,29 @@ if [ "$LINEUP_SWAP" != 0 ] && [ "$memory_kb" -lt 3500000 ] && [ -z "$(swapon --s
   fi
 fi
 
+latest_release() {
+  # The newest published release's tag (v1.2.3), from the repository's releases page on
+  # GitHub (no token); nothing when it cannot be read.
+  slug=$(printf '%s' "$LINEUP_REPO" | sed -n 's#^https://github\.com/\([A-Za-z0-9_.-]*/[A-Za-z0-9_.-]*\)$#\1#p')
+  slug=${slug%.git}
+  [ -n "$slug" ] || return 0
+  curl -fsSL --max-time 20 -H "Accept: application/vnd.github+json" \
+    "https://api.github.com/repos/$slug/releases/latest" 2>/dev/null \
+    | sed -n 's/^ *"tag_name": *"\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)",*$/\1/p' | head -n 1
+}
+
 if [ -d "$LINEUP_DIR/.git" ]; then
   say "the code is already in $LINEUP_DIR: kept as it is (lineup update fetches the new one)"
 else
+  if [ -z "$LINEUP_REF" ]; then
+    # A release: its images are published, and the server's updates follow releases
+    # (docs/updates.md). LINEUP_REF=main for the newest code instead.
+    LINEUP_REF=$(latest_release)
+    if [ -z "$LINEUP_REF" ]; then
+      say "the latest release could not be found on GitHub: the newest code (main) instead"
+      LINEUP_REF=main
+    fi
+  fi
   say "fetching the code ($LINEUP_REF) into $LINEUP_DIR"
   mkdir -p "$(dirname "$LINEUP_DIR")"
   git clone --quiet --branch "$LINEUP_REF" "$LINEUP_REPO" "$LINEUP_DIR"
@@ -252,13 +274,16 @@ if [ -n "$LINEUP_TAILSCALE_AUTHKEY" ]; then
   (umask 077 && printf 'TS_AUTHKEY=%s\n' "$LINEUP_TAILSCALE_AUTHKEY" >/etc/lineup/tailscale.env)
 fi
 ln -sf "$LINEUP_DIR/deploy/lineup" /usr/local/bin/lineup
-for unit in lineup.service lineup-apply.path lineup-apply.service; do
+for unit in lineup.service lineup-apply.path lineup-apply.service lineup-update.path \
+  lineup-update.service; do
   install -m 644 "$LINEUP_DIR/deploy/$unit" "/etc/systemd/system/$unit"
 done
 install -m 755 "$LINEUP_DIR/deploy/motd.sh" /etc/update-motd.d/99-lineup 2>/dev/null || true
 systemctl daemon-reload
 systemctl enable lineup.service >/dev/null 2>&1
 systemctl enable --now lineup-apply.path >/dev/null 2>&1
+# The updates the agent asks for, once the user said yes (docs/updates.md).
+systemctl enable --now lineup-update.path >/dev/null 2>&1
 
 if lineup configured; then
   say "already set up: starting it"

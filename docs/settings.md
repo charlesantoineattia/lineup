@@ -98,6 +98,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `AGENT_DOMAIN` | unset | The agent's domain name, with `compose/caddy.yml` or `compose/traefik.yml`; with `compose/deploy.yml` ([install.md](install.md)) a name or an IP address. |
 | `ACME_CA` | Let's Encrypt | `compose/deploy.yml`: the ACME directory Caddy gets its certificate from. |
 | `LINEUP_SETUP_STATE` | `/var/lib/lineup/setup` | `compose/deploy.yml`: the setup page's state on the server, gone once setup is done. |
+| `LINEUP_UPDATE_STATE` | `/var/lib/lineup/update` | `compose/deploy.yml`: where the agent asks root for an update and reads how it went ([updates.md](updates.md)). |
 | `TRAEFIK_NETWORK`, `TRAEFIK_ENTRYPOINT`, `TRAEFIK_CERTRESOLVER` | `proxy`, `websecure`, `letsencrypt` | Your Traefik's Docker network, HTTPS entry point and certificate resolver. |
 | `TS_AUTHKEY`, `TS_HOSTNAME` | required, `home-agent` | Tailscale: an auth key and the node's name (`compose/tailscale.yml`). |
 | `TS_SERVE` | `serve` | `funnel`: a public address. `serve-browser`: also the remote browser's page, tailnet only. |
@@ -245,6 +246,15 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `PUBLIC_URL` | unset | The agent's own public address, for reverse image search, the Lineup app's pairing link and the iCloud login from the chat. |
 | `SERVICE_SWITCHES_DIR` | unset | Set by `deploy/hostinger.yml`: the folder where the agent asks the warden to turn WhatsApp or the remote browser on or off, from the app's features; the agent starts again when the warden changes its settings ([install.md](install.md#in-one-click-at-hostinger)). |
 
+### Updates of the server
+
+[updates.md](updates.md).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `SELF_UPDATE` | `ask` | Before a choice made in the app: `ask` (each release proposed in the main chats, with what's new and an Install button), `auto` (installed by itself, between 9:00 and 20:00), `never` (none looked for). Kept in `DATA_DIR/self-update.json` once chosen in the app. |
+| `SELF_UPDATE_REQUESTS`, `SELF_UPDATE_STATUS` | unset | Set by `compose/deploy.yml` and `deploy/hostinger.yml`: the folder where the agent asks the server's root side for a release, and the file where that side says how it went. Unset: the server is updated by hand and only told about a release. |
+
 ### Memory and knowledge
 
 [memory.md](memory.md), [knowledge.md](knowledge.md).
@@ -292,6 +302,7 @@ Everything is under `DATA_DIR`, readable by the agent's user only:
 | `conversations/`, `files/` | Chats in progress and their files. |
 | `tasks/`, `tasks-done.json`, `tasks-reports.json`, `task-outbox.json` | Tasks (unless `TASKS_STORE=github`), which ran, their reports. |
 | `main-chat-questions.json` | The code's questions asked in several main chats: each one's copy per chat and the chat that answered first. |
+| `self-update.json` | The updates' choice made in the app, the last release found, the ones proposed or turned down, and the last result told ([updates.md](updates.md)). |
 | `turned-down-alerts.json`, `activity-alerts.json`, `pet-alerts.json` | Alerts you turned down or asked for. |
 | `departure.json` | The departure under way and Lineup's switch of the departure check. |
 | `jobs.json`, `progress-durations.json`, `review-done.json`, `coder-sessions.json` | Coding jobs, the coder's sessions and the nightly review. |

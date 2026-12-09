@@ -1,0 +1,110 @@
+/**
+ * Réglages › Mises à jour (`/updates`, docs/updates.md): ask each time, automatic or never,
+ * the version the server runs, the newest release with what is new, and Install. Shown only
+ * on a hub of API level 2 (docs/compat.md); an older one, or a `404`, shows nothing.
+ */
+
+import { useId, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { hub } from '../../api/hub';
+import { isHubError } from '../../api/errors';
+import { MODES, UPDATES_LEVEL, installUpdate, isMode, setUpdateMode, updatesQuery, type UpdateMode } from '../../api/updates';
+import { apiLevel } from '../../shared/assistant';
+import { useToast } from '../../shared/toast';
+import { assistantErrorText, FormSection } from './AssistantParts';
+import { updatesCopy as copy } from './copy';
+
+export function updatesErrorText(error: unknown): string {
+  if (isHubError(error) && ['not_latest', 'busy', 'not_set_up'].includes(String(error.body?.code))) return copy.refused;
+  return assistantErrorText(error, copy.off);
+}
+
+export function UpdatesSection() {
+  const offered = apiLevel() >= UPDATES_LEVEL;
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const query = updatesQuery(hub);
+  const state = useQuery({ ...query, enabled: offered, retry: false });
+  const [working, setWorking] = useState(false);
+  const selectId = useId();
+
+  if (!offered || !state.data) return null;
+  const updates = state.data;
+
+  const choose = async (mode: UpdateMode) => {
+    const before = queryClient.getQueryData(query.queryKey);
+    if (!before) return;
+    queryClient.setQueryData(query.queryKey, { ...before, mode });
+    try {
+      queryClient.setQueryData(query.queryKey, await setUpdateMode(hub, mode));
+    } catch (error) {
+      queryClient.setQueryData(query.queryKey, before);
+      toast.show({ text: updatesErrorText(error) });
+    }
+  };
+
+  const install = async (version: string) => {
+    setWorking(true);
+    try {
+      queryClient.setQueryData(query.queryKey, await installUpdate(hub, version));
+      toast.show({ text: copy.installed });
+    } catch (error) {
+      toast.show({ text: updatesErrorText(error) });
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const status = updates.status;
+  const said = status?.version ? copy.status[status.state]?.(status.version) : undefined;
+
+  return (
+    <FormSection title={copy.title} footer={copy.footer}>
+      <div className="form-row">
+        <label htmlFor={selectId}>{copy.mode}</label>
+        <select
+          id={selectId}
+          className="assistant__select"
+          value={isMode(updates.mode) ? updates.mode : 'ask'}
+          onChange={(event) => void choose(event.target.value as UpdateMode)}
+        >
+          {MODES.map((mode) => (
+            <option key={mode} value={mode}>
+              {copy.modes[mode]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="update">
+        <p className="t-subheadline">{copy.current(updates.current)}</p>
+        {updates.latest ? (
+          <>
+            <p className="t-headline">{copy.latest(updates.latest.version)}</p>
+            {updates.latest.notes.length > 0 ? (
+              <ul className="update__notes t-subheadline">
+                {updates.latest.notes.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            ) : null}
+            {updates.installable ? (
+              <button
+                type="button"
+                className="button"
+                disabled={working || updates.installing}
+                onClick={() => void install(updates.latest!.version)}
+              >
+                {working || updates.installing ? copy.installing : copy.install}
+              </button>
+            ) : (
+              <p className="t-footnote t-secondary">{copy.byHand}</p>
+            )}
+          </>
+        ) : (
+          <p className="t-subheadline t-secondary">{copy.upToDate}</p>
+        )}
+        {said ? <p className="t-footnote t-secondary">{said}</p> : null}
+      </div>
+    </FormSection>
+  );
+}

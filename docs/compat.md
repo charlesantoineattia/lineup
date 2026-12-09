@@ -42,6 +42,7 @@ paired app only, so a stranger cannot tell which release runs there
 |---|---|---|
 | 0 (no `api_level`) | 1.0.0 to 1.3.0 | What `features` lists; anything else may answer `404` |
 | 1 | 1.4.0 | `api_level` and, to a paired app, `version` in `GET /about` |
+| 2 | 1.4.0 | The server's updates: `GET`/`PUT /updates`, `POST /updates/install` ([hub-api.md §24](hub-api.md#24-updates-of-the-server)) |
 
 A level is never lowered. Each new level adds a row here and a line in hub-api.md where its
 routes are described.
@@ -58,18 +59,23 @@ routes are described.
   newer one with fields it does not know; the native app does the same in
   `HubFeatureTests` (HubKit).
 - **A release tag:** `scripts/release_check.py` runs before the images are published
-  (`.github/workflows/images.yml`) and refuses a tag whose version the code does not name, or
-  whose API snapshot is missing.
+  (`.github/workflows/images.yml`) and refuses a tag whose version the code does not name,
+  whose API snapshot is missing, or whose notes for users are missing or not ready.
 
 ## Making a release
 
 Merges are batched into releases; a server that updates itself only ever follows a release
-tag, never a merge.
+tag, never a merge ([updates.md](updates.md)). So a release is worth the restart it asks of
+every server: a few features or fixes together, not each merge.
 
 1. A pull request named `chore(release): x.y.z` raises `__version__` in
-   `src/lineup_agent/__init__.py` and `version` in `pyproject.toml`, and adds the API snapshot:
-   `python scripts/api_snapshot.py --version x.y.z`.
+   `src/lineup_agent/__init__.py` and `version` in `pyproject.toml`, adds the API snapshot
+   (`python scripts/api_snapshot.py --version x.y.z`) and the notes users read
+   (`python3 scripts/release_notes.py draft x.y.z`, then rewritten by a person: three to six
+   plain lines in English, French, Spanish and Simplified Chinese, the `"draft"` mark
+   removed; `python3 scripts/release_notes.py check` says what is still wrong).
 2. Once it is merged, tag that commit `vx.y.z` and push the tag. The images workflow checks
-   it (`scripts/release_check.py`), then publishes the images.
+   it (`scripts/release_check.py`), publishes the images, then the GitHub release with its
+   notes: servers see the release only once its images are there.
 3. A major version (2.0.0) is for a change an older app or an older setup cannot follow
    (a setting that must be added by hand): say what to do in the release.

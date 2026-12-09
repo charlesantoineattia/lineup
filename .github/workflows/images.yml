@@ -44,8 +44,9 @@ permissions:
 
 jobs:
   # A version tag publishes only what is ready to be a release (scripts/release_check.py,
-  # docs/compat.md "Making a release"): the code names that version and its API is written
-  # down for the next releases to keep. Skipped for a pull request or a run by hand.
+  # docs/compat.md "Making a release"): the code names that version, its API is written
+  # down for the next releases to keep, and its notes for users are ready in every language
+  # (release-notes/<version>.json). Skipped for a pull request or a run by hand.
   release-check:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -165,3 +166,24 @@ jobs:
           sbom: true
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,scope=${{ matrix.name }},mode=max
+
+  # The GitHub release, once every image of the tag is published: servers look for
+  # releases (docs/updates.md), so one never sees a release whose images are not there
+  # yet. Its text is the notes for users; a release made by hand first is left as it is.
+  release:
+    needs: image
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python3 scripts/release_notes.py body "$version" >"$RUNNER_TEMP/notes.md"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Lineup $version" \
+              --notes-file "$RUNNER_TEMP/notes.md"
