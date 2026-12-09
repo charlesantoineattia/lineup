@@ -1,3 +1,9 @@
 {
-  "AlwaysOpenPdfExternally": true
+  "AlwaysOpenPdfExternally": true,
+  "RestoreOnStartup": 1,
+  "ClearBrowsingDataOnExitList": [],
+  "PasswordManagerEnabled": false,
+  "PasswordLeakDetectionEnabled": false,
+  "AutofillCreditCardEnabled": false,
+  "AutofillAddressEnabled": false
 }

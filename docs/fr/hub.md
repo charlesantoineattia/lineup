@@ -1,6 +1,6 @@
 ---
 source: docs/hub.md
-source-sha256: 8962172ab964935fef25cce26e97c8aa60908f24509fec9942e8d2c19f7af26e
+source-sha256: 74d3ef8bb73a81d46e22cfd1e50842e71f2c8319f751029912fe23b395afbe5e
 ---
 
 # Le hub : l'API de l'app Lineup
@@ -371,6 +371,15 @@ s'appliquent au prochain démarrage du serveur. Certains changements ne se termi
 prochain démarrage du serveur (les propres outils de l'assistant pour les repas ou les
 guides) : l'app le dit ([hub-api.md](../hub-api.md#25-optional-features),
 [§2.8](../hub-api.md#28-a-features-settings)).
+
+Sur la ligne du navigateur à distance, **Remplir depuis mes mots de passe** tape une connexion
+dans la page que vous y voyez : touchez d'abord le champ de connexion du site dans le
+navigateur, puis laissez le remplissage automatique de votre téléphone remplir la feuille,
+qui nomme le site. Le serveur ne la tape que si la page est toujours sur ce site, jamais dans
+un cadre, et ne garde rien ; un coffre Bitwarden ou 1Password activé dans le même écran
+ajoute un bouton **Remplir depuis** qui ne fait passer aucun mot de passe par le téléphone
+([browser.md](../browser.md#logins-from-your-phones-passwords),
+[hub-api.md §2.11](../hub-api.md#211-logins-filled-in-the-remote-browser)).
 
 ## Notifications push
 

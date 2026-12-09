@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from lineup_agent.password_fill import CLEAN_JS, hold_login
 from lineup_agent.tools import (
     RemoteBrowser,
     ToolContext,
@@ -61,6 +62,8 @@ class Field:
         return self.locator(selector)
 
     async def evaluate(self, script, **_):
+        if script == browser_module._CLICK_GUARD_JS:
+            return self.page.guard.get(self.element, "ok")
         tag, value = self.page.tags.get(self.element, ("a", ""))
         return tag if "tagName" in script else value
 
@@ -124,6 +127,32 @@ class FakePage:
         self.pins = []  # the numbers resolved to their element, with the mark
         self.mouse = FakeMouse()
         self.keyboard = FakeKeyboard(self)
+        self.guard = {}  # element -> what the click guard says of it
+        self.clean = True  # the raw DOM no longer holds the filled password (CLEAN_JS)
+        self.secrets_left = False  # what the second layer's sweep still found
+        self.sweep_fails = False
+        self.main_frame = object()
+        self.closed_shadow = False  # a closed shadow root, as Chrome's DOM domain shows it
+        self.context = SimpleNamespace(new_cdp_session=self._cdp)
+        self.listeners = {}
+
+    async def _cdp(self, _page):
+        kind = "closed" if self.closed_shadow else "open"
+
+        async def send(method, params):
+            return {"root": {"children": [{"shadowRoots": [{"shadowRootType": kind}]}]}}
+
+        async def detach():
+            pass
+
+        return SimpleNamespace(send=send, detach=detach)
+
+    def on(self, event, handler):
+        self.listeners.setdefault(event, []).append(handler)
+
+    def emit(self, event, *args):
+        for handler in self.listeners.get(event, []):
+            handler(*args)
 
     async def goto(self, url, **kwargs):
         self.loaded.append(url)
@@ -134,6 +163,16 @@ class FakePage:
         return self.response
 
     async def evaluate(self, script, arg=None):
+        if script == CLEAN_JS:
+            return "clean" if self.clean else "shown"
+        if script == browser_module._SWEEP_JS:
+            if self.sweep_fails:
+                raise RuntimeError("Execution context was destroyed")
+            self.swept = getattr(self, "swept", 0) + 1
+            return self.secrets_left
+        if script == browser_module._TAG_MASKED_JS:
+            self.tagged = arg
+            return 1
         if isinstance(arg, dict) and "row" in arg:
             self.rows.append(arg)
             return self.row_target
@@ -180,6 +219,8 @@ class FakePage:
     def locator(self, selector):
         if selector.startswith("text="):
             return Field(self, selector)
+        if "'" not in selector:
+            return Field(self, selector.strip("[]"))
         return Field(self, selector.split("'")[1])
 
 
@@ -772,6 +813,88 @@ async def test_a_file_in_a_list_is_clicked_by_its_text_or_double_clicked(browser
         "text=certificate (3).pdf x2",
         "4 right",
     ]
+
+
+async def test_a_tab_holding_a_filled_login_gives_the_assistant_nothing_of_it(browser, ctx):
+    """While password_fill.py's login is held, no snapshot, capture, text, address or title
+    of the tab: only a click on a number the model already had, answered without content."""
+    t = tools(browser)
+    click, shot, type_ = t["browser_click"], t["browser_screenshot"], t["browser_type"]
+    browser.add_site("https://client.payroll.example/")
+    browser.fake.url = "https://client.payroll.example/login?user=sam"
+    ctx.read_page("client.payroll.example")
+    hold_login(browser.fake, {"salt": "s", "hash": "h", "length": 8, "base": 300, "roll": 1})
+    browser.fake.guard = {"5": "toggle", "7": "ok"}
+    snapshots = browser.fake.snapshots
+
+    refused = [
+        (click, {"text": "Sign in"}),
+        (click, {"row": "Sam", "text": "Edit"}),
+        (click, {"element": "7", "right": True}),
+        (click, {"element": "7", "double": True}),
+        (click, {"element": "5"}),  # a "show password" control, the second fence
+        (type_, {"element": "3", "text": "123456"}),
+        (shot, {"file_name": "login.png"}),
+    ]
+    for tool, args in refused:
+        with pytest.raises(ToolError, match="Login in progress"):
+            await tool.handler(args, ctx)
+    result = await click.handler({"element": "7"}, ctx)
+
+    assert browser.fake.clicked == ["7"]
+    assert result["status"] == "login_in_progress" and "sam" not in json.dumps(result)
+    assert browser.fake.snapshots == snapshots and "captured" not in vars(browser.fake)
+
+    # The page moved on but still shows the password: held, and the user goes on.
+    browser.fake.clean = False
+    browser.fake.emit("framenavigated", browser.fake.main_frame)
+    with pytest.raises(ToolError, match="Ask the user to continue"):
+        await shot.handler({"file_name": "login.png"}, ctx)
+    # Clean, but with a closed shadow root no sweep can read: held too.
+    browser.fake.clean, browser.fake.closed_shadow = True, True
+    browser.fake.emit("framenavigated", browser.fake.main_frame)
+    with pytest.raises(ToolError, match="Ask the user to continue"):
+        await shot.handler({"file_name": "login.png"}, ctx)
+    browser.fake.closed_shadow = False
+    # Once it moved on clean, the page is read again, the second layer's sweep first, and a
+    # sweep that can't run refuses the read.
+    browser.fake.clean = True
+    browser.fake.emit("framenavigated", browser.fake.main_frame)
+    browser.fake.sweep_fails = True
+    with pytest.raises(ToolError, match="Couldn't read this page now"):
+        await shot.handler({"file_name": "login.png"}, ctx)
+    browser.fake.sweep_fails = False
+    browser.fake.secrets_left = True
+    assert isinstance(await click.handler({"element": "8"}, ctx), WithImage)
+    assert browser.fake.captured["mask"][0].element == "data-lineup-mask"
+    assert browser.fake.tagged is None  # the tag taken off after the capture
+    browser.fake.secrets_left = False
+    await click.handler({"element": "9"}, ctx)
+    assert "mask" not in browser.fake.captured
+
+
+async def test_a_held_login_is_kept_in_the_server_whatever_the_page_does(browser):
+    """The page's own scripts can't let a hold go: it lives in the server, keyed by the tab,
+    and only a main-frame navigation after which the page is clean ends it; unsure, held."""
+    from lineup_agent.password_fill import login_held
+
+    page = browser.fake
+    hold_login(page)
+    assert await login_held(page) is True  # no navigation: the page can't end the hold
+    page.emit("framenavigated", object())  # a frame inside the page
+    assert await login_held(page) is True
+
+    async def gone(*_):
+        raise RuntimeError("Target closed")
+
+    page.emit("framenavigated", page.main_frame)
+    real_evaluate, page.evaluate = page.evaluate, gone
+    assert await login_held(page) is True  # not checked: held
+    page.evaluate = real_evaluate
+    assert await login_held(page) is False  # moved on, clean: let go
+    hold_login(page)
+    page.emit("close")
+    assert await login_held(page) is False
 
 
 async def test_a_number_only_its_own_element_carries_is_clicked_in_this_sessions_mark(

@@ -270,6 +270,16 @@ extension APIError {
     }
 }
 
+extension APIError {
+    /// Why the hub refused to fill a login, when it said so (`409` with a fill code, or `403`
+    /// when this device may not fill one).
+    public var fillRefusal: FillRefusal? {
+        guard case .server(let status, let code?, _) = self,
+              let refusal = FillRefusal(rawValue: code), refusal.status == status else { return nil }
+        return refusal
+    }
+}
+
 extension LocationOutbox.Outcome {
     /// How a failed location report ends: a body the hub refused stays refused, anything else
     /// (no network, a timeout, the hub restarting or answering 5xx, the pairing in doubt) is

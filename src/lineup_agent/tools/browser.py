@@ -75,6 +75,13 @@ from urllib.parse import urlsplit
 
 from lineup_agent.conversations import Attachment
 from lineup_agent.office import EXCEL, POWERPOINT, WORD
+from lineup_agent.password_fill import (
+    FINGERPRINT_JS,
+    login_held,
+    login_prints,
+    login_stuck,
+    tab_filled,
+)
 from lineup_agent.tools.base import (
     ParkInstead,
     Tool,
@@ -187,6 +194,11 @@ DOCUMENT_TYPES = (
 _PAGE_HELPERS_JS = """
   const ROW = 'tr, [role=row], li, [role=listitem]';
   const clean = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+  // A filled login the sweep found shown as text on the page (_SWEEP_JS) never leaves it.
+  const hide = (s) => {
+    for (const shown of window.__lineupShown || []) s = String(s).split(shown).join('••••');
+    return s;
+  };
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
@@ -230,7 +242,10 @@ _PAGE_HELPERS_JS = """
       (id) => (document.getElementById(id) || {}).innerText || '').join(' '));
     const inner = el.querySelector(
       '[aria-label], [title], img[alt], svg title');
-    const value = /^(checkbox|radio)$/.test(el.type) ? '' : el.value;
+    // Never a password's value, nor one of a field the user's passwords filled or that holds
+    // such a login now (password_fill.py, _SWEEP_JS).
+    const secret = window.__lineupSecret && window.__lineupSecret.has(el);
+    const value = /^(checkbox|radio|password)$/.test(el.type) || secret ? '' : el.value;
     return clean(el.innerText) || clean(value) || clean(el.getAttribute('aria-label')) ||
       named || clean(el.title) || clean(el.placeholder) ||
       clean(el.getAttribute('alt')) ||
@@ -289,11 +304,11 @@ _SNAPSHOT_JS = (
   const out = ranked.slice(0, max).map(([, , el]) => ({
     id: number(el), tag: el.tagName.toLowerCase(),
     type: el.type || el.getAttribute('role') || '',
-    text: nameOf(el),
+    text: hide(nameOf(el)),
     href: el.href || (el.tagName === 'IFRAME' ? el.src : '') || '',
   }));
-  return {title: document.title, url: location.href,
-          text: document.body ? document.body.innerText : '', elements: out,
+  return {title: hide(document.title), url: location.href,
+          text: hide(document.body ? document.body.innerText : ''), elements: out,
           more: Math.max(0, found.length - max)};
 }"""
 )
@@ -364,6 +379,145 @@ _PIN_JS = (
   return el && el.isConnected && carrying.length === 1 && carrying[0] === el ? el : null;
 }"""
 )
+# A second layer only: while a tab holds a filled login nothing of it is read at all
+# (`readable`). Past the hold, before any snapshot or capture of a page that had one: every
+# field that is a password, or whose value is a filled login (by its salted fingerprint,
+# password_fill.py), joins the elements kept secret, and so does any element whose text
+# shows one, open shadow roots included; the text itself is kept in the scripts' world so
+# the snapshot blanks it (`hide`). Answers whether there is anything to mask.
+_WALK_JS = """
+  const everyNode = function* (whatToShow) {
+    const roots = [document];
+    for (let i = 0; i < roots.length; i++) {
+      const walker = document.createTreeWalker(roots[i], whatToShow | NodeFilter.SHOW_ELEMENT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.shadowRoot) roots.push(node.shadowRoot);
+        yield node;
+      }
+    }
+  };
+"""
+_SWEEP_JS = (
+    """async (prints) => {"""
+    + _WALK_JS
+    + FINGERPRINT_JS
+    + """
+  const secret = (window.__lineupSecret = window.__lineupSecret || new WeakSet());
+  const shown = (window.__lineupShown = window.__lineupShown || []);
+  prints = prints || [];
+  const lengths = new Set(prints.map((print) => print.length));
+  const isLogin = async (text) => {
+    if (!text || !lengths.has(text.length)) return false;
+    for (const print of prints) {
+      if (rolled(print, text) === print.roll && (await confirmed(print, text))) return true;
+    }
+    return false;
+  };
+  const found = (text, el) => {
+    if (el) secret.add(el);
+    if (!shown.includes(text)) shown.push(text);
+  };
+  for (const node of everyNode(NodeFilter.SHOW_TEXT)) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const whole = node.data.trim();
+      for (const part of new Set([whole, ...whole.split(/\\s+/)])) {
+        if (await isLogin(part)) found(part, node.parentElement);
+      }
+    } else if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') {
+      if (node.type === 'password') secret.add(node);
+      if (await isLogin(node.value)) found(node.value, node);
+    }
+  }
+  return true;
+}"""
+)
+# Tags the secret elements (shadow roots included) with a one-off attribute so a capture
+# can mask them, or (with null) takes it off again; returns how many it tagged.
+_TAG_MASKED_JS = (
+    """(name) => {"""
+    + _WALK_JS
+    + """
+  const secret = window.__lineupSecret || new WeakSet();
+  let count = 0;
+  for (const el of everyNode(0)) {
+    if (name && secret.has(el)) { el.setAttribute(name, ''); count += 1; }
+    if (!name) el.removeAttribute('data-lineup-mask');
+  }
+  return count;
+}"""
+)
+# Defence in depth only (what hides a login is the sweep and the mask): while a login is
+# held, a click is refused on what looks like a "show password" control.
+_CLICK_GUARD_JS = """el => {
+  const target = el.closest('button, input, a, label, [role=button], [role=switch]') || el;
+  const secret = window.__lineupSecret || new WeakSet();
+  const controls = (target.getAttribute('aria-controls') || '') + ' ' +
+    (target.getAttribute('for') || '') + ' ' + (target.htmlFor || '');
+  const aimed = controls.split(/\\s+/).filter(Boolean).some((id) => {
+    const found = document.getElementById(id);
+    return !!found && (found.type === 'password' || secret.has(found));
+  });
+  if (aimed) return 'toggle';
+  const words = [target.getAttribute('aria-label'), target.getAttribute('title'),
+    target.innerText, String(target.className || '')].join(' ');
+  if (/show|hide|reveal|eye|afficher|masquer|voir|mostrar|ocultar|显示|隐藏/i.test(words)) {
+    return 'toggle';
+  }
+  return 'ok';
+}"""
+LOGIN_IN_PROGRESS = (
+    "Login in progress: a login filled from the user's passwords is on this tab, so nothing "
+    "of it is read (no snapshot, capture, text, address or title) until the page moves on. "
+    "Only click a numbered element you had before the fill (the form's submit button), then "
+    "read the page again."
+)
+LOGIN_STUCK = (
+    "Login in progress: the page moved on but may still show the password, so nothing of it "
+    "is read. Ask the user to continue in the browser's page."
+)
+MASK = "data-lineup-mask"
+
+
+async def login_refusal(page: Any) -> str | None:
+    """Why nothing of the tab may be read now (password_fill.login_held), or None."""
+    if not await login_held(page):
+        return None
+    return LOGIN_STUCK if login_stuck(page) else LOGIN_IN_PROGRESS
+
+
+async def readable(page: Any) -> bool:
+    """Refuses any read of a tab holding a filled login. Past the hold, the second layer:
+    the sweep (_SWEEP_JS), with the fingerprints the server keeps for the tab's lifetime,
+    marks what still shows a filled login, and the answer says whether a capture has
+    anything to mask; a sweep that can't run refuses the read."""
+    refusal = await login_refusal(page)
+    if refusal:
+        raise ToolError(refusal)
+    if not tab_filled(page):
+        return False
+    try:
+        return (await page.evaluate(_SWEEP_JS, login_prints(page))) is True
+    except Exception as exc:
+        raise ToolError("Couldn't read this page now: try again.") from exc
+
+
+async def capture(page: Any, **kwargs: Any) -> bytes:
+    """A screenshot of the page: none while it holds a filled login; past it, with what the
+    sweep found masked, re-found at this moment. If they can't be found, no capture."""
+    if not await readable(page):
+        return await page.screenshot(**kwargs)
+    try:
+        await page.evaluate(_TAG_MASKED_JS, MASK)
+        return await page.screenshot(mask=[page.locator(f"[{MASK}]")], **kwargs)
+    except Exception as exc:
+        raise ToolError("No capture of this page now: try again.") from exc
+    finally:
+        try:
+            await page.evaluate(_TAG_MASKED_JS, None)
+        except Exception:  # noqa: BLE001, S110 - the page went away; the tag went with it
+            pass
+
+
 CHANGED = (
     "The page changed since its snapshot (element {number}): take a new snapshot with "
     "browser_open (the tab is taken as it is) before acting on it."
@@ -981,6 +1135,7 @@ class RemoteBrowser:
             raise
 
     async def snapshot(self, page: Page) -> dict[str, Any]:
+        await readable(page)
         data = await page.evaluate(_SNAPSHOT_JS, {"max": MAX_ELEMENTS, "mark": self.mark})
         # The elements come before the text: a long page is read in parts, and the numbers
         # to click are wanted first.
@@ -1537,7 +1692,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
         show in its picture what its text doesn't say, an error, a date not taken. Without
         the capture, the text alone."""
         try:
-            image = await page.screenshot(type="jpeg", quality=60, timeout=10_000)
+            image = await capture(page, type="jpeg", quality=60, timeout=10_000)
         except Exception as exc:
             log.info("No capture after the action: %s", exc)
             return snap
@@ -1603,7 +1758,21 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             if not ctx.abroad:
                 await through_vpn(_host_of(page.url), VPN_HOLD_SECONDS)
             before = browser.finished_downloads()
+            held = await login_refusal(page)
+            if held and (
+                not args.get("element")
+                or any(args.get(k) for k in ("text", "row", "right", "double", "download"))
+            ):
+                raise ToolError(held)
             locator, what = await target(page, args)
+            if held:
+                # A second fence: what looks like a "show password" control is not clicked.
+                try:
+                    verdict = await locator.evaluate(_CLICK_GUARD_JS)
+                except Exception:
+                    verdict = "unknown"
+                if verdict != "ok":
+                    raise ToolError(f"{what} can't be clicked now. {held}")
             try:
                 if args.get("double"):
                     position = await approach(page, locator)
@@ -1618,6 +1787,9 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             except Exception as exc:
                 raise ToolError(f"Couldn't click {what}: {exc}") from exc
             await asyncio.sleep(SETTLE_SECONDS)
+            still = await login_refusal(page)
+            if still:
+                return {"clicked": what, "status": "login_in_progress", "note": still}
             read(ctx, page.url)
             await browser.check_landing(page)
             found = None
@@ -1647,6 +1819,9 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             _check_loaded(page)
             browser.check_action(ctx, page.url)
             browser.bind(ctx)
+            held = await login_refusal(page)
+            if held:
+                raise ToolError(held)
             if not ctx.abroad:
                 await through_vpn(_host_of(page.url), VPN_HOLD_SECONDS)
             field, what = await target(page, {"element": element})
@@ -1673,9 +1848,11 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
             browser.bind(ctx)
             await browser.check_landing(page)
             try:
-                data = await page.screenshot(
-                    type="png", full_page=bool(args.get("full_page")), timeout=15_000
+                data = await capture(
+                    page, type="png", full_page=bool(args.get("full_page")), timeout=15_000
                 )
+            except ToolError:
+                raise
             except Exception as exc:
                 raise ToolError(f"Couldn't capture the page: {exc}") from exc
             if len(data) > MAX_FILE_BYTES:
