@@ -25,7 +25,8 @@ wrote yourself on the same subjects.
   `memory.md` holds, so a folder outside the encrypted perimeter gets nothing, and the log
   says so. Moving the notes of your server to a repository
   ([knowledge.md](knowledge.md#moving-the-notes-to-a-repository-later)) leaves this folder
-  out; the agent writes it again there once `NOTES_REPO` is set.
+  out, and every folder the notes were written to before; the agent writes them again
+  there once `NOTES_REPO` is set.
 - **One fact, one file**: `assistant-<words of the fact>-<8 hex of its hash>.md`, so a fact
   keeps its note wherever it sits in `memory.md`. A fact gone from `memory.md` takes its
   note with it; a file of the folder not named `assistant-…` is never touched.

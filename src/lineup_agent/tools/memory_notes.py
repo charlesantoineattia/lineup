@@ -89,7 +89,10 @@ class NotesWriter(Protocol):
     """Where the notes are written: a GitHub repository (assistant_notes.NotesRepo) or the
     store on this server (kb_store.NotesStore)."""
 
-    def encrypts(self, path: str) -> bool: ...
+    def keeps_private(self, folder: str) -> bool:
+        """Whether ``folder``'s notes never leave in clear: a folder the repository
+        encrypts, or one the store records for its ``push`` to leave out."""
+        ...
 
     def blob_sha(self, path: str, text: str) -> str: ...
 
@@ -447,12 +450,13 @@ class NotesMirror:
     async def sync(self) -> int:
         """Writes the notes missing or changed and the topics cache, removes the notes
         whose fact is gone, in one commit; returns how many files changed. Nothing is
-        written outside the encrypted folders, nor removed while the source file is
+        written outside the private folders, nor removed while the source file is
         missing."""
         async with self._lock:
-            if not self._writer.encrypts(f"{self.folder}/x.md"):
+            if not self._writer.keeps_private(self.folder):
                 log.warning(
-                    "%s is not an encrypted folder: the assistant's %s not mirrored",
+                    "%s is not kept private (not an encrypted folder): the assistant's %s "
+                    "not mirrored",
                     self.folder,
                     self._what,
                 )

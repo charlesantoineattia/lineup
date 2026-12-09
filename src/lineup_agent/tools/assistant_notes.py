@@ -244,6 +244,10 @@ class NotesRepo:
         """Whether a new file at ``path`` is written encrypted (git-crypt)."""
         return self._crypt is not None and self._crypt.encrypts(path)
 
+    def keeps_private(self, folder: str) -> bool:
+        """Whether the files written in ``folder`` are encrypted (tools/memory_notes)."""
+        return self.encrypts(f"{folder.strip('/')}/x.md")
+
     def blob_sha(self, path: str, text: str) -> str:
         """The blob sha ``text`` gets once written at ``path``: git-crypt's encryption is
         deterministic, so a file already holding that text is told without reading it."""
