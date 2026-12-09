@@ -2074,6 +2074,12 @@ with regular tracking on (a switch in the app, off by default), standard updates
 100 m too. With `LOCATION_ENABLED` off, every route below answers `404 not_found` and
 `/about` does not list `location`.
 
+API level 3 ([compat.md](compat.md#api-levels)) brought `GET /location`, the `continuous` and
+`visit` sources, `tracking` and `battery` on a position, moves in the history and
+`lost_phone_hours`. The app learns the sources from `GET /location/zones` and reads
+`404 not_found` on `GET /location` as "not on this server"; a level 2 hub ignores the new
+fields.
+
 | Method + path | Request | Response |
 |---|---|---|
 | `GET /location/zones` | | `{"zones": [Zone], "sources": [...]}`: `sources` lists the `source` values `PUT /location` takes (an app maps the others to `significant` for a hub that does not list it, or lists none); home first (`HOME_LATITUDE/LONGITUDE` and `HOME_MOVES`, named `LOCATION_HOME_NAME`, radius 120 m), then the `WIND_SPOTS` and `SURF_SPOTS` in season (500 m), `LOCATION_ZONES` and the places the app added, 20 at most (iOS's limit), ids from the names. `source` says where each comes from (`home`, `spot`, `config`, `app`); only the app's are `editable` |

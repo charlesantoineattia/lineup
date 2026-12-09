@@ -41,8 +41,9 @@ paired app only, so a stranger cannot tell which release runs there
 | Level | First release | What an app may rely on |
 |---|---|---|
 | 0 (no `api_level`) | 1.0.0 to 1.3.0 | What `features` lists; anything else may answer `404` |
-| 1 | 1.4.0 | `api_level` and, to a paired app, `version` in `GET /about`; with `location`, `GET /location`, the `continuous` and `visit` sources (`sources` in `GET /location/zones`), `tracking` and `battery` on a position, moves in the history and `lost_phone_hours` in the location settings ([hub-api.md §15](hub-api.md#15-where-the-user-is)) |
+| 1 | 1.4.0 | `api_level` and, to a paired app, `version` in `GET /about` |
 | 2 | 1.4.0 | The server's updates: `GET`/`PUT /updates`, `POST /updates/install` ([hub-api.md §24](hub-api.md#24-updates-of-the-server)) |
+| 3 | 1.5.0 | With `location`: `GET /location`, the `continuous` and `visit` sources (`sources` in `GET /location/zones`), `tracking` and `battery` on a position, moves in the history and `lost_phone_hours` in the location settings ([hub-api.md §15](hub-api.md#15-where-the-user-is)) |
 
 A level is never lowered. Each new level adds a row here and a line in hub-api.md where its
 routes are described.
