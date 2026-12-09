@@ -493,6 +493,9 @@ class Tool:
     # The arguments a standing approval fixes (the folder, the list), as the tool reads them:
     # only on the writes autonomy.ELIGIBLE names, never written by the model.
     pattern: Callable[[dict[str, Any]], Awaitable[dict[str, str]]] | None = None
+    # A standing approval that fixes only part of the call (the supplier, not the file)
+    # applies where this says the rest is the user's own, and only in an untainted request.
+    standing_ok: Callable[[dict[str, Any], ToolContext], bool] | None = None
     # What the user is shown of the item such a write acts on (an email's subject and
     # sender), read before it runs and kept in the standing approvals' activity.
     about: Callable[[dict[str, Any]], Awaitable[dict[str, str]]] | None = None
@@ -816,14 +819,15 @@ class ToolRegistry:
         if granted:
             unclean = False
         standing = None
-        if not approved and not granted and unclean:
-            standing = await self._standing(tool, args, ctx)
+        if not approved and not granted and (unclean or tool.always_propose):
+            standing = await self._standing(tool, args, ctx, unclean)
             if standing is not None:
                 unclean = False
         # In a scheduled task, what only the user may ask for waits for them instead.
         unasked = tool.needs_user_request and ctx.scheduled and not granted
         if not approved and (
-            tool.always_propose or (tool.parks and (unasked or (tool.needs_clean_turn and unclean)))
+            (tool.always_propose and standing is None)
+            or (tool.parks and (unasked or (tool.needs_clean_turn and unclean)))
         ):
             if ctx.repeating and ctx.private_read and not tool.proposable:
                 # A repeating task would ask the same thing at every run.
@@ -891,16 +895,20 @@ class ToolRegistry:
         return True
 
     async def _standing(
-        self, tool: Tool, args: dict[str, Any], ctx: ToolContext
+        self, tool: Tool, args: dict[str, Any], ctx: ToolContext, unclean: bool = True
     ) -> tuple[dict[str, Any], str, dict[str, str]] | None:
         """The user's standing approval that runs this write without their go, the line
         the reply lists for it and what the user is shown of its item: only a write the
         request's reads alone would park, never after a hostile page or words speaking to an
         assistant, never what only the user's own message may ask for in a task, and only
         for the exact pattern granted."""
-        if self.autonomy is None or not tool.parks or tool.always_propose:
+        if self.autonomy is None or not tool.parks:
+            return None
+        if tool.always_propose and tool.pattern is None:
             return None
         if ctx.hostile_read or ctx.instructions_read:
+            return None
+        if tool.standing_ok is not None and (unclean or not tool.standing_ok(args, ctx)):
             return None
         if tool.needs_user_request and ctx.scheduled:
             return None

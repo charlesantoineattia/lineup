@@ -262,6 +262,51 @@ async def test_a_receipt_waits_for_the_users_go_then_goes_to_the_payment_shown(c
 
 
 @respx.mock
+async def test_an_attach_file_is_eligible_per_counterparty_read_from_the_payment(ctx):
+    from lineup_agent.autonomy import eligible, normalized
+    from lineup_agent.tools.base import pattern_of
+
+    FakeQonto()
+    async with httpx.AsyncClient() as http:
+        tools = registry(http)
+        tool = tools.get("bank_attach_file")
+        pattern = await pattern_of(tool, {"transaction_id": "t1", "file_name": "F1.pdf"})
+
+    assert pattern == {"counterparty": "example hosting"}
+    assert eligible()["bank_attach_file"].keys == ("counterparty",)
+    assert normalized("bank_attach_file", pattern) == pattern
+
+
+@respx.mock
+async def test_a_standing_approval_for_a_counterparty_runs_the_attach_without_a_go(ctx, tmp_path):
+    from lineup_agent.autonomy import Autonomy
+
+    FakeQonto()
+    respx.put(UPLOAD).respond(200)
+    autonomy = Autonomy(tmp_path / "standing.json")
+    async with httpx.AsyncClient() as http:
+        tools = registry(http)
+        tools.autonomy = autonomy
+        files = ctx.conversation.files
+        files["F1.pdf"] = Attachment("F1.pdf", "application/pdf", b"%PDF", "user")
+        files["M1.pdf"] = Attachment("M1.pdf", "application/pdf", b"%PDF", "email")
+        args = {"transaction_id": "t1", "file_name": "F1.pdf"}
+        other = await tools.run("bank_attach_file", args, ctx)
+        autonomy.grant("bank_attach_file", {"counterparty": "example hosting"}, "app")
+        done = await tools.run("bank_attach_file", args, ctx)
+        # A file an email handed over is parked even under the grant.
+        mailed = await tools.run("bank_attach_file", {**args, "file_name": "M1.pdf"}, ctx)
+        # So is the user's own file once the request read other people's content.
+        ctx.tainted = True
+        tainted = await tools.run("bank_attach_file", args, ctx)
+
+    assert other["status"] == "waiting_for_the_user"
+    assert done.get("attached") == "F1.pdf"
+    assert mailed["status"] == "waiting_for_the_user"
+    assert tainted["status"] in {"waiting_for_the_user", "already_waiting"}
+
+
+@respx.mock
 async def test_a_file_the_agent_made_is_never_attached_and_odd_files_are_refused(ctx):
     FakeQonto()
     async with httpx.AsyncClient() as http:
