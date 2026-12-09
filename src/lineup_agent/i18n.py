@@ -329,6 +329,7 @@ class Strings:
     reminder_stop_summary: str
     reminder_delete_summary: str
     handoff_delete_summary: str
+    wake_device_summary: str  # {device} {minutes}
     task_label: str
     task_update_label: str
     task_delete_summary: str
@@ -853,6 +854,7 @@ LANGUAGES: dict[str, Strings] = {
         reminder_stop_summary="Stop the repeating assistant reminder {label} for good",
         reminder_delete_summary="Delete the assistant reminder {label} for good",
         handoff_delete_summary="Delete the handoff note {path}",
+        wake_device_summary="Wake {device} and keep it awake {minutes} min",
         task_label="Scheduled task",
         task_update_label="Change the scheduled task",
         task_delete_summary="Delete the scheduled task {label} for good",
@@ -1343,6 +1345,7 @@ LANGUAGES: dict[str, Strings] = {
                 "Tasks and notes",
                 "tasks at a set time, reminders and handoffs for your coding sessions",
             ),
+            "wake": ("Waking your computers", "a computer of yours at home, woken on your word"),
             "hosting": ("Servers", "your servers at a hosting provider"),
             "investments": (
                 "Investments (Trade Republic)",
@@ -1426,6 +1429,10 @@ LANGUAGES: dict[str, Strings] = {
             "watches": (
                 "Watches",
                 "new offers, price drops and returns in stock for what you follow",
+            ),
+            "handoff_wakes": (
+                "Waking for handoffs",
+                "a computer of yours is woken when a handoff is due on it",
             ),
         },
         capability_screens={
@@ -1873,6 +1880,7 @@ LANGUAGES: dict[str, Strings] = {
         reminder_stop_summary="Arrêter pour de bon le rappel répété {label}",
         reminder_delete_summary="Supprimer pour de bon le rappel de l'assistant de code {label}",
         handoff_delete_summary="Supprimer la note de passation {path}",
+        wake_device_summary="Réveiller {device} et le garder éveillé {minutes} min",
         task_label="Tâche planifiée",
         task_update_label="Modifier la tâche planifiée",
         task_delete_summary="Supprimer pour de bon la tâche planifiée {label}",
@@ -2408,6 +2416,10 @@ LANGUAGES: dict[str, Strings] = {
                 "Tâches et notes",
                 "tâches à heure fixe, rappels et handoffs pour tes sessions de code",
             ),
+            "wake": (
+                "Réveil de tes ordinateurs",
+                "un de tes ordinateurs à la maison, réveillé sur ta demande",
+            ),
             "hosting": ("Serveurs", "tes serveurs chez un hébergeur"),
             "investments": (
                 "Placements (Trade Republic)",
@@ -2492,6 +2504,10 @@ LANGUAGES: dict[str, Strings] = {
             "watches": (
                 "Veilles",
                 "nouvelles offres, baisses de prix et retours en stock de ce que tu suis",
+            ),
+            "handoff_wakes": (
+                "Réveil pour les passations",
+                "un de tes ordinateurs est réveillé quand une passation l'attend",
             ),
         },
         capability_screens={
@@ -2935,6 +2951,7 @@ LANGUAGES: dict[str, Strings] = {
         ),
         reminder_delete_summary="Borrar definitivamente el recordatorio del asistente {label}",
         handoff_delete_summary="Borrar la nota de handoff {path}",
+        wake_device_summary="Despertar {device} y mantenerlo despierto {minutes} min",
         task_label="Tarea programada",
         task_update_label="Cambiar la tarea programada",
         task_delete_summary="Borrar definitivamente la tarea programada {label}",
@@ -3456,6 +3473,10 @@ LANGUAGES: dict[str, Strings] = {
                 "Tareas y notas",
                 "tareas a una hora fija, recordatorios y handoffs para tus sesiones de código",
             ),
+            "wake": (
+                "Despertar tus ordenadores",
+                "un ordenador tuyo en casa, despertado cuando lo pides",
+            ),
             "hosting": ("Servidores", "tus servidores en un proveedor de alojamiento"),
             "investments": (
                 "Inversiones (Trade Republic)",
@@ -3540,6 +3561,10 @@ LANGUAGES: dict[str, Strings] = {
             "watches": (
                 "Seguimientos",
                 "ofertas nuevas, bajadas de precio y vueltas al stock de lo que sigues",
+            ),
+            "handoff_wakes": (
+                "Despertar para los handoffs",
+                "un ordenador tuyo se despierta cuando un handoff le toca",
             ),
         },
         capability_screens={
@@ -3968,6 +3993,7 @@ LANGUAGES: dict[str, Strings] = {
         reminder_stop_summary="永久停止重复的助手提醒 {label}",
         reminder_delete_summary="永久删除助手提醒 {label}",
         handoff_delete_summary="删除交接笔记 {path}",
+        wake_device_summary="唤醒 {device} 并让它保持唤醒 {minutes} 分钟",
         task_label="定时任务",
         task_update_label="修改定时任务",
         task_delete_summary="永久删除定时任务 {label}",
@@ -4431,6 +4457,7 @@ LANGUAGES: dict[str, Strings] = {
                 "任务和笔记",
                 "定时任务，以及给你的编码会话的提醒和交接",
             ),
+            "wake": ("唤醒你的电脑", "按你的要求唤醒你家里的一台电脑"),
             "hosting": ("服务器", "你在托管服务商那里的服务器"),
             "investments": (
                 "投资（Trade Republic）",
@@ -4511,6 +4538,10 @@ LANGUAGES: dict[str, Strings] = {
             "watches": (
                 "关注",
                 "你关注的东西有新报价、降价或重新有货",
+            ),
+            "handoff_wakes": (
+                "为交接唤醒电脑",
+                "有交接要在你的某台电脑上运行时唤醒它",
             ),
         },
         capability_screens={
