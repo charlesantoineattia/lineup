@@ -160,6 +160,7 @@ class FakePage:
             self.download()
             raise Exception("Download is starting")
         self.url = self.redirect_to if self.redirect_to and url != "about:blank" else url
+        self.response.url = self.url  # where the navigation ended, redirects included
         return self.response
 
     async def evaluate(self, script, arg=None):
@@ -1520,6 +1521,38 @@ async def test_taking_a_tab_over_sends_no_address_so_the_leak_check_does_not_sto
     snap = await tools(browser)["browser_open"].handler({"url": STORE}, ctx)
     assert "reused_tab" in snap and browser.fake.loaded == []
     # Loading it would send it: refused as before.
+    with pytest.raises(ToolError, match="repeats the number 1234"):
+        await tools(browser)["browser_open"].handler({"url": STORE, "reload": True}, ctx)
+
+
+async def test_an_address_a_page_was_already_shown_at_is_spared_by_the_leak_check(
+    browser, ctx, monkeypatch
+):
+    browser_open = tools(browser)["browser_open"].handler
+    # A navigation of this request ended there: opening it again tells the site nothing new,
+    # even once an earlier reply repeated the store number it holds.
+    await browser_open({"url": STORE, "reload": True}, ctx)
+    monkeypatch.setattr(ctx.leaks, "found_in_address", lambda url: "the number 1234")
+    await browser_open({"url": STORE, "reload": True}, ctx)
+    # Anything added to it, a fragment or a parameter, is checked as usual.
+    for other in (AISLES, STORE + "#1234", STORE + "?n=1234"):
+        with pytest.raises(ToolError, match="repeats the number 1234"):
+            await browser_open({"url": other, "reload": True}, ctx)
+    # Once something private was read, no address is spared.
+    ctx.private_read = True
+    with pytest.raises(ToolError, match="repeats the number 1234"):
+        await browser_open({"url": STORE, "reload": True}, ctx)
+    # Nothing carries over to another request.
+    assert ToolContext(conversation=ctx.conversation).landed_urls == set()
+    assert not browser._seen_file.exists() or "landed" not in browser._seen_file.read_text()
+
+
+async def test_an_address_a_page_script_moved_to_is_not_spared(browser, ctx, monkeypatch):
+    await tools(browser)["browser_open"].handler({"url": SHOP, "reload": True}, ctx)
+    browser.fake.url = STORE  # history.pushState: the tab's address, not a navigation's
+    snap = await tools(browser)["browser_open"].handler({"url": STORE}, ctx)
+    assert "reused_tab" in snap  # the page was shown at that address all the same
+    monkeypatch.setattr(ctx.leaks, "found_in_address", lambda url: "the number 1234")
     with pytest.raises(ToolError, match="repeats the number 1234"):
         await tools(browser)["browser_open"].handler({"url": STORE, "reload": True}, ctx)
 

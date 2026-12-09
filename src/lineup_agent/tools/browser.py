@@ -1344,6 +1344,23 @@ def sniff_office(data: bytes) -> str:
     return ""
 
 
+def mark_landed(ctx: ToolContext, response: Any) -> None:
+    """The exact address a navigation of this request ended at, from the site's own
+    response (redirects included): never the tab's address, which a page's script can
+    change (history.pushState)."""
+    url = getattr(response, "url", None)
+    if isinstance(url, str) and url.startswith(("http://", "https://")):
+        ctx.landed_urls.add(url)
+
+
+def already_landed(ctx: ToolContext, url: str) -> bool:
+    """Whether a navigation of this request already ended at exactly this address, before
+    anything private was read: opening it again tells that site nothing it doesn't have, so
+    the leak check spares it (a store number in a shop's path that an earlier reply
+    repeated). Any other text, a fragment or a parameter added, is checked as usual."""
+    return not ctx.private_read and url in ctx.landed_urls
+
+
 def _load(path: Path, default: Any) -> Any:
     try:
         return json.loads(path.read_text())
@@ -1463,7 +1480,8 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
 
     async def request_login(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
         url = str(args.get("url") or "").strip()
-        ctx.keep_in(url, "address")
+        if not already_landed(ctx, url):
+            ctx.keep_in(url, "address")
         await check_public(url)
         host = (urlsplit(url).hostname or "").lower().rstrip(".")
         if is_trusted(host, browser.site_domains()):
@@ -1508,11 +1526,12 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 await through_vpn(host, VPN_LOGIN_SECONDS, result)
                 read(ctx, url)
                 try:
-                    await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
+                    response = await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
                 except Exception as exc:
                     raise ToolError(f"The site didn't open: {exc}") from exc
                 read(ctx, page.url)
                 await browser.check_landing(page)
+                mark_landed(ctx, response)
             finally:
                 browser.login_host = ""
         reach = (
@@ -1585,7 +1604,8 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 ):
                     browser.drive(ctx)
                     return await take_over(open_tab, ctx, own)
-        ctx.keep_in(url, "address")
+        if not already_landed(ctx, url):
+            ctx.keep_in(url, "address")
         await check_public(url)
         name = str(args.get("file_name") or "") or urlsplit(url).path.rsplit("/", 1)[-1]
         country = country_name(args["country"]) if args.get("country") else ""
@@ -1650,6 +1670,7 @@ def build_browser_tools(browser: RemoteBrowser | None) -> list[Tool]:
                 name = _file_name(name or "document", mimetype)
                 site = urlsplit(page.url).hostname or ""
                 return _handed(ctx, Attachment(name, mimetype, body, "web"), args, site)
+            mark_landed(ctx, response)
             await asyncio.sleep(SETTLE_SECONDS)  # let scripts render the page
             read(ctx, page.url)
             await browser.check_landing(page)  # scripts may have moved the page since
