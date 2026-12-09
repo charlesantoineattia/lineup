@@ -2,11 +2,14 @@
 its aliases, the app's choice and its route, and what it does to what the code sends by
 itself: every main chat gets it, and a question asked in several is answered once."""
 
+import asyncio
 import json
 import stat
+import time
 
 import httpx
 import pytest
+from conftest import text_response, tool_response
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from test_chat_session import Chat
@@ -23,7 +26,7 @@ from lineup_agent.main_channels import (
     MainReports,
     Questions,
 )
-from tests.test_hub_chat import Rig, make_session
+from tests.test_hub_chat import Rig, make_session, script
 from tests.test_hub_chat import rig as _rig
 from tests.test_hub_guides import AGENT_TOKEN, BASE, _pair, assert_error
 
@@ -311,6 +314,169 @@ async def test_an_app_answer_closes_the_whatsapp_copy(rig, tmp_path):
     await chats.chats["whatsapp"].chose("POLL1", [NO])
     assert len(autonomy.grants()) == 1
     assert whatsapp.sent[-1] == (S.answered_elsewhere.format(channel="Lineup"), "POLL1")
+
+
+def beside_whatsapp(rig: Rig, tmp_path, env: str = "both"):
+    """WhatsApp and the app's chat, the app's chat told of what happens in WhatsApp."""
+    whatsapp = StubWhatsApp()
+    session = make_session(rig.app, whatsapp, rig.session.agent, rig.store, taps_only=False)
+    rig.app.state.chats = {"whatsapp": session, "lineup": rig.session}
+    held = MainChoice(tmp_path / CHOICE_FILE, env, lambda: ["whatsapp", "lineup"])
+    chats = MainChats(rig.app.state.chats, held, Questions(tmp_path / "q.json"), "en")
+    chats.join_app()
+    return whatsapp, session
+
+
+def ask_in(session, question: str, options: list[str], clean: bool = True) -> None:
+    session.conversation().questions.append(
+        {"question": question, "options": options, "poll_id": "", "multiple": False, "clean": clean}
+    )
+
+
+POLL = "true_33000000000@c.us_POLL1"
+
+
+async def test_a_question_asked_in_whatsapp_is_answered_by_a_tap_in_the_app(rig, tmp_path):
+    whatsapp, session = beside_whatsapp(rig, tmp_path)
+    script(rig.llm, text_response("Thursday it is."))
+    ask_in(session, "Tuesday or Thursday?", ["Tuesday", "Thursday"])
+    await session.send_choices()
+
+    copy = await choice_in_app(rig)
+    assert copy["choice"]["thread"] == "whatsapp" and copy["choice"]["multiple"] is False
+    assert "answers" not in copy and "to_run" not in copy
+    # WhatsApp told the user already: no push for the copy.
+    assert rig.center.events == []
+
+    answer = await rig.post(f"/chat/choices/{copy['choice']['id']}", {"selected": ["Thursday"]})
+    assert answer.status_code == 202
+    await rig.finished(answer.json()["turn"]["id"])
+    for _ in range(500):
+        if whatsapp.sent:
+            break
+        await asyncio.sleep(0.01)
+    # WhatsApp's conversation takes the answer, as a tap in its own poll, and replies there.
+    assert whatsapp.sent == [("Thursday it is.", POLL)] and (POLL, "done") in whatsapp.marks
+    assert "Ticked: Thursday" in str(rig.llm.requests[-1]["messages"])
+    assert (await choice_in_app(rig))["choice"]["answered"] == ["Thursday"]
+    again = await rig.post(f"/chat/choices/{copy['choice']['id']}", {"selected": ["Tuesday"]})
+    assert again.status_code == 409
+    assert rig.chat.log.waiting_answers() == []
+
+
+async def test_a_whatsapp_tap_closes_the_apps_copy_of_its_question(rig, tmp_path):
+    whatsapp, session = beside_whatsapp(rig, tmp_path)
+    script(rig.llm, text_response("Tuesday, noted."))
+    ask_in(session, "Tuesday or Thursday?", ["Tuesday", "Thursday"])
+    await session.send_choices()
+    await session.chose("POLL1", ["Tuesday"])
+
+    copy = await choice_in_app(rig)
+    assert copy["choice"]["answered"] == ["Tuesday"]
+    late = await rig.post(f"/chat/choices/{copy['choice']['id']}", {"selected": ["Thursday"]})
+    assert late.status_code == 409
+
+
+async def test_no_copy_while_the_app_is_not_a_main_chat(rig, tmp_path):
+    _, session = beside_whatsapp(rig, tmp_path, env="whatsapp")
+    ask_in(session, "Tuesday or Thursday?", ["Tuesday", "Thursday"])
+    await session.send_choices()
+    assert [m for m in await rig.messages() if m["kind"] == "choice"] == []
+
+
+async def test_no_copy_of_a_question_asked_after_a_read_or_beside_writes_waiting(rig, tmp_path):
+    _, session = beside_whatsapp(rig, tmp_path)
+    ask_in(session, "Reply to Jo?", ["Yes", "No"], clean=False)
+    await session.send_choices()
+    conv = session.conversation()
+    proposal, _ = conv.propose("note", {"text": "Bread"}, "Note: Bread")
+    conv.mark_shown([proposal.number])
+    ask_in(session, "Tuesday or Thursday?", ["Tuesday", "Thursday"])
+    await session.send_choices()
+    assert [m for m in await rig.messages() if m["kind"] == "choice"] == []
+
+
+async def test_a_tap_on_the_apps_copy_never_approves_what_waits_in_whatsapp(rig, tmp_path):
+    whatsapp, session = beside_whatsapp(rig, tmp_path)
+    ask_in(session, "Shall I go on?", ["Go on", "Stop"])
+    await session.send_choices()
+    copy = await choice_in_app(rig)
+    # Something is parked in WhatsApp after the question was copied; the model, answering the
+    # tap, tries to run it.
+    conv = session.conversation()
+    proposal, _ = conv.propose("note", {"text": "Bread"}, "Note: Bread")
+    conv.mark_shown([proposal.number])
+    conv.turn += 2
+    script(
+        rig.llm,
+        tool_response(("t1", "run_proposals", {"numbers": [proposal.number]})),
+        text_response("It waits for your tap."),
+    )
+    answer = await rig.post(f"/chat/choices/{copy['choice']['id']}", {"selected": ["Go on"]})
+    await rig.finished(answer.json()["turn"]["id"])
+    for _ in range(500):
+        if whatsapp.sent:
+            break
+        await asyncio.sleep(0.01)
+    assert conv.proposals == [proposal]
+    refused = rig.llm.requests[-1]["messages"][-1]["content"][0]
+    assert refused["is_error"] and "buttons of the card" in refused["content"]
+
+
+async def test_an_answer_keeps_its_lock_and_a_stopped_or_old_one_never_runs(rig, monkeypatch):
+    ask_in(rig.session, "Tuesday or Thursday?", ["Tuesday", "Thursday"])
+    await rig.session.send_choices()
+    message = rig.chat.log.by_ref((await choice_in_app(rig))["choice"]["id"])
+    ran: list[bool] = []
+    monkeypatch.setattr(rig.chat, "run_answer", lambda message, picked, locked: ran.append(locked))
+    rig.chat.take_answer(message, ["Thursday"], ["Thursday"], True)
+    assert rig.chat.resume_answers() == 1 and ran == [True]
+    # Kept by an older hub (a bare list): run as locked, the stricter case.
+    rig.chat.log.update(message["id"], to_run={"picked": ["Thursday"], "at": time.time()})
+    assert rig.chat.resume_answers() == 1 and ran == [True, True]
+    # Too old: dropped.
+    rig.chat.log.update(message["id"], to_run={"picked": ["Thursday"], "locked": False, "at": 1})
+    assert rig.chat.resume_answers() == 0 and rig.chat.log.waiting_answers() == []
+
+
+async def test_a_stopped_answer_is_not_run_after_a_restart(rig):
+    ask_in(rig.session, "Tuesday or Thursday?", ["Tuesday", "Thursday"])
+    await rig.session.send_choices()
+    message = rig.chat.log.by_ref((await choice_in_app(rig))["choice"]["id"])
+    rig.chat.take_answer(message, ["Thursday"], ["Thursday"], False)
+    turn = rig.chat.submit(None, lambda _t: asyncio.sleep(1), counted=False)
+    queued = rig.chat.run_answer(message, ["Thursday"], False)
+    rig.chat.cancel(queued)
+    rig.chat.cancel(turn)
+    assert rig.chat.log.waiting_answers() == []
+
+
+async def test_writes_waiting_in_whatsapp_are_told_in_the_app(rig, tmp_path):
+    _, session = beside_whatsapp(rig, tmp_path)
+    conv = session.conversation()
+    proposal, _ = conv.propose("note", {"text": "Bread"}, "Note: Bread")
+    conv.mark_shown([proposal.number])
+    await session.send_choices()
+
+    (event,) = rig.center.events
+    assert event.kind == "chat.proposal" and event.url == "hub://chat"
+    assert event.body == S.hub_chat_elsewhere_one.format(channel="WhatsApp")
+
+
+async def test_an_answer_taken_in_the_app_runs_after_a_restart(rig):
+    script(rig.llm, text_response("Thursday it is."))
+    ask_in(rig.session, "Tuesday or Thursday?", ["Tuesday", "Thursday"])
+    await rig.session.send_choices()
+    message = rig.chat.log.by_ref((await choice_in_app(rig))["choice"]["id"])
+    # Taken, then the server stopped before the answer started.
+    rig.chat.take_answer(message, ["Thursday"], ["Thursday"], False)
+    assert len(rig.chat.log.waiting_answers()) == 1
+
+    assert rig.chat.resume_answers() == 1
+    await rig.idle()
+    assert rig.chat.log.waiting_answers() == []
+    assert "Ticked: Thursday" in str(rig.llm.requests[-1]["messages"])
+    assert rig.chat.resume_answers() == 0
 
 
 # --- The route ------------------------------------------------------------------------------

@@ -200,6 +200,15 @@ class ChatSession:
         self.code_answers: list[CodeAnswer] = []
         # What the code asks once the choices of a reply went out.
         self.after_choices: list[Callable[[], Awaitable[None]]] = []
+        # Told when a question of the agent's went out as a choice (the question, the
+        # choice's id), once it is answered here (the question, the options picked), and
+        # when writes were sent as a choice for the user's go (how many): another chat
+        # (main_channels.py) shows a copy, closes it, or says what waits here.
+        self.question_sent: list[Callable[[dict, str], Awaitable[None]]] = []
+        self.question_answered: list[Callable[[dict, list[str]], None]] = []
+        self.writes_sent: list[Callable[[int], Awaitable[None]]] = []
+        # Questions answered by a tap on the app's copy, until their turn starts.
+        self._from_app: set[str] = set()
 
     @property
     def name(self) -> str:
@@ -220,9 +229,21 @@ class ChatSession:
         await self.send_choices()
         await self.run_plans()
 
-    async def chose(self, choice_id: str, selected: list[str]) -> None:
+    async def chose(self, choice_id: str, selected: list[str], *, from_app: bool = False) -> None:
         """Once the user ticks the send option, run exactly the writes they ticked; the
-        cancel option drops the choice's writes. Answered under the choice."""
+        cancel option drops the choice's writes. Answered under the choice. ``from_app``:
+        a tap on the app's copy of a question of this chat's: it answers that question
+        alone, and the turn it starts approves nothing but by a card's tap."""
+        if from_app:
+            question = next(
+                (q for q in self.conversation().questions if same_message(q["poll_id"], choice_id)),
+                None,
+            )
+            if question is None:
+                return
+            self._from_app.add(_key(choice_id))
+            await self._answer_question_choice(choice_id, selected)
+            return
         for code_answer in self.code_answers:
             said = await code_answer(choice_id, selected)
             if said is None:
@@ -372,6 +393,7 @@ class ChatSession:
         may_be_silent: bool = False,
         follow_up_to: str = "",
         locked: bool = False,
+        taps_only: bool = False,
     ) -> str | None:
         """Answer a message written in the chat, with the files it carries; what waits for
         the user's go is listed under the reply by the code.
@@ -411,6 +433,7 @@ class ChatSession:
                     approved_plan=approved_plan,
                     **({"follow_up_to": follow_up_to} if follow_up_to else {}),
                     **({"locked": True} if locked else {}),
+                    **({"taps_only": True} if taps_only else {}),
                 )
             except asyncio.CancelledError:
                 # Stopped by the user or a shutdown: what it parked was never shown.
@@ -534,6 +557,9 @@ class ChatSession:
                 return
             for proposal, option in zip(batch, options, strict=True):
                 proposal.poll_id, proposal.option = choice_id or "", option
+        if waiting:
+            for told in self.writes_sent:
+                await self._hook(told(len(waiting)))
         for question in (q for q in conv.questions if not q["poll_id"]):
             options = question["options"]
             if _multiple(question):
@@ -546,6 +572,9 @@ class ChatSession:
                 log.warning("Could not send the question: %s", exc)
                 return
             question["poll_id"] = sent or ""
+            if sent:
+                for copy in self.question_sent:
+                    await self._hook(copy(question, sent))
         self._save(conv)
         for ask in self.after_choices:
             await ask()
@@ -588,6 +617,11 @@ class ChatSession:
         conv = self.conversation()
         if question in conv.questions:
             conv.questions.remove(question)
+        for close in self.question_answered:
+            try:
+                close(question, selected)
+            except Exception:
+                log.exception("Could not close a copy of the question (%s)", self.name)
         self.answered[_key(choice_id)] = (question, selected)
         while len(self.answered) > MAX_OPEN_QUESTIONS:
             self.answered.pop(next(iter(self.answered)))
@@ -617,9 +651,19 @@ class ChatSession:
         return True
 
     async def _reply_under(self, choice_id: str, text: str) -> None:
-        await self.channel.send(await self.ask(text) or "", reply_to=choice_id)
+        taps_only = _key(choice_id) in self._from_app
+        self._from_app.discard(_key(choice_id))
+        reply = await self.ask(text, taps_only=taps_only) if taps_only else await self.ask(text)
+        await self.channel.send(reply or "", reply_to=choice_id)
         await self.channel.mark(choice_id, DONE)
         await self.after_reply()
+
+    async def _hook(self, told: Awaitable[None]) -> None:
+        """Another chat told of something here: its failure never stops this chat."""
+        try:
+            await told
+        except Exception:
+            log.exception("Another chat could not be told (%s)", self.name)
 
     def _noted(self, result: object) -> str:
         """What a write run on the user's go says beside it (nothing to do, a read-back)."""
