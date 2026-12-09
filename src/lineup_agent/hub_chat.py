@@ -64,6 +64,7 @@ from lineup_agent.hub import (
 )
 from lineup_agent.hub_passkeys import as_device, positions_locked_for
 from lineup_agent.hub_push import Event
+from lineup_agent.hub_space import text_leaves
 from lineup_agent.hub_store import hide_pairing_codes
 from lineup_agent.i18n import strings
 from lineup_agent.tools.base import (
@@ -519,7 +520,7 @@ class AppChat:
             Event(
                 kind="chat.proposal",
                 item_id=f"{thread}-{secrets.token_hex(4)}",
-                space=self._space("\n".join([json.dumps(proposals, default=str), body])),
+                space=self._space("\n".join([*text_leaves(proposals), body])),
                 title=self.assistant_name or "Lineup",
                 body=body,
                 thread="chat",
@@ -764,8 +765,8 @@ class AppChat:
             said = hide_pairing_codes(said)
             body = " ".join(said.replace("*", "").split())[:PUSH_EXCERPT]
             kind = "chat.reply"
-        # Every word of the message, the waiting writes' summaries too.
-        words = json.dumps(message, ensure_ascii=False, default=str)
+        # Every word of the message (the waiting writes' summaries too) and of the push.
+        words = "\n".join([*text_leaves(message), body])
         center.notify(
             Event(
                 kind=kind,
