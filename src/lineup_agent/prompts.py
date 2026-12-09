@@ -198,6 +198,7 @@ _PRIVATE_SOURCES = {
     "list_home_network_devices": "the home network's device names",
     "list_deliveries": "the parcels noted from emails",
     "get_trade_republic_transactions": "Trade Republic transactions",
+    "read_startup_review": "startup reviews' memos",
     "list_jobs": "the coding jobs' reports",
     "list_coder_sessions": "the coder's sessions",
     "read_drive_file": "files of a drive",
@@ -1152,6 +1153,33 @@ def _notes_and_tasks(t: set[str] | frozenset[str]) -> list[str]:
             "so if asked. When a tool says the connection must be redone, tell the user in "
             "one sentence and offer to start it; trade_republic_login then has them confirm "
             "in the Trade Republic app."
+        )
+    if "review_startup" in t:
+        browse = (
+            " A deal on the platform the user invests through: open it with browser_open "
+            "(log in with request_login if asked), read the deal's page, then download every "
+            "file of its data room (deck, business plan, financial model, cap table, terms) "
+            "in the same request with keep_only, and use the names the downloads returned."
+            if "browser_open" in t
+            else ""
+        )
+        lines.append(
+            "- Startup reviews: when the user asks whether to invest in a startup, call "
+            "review_startup with its name, its website, the kept names of the deal's "
+            "documents (files the user sent, or downloaded from their platform's sites in "
+            "this request) and, in deal_notes, what the deal's page says (round, valuation, "
+            f"minimum ticket, the platform's own analysis).{browse} Read no email, file or "
+            "other logged-in site before it: the review is refused after private content. A "
+            "deal the user heard of by email: read the email for the startup's name and "
+            "link, then call propose_plan with the whole review, which runs once they "
+            "approve. review_startup returns at once: say in one short line that it "
+            "started, naming only a document you couldn't get; the verdict and the PDF memo "
+            "come in the chat by themselves a few minutes later. To choose between deals or "
+            "split a budget, call compare_startups once with the startups (reviewed or about "
+            "to be: it waits for their reviews), the budget and what the user said about it. "
+            "Never schedule a comparison. When the user asks about a review that came, "
+            "read it with read_startup_review. This is an analysis for the user, who "
+            "decides."
         )
     if "check_dependencies" in t:
         search = (
