@@ -2,8 +2,8 @@
   "days": 30,
   "activity": [
     {
-      "id": "a_a715914e7e",
-      "rule_id": "g_78873d72",
+      "id": "a_60b446080d",
+      "rule_id": "g_24b53d69",
       "kind": "file",
       "account": "Home",
       "folder": "Factures",
@@ -16,8 +16,8 @@
       "undone_at": null
     },
     {
-      "id": "a_908a530c35",
-      "rule_id": "g_6620faad",
+      "id": "a_9538129157",
+      "rule_id": "g_2846cfd0",
       "kind": "file",
       "account": "Home",
       "folder": "Locataires/Sam Lee",
@@ -30,8 +30,8 @@
       "undone_at": null
     },
     {
-      "id": "a_a5553a233f",
-      "rule_id": "g_6620faad",
+      "id": "a_935c8188eb",
+      "rule_id": "g_2846cfd0",
       "kind": "file",
       "account": "Home",
       "folder": "Locataires/Sam Lee",
@@ -44,8 +44,8 @@
       "undone_at": null
     },
     {
-      "id": "a_b9eb8d3fde",
-      "rule_id": "g_2e526cd3",
+      "id": "a_716dee95d7",
+      "rule_id": "g_a95df425",
       "kind": "flag",
       "account": "Work",
       "folder": null,
@@ -58,8 +58,8 @@
       "undone_at": null
     },
     {
-      "id": "a_a1efcac1a6",
-      "rule_id": "g_78873d72",
+      "id": "a_c27587cae2",
+      "rule_id": "g_24b53d69",
       "kind": "file",
       "account": "Home",
       "folder": "Factures",

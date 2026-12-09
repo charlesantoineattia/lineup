@@ -25,19 +25,17 @@ import imaplib
 import re
 import threading
 import time
-from collections.abc import Awaitable, Callable, Iterable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
-from email.policy import compat32
 from email.policy import default as default_policy
 from email.utils import formatdate, getaddresses, parsedate_to_datetime
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING, Any, Protocol
 from zoneinfo import ZoneInfo
 
-from lineup_agent.autonomy import address_part
 from lineup_agent.config import MailAccount
 from lineup_agent.conversations import Attachment, safe_filename
 from lineup_agent.i18n import strings
@@ -568,145 +566,6 @@ def _message_ids(imap: imaplib.IMAP4, uids: list[str]) -> dict[str, str]:
     return found
 
 
-def _domain_aligned(domain: str, signer: str) -> bool:
-    """DMARC's relaxed alignment, read simply: one domain is the other or under it."""
-    signer = signer.strip().strip(".").casefold()
-    return "." in signer and (
-        domain == signer or domain.endswith("." + signer) or signer.endswith("." + domain)
-    )
-
-
-# The exact authserv-ids a provider writes its Authentication-Results under, by its IMAP
-# host. iCloud writes one header per check. Outlook / Microsoft 365 writes none (its header
-# has no authserv-id), so it can't vouch; any provider not listed needs auth_servers.
-_AUTH_SERVERS = {
-    "imap.mail.me.com": ("dmarc.icloud.com", "dkim-verifier.icloud.com"),
-    "imap.gmail.com": ("mx.google.com",),
-    "imap.googlemail.com": ("mx.google.com",),
-}
-
-
-def trusted_auth_servers(host: str, given: Iterable[str] = ()) -> tuple[str, ...]:
-    """Whose Authentication-Results count for an account, matched exactly: the ones it
-    names, else its provider's from the table. An unknown provider: none, so no sender is
-    ever taken as authenticated there and a sender's rule never applies."""
-    named = tuple(s.strip().casefold() for s in given if s.strip())
-    return named or _AUTH_SERVERS.get(host.strip().strip(".").casefold(), ())
-
-
-def _segments(text: str) -> list[list[str]]:
-    """RFC 8601's header value as its ";"-separated parts, each a list of words: comments
-    (nested, with escapes) dropped, a quoted string kept whole inside its word, so neither
-    a ";" nor a "dmarc=pass" written in one starts a result of its own."""
-    segments: list[list[str]] = [[]]
-    word: list[str] = []
-    depth, quoted, i = 0, False, 0
-
-    def end_word() -> None:
-        if word:
-            segments[-1].append("".join(word))
-            word.clear()
-
-    while i < len(text):
-        c = text[i]
-        if c == "\\" and (quoted or depth):
-            if quoted and i + 1 < len(text):
-                word.append(text[i + 1])
-            i += 2
-            continue
-        if quoted:
-            if c == '"':
-                quoted = False
-            else:
-                word.append(c)
-        elif depth:
-            depth += 1 if c == "(" else -1 if c == ")" else 0
-        elif c == "(":
-            end_word()
-            depth = 1
-        elif c == '"':
-            quoted = True
-        elif c == ";":
-            end_word()
-            segments.append([])
-        elif c.isspace():
-            end_word()
-        else:
-            word.append(c)
-        i += 1
-    end_word()
-    return segments
-
-
-def _raw(value: Any) -> str | None:
-    """A header's value as received, unfolded; None when it holds an RFC 2047 encoded word
-    or anything but printable ASCII, which no authentication result needs."""
-    text = re.sub(r"\r?\n(?=[ \t])", "", str(value))
-    return None if "=?" in text or not text.isascii() or not text.isprintable() else text
-
-
-def _results(value: str) -> tuple[str, list[list[str]]]:
-    """An Authentication-Results value read: its authserv-id, lower case, and its
-    results, each as its words ("dkim=pass", "header.d=example.com")."""
-    head, *parts = _segments(value)
-    return (head[0].casefold() if head else ""), parts
-
-
-_ADDRESS = re.compile(r"[^@\s\"'<>(),;:\\]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+")
-
-
-def authenticated_sender(message: Any, trusted: Iterable[str] = ()) -> str:
-    """The From address, lower case, only when the user's provider vouched for it. Read on
-    the raw headers (``message`` parsed as compat32, no RFC 2047 decoding): exactly one From
-    header holding one plain address, and, in the block of Authentication-Results the
-    provider puts on top, dmarc=pass for that domain or dkim=pass for a signing domain
-    aligned with it. That block is walked from the top and ends at the first header that
-    isn't of a ``trusted`` authserv-id (exact match), repeats one, or can't be read. A sender
-    can write such headers too, under any id, but only below the provider's: none of them is
-    read. "" otherwise, or with nothing trusted:
-    a rule for a sender then never applies to that email, which waits for the user."""
-    froms = message.get_all("from") or []
-    raw_from = _raw(froms[0]) if len(froms) == 1 else None
-    pairs = getaddresses([raw_from]) if raw_from else []
-    if len(pairs) != 1:
-        return ""
-    address = pairs[0][1].strip().casefold()
-    if not _ADDRESS.fullmatch(address):
-        return ""
-    domain = address.rpartition("@")[2]
-    trusted = tuple(t.strip().casefold() for t in trusted)
-    used: set[str] = set()
-    for header in message.get_all("authentication-results") or []:
-        value = _raw(header)
-        if value is None:
-            break
-        server, parts = _results(value)
-        # The provider writes each of its ids once: a repeat is already below its block.
-        if server not in trusted or server in used:
-            break
-        used.add(server)
-        if _vouches(parts, domain):
-            return address
-    return ""
-
-
-def _vouches(parts: list[list[str]], domain: str) -> bool:
-    """dmarc=pass for the From's domain, or dkim=pass signed by a domain aligned with it."""
-    for words in parts:
-        if not words or "=" not in words[0]:
-            continue
-        method, _, outcome = words[0].casefold().partition("=")
-        method = method.partition("/")[0]
-        props = dict(w.casefold().split("=", 1) for w in words[1:] if "=" in w)
-        if outcome != "pass":
-            continue
-        if method == "dmarc" and props.get("header.from") == domain:
-            return True
-        if method == "dkim" and _domain_aligned(domain, props.get("header.d", "")):
-            return True
-    return False
-
-
 class ImapMailbox:
     def __init__(self, account: MailAccount) -> None:
         self.name = account.name
@@ -1129,15 +988,14 @@ class ImapMailbox:
         return await self._run(self._filed, per_folder)
 
     async def envelope(self, uid: str) -> dict[str, str]:
-        """The email's subject, who sent it as shown, its Message-ID, and ``sender``: the
-        From address only when the user's provider authenticated it
-        (``authenticated_sender``), else "". One write reads it several times within a
-        second (its line for the user, its pattern, its activity): kept a minute."""
+        """The email's subject, who sent it as shown, and its Message-ID. One write reads it
+        several times within a second (its line for the user, its activity): kept a
+        minute."""
         split_id(uid, self._account.mailbox)
         cached = self._envelopes.get(uid)
         if cached is not None and time.monotonic() - cached[0] < _ENVELOPE_SECONDS:
             return cached[1]
-        part = "BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID AUTHENTICATION-RESULTS)]"
+        part = "BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID)]"
         raw = await self._run(self._fetch_one, uid, part)
         if raw is None:
             raise ToolError("No email with this id: it may have been moved or deleted.")
@@ -1145,12 +1003,6 @@ class ImapMailbox:
         found = {
             "subject": _shown(message["subject"], "(no subject)"),
             "from": _shown(message["from"], "?"),
-            "sender": authenticated_sender(
-                email.message_from_bytes(raw, policy=compat32),
-                trusted_auth_servers(
-                    self._account.host, getattr(self._account, "auth_servers", ())
-                ),
-            ),
             "message_id": str(message["message-id"] or "").strip(),
         }
         if len(self._envelopes) >= _MAX_ENVELOPES:
@@ -1598,24 +1450,14 @@ def build_draft_tools(mailboxes: list[ImapMailbox], language: str = "en") -> lis
         )
 
     async def move_pattern(args: dict[str, Any]) -> dict[str, str]:
-        """The folder and accounts, and the sender the code reads from the email itself: a
-        rule for one sender's emails covers only theirs (autonomy.py)."""
-        source = account(args.get("account"))
-        pattern = {
-            "account": source.name,
+        """The folder and accounts. Never the sender: an email's From can be forged, so a
+        rule for one sender (autonomy.py) never covers a call and such an email is always
+        proposed for the user's tap; only a rule for the whole folder files by itself."""
+        return {
+            "account": account(args.get("account")).name,
             "folder": str(args.get("folder") or ""),
             "to_account": move_target(args).name,
         }
-        try:
-            sender = (await source.envelope(str(args.get("id") or "")))["sender"]
-        except ToolError:
-            sender = ""
-        # An address a rule could not hold leaves the pattern as for every other email.
-        if address_part("sender", sender) and (
-            domain := address_part("domain", sender[sender.rfind("@") + 1 :])
-        ):
-            pattern.update(sender=sender, domain=domain)
-        return pattern
 
     async def flag_pattern(args: dict[str, Any]) -> dict[str, str]:
         return {"account": account(args.get("account")).name}

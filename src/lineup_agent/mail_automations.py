@@ -94,6 +94,9 @@ class MailAutomations:
             "sender": pattern.get("sender"),
             "domain": pattern.get("domain"),
             "rule": rule_sentence(grant["tool"], pattern, s),
+            # A sender's rule never files by itself for now (tools/mail.move_pattern): each
+            # of its emails is proposed for one tap.
+            "proposes": bool(pattern.get("sender") or pattern.get("domain")),
             "enabled": grant.get("enabled", True) is not False,
             "source": grant.get("source") or "vote",
             "created_at": grant.get("created"),

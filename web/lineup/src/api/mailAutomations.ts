@@ -19,6 +19,8 @@ export interface MailRule {
   sender: string | null;
   domain: string | null;
   rule: string;
+  /** A sender's or domain's rule: each email is still proposed for one tap (absent before). */
+  proposes?: boolean;
   enabled: boolean;
   source: 'vote' | 'message' | 'app';
   created_at: string | null;

@@ -18,7 +18,7 @@ afterEach(() => {
   aboutStore.set({ assistant_name: 'Sam', languages: ['fr', 'en'] });
 });
 
-const [samRule, billsRule, flagRule] = fixtures.mailRules.rules;
+const [samRule, kimRule, billsRule, flagRule] = fixtures.mailRules.rules;
 const [offer] = fixtures.mailRules.offers;
 
 function open(routes: MockRoutes = {}) {
@@ -44,8 +44,12 @@ describe('Mails', () => {
     expect(screen.getByText('Ce que Sam fait seul sur tes mails.')).toBeInTheDocument();
     await screen.findByTestId(`rule-${samRule!.id}`);
 
-    expect(rule(samRule!.id).textContent).toContain('Les mails de sam@example.com sont rangés dans « Locataires/Sam Lee »');
+    expect(rule(samRule!.id).textContent).toContain('Les mails à ranger dans « Locataires/Sam Lee » y vont sans demander');
     expect(rule(samRule!.id).textContent).toContain('6 mails');
+    // A sender's rule never files by itself for now: it says so.
+    expect(within(rule(kimRule!.id)).getByText('Proposé à chaque fois')).toBeInTheDocument();
+    expect(rule(kimRule!.id).textContent).toContain('chacun de ses mails t’est proposé d’un tap');
+    expect(within(rule(samRule!.id)).queryByText('Proposé à chaque fois')).toBeNull();
     expect(rule(samRule!.id).textContent).toContain("Dernier : « Fuite sous l'évier » de Sam Lee <sam@example.com>");
     expect(within(rule(flagRule!.id)).getByText('En pause')).toBeInTheDocument();
     expect(within(rule(flagRule!.id)).getByRole('switch')).not.toBeChecked();

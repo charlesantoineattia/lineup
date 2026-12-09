@@ -28,22 +28,12 @@ Never a draft, a sending, a deletion, a payment, a connector's write, a drive, t
 memory, a task, a home device or a coding job. The list is in the code (`ELIGIBLE` in
 `autonomy.py`) and a test freezes it.
 
-A filing rule may also fix the sender (or the sender's domain): "file the emails from
-sam@example.com in “Tenants/Sam”". The code reads the sender from the email itself, never
-from what the model wrote, and such a rule covers only that sender's emails: narrower than
-a rule for the whole folder, never wider. A From line is easy to forge, so the sender counts
-only when your provider vouched for it: one From header with one plain address, and, in
-the `Authentication-Results` headers your provider puts on top, `dmarc=pass` for that domain
-or `dkim=pass` with a signing domain (`header.d`) aligned with it. Those headers are read as
-received, from the top, while they carry one of your provider's exact names (its
-authserv-ids: Gmail's and iCloud's are known, any other provider needs the account's
-[`auth_servers`](mail-calendar.md)); the first one under another name, a name repeated, or
-an encoded word (`=?`) ends the reading. A sender can write such headers too, under any
-name, but only below your provider's, where nothing is read; comments and quoted strings are
-never read as results. Otherwise the email is treated as from nobody in particular: a
-sender's rule doesn't apply and the filing waits for your tap. With a provider neither known
-nor named (Outlook writes no name at all), no sender's rule ever applies: only rules for a
-whole folder do.
+A filing rule may also name a sender (or the sender's domain): "file the emails from
+sam@example.com in “Tenants/Sam”". For now such a rule never files by itself: an email's
+From line is easy to forge, and so are the headers that would vouch for it, so each of that
+sender's emails is still proposed for one tap, and the Mails screen shows the rule as
+« Proposé à chaque fois ». The rule is kept for when the sender can be verified (a design
+per provider is still to come). Only a rule for a whole folder files by itself.
 
 ## How a rule is made
 

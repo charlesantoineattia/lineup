@@ -1,6 +1,6 @@
 ---
 source: docs/standing-approvals.md
-source-sha256: b6f9eaf8ddb2c1f01d5dc51e9990015ea125c6050e19ad881baa2afd154bd462
+source-sha256: 230dde534d9a83e5a4fe616a1ebcecfd053a6a66644392dd478fe5063a05deee
 ---
 
 # Accords permanents : les écritures que vous approuvez toujours, faites sans demander
@@ -34,24 +34,13 @@ Jamais un brouillon, un envoi, une suppression, un paiement, une écriture d'un 
 un espace de stockage, la mémoire, une tâche, un appareil de la maison ni une tâche de code.
 La liste est dans le code (`ELIGIBLE` dans `autonomy.py`) et un test la fige.
 
-Une règle de classement peut aussi fixer l'expéditeur (ou son domaine) : « ranger les mails
-de sam@example.com dans « Locataires/Sam » ». Le code lit l'expéditeur dans le mail lui-même,
-jamais dans ce que le modèle a écrit, et une telle règle ne couvre que les mails de cet
-expéditeur : plus étroite qu'une règle pour tout le dossier, jamais plus large. Une ligne
-From se falsifie facilement, alors l'expéditeur ne compte que si votre fournisseur s'en est
-porté garant : un seul en-tête From avec une seule adresse simple, et, dans les en-têtes
-`Authentication-Results` que votre fournisseur met en haut, `dmarc=pass` pour ce domaine ou
-`dkim=pass` avec un domaine de signature (`header.d`) aligné avec lui. Ces en-têtes sont lus
-tels que reçus, depuis le haut, tant qu'ils portent l'un des noms exacts de votre
-fournisseur (ses authserv-ids : ceux de Gmail et d'iCloud sont connus, tout autre
-fournisseur demande les [`auth_servers`](mail-calendar.md) du compte) ; le premier sous un
-autre nom, un nom répété ou un mot encodé (`=?`) arrête la lecture. Un expéditeur peut
-écrire de tels en-têtes lui aussi, sous n'importe quel nom, mais seulement sous ceux de
-votre fournisseur, où rien n'est lu ; les commentaires et les chaînes entre guillemets ne
-sont jamais lus comme des résultats. Sinon le mail est traité comme venant de personne en
-particulier : la règle d'un expéditeur ne s'applique pas et le classement attend votre
-geste. Avec un fournisseur ni connu ni nommé (Outlook n'écrit aucun nom), aucune règle
-d'expéditeur ne s'applique jamais : seules les règles pour tout un dossier.
+Une règle de classement peut aussi nommer un expéditeur (ou son domaine) : « ranger les
+mails de sam@example.com dans « Locataires/Sam » ». Pour l'instant, une telle règle ne range
+jamais seule : la ligne From d'un mail se falsifie facilement, tout comme les en-têtes qui
+s'en porteraient garants, alors chaque mail de cet expéditeur vous est encore proposé d'un
+geste, et l'écran Mails montre la règle comme « Proposé à chaque fois ». La règle est gardée
+pour le jour où l'expéditeur pourra être vérifié (une conception propre à chaque
+fournisseur reste à faire). Seule une règle pour tout un dossier range seule.
 
 ## Comment une règle naît
 

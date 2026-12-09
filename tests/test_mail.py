@@ -406,11 +406,7 @@ class FakeServer:
 
 
 def mailbox(name, server):
-    # A provider that writes its Authentication-Results as mx.imap.test.
-    account = MailAccount(
-        name=name, host="imap.test", username="u", password="p", auth_servers=["mx.imap.test"]
-    )
-    box = ImapMailbox(account)
+    box = ImapMailbox(MailAccount(name=name, host="imap.test", username="u", password="p"))
     box._session = lambda timeout=15: nullcontext(server)  # type: ignore[method-assign]
     return box
 

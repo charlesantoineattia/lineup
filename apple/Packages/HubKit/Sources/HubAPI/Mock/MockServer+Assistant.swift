@@ -220,7 +220,8 @@ extension MockServer {
             guard accept else { return .json(MailOfferResult()) }
             let rule = MailRule(
                 id: "g_\(db.nextHex(8))", kind: .file, tool: offer.tool, account: offer.account, folder: offer.folder,
-                toAccount: offer.toAccount, sender: offer.sender, rule: offer.rule, source: .app, createdAt: db.clock.now)
+                toAccount: offer.toAccount, sender: offer.sender, rule: offer.rule, proposes: true, source: .app,
+                createdAt: db.clock.now)
             db.mailRules.rules.insert(rule, at: 0)
             return .json(MailOfferResult(rule: rule))
 

@@ -89,8 +89,6 @@ One JSON list on one line, one object per account:
 | `mailbox` | `INBOX` | The inbox. |
 | `drafts`, `sent`, `trash` | found by itself | The exact folder names, only when the agent picks the wrong ones (see "Special folders"). |
 | `realtime` | `true` | `false` leaves this account out of [new mail as it arrives](#new-mail-as-it-arrives): its mail is then only read by your tasks and when you ask. |
-| `auth_servers` | known providers | The exact names (authserv-ids) your provider writes its `Authentication-Results` headers under (e.g. `["mx.google.com"]`), the only ones trusted to say who sent an email, so that a [rule for a sender](standing-approvals.md) can apply. Empty: Gmail's (`imap.gmail.com`) and iCloud's (`imap.mail.me.com`) are known; with any other provider no sender's rule applies until you name them here, as seen on top of an email you received. |
-
 ### Providers
 
 Use an *app password*: a separate password for one program, that you can revoke
@@ -258,16 +256,17 @@ last step only, from what the model answers about the email, which is someone el
 words: the answer can only name one of your folders or a new sub-folder next to existing
 ones, and it runs only on your tap, exactly as shown. In the chat it is parked like any
 write after a read (`create_email_folder`, then `move_email`): never in a scheduled task,
-at most one per request, and filed at once only under a rule you gave for that sender (see
-below), when the folder comes from your own filing history, the sender was authenticated by
-your provider and the email holds no words aimed at an assistant. Every rule of filing stays: never the trash, the junk, the sent or the drafts,
+at most one per request, and filed at once only under a rule you gave for the whole folder,
+when the folder comes from your own filing history and the email holds no words aimed at an
+assistant. Every rule of filing stays: never the trash, the junk, the sent or the drafts,
 nothing deleted.
 
 **From suggestions to rules.** Accept the same folder for a sender's emails twice (in the
 chat or the app) and the code offers, once: "Always file the emails from sam@example.com
 in “Tenants/Sam”?". Yes makes a [standing approval](standing-approvals.md) for that sender
 only, through the same mechanism and checks as the others; no means it is never offered
-again. The Lineup app's Mails screen lists these rules, what they did in the last 30 days,
+again. For now such a rule still proposes each of that sender's emails for one tap: a From
+can be forged, so it never files by itself ([why](standing-approvals.md)). The Lineup app's Mails screen lists these rules, what they did in the last 30 days,
 and undoes a filing ([standing-approvals.md](standing-approvals.md#the-mails-screen)).
 
 `MAIL_FOLDER_SUGGESTIONS=false` turns it off; with the hub, the Lineup app lists it among

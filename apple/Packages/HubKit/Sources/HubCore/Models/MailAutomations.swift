@@ -44,6 +44,8 @@ public struct MailRule: Codable, Hashable, Identifiable, Sendable {
     public var sender: String?
     public var domain: String?
     public var rule: String
+    /// A sender's or domain's rule: for now each of its emails is still proposed for one tap.
+    public var proposes: Bool
     public var enabled: Bool
     public var source: GrantSource
     public var createdAt: Date?
@@ -53,8 +55,9 @@ public struct MailRule: Codable, Hashable, Identifiable, Sendable {
 
     public init(
         id: String, kind: MailRuleKind, tool: String, account: String, folder: String? = nil, toAccount: String? = nil,
-        sender: String? = nil, domain: String? = nil, rule: String, enabled: Bool = true, source: GrantSource = .app,
-        createdAt: Date? = nil, uses: Int = 0, lastUsedAt: Date? = nil, last: MailRuleLast? = nil
+        sender: String? = nil, domain: String? = nil, rule: String, proposes: Bool = false, enabled: Bool = true,
+        source: GrantSource = .app, createdAt: Date? = nil, uses: Int = 0, lastUsedAt: Date? = nil,
+        last: MailRuleLast? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -65,6 +68,7 @@ public struct MailRule: Codable, Hashable, Identifiable, Sendable {
         self.sender = sender
         self.domain = domain
         self.rule = rule
+        self.proposes = proposes
         self.enabled = enabled
         self.source = source
         self.createdAt = createdAt
@@ -84,6 +88,8 @@ public struct MailRule: Codable, Hashable, Identifiable, Sendable {
         sender = try c.decodeIfPresent(String.self, forKey: .sender)
         domain = try c.decodeIfPresent(String.self, forKey: .domain)
         rule = try c.decodeIfPresent(String.self, forKey: .rule) ?? ""
+        // Absent: read from the rule itself, as the hub decides it.
+        proposes = try c.decodeIfPresent(Bool.self, forKey: .proposes) ?? (sender != nil || domain != nil)
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         source = try c.decodeIfPresent(GrantSource.self, forKey: .source) ?? .unknown
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt)
@@ -93,7 +99,7 @@ public struct MailRule: Codable, Hashable, Identifiable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, tool, account, folder, sender, domain, rule, enabled, source, uses, last
+        case id, kind, tool, account, folder, sender, domain, rule, proposes, enabled, source, uses, last
         case toAccount = "to_account"
         case createdAt = "created_at"
         case lastUsedAt = "last_used_at"

@@ -2782,9 +2782,9 @@ Suggestion = {
   `name`, `account` and `create`.
 - **In the chat** the same suggestion is a card (§20.5) of the reply that showed the email:
   `create_email_folder` then `move_email`; declining the move dismisses the sender too.
-  Under a rule the user gave for that sender (§25) it is filed at once instead, and the
-  reply lists it as done, when the folder comes from the user's own filing history and the
-  email holds no words aimed at an assistant.
+  Under a rule the user gave for the whole folder (§25) it is filed at once instead, and
+  the reply lists it as done, when the folder comes from the user's own filing history and
+  the email holds no words aimed at an assistant. A rule for one sender doesn't file it.
 - **Kept**: who is filed where in `DATA_DIR/mail-folder-index.json` (read again daily), the
   dismissals in `DATA_DIR/mail-folder-suggestions.json`.
 
@@ -2862,6 +2862,8 @@ Rule = {
   "sender": "sam@example.com" | null, // a rule for one sender's emails only
   "domain": "acme.example" | null,   // ... or one domain's
   "rule": "Les mails de sam@example.com sont rangés dans « Tenants/Sam Lee »",
+  "proposes": true,                  // a sender's or domain's rule: proposed each time
+                                     // (absent from a server that predates it)
   "enabled": true,
   "source": "vote" | "message" | "app",
   "created_at": instant,
@@ -2901,17 +2903,13 @@ Action = {
   with the offer's `pattern` would; nothing else creates one, and only the user's tap does.
 - **Where a rule applies** is §17's: a write the request's reads alone would park, never
   after a hostile read, never a filing in a scheduled task. A folder suggestion shown in
-  the chat for a sender with a rule is filed at once, under that rule, only when the folder
-  comes from the user's own filing history (not the model's answer about the email) and the
-  email holds no words aimed at an assistant; otherwise it is a card.
-- **Sender.** A rule's `sender` or `domain` is matched only against a From the user's
-  provider authenticated: one From header with one plain address, and `dmarc=pass` for its
-  domain or `dkim=pass` with an aligned `header.d` in the block of `Authentication-Results`
-  on top whose authserv-ids are the account's trusted ones, matched exactly (`auth_servers`,
-  else Gmail's and iCloud's known ids, else none). The raw headers are read from the top,
-  as RFC 8601 (comments and quoted strings are not results); the block ends at the first
-  other id, a repeated id or an encoded word (`=?`). Any other email is matched as if it
-  had no sender: only a rule for the whole folder can apply to it.
+  the chat is filed at once under a rule for the whole folder only when the folder comes
+  from the user's own filing history (not the model's answer about the email) and the email
+  holds no words aimed at an assistant; otherwise it is a card.
+- **Sender.** A rule with a `sender` or `domain` (`"proposes": true`) never files by itself
+  for now: an email's From can be forged, its `Authentication-Results` too, so the code
+  never matches a move by its sender and each of those emails is proposed for one tap, as
+  without the rule. The rule is kept for when the sender can be verified.
 - **Undo** puts a filed email back where it came from (its inbox, or the user's own folder
   it was in), found again in the folder by the UID the server gave when filing it
   (`COPYUID`, checked against the folder's `UIDVALIDITY` and the email's Message-ID), else

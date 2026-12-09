@@ -6125,6 +6125,64 @@
         }
       }
     },
+    "settings.mails.rule.proposes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposed each time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propuesto cada vez"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposé à chaque fois"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次都会提议"
+          }
+        }
+      }
+    },
+    "settings.mails.rule.proposes.why" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sender can pretend to be someone else: for now each of their emails is proposed to you, one tap."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un remitente puede hacerse pasar por otro: por ahora cada uno de sus correos se te propone, con un toque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un expéditeur peut se faire passer pour un autre : pour l’instant, chacun de ses mails t’est proposé d’un tap."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发件人可能冒充他人：目前其每封邮件都会向你提议，轻点一下即可。"
+          }
+        }
+      }
+    },
     "settings.mails.rule.unused" : {
       "extractionState" : "manual",
       "localizations" : {

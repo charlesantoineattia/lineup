@@ -218,7 +218,9 @@ function RuleRow({
         <p className="t-headline">
           {sentenceCased(rule.rule)}
           {rule.enabled ? null : <span className="capsule mail-rule__paused">{copy.rules.pausedTag}</span>}
+          {rule.proposes ? <span className="capsule mail-rule__paused">{copy.rules.proposesTag}</span> : null}
         </p>
+        {rule.proposes ? <p className="t-footnote t-secondary">{copy.rules.proposesWhy}</p> : null}
         <p className="t-footnote t-secondary">{facts.join(' · ')}</p>
         {rule.last && lastAt ? (
           <p className="t-footnote t-secondary mail-rule__last">

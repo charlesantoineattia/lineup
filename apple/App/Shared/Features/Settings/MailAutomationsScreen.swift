@@ -228,6 +228,15 @@ private struct MailRuleRow: View {
                     .font(.hub.rowTitle)
                     .foregroundStyle(rule.enabled ? .primary : .secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if rule.proposes {
+                    Text(SettingsCopy.string("settings.mails.rule.proposes"))
+                        .font(.hub.rowContext.weight(.semibold))
+                        .foregroundStyle(Color.hub.tint)
+                    Text(SettingsCopy.string("settings.mails.rule.proposes.why"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(Self.created(rule))
                     .font(.hub.rowContext)
                     .foregroundStyle(.secondary)

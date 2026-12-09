@@ -30,10 +30,11 @@ describe('Mail in English', () => {
     });
     renderApp('/mails');
     expect(await screen.findByRole('heading', { level: 1, name: 'Mail' })).toBeInTheDocument();
-    const [sam] = fixtures.mailRulesEn.rules;
+    const [sam, kim] = fixtures.mailRulesEn.rules;
     const row = await screen.findByTestId(`rule-${sam!.id}`);
-    expect(row.textContent).toContain('Emails from sam@example.com are filed in “Locataires/Sam Lee”');
+    expect(row.textContent).toContain('Emails filed in “Locataires/Sam Lee” go there without asking');
     expect(row.textContent).toContain('6 emails');
+    expect(screen.getByTestId(`rule-${kim!.id}`).textContent).toContain('Proposed each time');
     expect(screen.getByRole('button', { name: 'Always' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Activity · 30 days' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Undo' }).length).toBeGreaterThan(0);

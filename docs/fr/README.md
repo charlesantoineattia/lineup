@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: 2afe682088de81cfad27ed4717d78c41a38523ec04683c4a15d39cb6ef51122f
+source-sha256: 89fbd438011d94465909158ff19cf715ba7ef24233e6df89101b73e2c58e19f0
 ---
 
 # Lineup
@@ -228,7 +228,7 @@ Chaque fonction ajoute ses propres règles par-dessus, décrites sur sa page :
 
 | Fonction | En bref |
 |---|---|
-| [Mails et agenda](mail-calendar.md#ce-que-fait-lassistant) | Les dossiers sont ouverts en lecture seule et rien n'est marqué comme lu. L'écriture est éteinte tant que vous ne l'allumez pas ; même alors, aucun mail n'est jamais envoyé ni supprimé. Un dossier suggéré pour un mail ne le range que sur votre geste, exactement comme affiché, ou sous une règle que vous avez donnée pour cet expéditeur (comptée seulement quand votre fournisseur l'a authentifié, jamais pour un mail qui s'adresse à un assistant) ; jamais dans une tâche. |
+| [Mails et agenda](mail-calendar.md#ce-que-fait-lassistant) | Les dossiers sont ouverts en lecture seule et rien n'est marqué comme lu. L'écriture est éteinte tant que vous ne l'allumez pas ; même alors, aucun mail n'est jamais envoyé ni supprimé. Un dossier suggéré pour un mail ne le range que sur votre geste, exactement comme affiché, ou sous une règle que vous avez donnée pour tout le dossier (jamais pour un mail qui s'adresse à un assistant ; une règle pour un expéditeur ne fait que proposer, un From se falsifiant) ; jamais dans une tâche. |
 | [Appareils de la maison](home-devices.md#sécurité) | Une porte ne s'ouvre qu'avec une preuve que vous seul avez (un code d'authentification, des lettres d'une phrase secrète) ou votre oui. Ce que dit l'historique d'une serrure, une caméra, un relevé de balance, ce sont vos données : après les avoir lues, une recherche attend. La box est seulement lue ; les noms qu'elle liste sont du texte d'autrui. Réveiller ou tourner une caméra ne s'exécute jamais dans une tâche, et attend votre accord après une lecture. |
 | [Espaces de stockage](drives.md#ce-que-fait-lassistant) | Lire un fichier rend la demande non sûre, comme un mail. Aucun fichier n'est jamais remplacé ; une suppression demande votre propre message et garde d'abord une copie. Un espace peut être en lecture seule. |
 | [Pages web et enquêtes](web.md) | Après un contenu web, l'agent suit ce que les pages mettent en avant et les adresses simples ; une page qui cache des mots destinés à un assistant met fin à la navigation libre. Une photo ne va en ligne pour une recherche d'image inversée que si c'est vous qui l'avez envoyée, sans ses métadonnées, pour 15 minutes, à une adresse impossible à deviner. Jamais pour identifier une personne privée. |
