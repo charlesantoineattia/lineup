@@ -460,6 +460,9 @@ class Tool:
     # The arguments a standing approval fixes (the folder, the list), as the tool reads them:
     # only on the writes autonomy.ELIGIBLE names, never written by the model.
     pattern: Callable[[dict[str, Any]], Awaitable[dict[str, str]]] | None = None
+    # What the user is shown of the item such a write acts on (an email's subject and
+    # sender), read before it runs and kept in the standing approvals' activity.
+    about: Callable[[dict[str, Any]], Awaitable[dict[str, str]]] | None = None
     # Writes without the flags above (a draft, a parcel note): still a write, which what
     # get_my_location told must not reach.
     keeps: bool = False
@@ -630,7 +633,7 @@ class Standing(Protocol):
 
     def grant_for(self, tool: str, pattern: dict[str, str]) -> dict[str, Any] | None: ...
 
-    def used(self, grant: dict[str, Any]) -> None: ...
+    def used(self, grant: dict[str, Any], done: dict[str, Any] | None = None) -> None: ...
 
     def done_line(self, summary: str, grant: dict[str, Any]) -> str: ...
 
@@ -646,6 +649,9 @@ class ToolRegistry:
         # The user's standing approvals, when set up: a few writes they keep approving run
         # without their go after a read (autonomy.py).
         self.autonomy: Standing | None = None
+        # Told of each write the user approved as shown and that ran (run_proposals): a
+        # folder suggestion accepted counts toward offering its sender's rule.
+        self.on_approved: list[Callable[[Any], None]] = []
         # What runs by itself (a watcher, an alert), on or off as the app started it: set
         # by main's lifespan, read by what_i_can_do (tools/capabilities.py).
         self.watching: dict[str, bool] = {}
@@ -763,7 +769,7 @@ class ToolRegistry:
         finally:
             ctx.approving = False
         if standing is not None:
-            self._ran_standing(*standing, result, ctx)
+            self._ran_standing(args, *standing, result, ctx)
         if granted and isinstance(result, dict) and result.get("job"):
             assert ctx.job_grant is not None
             ctx.job_grant.started.append(
@@ -806,11 +812,12 @@ class ToolRegistry:
 
     async def _standing(
         self, tool: Tool, args: dict[str, Any], ctx: ToolContext
-    ) -> tuple[dict[str, Any], str] | None:
-        """The user's standing approval that runs this write without their go, and the line
-        the reply lists for it: only a write the request's reads alone would park, never
-        after a hostile page or words speaking to an assistant, never what only the user's
-        own message may ask for in a task, and only for the exact pattern granted."""
+    ) -> tuple[dict[str, Any], str, dict[str, str]] | None:
+        """The user's standing approval that runs this write without their go, the line
+        the reply lists for it and what the user is shown of its item: only a write the
+        request's reads alone would park, never after a hostile page or words speaking to an
+        assistant, never what only the user's own message may ask for in a task, and only
+        for the exact pattern granted."""
         if self.autonomy is None or not tool.parks or tool.always_propose:
             return None
         if ctx.hostile_read or ctx.instructions_read:
@@ -824,13 +831,36 @@ class ToolRegistry:
             summary = await tool.summary(args)
         except ToolError:
             return None
-        return grant, summary
+        about: dict[str, str] = {}
+        if tool.about is not None:
+            try:
+                about = await tool.about(args)
+            except Exception:
+                log.info("%s: what it acts on could not be read for the activity", tool.name)
+        return grant, summary, about
 
     def _ran_standing(
-        self, grant: dict[str, Any], summary: str, result: Any, ctx: ToolContext
+        self,
+        args: dict[str, Any],
+        grant: dict[str, Any],
+        summary: str,
+        about: dict[str, str],
+        result: Any,
+        ctx: ToolContext,
     ) -> None:
         assert self.autonomy is not None
-        self.autonomy.used(grant)
+        outcome = {
+            key: value
+            for key, value in (result.items() if isinstance(result, dict) else ())
+            if key != "note" and isinstance(value, str | bool | int)
+        }
+        done = {
+            "args": {k: v for k, v in args.items() if isinstance(v, str)},
+            "about": {k: str(v)[:300] for k, v in about.items()},
+            "result": outcome,
+            "summary": summary,
+        }
+        self.autonomy.used(grant, done)
         # Listed under the reply by the code, so a write done without asking never goes
         # unseen.
         ctx.actions.append({"type": "written", "summary": self.autonomy.done_line(summary, grant)})

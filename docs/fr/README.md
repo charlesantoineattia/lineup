@@ -1,6 +1,6 @@
 ---
 source: README.md
-source-sha256: c6efd2d4f5b9b657306d737e165e03de14e849f3644c12009892ec8174512c87
+source-sha256: 89fbd438011d94465909158ff19cf715ba7ef24233e6df89101b73e2c58e19f0
 ---
 
 # Lineup
@@ -125,13 +125,13 @@ Tout est éteint tant que vous ne l'avez pas configuré, et l'assistant ne conna
 qui est allumé.
 
 <!-- features:start -->
-224 fonctions en 18 catégories, chacune en une ligne ici :
+225 fonctions en 18 catégories, chacune en une ligne ici :
 
 - **Il apprend à vous connaître** (12) : Avec le temps, il apprend comment vous vivez et travaillez, en fait plus avant que vous demandiez et vous demande moins : une pensée chaque matin, des habitudes qu'il vérifie face à ce que vous avez vraiment fait, des idées, de petites tâches qu'il propose de faire seul quand vous dites toujours oui, un portrait de vous que vous lisez puis adoptez ou écartez. Tout reste sur votre ordinateur.<br><img src="../images/features/learns.webp" width="420" alt="Il apprend à vous connaître">
 - **Il se souvient, et vous voyez tout** (14) : Il retient ce que vous lui dites, garde la trace de vos conversations passées et cherche dans vos propres notes avant de dire qu'il ne sait pas. Tout ce qu'il sait tient dans des fichiers que vous pouvez lire et ranger, et dans l'app sous forme de carte.<br><img src="../images/features/memory.webp" width="420" alt="Il se souvient, et vous voyez tout">
 - **Lui parler** (22) : Une discussion dans l'app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home et Alexa, des messages vocaux compris et répondus à voix haute, des notifications push, un point du matin, votre propre client.<br><img src="../images/features/talk.webp" width="420" alt="Lui parler">
 - **L'app Lineup** (21) : iPhone, Mac et web : Aujourd'hui, rappels, passations, tâches de l'assistant, espaces Pro et Perso, widgets, activités en direct, Raccourcis, recherche, notifications, une démo sans serveur. L'app web parle français et anglais ; les apps iPhone et Mac, français pour l'instant.<br><img src="../images/features/app.webp" width="420" alt="L&#x27;app Lineup">
-- **Mails et agenda** (11) : Toute boîte IMAP lue, fouillée, en brouillons et rangée (jamais d'envoi), agendas CalDAV, anniversaires, relances, colis, l'heure de partir.<br><img src="../images/features/mail.webp" width="420" alt="Mails et agenda">
+- **Mails et agenda** (12) : Toute boîte IMAP lue, fouillée, en brouillons et rangée (jamais d'envoi), agendas CalDAV, anniversaires, relances, colis, l'heure de partir.<br><img src="../images/features/mail.webp" width="420" alt="Mails et agenda">
 - **Fichiers et espaces de stockage** (18) : Google Drive, iCloud Drive, OneDrive, Dropbox, votre NAS, S3 et bien d'autres via rclone, fouillés par nom et par contenu ; des PDF écrits, des formulaires remplis, des dessins et des images générées.
 - **Maison et appareils** (18) : Deux voies, seules ou ensemble : Hue, Nuki, Netatmo, PetKit, Devialet, Google TV, Apple TV, caméras Aqara et RTSP, votre box, chacun piloté directement sans box domotique à installer, ou tout ce que pilote votre Home Assistant ; une vérification quand vous partez, et une sentinelle qui alerte et n'agit jamais.<br><img src="../images/features/home.webp" width="420" alt="Maison et appareils">
 - **Voiture** (5) : Son état et sa position, verrouillée ou chauffée sur votre oui, déverrouillée seulement sur preuve, et ce que vous avez laissé ouvert (une Audi pour l'instant).
@@ -146,7 +146,7 @@ qui est allumé.
 - **Sécurité** (11) : Tenu par le code, quoi qu'on dise au modèle : ce qu'il lit ne peut pas le faire agir, chaque écriture est montrée d'abord, mot pour mot, et serrures, suppressions et monde extérieur attendent votre oui.<br><img src="../images/features/security.webp" width="420" alt="Sécurité">
 - **Auto-hébergement** (18) : Un assistant d'installation, n'importe quel modèle ou votre abonnement Claude, Docker partout, Tailscale ou votre propre domaine, les secrets dans Doppler, mises à jour et sauvegardes en une commande.
 
-**[Les 224 fonctions, une ligne chacune](../features.fr.md)**, aussi sur [lineup-agent.tech](https://lineup-agent.tech/fr/features/).
+**[Les 225 fonctions, une ligne chacune](../features.fr.md)**, aussi sur [lineup-agent.tech](https://lineup-agent.tech/fr/features/).
 <!-- features:end -->
 
 L'app native sur l'iPhone et le Mac : [construisez-la vous-même](#lapp-native-lineup)
@@ -228,7 +228,7 @@ Chaque fonction ajoute ses propres règles par-dessus, décrites sur sa page :
 
 | Fonction | En bref |
 |---|---|
-| [Mails et agenda](mail-calendar.md#ce-que-fait-lassistant) | Les dossiers sont ouverts en lecture seule et rien n'est marqué comme lu. L'écriture est éteinte tant que vous ne l'allumez pas ; même alors, aucun mail n'est jamais envoyé ni supprimé. Un dossier suggéré pour un mail ne le range que sur votre geste, exactement comme affiché, jamais sous un accord permanent ni dans une tâche. |
+| [Mails et agenda](mail-calendar.md#ce-que-fait-lassistant) | Les dossiers sont ouverts en lecture seule et rien n'est marqué comme lu. L'écriture est éteinte tant que vous ne l'allumez pas ; même alors, aucun mail n'est jamais envoyé ni supprimé. Un dossier suggéré pour un mail ne le range que sur votre geste, exactement comme affiché, ou sous une règle que vous avez donnée pour tout le dossier (jamais pour un mail qui s'adresse à un assistant ; une règle pour un expéditeur ne fait que proposer, un From se falsifiant) ; jamais dans une tâche. |
 | [Appareils de la maison](home-devices.md#sécurité) | Une porte ne s'ouvre qu'avec une preuve que vous seul avez (un code d'authentification, des lettres d'une phrase secrète) ou votre oui. Ce que dit l'historique d'une serrure, une caméra, un relevé de balance, ce sont vos données : après les avoir lues, une recherche attend. La box est seulement lue ; les noms qu'elle liste sont du texte d'autrui. Réveiller ou tourner une caméra ne s'exécute jamais dans une tâche, et attend votre accord après une lecture. |
 | [Espaces de stockage](drives.md#ce-que-fait-lassistant) | Lire un fichier rend la demande non sûre, comme un mail. Aucun fichier n'est jamais remplacé ; une suppression demande votre propre message et garde d'abord une copie. Un espace peut être en lecture seule. |
 | [Pages web et enquêtes](web.md) | Après un contenu web, l'agent suit ce que les pages mettent en avant et les adresses simples ; une page qui cache des mots destinés à un assistant met fin à la navigation libre. Une photo ne va en ligne pour une recherche d'image inversée que si c'est vous qui l'avez envoyée, sans ses métadonnées, pour 15 minutes, à une adresse impossible à deviner. Jamais pour identifier une personne privée. |
@@ -243,7 +243,7 @@ Chaque fonction ajoute ses propres règles par-dessus, décrites sur sa page :
 | [Navigateur à distance](../browser.md#guards) | Vous tapez vos mots de passe vous-même, dans une page que vous seul atteignez. Les clics ne s'exécutent que dans une demande qui n'a rien lu d'autre que ce même site. Chrome ne peut pas joindre les adresses privées. |
 | [Pont privé](../private-bridge.md#what-the-agent-may-and-may-not-do) | N'écoute que sur l'adresse tailnet de votre ordinateur, et seulement avec un jeton. Le navigateur ne peut demander que les sites que vous avez listés ; seuls passent les outils de navigateur dont les arguments peuvent être vérifiés (pas de scripts, pas de fichiers), et chaque adresse est analysée strictement et refusée hors de ces sites. C'est un connecteur : lire rend la demande non sûre, chaque page ouverte et chaque clic attendent votre oui. |
 | [Tâches et notes](tasks.md#ce-que-lassistant-peut-faire-avec-les-tâches) | Programmées seulement dans une demande propre ou sur votre accord ; seul votre propre message en modifie ou en supprime une. |
-| [Accords permanents](standing-approvals.md#où-une-règle-sapplique) | Éteints par défaut. Seulement ranger un mail ou lui mettre un drapeau, et cocher un rappel, pour exactement le dossier, le compte ou la liste que vous avez autorisés, par votre geste dans la question que pose le code lui-même ou par votre propre message ; jamais après une page ou un texte qui s'adresse à un assistant. |
+| [Accords permanents](standing-approvals.md#où-une-règle-sapplique) | Éteints par défaut. Seulement ranger un mail ou lui mettre un drapeau, et cocher un rappel, pour exactement le dossier, le compte ou la liste que vous avez autorisés (une règle de classement peut aussi être celle d'un expéditeur, lu dans le mail par le code), par votre geste dans la question que pose le code lui-même, par votre propre message ou dans l'app ; jamais après une page ou un texte qui s'adresse à un assistant. L'écran Mails met en pause, supprime et annule, et son annulation ne fait que remettre un mail en place, sans jamais en supprimer. |
 | [Le hub de l'app Lineup](hub.md#ce-quil-na-pas-le-droit-de-faire) | Éteint par défaut. Chaque appareil a son propre jeton, gardé seulement sous forme d'empreinte et révocable ; un code d'appairage vit 10 minutes, une seule fois, et seul votre propre message propre fait que l'agent en crée un, que le modèle ne voit jamais. Les push relayés ne portent aucun texte. Une demande depuis l'app est du texte simple, traité comme votre propre message de discussion ; une note envoyée à une tâche de code porte son périmètre comme une contrainte, et ce qui ressemble à une clé est refusé ou masqué dans chaque note qu'écrit l'app. |
 | [Des passations qui se lancent seules](hub.md#des-passations-qui-se-lancent-seules) | Éteint par défaut. Un ordinateur n'exécute une note que si une clé à laquelle il fait confiance l'a signée : la clé propre au hub, gardée dans `HUB_DIR`, approuvée une fois par ordinateur d'après l'empreinte qu'affiche le serveur. Le hub ne signe à nouveau qu'une note que sa propre signature couvre encore, toujours avec une nouvelle ligne de réponse (chaque tentative s'exécute une fois) ; le périmètre, le dépôt ou la branche d'une exécution ne changent que sur votre accord, jamais parce qu'une note ou un compte rendu le demande. |
 | [Guides](guides.md#ce-que-lassistant-en-fait) | Éteint par défaut. Après la lecture d'une page, d'un mail ou d'un fichier, enregistrer un guide attend votre accord : ce qu'il garde revient plus tard à l'assistant. Les images sont gardées sur le serveur, jamais sous forme d'adresse web. |
@@ -453,7 +453,8 @@ encore été essayé avec le vrai service**, repris des pages des fonctions :
 - **Placements (Trade Republic)** : repris d'un déploiement privé ; depuis ce dépôt, il a
   tourné seulement face à des réponses simulées, jamais avec un vrai compte.
 - **Accords permanents** : la question du code et sa réponse ont été testées seulement face
-  à une discussion simulée.
+  à une discussion simulée ; l'annulation de l'écran Mails seulement face à un serveur IMAP
+  simulé.
 - **Relances** : la surveillance du dossier Envoyés et des boîtes de réception a tourné
   seulement face à des boîtes mail et une discussion simulées.
 - **Suggestions de dossier** : testées seulement face à des boîtes mail simulées et un

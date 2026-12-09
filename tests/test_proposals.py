@@ -412,7 +412,7 @@ class Grants:
     def grant_for(self, tool, pattern):
         return {"id": "g_1"} if pattern == self.granted else None
 
-    def used(self, grant):
+    def used(self, grant, done=None):
         self.uses += 1
 
     def done_line(self, summary, grant):

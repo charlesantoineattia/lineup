@@ -370,6 +370,39 @@ struct MockHubClientTests {
         }
     }
 
+    @Test("Mails: a rule paused and deleted, an offer accepted, an action undone once")
+    func mailAutomations() async throws {
+        let mock = fixedMock()
+        let page = try await mock.send(Routes.MailAutomations.rules())
+        #expect(page.applying && page.rules.count == 4 && page.offers.map(\.id) == ["o_5e2c90ab14f7"])
+        #expect(page.rules.first?.sender == "sam@example.com" && page.rules.first?.last?.subject == "Loyer de novembre")
+        #expect(page.rules.filter { !$0.enabled }.map(\.id) == ["g_9a4d7e01"])
+        #expect(page.rules.last?.kind == .flag)
+
+        let paused = try await mock.send(Routes.MailAutomations.setEnabled("g_3f9a1c2b", false)).rule
+        #expect(!paused.enabled)
+        _ = try await mock.send(Routes.MailAutomations.delete("g_c2d81f6a"))
+        _ = try await mock.send(Routes.MailAutomations.delete("g_c2d81f6a"))
+        await #expect(throws: APIError.notFound) {
+            try await mock.send(Routes.MailAutomations.setEnabled("g_c2d81f6a", true))
+        }
+
+        let made = try await mock.send(Routes.MailAutomations.answer(offer: "o_5e2c90ab14f7", accept: true)).rule
+        #expect(made?.sender == "jo@example.com" && made?.folder == "Locataires/Jo Park")
+        let after = try await mock.send(Routes.MailAutomations.rules())
+        #expect(after.offers.isEmpty && after.rules.count == 4 && after.rules.first?.id == made?.id)
+
+        let activity = try await mock.send(Routes.MailAutomations.activity())
+        #expect(activity.days == 30 && activity.activity.map(\.undoable) == [true, false, true, false])
+        let undone = try await mock.send(Routes.MailAutomations.undo("a_0c4f9e2d1b")).action
+        #expect(undone.isUndone && !undone.undoable)
+        await #expect(throws: APIError.server(status: 409, code: "not_undoable", detail: "This one can't be undone from here.")) {
+            try await mock.send(Routes.MailAutomations.undo("a_0c4f9e2d1b"))
+        }
+        let sent = await mock.recordedRequests().last { $0.path.hasSuffix("/undo") }
+        #expect(sent?.query["lang"] == "fr")
+    }
+
     @Test("Reminders: validation and the If-Match conflict")
     func reminderErrors() async throws {
         let mock = fixedMock()

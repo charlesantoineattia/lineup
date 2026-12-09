@@ -37,6 +37,10 @@ export function persoApi(fixture) {
       body: MEAL_PHOTO,
     }),
     // --- timers and tasks
+    // --- mails: the hub writes its sentences in the language asked
+    'GET /hub/v1/mail/automations/rules': (url) => fixture(url.searchParams.get('lang') === 'en' ? 'mail-rules-en' : 'mail-rules'),
+    'GET /hub/v1/mail/automations/activity': (url) =>
+      fixture(url.searchParams.get('lang') === 'en' ? 'mail-activity-en' : 'mail-activity'),
   };
 }
 
@@ -146,6 +150,10 @@ export const PERSO_SCREENS = [
       await page.getByRole('button', { name: /Faites/ }).click();
     },
   },
+  // --- mails
+  { name: 'mails', path: '/lineup/mails', narrow: true },
+  { name: 'mails-end', path: '/lineup/mails', scrollToEnd: true, narrow: true },
+  { name: 'mails-delete', path: '/lineup/mails', act: (page) => page.getByRole('button', { name: 'Supprimer' }).first().click() },
   { name: 'today-perso', path: '/lineup/today', init: (now) => window.localStorage.setItem('lineup.scope', 'perso'), narrow: true },
   {
     name: 'today-perso-timer',

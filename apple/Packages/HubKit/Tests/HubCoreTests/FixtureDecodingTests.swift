@@ -33,6 +33,11 @@ nonisolated(unsafe) private let models: [String: any Codable.Type] = [
     "autonomy": AutonomyOverview.self,
     "autonomy-settings": AutonomySettings.self,
     "autonomy-grant": GrantResponse.self,
+    // Written by hand from the Mails screen of docs/hub-api.md §25 (hub_mail_automations.py).
+    "mail-automations-rules": MailRulesPage.self,
+    "mail-automations-activity": MailActivityPage.self,
+    "mail-automations-rule": MailRuleResponse.self,
+    "mail-automations-undone": MailActionResponse.self,
     // Written by hand from the portrait and the dreams of docs/hub-api.md §21, §22
     // (hub_portrait.py, hub_dreams.py).
     "portrait": PortraitPage.self,
@@ -244,7 +249,16 @@ private let nullable: [String: Set<String>] = [
     "device": ["machine", "app_version", "last_seen_at", "revoked_at", "label", "connection", "ip", "first_seen", "last_seen"],
     "followups": ["name", "sent_at", "account", "due", "asked_at", "closed_at"],
     "followup": ["name", "sent_at", "account", "due", "asked_at", "closed_at"],
-    "rules": ["missing", "last_check", "last_error"],
+    // The sentinel's rules (§16) and the Mails screen's (§25).
+    "rules": [
+        "missing", "last_check", "last_error",
+        "folder", "to_account", "sender", "domain", "created_at", "last_used_at", "last",
+    ],
+    "rule": ["folder", "to_account", "sender", "domain", "created_at", "last_used_at", "last"],
+    "last": ["at"],
+    "offers": ["sender"],
+    "activity": ["rule_id", "folder", "to_account", "at", "undone_at"],
+    "action": ["rule_id", "folder", "to_account", "at", "undone_at"],
     "grants": ["created_at", "last_used_at"],
     "grant": ["created_at", "last_used_at"],
     "counting": ["last_at"],

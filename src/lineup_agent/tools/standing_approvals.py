@@ -29,8 +29,9 @@ def build_standing_approval_tools(autonomy: Autonomy | None, language: str = "en
         if pattern is None:
             kinds = {name: list(spec.keys) for name, spec in ELIGIBLE.items()}
             raise ToolError(
-                f"Only these writes, each with exactly these pattern keys: {kinds}. Account, "
-                "folder and list names as list_email_folders and get_reminders give them."
+                f"Only these writes, each with exactly these pattern keys: {kinds} (move_email "
+                "may add sender, one address, or domain). Account, folder and list names as "
+                "list_email_folders and get_reminders give them."
             )
         return tool, pattern
 
@@ -106,8 +107,9 @@ def build_standing_approval_tools(autonomy: Autonomy | None, language: str = "en
             description=(
                 "Only when the user asks it in their own words: let you do one kind of write "
                 f"without asking, even after reading an email. Only these: {kinds}; the "
-                "pattern fixes what stays the same (move_email: account, folder, to_account; "
-                "flag_email: account; complete_reminder: list). It always waits for their "
+                "pattern fixes what stays the same (move_email: account, folder, to_account, "
+                "and sender or domain for one sender's emails only; flag_email: account; "
+                "complete_reminder: list). It always waits for their "
                 "go. The code asks them by itself after a few approvals, so never suggest it."
             ),
             input_schema={

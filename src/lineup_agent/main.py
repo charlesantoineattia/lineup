@@ -111,6 +111,7 @@ from lineup_agent.hub_location import HubLocation, home_name, open_location
 from lineup_agent.hub_location import router as hub_location_router
 from lineup_agent.hub_lost_phone import LostPhoneWatch
 from lineup_agent.hub_mail import router as hub_mail_router
+from lineup_agent.hub_mail_automations import router as hub_mail_automations_router
 from lineup_agent.hub_meals import router as hub_meals_router
 from lineup_agent.hub_notes import router as hub_notes_router
 from lineup_agent.hub_overview import router as hub_overview_router
@@ -160,6 +161,7 @@ from lineup_agent.llm import (
     build_llm_client,
 )
 from lineup_agent.loop_watchdog import LoopWatchdog
+from lineup_agent.mail_automations import MailAutomations
 from lineup_agent.mail_folders import FolderSuggestions
 from lineup_agent.mail_watch import Arrival, MailTold, MailWatch, new_mail_request
 from lineup_agent.main_channels import MainChats, MainReports, open_main_chats
@@ -703,12 +705,17 @@ def build_registry(
     registry.mail_told = MailTold(Path(settings.data_dir) / "mail-told.json") if mailboxes else None
     writable = [m for m in mailboxes if m.writable]
     registry.folder_suggestions = build_folder_suggestions(settings, writable, llm)
+    registry.mail_automations = None
     suggest = None
     if (suggestions := registry.folder_suggestions) is not None:
         registry.jobs.append(suggestions.keep_index)
 
-        async def suggest(account: str, uid: str, ctx: ToolContext) -> str:
-            return await suggestions.in_chat(account, uid, ctx, registry.get)
+        registry.on_approved.append(suggestions.approved)
+
+        async def suggest(account: str, uid: str, ctx: ToolContext, read: dict) -> str:
+            return await suggestions.in_chat(
+                account, uid, ctx, registry.get, registry.run, read=read
+            )
 
     registry.extend(build_email_tools(mailboxes, settings.timezone, registry.mail_told, suggest))
     registry.extend(build_draft_tools(writable, settings.language))
@@ -914,6 +921,12 @@ def build_registry(
         )
         registry.autonomy = autonomy
         registry.extend(build_standing_approval_tools(autonomy, settings.language))
+        if (suggestions := registry.folder_suggestions) is not None:
+            # A sender's suggestion accepted twice offers its rule (mail_folders.py).
+            suggestions.autonomy = autonomy
+        if writable:
+            # The Lineup app's Mails screen: the mail rules and what they did.
+            registry.mail_automations = MailAutomations(autonomy, list(writable))
     # Workouts, recipes and guides followed in Lineup (docs/guides.md); the hub serves the
     # same store (hub_guides.py).
     registry.guides = None
@@ -2610,6 +2623,7 @@ def start_hub(
     app.state.sentinel = getattr(registry, "sentinel", None)
     app.state.reachable_repos = getattr(registry, "reachable_repos", None)
     app.state.folder_suggestions = getattr(registry, "folder_suggestions", None)
+    app.state.mail_automations = getattr(registry, "mail_automations", None)
     serve_guides(app, getattr(registry, "guides", None))
     serve_meals(app, getattr(registry, "meals", None))
     # What runs, for GET /hub/v1/about: it lists what of it the user did not turn off
@@ -2623,6 +2637,8 @@ def start_hub(
     }
     if app.state.folder_suggestions is not None:
         features.add("mail_folders")
+    if app.state.mail_automations is not None:
+        features.add("mail_automations")
     if (held := switches(app)) is not None:
         held.live.update(live_switches(app, settings, registry))
     if app.state.hub_cache is not None:
@@ -3536,6 +3552,7 @@ app.include_router(hub_push_router)
 app.include_router(hub_autonomy_router)
 app.include_router(hub_followups_router)
 app.include_router(hub_mail_router)
+app.include_router(hub_mail_automations_router)
 app.include_router(hub_portrait_router)
 app.include_router(hub_dreams_router)
 app.include_router(hub_sentinel_router)

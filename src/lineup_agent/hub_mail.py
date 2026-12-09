@@ -20,6 +20,7 @@ from fastapi import APIRouter, Request, Response
 
 from lineup_agent.hub import ROUTE, AppDevice, HubError, invalid, not_found, read_json, respond
 from lineup_agent.i18n import LANGUAGES
+from lineup_agent.mail_automations import MailAutomations
 from lineup_agent.mail_folders import FolderSuggestions, Suggestion
 from lineup_agent.tools.base import ToolError
 
@@ -32,9 +33,10 @@ _ID = re.compile(r"\A[0-9]{1,12}\Z")
 _TOKEN = re.compile(r"\A[0-9a-f]{16}\Z")
 
 
-def _language(request: Request) -> str:
+def language_of(request: Request) -> str:
     """``?lang=``, else the first of the caller's ``Accept-Language`` the server speaks,
-    else its own: the language of the suggestion's ``label``."""
+    else its own: the language of the suggestion's ``label`` and the Mails screen's
+    sentences."""
     asked = request.query_params.get("lang", "").strip().lower()
     if asked in LANGUAGES:
         return asked
@@ -104,7 +106,7 @@ async def folder_suggestion(
     suggestions = _suggestions(request)
     name = _email(suggestions, account, email_id)
     found = await _current(suggestions, name, email_id)
-    return respond(request, _shown(suggestions, found, _language(request)))
+    return respond(request, _shown(suggestions, found, language_of(request)))
 
 
 @router.post("/mail/{account}/{email_id}/folder-suggestion/accept")
@@ -117,7 +119,11 @@ async def accept_folder_suggestion(
     except ToolError as exc:
         raise HubError(409, "not_filed", str(exc)) from exc
     log.info("Folder suggestion accepted by %s: %s %s", me.id, found.account, found.reason)
-    return respond(request, {"filed": filed})
+    # The second acceptance for this sender and folder offers the rule (mail_automations.py).
+    due = suggestions.accepted(found.account, filed["folder"], filed["account"], found.sender)
+    automations: MailAutomations | None = getattr(request.app.state, "mail_automations", None)
+    offer = automations.offer_json(due, language_of(request)) if due and automations else None
+    return respond(request, {"filed": filed, "offer": offer})
 
 
 @router.post("/mail/{account}/{email_id}/folder-suggestion/dismiss")

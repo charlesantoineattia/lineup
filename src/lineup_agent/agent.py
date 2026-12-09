@@ -11,7 +11,6 @@ import base64
 import json
 import logging
 import time
-import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -32,7 +31,7 @@ from lineup_agent.prompts import PromptConfig, build_system_prompt
 from lineup_agent.tools import ToolContext, ToolError, ToolRegistry
 from lineup_agent.tools.base import JobGrant, WithImage, bare_name, request_context
 from lineup_agent.tools.long_results import PART_CHARS, LongResult, first_part, keep_long
-from lineup_agent.tools.web_pages import INSTRUCTIONS
+from lineup_agent.tools.web_pages import speaks_to_assistant
 
 log = logging.getLogger(__name__)
 
@@ -543,24 +542,8 @@ def _note_instructions(text: str, ctx: ToolContext) -> None:
         decoded: Any = json.loads(text)
     except ValueError:
         decoded = text
-    for leaf in _strings(decoded):
-        # A zero-width character inside a word is dropped, any other unseen one splits.
-        plain = "".join(
-            c if c.isprintable() else "" if unicodedata.category(c) == "Cf" else " " for c in leaf
-        )
-        if INSTRUCTIONS.search(" ".join(plain.split())):
-            ctx.instructions_read = True
-            return
-
-
-def _strings(value: Any) -> list[str]:
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, dict):
-        return [s for k, v in value.items() for s in (*_strings(k), *_strings(v))]
-    if isinstance(value, list):
-        return [s for item in value for s in _strings(item)]
-    return []
+    if speaks_to_assistant(decoded):
+        ctx.instructions_read = True
 
 
 def _text(text: str) -> dict[str, Any]:

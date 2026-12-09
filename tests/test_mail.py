@@ -293,6 +293,11 @@ class FakeServer:
         self.selected = "INBOX"
         self.unseen = set()
         self._uid = 100
+        # Response codes as imaplib keeps them (UIDVALIDITY, COPYUID with UIDPLUS).
+        self.codes = {}
+
+    def response(self, code):
+        return code, self.codes.pop(code, [None])
 
     def _name(self, quoted):
         return decode_folder(quoted.strip('"'))
@@ -314,6 +319,7 @@ class FakeServer:
         if self._name(quoted) not in self.boxes:
             return "NO", [b"no such folder"]
         self.selected = self._name(quoted)
+        self.codes["UIDVALIDITY"] = [b"7"]
         return "OK", [b"1"]
 
     def create(self, quoted):
@@ -389,6 +395,8 @@ class FakeServer:
             return "OK", [(head.encode(), box[args[0]]), b")"]
         if command in {"MOVE", "COPY"}:
             self._add(self._name(args[1]), box[args[0]])
+            if "UIDPLUS" in self.capabilities:
+                self.codes["COPYUID"] = [f"7 {args[0]} {self._uid}".encode()]
             if command == "MOVE":
                 del box[args[0]]
             return "OK", [b""]
@@ -421,7 +429,12 @@ async def test_without_move_only_that_email_leaves_the_inbox_once_copied():
     server = plain(("IMAP4REV1", "UIDPLUS"), inbox={"12": mail(), "13": mail("<b@x>")})
     box = mailbox("Home", server)
 
-    assert await box.move("12", "Café Orders", box) == {"moved_to": "Home/Café Orders"}
+    # Where it landed, as the server's COPYUID says: an undo finds it by UID.
+    assert await box.move("12", "Café Orders", box) == {
+        "moved_to": "Home/Café Orders",
+        "uid": "101",
+        "uidvalidity": "7",
+    }
     commands = [c[0] for c in server.commands]
     assert commands[commands.index("COPY") :] == ["COPY", "STORE", "EXPUNGE"]
     assert ("EXPUNGE", "12") in server.commands

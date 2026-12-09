@@ -1,0 +1,9 @@
+{
+  "days": 30,
+  "activity": [
+    {"id": "a_0c4f9e2d1b", "rule_id": "g_5b2e8d14", "kind": "file", "account": "iCloud", "folder": "Locataires/Sam Lee", "to_account": "iCloud", "subject": "Loyer de novembre", "from": "Sam Lee <sam@example.com>", "done": "Rangé dans « Locataires/Sam Lee »", "at": "2026-11-26T09:12:00Z", "undoable": true, "undone_at": null},
+    {"id": "a_7d21b3e9f0", "rule_id": "g_3f9a1c2b", "kind": "file", "account": "iCloud", "folder": "Factures", "to_account": "iCloud", "subject": "Votre facture électricité", "from": "Énergie <factures@energie.example.com>", "done": "Rangé dans « Factures »", "at": "2026-11-25T17:42:00Z", "undoable": false, "undone_at": "2026-11-25T18:03:00Z"},
+    {"id": "a_3b9e0f6c21", "rule_id": "g_5b2e8d14", "kind": "file", "account": "iCloud", "folder": "Locataires/Sam Lee", "to_account": "iCloud", "subject": "Quittance d’octobre", "from": "Sam Lee <sam@example.com>", "done": "Rangé dans « Locataires/Sam Lee »", "at": "2026-11-21T08:47:00Z", "undoable": true, "undone_at": null},
+    {"id": "a_e81a5c0d47", "rule_id": "g_9a4d7e01", "kind": "file", "account": "Gmail", "folder": "Voyages", "to_account": "iCloud", "subject": "Votre billet Paris – Lyon", "from": "Trains <billets@trains.example.com>", "done": "Copié dans « Voyages » (iCloud)", "at": "2026-11-08T07:30:00Z", "undoable": false, "undone_at": null}
+  ]
+}

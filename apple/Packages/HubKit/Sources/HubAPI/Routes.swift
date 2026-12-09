@@ -723,6 +723,37 @@ extension Routes {
         /// The assistant asks every time again, and never asks about that pattern again.
         public static func revoke(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/autonomy/grants/\(segment(id))") }
     }
+
+    /// The Mails screen (§25): the mail rules, the offers, what they did and its undo. The hub
+    /// writes the sentences (`rule`, `question`, `done`) in the app's language.
+    public enum MailAutomations {
+        private static let language = [QueryItem("lang", "fr")]
+
+        public static func rules() -> Endpoint<MailRulesPage> { .get("/mail/automations/rules", query: language) }
+
+        /// Paused, a rule is kept and applies to nothing.
+        public static func setEnabled(_ id: String, _ enabled: Bool) -> Endpoint<MailRuleResponse> {
+            .send(.patch, "/mail/automations/rules/\(segment(id))", body: MailRuleSwitch(enabled: enabled), query: language)
+        }
+
+        /// Taken back for good: never offered again. `204`, also when it is gone already.
+        public static func delete(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/mail/automations/rules/\(segment(id))") }
+
+        /// Yes makes the sender's rule (the one already there when it was), no declines it for good.
+        public static func answer(offer id: String, accept: Bool, idempotencyKey: String? = nil) -> Endpoint<MailOfferResult> {
+            Endpoint.send(
+                .post, "/mail/automations/offers/\(segment(id))", body: MailOfferAnswer(accept: accept), query: language,
+                creating: true
+            ).reusing(idempotencyKey)
+        }
+
+        public static func activity() -> Endpoint<MailActivityPage> { .get("/mail/automations/activity", query: language) }
+
+        /// The email filed goes back where it came from, the flag comes off; nothing is deleted.
+        public static func undo(_ id: String) -> Endpoint<MailActionResponse> {
+            .send(.post, "/mail/automations/activity/\(segment(id))/undo", body: [String: String](), query: language)
+        }
+    }
 }
 
 // What the assistant learned about the user (§21) and what it thought about at night (§22).

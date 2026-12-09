@@ -49,6 +49,8 @@ struct SettingsRootView: View {
             AssistantHome()
         case .placesHome:
             PlacesSettings(isHome: true)
+        case .mailsHome:
+            MailAutomationsScreen()
         }
     }
 }
@@ -278,7 +280,9 @@ struct SettingsWindow: View {
         case .pairDevice: .devices
         case .outbox: .data
         case .places, .placesHome: .devices
-        case .followUps, .sentinel, .approvals, .portrait, .portraitFacts, .portraitGuesses, .dreams, .assistantCard, .assistantHome: .assistant
+        case .followUps, .sentinel, .approvals, .portrait, .portraitFacts, .portraitGuesses, .dreams, .assistantCard, .assistantHome,
+            .mailsHome:
+            .assistant
         case .root: nil
         }
     }

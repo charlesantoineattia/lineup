@@ -39,18 +39,20 @@ import time
 import unicodedata
 import weakref
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from email.policy import default as default_policy
 from email.utils import getaddresses
 from pathlib import Path
 from typing import Any, Protocol
 
+from lineup_agent.autonomy import Autonomy
 from lineup_agent.conversations import PROPOSAL_DAYS, Proposal
 from lineup_agent.i18n import strings
 from lineup_agent.llm import LLMClient
-from lineup_agent.tools.base import Tool, ToolContext, ToolError, park
+from lineup_agent.tools.base import Tool, ToolContext, ToolError, park, pattern_of
 from lineup_agent.tools.mail import new_folder_name, read_message
+from lineup_agent.tools.web_pages import speaks_to_assistant
 
 log = logging.getLogger(__name__)
 
@@ -463,6 +465,9 @@ class FolderSuggestions:
         # The requests that already got a suggestion: one per request.
         self._asked: weakref.WeakSet[ToolContext] = weakref.WeakSet()
         self._own = {box.address.casefold() for box in mailboxes if box.address}
+        # The standing approvals, when on: a suggestion accepted twice for one sender offers
+        # its rule, and a rule the user gave files the suggested email at once.
+        self.autonomy: Autonomy | None = None
 
     # --- The index ------------------------------------------------------------------------
 
@@ -655,12 +660,67 @@ class FolderSuggestions:
         self._save()
         return {"folder": folder, "account": target.name, "created": created, "result": result}
 
+    def accepted(self, account: str, folder: str, to_account: str, sender: str) -> Any:
+        """A suggestion the user accepted as shown (the app's tap, the chat card): at the
+        second for this sender and folder, the code offers to file that sender's emails
+        there without asking (autonomy.Autonomy.accepted_suggestion). The offer when it is
+        due now."""
+        if self.autonomy is None or not sender:
+            return None
+        rule = {"account": account, "folder": folder, "to_account": to_account, "sender": sender}
+        return self.autonomy.accepted_suggestion(rule)
+
+    def approved(self, proposal: Proposal) -> None:
+        """run_proposals' hook: a suggested move the user approved in the chat."""
+        if proposal.tool != "move_email":
+            return
+        args = proposal.args
+        key = self._key(str(args.get("account") or ""), str(args.get("id") or ""))
+        offered = self._offered.pop(key, None)
+        if offered is None:
+            return
+        self._save()
+        pattern = proposal.pattern or {}
+        if {"account", "folder", "to_account"} <= set(pattern):
+            self.accepted(
+                pattern["account"],
+                pattern["folder"],
+                pattern["to_account"],
+                str(offered.get("sender") or ""),
+            )
+
+    async def _may_file(self, found: Suggestion, move: Tool, ctx: ToolContext, read: Any) -> bool:
+        if self.autonomy is None or read is None or found.reason == "model":
+            return False
+        if ctx.hostile_read or ctx.instructions_read or ctx.locked:
+            return False
+        if speaks_to_assistant(read):
+            # The rest of the request is told as the agent would after this result.
+            ctx.instructions_read = True
+            return False
+        pattern = await pattern_of(move, found.move_args())
+        return pattern is not None and self.autonomy.grant_for("move_email", pattern) is not None
+
     async def in_chat(
-        self, account: str, uid: str, ctx: ToolContext, tool: Callable[[str], Tool | None]
+        self,
+        account: str,
+        uid: str,
+        ctx: ToolContext,
+        tool: Callable[[str], Tool | None],
+        run: Callable[[str, dict[str, Any], ToolContext], Awaitable[Any]] | None = None,
+        read: Any = None,
     ) -> str:
         """For read_email: the suggestion parked for the user's go, as any write after a
         read; at most one per request, never in a scheduled task. The note for the model,
-        or "" when nothing was proposed."""
+        or "" when nothing was proposed.
+
+        Filed at once only when all of these hold (``_may_file``): the registry's ``run`` is
+        given, a standing approval the user gave covers the exact call (the sender read and
+        authenticated by the code), the folder comes from the user's own filing history
+        (never the model's answer about the email), and the email read (``read``, what
+        read_email returns) holds no words aimed at an assistant and nothing hostile was read
+        before. The registry then applies its own checks again; anything else waits for the
+        user's tap."""
         if not self.enabled or ctx.scheduled or not ctx.answerable or ctx in self._asked:
             return ""
         move, create = tool("move_email"), tool("create_email_folder")
@@ -676,7 +736,18 @@ class FolderSuggestions:
             if found.create:
                 assert create is not None
                 await park(create, {"account": found.to_account, "name": found.folder}, ctx)
-            await park(move, found.move_args(), ctx)
+                await park(move, found.move_args(), ctx)
+            elif run is not None and await self._may_file(found, move, ctx, read):
+                ran = await run("move_email", found.move_args(), ctx)
+                if not (isinstance(ran, dict) and ran.get("number")):
+                    self.forget(found.account, found.id)
+                    return (
+                        f'The code filed it in "{found.folder}" ({found.to_account}) under a '
+                        "rule the user gave, listed under your reply: mention it in a few "
+                        "words at most."
+                    )
+            else:
+                await park(move, found.move_args(), ctx)
         except ToolError as exc:
             log.info("Folder suggestions: nothing proposed for %s %s (%s)", account, uid, exc)
             return ""

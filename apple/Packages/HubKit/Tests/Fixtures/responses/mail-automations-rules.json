@@ -1,0 +1,12 @@
+{
+  "applying": true,
+  "rules": [
+    {"id": "g_5b2e8d14", "kind": "file", "tool": "move_email", "account": "iCloud", "folder": "Locataires/Sam Lee", "to_account": "iCloud", "sender": "sam@example.com", "domain": null, "rule": "Les mails de sam@example.com sont rangés dans « Locataires/Sam Lee »", "proposes": true, "enabled": true, "source": "app", "created_at": "2026-11-12T08:20:00Z", "uses": 3, "last_used_at": "2026-11-26T09:12:00Z", "last": {"subject": "Loyer de novembre", "from": "Sam Lee <sam@example.com>", "at": "2026-11-26T09:12:00Z"}},
+    {"id": "g_3f9a1c2b", "kind": "file", "tool": "move_email", "account": "iCloud", "folder": "Factures", "to_account": "iCloud", "sender": null, "domain": null, "rule": "Les mails à ranger dans « Factures » y vont sans demander", "proposes": false, "enabled": true, "source": "vote", "created_at": "2026-11-18T09:14:00Z", "uses": 4, "last_used_at": "2026-11-25T17:42:00Z", "last": {"subject": "Votre facture électricité", "from": "Énergie <factures@energie.example.com>", "at": "2026-11-25T17:42:00Z"}},
+    {"id": "g_9a4d7e01", "kind": "file", "tool": "move_email", "account": "Gmail", "folder": "Voyages", "to_account": "iCloud", "sender": null, "domain": "trains.example.com", "rule": "Les mails de trains.example.com sont rangés dans « Voyages » (Gmail → iCloud)", "proposes": true, "enabled": false, "source": "message", "created_at": "2026-11-02T18:05:00Z", "uses": 1, "last_used_at": "2026-11-08T07:30:00Z", "last": null},
+    {"id": "g_c2d81f6a", "kind": "flag", "tool": "flag_email", "account": "Gmail", "folder": null, "to_account": null, "sender": null, "domain": null, "rule": "Les mails à signaler dans Gmail le sont sans demander", "proposes": false, "enabled": true, "source": "vote", "created_at": "2026-11-20T10:00:00Z", "uses": 0, "last_used_at": null, "last": null}
+  ],
+  "offers": [
+    {"id": "o_5e2c90ab14f7", "tool": "move_email", "pattern": {"account": "iCloud", "folder": "Locataires/Jo Park", "to_account": "iCloud", "sender": "jo@example.com"}, "sender": "jo@example.com", "folder": "Locataires/Jo Park", "account": "iCloud", "to_account": "iCloud", "question": "Toujours ranger les mails de jo@example.com dans « Locataires/Jo Park » ?", "rule": "Les mails de jo@example.com sont rangés dans « Locataires/Jo Park »", "accepted": 2}
+  ]
+}

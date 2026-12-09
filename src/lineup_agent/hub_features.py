@@ -80,6 +80,8 @@ class Feature:
     - ``service``: where a warden runs the optional services (deploy/hostinger.yml,
       service_switches.py), the one this feature needs: the app's switch asks the warden to
       turn it on or off, and the agent starts again with its settings.
+    - ``within``: a screen over another feature's data (the Mails screen over the standing
+      approvals): off whenever that feature is.
     """
 
     name: str
@@ -95,6 +97,7 @@ class Feature:
     runs: Callable[[Settings], bool] | None = None
     off: dict[str, Any] | None = None
     service: str | None = None
+    within: str | None = None
 
     @property
     def set_in(self) -> str:
@@ -374,6 +377,23 @@ FEATURES: tuple[Feature, ...] = (
         ),
         paths=("/mail",),
         requires=lambda s: any(account.write for account in s.mail_accounts),
+    ),
+    Feature(
+        "mail_automations",
+        # A screen over the standing approvals of mail writes: the app may hide it, and it
+        # goes with them when they are turned off.
+        "STANDING_APPROVALS and a mailbox with write access",
+        {"en": "Mail automations", "fr": "Automatismes des mails"},
+        _wizard(
+            "Needs STANDING_APPROVALS and a mailbox with write access",
+            "Il faut STANDING_APPROVALS et une boîte mail en écriture",
+        ),
+        _about(
+            "What the assistant does to your emails by itself, paused or undone in a tap.",
+            "Ce que l'assistant fait seul sur tes mails, mis en pause ou annulé d'un tap.",
+        ),
+        paths=("/mail/automations",),
+        within="autonomy",
     ),
     Feature(
         "sentinel",
@@ -761,6 +781,8 @@ class _State:
             self._assistant_only(feature, held, settings)
             return
         running = feature.name in _running(app)
+        if feature.within is not None and is_off(app, BY_NAME[feature.within]):
+            running = False
         if feature.field is None:
             # Only hidden by the app: ready once the server runs it.
             self.ready = running

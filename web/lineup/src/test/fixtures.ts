@@ -71,6 +71,11 @@ import sentinelDevice from './responses/sentinel-device.json';
 import autonomy from './responses/autonomy.json';
 import autonomyGrant from './responses/autonomy-grant.json';
 import type { Autonomy, StandingGrant } from '../api/autonomy';
+import mailRules from './responses/mail-rules.json';
+import mailRulesEn from './responses/mail-rules-en.json';
+import mailActivity from './responses/mail-activity.json';
+import mailActivityEn from './responses/mail-activity-en.json';
+import type { MailActivity, MailRules } from '../api/mailAutomations';
 import portrait from './responses/portrait.json';
 import dreams from './responses/dreams.json';
 import type { Dreams } from '../api/dreams';
@@ -150,6 +155,11 @@ export const fixtures = {
   sentinelDevice: sentinelDevice as unknown as { device: NetworkDevice },
   autonomy: autonomy as unknown as Autonomy,
   autonomyGrant: autonomyGrant as unknown as { grant: StandingGrant },
+  // Mails (Perso): written by the hub's own code (mail_automations.py), in French and English
+  mailRules: mailRules as unknown as MailRules,
+  mailRulesEn: mailRulesEn as unknown as MailRules,
+  mailActivity: mailActivity as unknown as MailActivity,
+  mailActivityEn: mailActivityEn as unknown as MailActivity,
   // Portrait and Rêves
   portrait: portrait as unknown as Portrait,
   dreams: dreams as unknown as Dreams,

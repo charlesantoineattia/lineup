@@ -1,0 +1,108 @@
+{
+  "applying": true,
+  "rules": [
+    {
+      "id": "g_2846cfd0",
+      "kind": "file",
+      "tool": "move_email",
+      "account": "Home",
+      "folder": "Locataires/Sam Lee",
+      "to_account": "Home",
+      "sender": null,
+      "domain": null,
+      "rule": "Emails filed in “Locataires/Sam Lee” go there without asking",
+      "proposes": false,
+      "enabled": true,
+      "source": "vote",
+      "created_at": "2026-11-02T09:00:00Z",
+      "uses": 6,
+      "last_used_at": "2026-11-26T13:50:00Z",
+      "last": {
+        "subject": "Fuite sous l'évier",
+        "from": "Sam Lee <sam@example.com>",
+        "at": "2026-11-26T13:50:00Z"
+      }
+    },
+    {
+      "id": "g_04a21feb",
+      "kind": "file",
+      "tool": "move_email",
+      "account": "Home",
+      "folder": "Locataires/Kim Ray",
+      "to_account": "Home",
+      "sender": "kim@example.com",
+      "domain": null,
+      "rule": "Emails from kim@example.com are filed in “Locataires/Kim Ray”",
+      "proposes": true,
+      "enabled": true,
+      "source": "app",
+      "created_at": "2026-11-05T12:00:00Z",
+      "uses": 0,
+      "last_used_at": null,
+      "last": null
+    },
+    {
+      "id": "g_24b53d69",
+      "kind": "file",
+      "tool": "move_email",
+      "account": "Home",
+      "folder": "Factures",
+      "to_account": "Home",
+      "sender": null,
+      "domain": null,
+      "rule": "Emails filed in “Factures” go there without asking",
+      "proposes": false,
+      "enabled": true,
+      "source": "app",
+      "created_at": "2026-11-09T18:30:00Z",
+      "uses": 14,
+      "last_used_at": "2026-11-26T14:20:00Z",
+      "last": {
+        "subject": "Facture internet de novembre",
+        "from": "Box <noreply@box.example>",
+        "at": "2026-11-26T14:20:00Z"
+      }
+    },
+    {
+      "id": "g_a95df425",
+      "kind": "flag",
+      "tool": "flag_email",
+      "account": "Work",
+      "folder": null,
+      "to_account": null,
+      "sender": null,
+      "domain": null,
+      "rule": "Emails flagged in Work are flagged without asking",
+      "proposes": false,
+      "enabled": false,
+      "source": "message",
+      "created_at": "2026-11-14T08:00:00Z",
+      "uses": 1,
+      "last_used_at": "2026-11-24T16:40:00Z",
+      "last": {
+        "subject": "Revue du budget 2027",
+        "from": "Jo Park <jo@work.example>",
+        "at": "2026-11-24T16:40:00Z"
+      }
+    }
+  ],
+  "offers": [
+    {
+      "id": "o_6338963f474e",
+      "tool": "move_email",
+      "pattern": {
+        "account": "Home",
+        "to_account": "Home",
+        "folder": "Locataires/Jo Park",
+        "sender": "jo@example.com"
+      },
+      "sender": "jo@example.com",
+      "folder": "Locataires/Jo Park",
+      "account": "Home",
+      "to_account": "Home",
+      "question": "Always file the emails from jo@example.com in “Locataires/Jo Park”?",
+      "rule": "Emails from jo@example.com are filed in “Locataires/Jo Park”",
+      "accepted": 2
+    }
+  ]
+}

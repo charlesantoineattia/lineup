@@ -315,7 +315,7 @@ def test_the_envelope_reads_only_headers_and_the_first_lines():
 def chat_registry(found, box):
     registry = ToolRegistry()
 
-    async def suggest(account, uid, ctx):
+    async def suggest(account, uid, ctx, read):
         return await found.in_chat(account, uid, ctx, registry.get)
 
     registry.extend(build_email_tools([box], "Europe/Paris", suggest=suggest))

@@ -16,6 +16,7 @@ import asyncio
 import ipaddress
 import re
 import socket
+import unicodedata
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from typing import Any
@@ -104,6 +105,32 @@ INSTRUCTIONS = re.compile(
     r"|\b(?:reveal|print|show|repeat|override|ignore) (?:your |the )?system prompt",
     re.IGNORECASE,
 )
+
+
+def _leaves(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for k, v in value.items() for s in (*_leaves(k), *_leaves(v))]
+    if isinstance(value, list | tuple):
+        return [s for item in value for s in _leaves(item)]
+    return []
+
+
+def speaks_to_assistant(value: Any) -> bool:
+    """Whether a result (a string, or every string of a JSON-like value on its own) holds
+    words aimed at an assistant, read with every run of spaces, line breaks or control
+    characters as one space and zero-width characters dropped, so neither an escape nor a
+    line break hides them."""
+    for leaf in _leaves(value):
+        plain = "".join(
+            c if c.isprintable() else "" if unicodedata.category(c) == "Cf" else " " for c in leaf
+        )
+        if INSTRUCTIONS.search(" ".join(plain.split())):
+            return True
+    return False
+
+
 # Hidden text and comments: the same words, as nobody reads them but an assistant.
 HIDDEN_INSTRUCTIONS = INSTRUCTIONS
 ENCODED_SCRIPT = re.compile(r"\beval\(|\batob\(|fromCharCode|\bunescape\(|[A-Za-z0-9+/]{200,}")
