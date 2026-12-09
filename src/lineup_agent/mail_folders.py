@@ -50,8 +50,9 @@ from lineup_agent.autonomy import Autonomy
 from lineup_agent.conversations import PROPOSAL_DAYS, Proposal
 from lineup_agent.i18n import strings
 from lineup_agent.llm import LLMClient
-from lineup_agent.tools.base import Tool, ToolContext, ToolError, park
+from lineup_agent.tools.base import Tool, ToolContext, ToolError, park, pattern_of
 from lineup_agent.tools.mail import new_folder_name, read_message
+from lineup_agent.tools.web_pages import speaks_to_assistant
 
 log = logging.getLogger(__name__)
 
@@ -688,6 +689,18 @@ class FolderSuggestions:
                 str(offered.get("sender") or ""),
             )
 
+    async def _may_file(self, found: Suggestion, move: Tool, ctx: ToolContext, read: Any) -> bool:
+        if self.autonomy is None or read is None or found.reason == "model":
+            return False
+        if ctx.hostile_read or ctx.instructions_read or ctx.locked:
+            return False
+        if speaks_to_assistant(read):
+            # The rest of the request is told as the agent would after this result.
+            ctx.instructions_read = True
+            return False
+        pattern = await pattern_of(move, found.move_args())
+        return pattern is not None and self.autonomy.grant_for("move_email", pattern) is not None
+
     async def in_chat(
         self,
         account: str,
@@ -695,13 +708,19 @@ class FolderSuggestions:
         ctx: ToolContext,
         tool: Callable[[str], Tool | None],
         run: Callable[[str, dict[str, Any], ToolContext], Awaitable[Any]] | None = None,
+        read: Any = None,
     ) -> str:
         """For read_email: the suggestion parked for the user's go, as any write after a
-        read; at most one per request, never in a scheduled task. With ``run`` (the
-        registry's), a suggestion into an existing folder goes through the registry, so a
-        standing approval the user gave for it (their sender's rule) files it at once under
-        the registry's own checks. The note for the model, or "" when nothing was
-        proposed."""
+        read; at most one per request, never in a scheduled task. The note for the model,
+        or "" when nothing was proposed.
+
+        Filed at once only when all of these hold (``_may_file``): the registry's ``run`` is
+        given, a standing approval the user gave covers the exact call (the sender read and
+        authenticated by the code), the folder comes from the user's own filing history
+        (never the model's answer about the email), and the email read (``read``, what
+        read_email returns) holds no words aimed at an assistant and nothing hostile was read
+        before. The registry then applies its own checks again; anything else waits for the
+        user's tap."""
         if not self.enabled or ctx.scheduled or not ctx.answerable or ctx in self._asked:
             return ""
         move, create = tool("move_email"), tool("create_email_folder")
@@ -718,7 +737,7 @@ class FolderSuggestions:
                 assert create is not None
                 await park(create, {"account": found.to_account, "name": found.folder}, ctx)
                 await park(move, found.move_args(), ctx)
-            elif run is not None:
+            elif run is not None and await self._may_file(found, move, ctx, read):
                 ran = await run("move_email", found.move_args(), ctx)
                 if not (isinstance(ran, dict) and ran.get("number")):
                     self.forget(found.account, found.id)

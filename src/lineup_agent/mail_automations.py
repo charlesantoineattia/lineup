@@ -31,7 +31,7 @@ class MailBox(Protocol):
     name: str
 
     async def return_email(
-        self, folder: str, message_id: str, back_to: str = ""
+        self, folder: str, message_id: str, back_to: str = "", uid: str = "", validity: str = ""
     ) -> dict[str, Any]: ...
 
     async def unflag(self, uid: str) -> None: ...
@@ -231,16 +231,19 @@ class MailAutomations:
         if how == "unflag":
             await box.unflag(str(args.get("id") or ""))
         else:
-            folder = _folder_of(entry.get("result") or {}, box.name)
+            result = entry.get("result") or {}
+            folder = _folder_of(result, box.name)
             # The id says where the email was: "UID" in the inbox, "UID@Folder" elsewhere.
             source = str(args.get("id") or "").partition("@")[2]
             message_id = str((entry.get("about") or {}).get("message_id") or "")
+            # Where the server said it filed it (COPYUID), when it said so.
+            at = str(result.get("uid") or ""), str(result.get("uidvalidity") or "")
             try:
-                await box.return_email(folder, message_id, source)
+                await box.return_email(folder, message_id, source, *at)
             except ToolError:
                 if not source:
                     raise
-                await box.return_email(folder, message_id)
+                await box.return_email(folder, message_id, "", *at)
         self.autonomy.undone(entry["id"])
         log.info("Mail automation %s undone", entry["id"])
         return entry

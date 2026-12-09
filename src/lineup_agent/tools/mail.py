@@ -187,9 +187,9 @@ class MailSource(Protocol):
     async def message(self, uid: str) -> dict[str, Any]: ...
 
 
-# A folder proposed for an email the user reads: (account, id, ctx) -> the note for the
-# model, or "" when nothing is proposed.
-Suggest = Callable[[str, str, ToolContext], Awaitable[str]]
+# A folder proposed for an email the user reads: (account, id, ctx, what read_email read)
+# -> the note for the model, or "" when nothing is proposed.
+Suggest = Callable[[str, str, ToolContext, dict[str, Any]], Awaitable[str]]
 
 
 class _TextExtractor(HTMLParser):
@@ -525,6 +525,87 @@ def _message_id(raw: bytes) -> str:
     if not value or not value.isprintable() or any(c in value for c in '"\\'):
         raise ToolError("This email has no usable Message-ID: its copy couldn't be checked.")
     return value
+
+
+def imap_string(value: str) -> str:
+    """A value as one IMAP quoted string: ASCII on one line, its quotes and backslashes
+    escaped; anything else is refused rather than sent."""
+    if not value or not value.isascii() or not value.isprintable():
+        raise ToolError("Not a value that can be sent to the mail server.")
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _response(imap: imaplib.IMAP4, code: str) -> str:
+    """The last value the server gave for a response code (``[UIDVALIDITY 7]``), taken off
+    the connection's list so a later command reads only its own; "" for none."""
+    reader = getattr(imap, "response", None)
+    if reader is None:
+        return ""
+    _, data = reader(code)
+    last = next((d for d in reversed(data or []) if d), b"")
+    return last.decode("ascii", "replace").strip() if isinstance(last, bytes) else str(last)
+
+
+def _copied_uid(imap: imaplib.IMAP4, uid: str) -> dict[str, str]:
+    """Where a COPY or MOVE of ``uid`` landed, from the server's ``[COPYUID validity source
+    destination]`` (UIDPLUS): ``{"uid", "uidvalidity"}``, or nothing when it said none."""
+    parts = _response(imap, "COPYUID").split()
+    if len(parts) == 3 and parts[1] == uid and parts[0].isdigit() and parts[2].isdigit():
+        return {"uid": parts[2], "uidvalidity": parts[0]}
+    return {}
+
+
+def _message_ids(imap: imaplib.IMAP4, uids: list[str]) -> dict[str, str]:
+    """Each UID's Message-ID, read in the folder selected."""
+    if not uids:
+        return {}
+    _, data = imap.uid("FETCH", ",".join(uids).encode(), "(BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)])")
+    found = {}
+    for uid, raw, _seen in fetched_with_flags(data):
+        message = email.message_from_bytes(raw, policy=default_policy)
+        found[uid.decode()] = str(message["message-id"] or "").strip()
+    return found
+
+
+def _domain_aligned(domain: str, signer: str) -> bool:
+    """DMARC's relaxed alignment, read simply: one domain is the other or under it."""
+    signer = signer.strip().strip(".").casefold()
+    return bool(signer) and (
+        domain == signer or domain.endswith("." + signer) or signer.endswith("." + domain)
+    )
+
+
+def authenticated_sender(message: Any) -> str:
+    """The From address, lower case, only when the user's provider vouched for it: exactly
+    one From header holding one address, and the first Authentication-Results header (the
+    one the receiving provider adds on top) saying dmarc=pass for that domain, or dkim=pass
+    for a signing domain aligned with it. "" otherwise: a rule for a sender then never
+    applies to that email, which waits for the user as any other."""
+    froms = message.get_all("from") or []
+    pairs = getaddresses([str(v) for v in froms])
+    if len(froms) != 1 or len(pairs) != 1:
+        return ""
+    address = pairs[0][1].strip().casefold()
+    domain = address.rpartition("@")[2]
+    results = message.get_all("authentication-results") or []
+    if not domain or not results:
+        return ""
+    text = re.sub(r"\([^()]*\)", " ", str(results[0]))
+    for part in text.split(";")[1:]:
+        words = part.split()
+        if not words or "=" not in words[0]:
+            continue
+        method, _, outcome = words[0].casefold().partition("=")
+        props = dict(w.casefold().split("=", 1) for w in words[1:] if "=" in w)
+        if outcome != "pass":
+            continue
+        if method == "dmarc" and props.get("header.from") == domain:
+            return address
+        if method == "dkim":
+            signer = props.get("header.d") or props.get("header.i", "").rpartition("@")[2]
+            if _domain_aligned(domain, signer):
+                return address
+    return ""
 
 
 class ImapMailbox:
@@ -949,24 +1030,23 @@ class ImapMailbox:
         return await self._run(self._filed, per_folder)
 
     async def envelope(self, uid: str) -> dict[str, str]:
-        """The email's subject, who sent it (as shown and their address alone) and its
-        Message-ID. One write reads it several times within a second (its line for the
-        user, its pattern, its activity): kept a minute."""
+        """The email's subject, who sent it as shown, its Message-ID, and ``sender``: the
+        From address only when the user's provider authenticated it
+        (``authenticated_sender``), else "". One write reads it several times within a
+        second (its line for the user, its pattern, its activity): kept a minute."""
         split_id(uid, self._account.mailbox)
         cached = self._envelopes.get(uid)
         if cached is not None and time.monotonic() - cached[0] < _ENVELOPE_SECONDS:
             return cached[1]
-        raw = await self._run(
-            self._fetch_one, uid, "BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID)]"
-        )
+        part = "BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID AUTHENTICATION-RESULTS)]"
+        raw = await self._run(self._fetch_one, uid, part)
         if raw is None:
             raise ToolError("No email with this id: it may have been moved or deleted.")
         message = email.message_from_bytes(raw, policy=default_policy)
-        pairs = getaddresses([str(message["from"] or "")])
         found = {
             "subject": _shown(message["subject"], "(no subject)"),
             "from": _shown(message["from"], "?"),
-            "sender": (pairs[0][1] if pairs else "").strip().casefold(),
+            "sender": authenticated_sender(message),
             "message_id": str(message["message-id"] or "").strip(),
         }
         if len(self._envelopes) >= _MAX_ENVELOPES:
@@ -979,7 +1059,31 @@ class ImapMailbox:
         found = await self.envelope(uid)
         return found["subject"], found["from"]
 
-    def _return(self, folder: str, message_id: str, back_to: str) -> dict[str, Any]:
+    def _filed_uid(self, imap: imaplib.IMAP4, message_id: str, at: str, validity: str) -> str:
+        """The UID of the email filed, in the folder selected: the one the server named when
+        it was filed (COPYUID), checked to still be that email; else the single email whose
+        Message-ID is exactly this one. More than one, or none, is refused."""
+        if at.isdigit() and validity.isdigit() and _response(imap, "UIDVALIDITY") == validity:
+            if _message_ids(imap, [at]).get(at) == message_id:
+                return at
+            raise ToolError("The email filed is no longer in that folder.")
+        # SEARCH HEADER matches a part of the header: each one found is read to compare.
+        found = sorted(
+            (u.decode() for u in search_uids(imap, f"HEADER Message-ID {imap_string(message_id)}")),
+            key=int,
+        )
+        exact = [u for u, value in _message_ids(imap, found).items() if value == message_id]
+        if not exact:
+            raise ToolError("The email is no longer in that folder.")
+        if len(exact) > 1:
+            raise ToolError(
+                "Several emails in that folder carry this Message-ID: put it back by hand."
+            )
+        return exact[0]
+
+    def _return(
+        self, folder: str, message_id: str, back_to: str, at: str = "", validity: str = ""
+    ) -> dict[str, Any]:
         with self._session() as imap:
             capabilities = _capabilities(imap)
             folders = self._list(imap)
@@ -992,11 +1096,9 @@ class ImapMailbox:
                 raise ToolError("This email can't be put back there.")
             if here.is_all or not here.files_mail:
                 raise ToolError("This email isn't in one of the user's own folders.")
+            _response(imap, "UIDVALIDITY")  # only the answer to this SELECT counts
             _select(imap, here.name, readonly=False)
-            found = sorted(search_uids(imap, f'HEADER Message-ID "{message_id}"'), key=int)
-            if not found:
-                raise ToolError("The email is no longer in that folder.")
-            uid = found[-1].decode()
+            uid = self._filed_uid(imap, message_id, at, validity)
             if "MOVE" in capabilities:
                 status, data = imap.uid("MOVE", uid, _quoted(to.name))
             elif "UIDPLUS" in capabilities:
@@ -1010,12 +1112,22 @@ class ImapMailbox:
                 raise imaplib.IMAP4.error(f"cannot move back to {to.name}: {data}")
         return {"moved_to": f"{self.name}/{to.name}"}
 
-    async def return_email(self, folder: str, message_id: str, back_to: str = "") -> dict[str, Any]:
-        """Undo a filing: the email found by its Message-ID in ``folder`` goes back to
-        ``back_to`` (the inbox by default), as move_email would move it; nothing is deleted."""
-        if not message_id or not message_id.isprintable() or any(c in message_id for c in '"\\'):
-            raise ToolError("This email has no usable Message-ID: it can't be found again.")
-        return await self._run(self._return, folder, message_id, back_to or self._account.mailbox)
+    async def return_email(
+        self, folder: str, message_id: str, back_to: str = "", uid: str = "", validity: str = ""
+    ) -> dict[str, Any]:
+        """Undo a filing: the email in ``folder`` goes back to ``back_to`` (the inbox by
+        default), as move_email would move it; nothing is deleted. ``uid`` and ``validity``:
+        where the server said it filed it (COPYUID), else it is found by its exact
+        Message-ID."""
+        try:
+            imap_string(message_id)
+        except ToolError:
+            raise ToolError(
+                "This email has no usable Message-ID: it can't be found again."
+            ) from None
+        return await self._run(
+            self._return, folder, message_id, back_to or self._account.mailbox, uid, validity
+        )
 
     def _store_unflag(self, email: str) -> bool:
         with self._session() as imap:
@@ -1041,14 +1153,16 @@ class ImapMailbox:
                 if status != "OK":
                     raise imaplib.IMAP4.error(f"cannot copy to {folder.name}: {data}")
                 return {"labelled": f"{self.name}/{folder.name}"}
+            _copied_uid(imap, "")  # a code left from an earlier command is not this one's
             if "MOVE" in capabilities:
                 status, data = imap.uid("MOVE", uid, _quoted(folder.name))
                 if status != "OK":
                     raise imaplib.IMAP4.error(f"cannot move to {folder.name}: {data}")
-                return {"moved_to": f"{self.name}/{folder.name}"}
+                return {"moved_to": f"{self.name}/{folder.name}", **_copied_uid(imap, uid)}
             status, data = imap.uid("COPY", uid, _quoted(folder.name))
             if status != "OK":
                 raise imaplib.IMAP4.error(f"cannot copy to {folder.name}: {data}")
+            where = _copied_uid(imap, uid)
             if "UIDPLUS" not in capabilities:
                 # Without UID EXPUNGE, removing the original could also wipe other emails
                 # marked deleted in the inbox: it stays.
@@ -1060,7 +1174,7 @@ class ImapMailbox:
             # once its copy is in the folder.
             imap.uid("STORE", uid, "+FLAGS.SILENT", r"(\Deleted)")
             imap.uid("EXPUNGE", uid)
-            return {"moved_to": f"{self.name}/{folder.name}"}
+            return {"moved_to": f"{self.name}/{folder.name}", **where}
 
     def _take(self, email: str) -> tuple[bytes, str, str]:
         """The whole email, the flags worth keeping and when it was received."""
@@ -1711,7 +1825,7 @@ def build_email_tools(
         message = await source.message(uid)
         kept = [ctx.conversation.keep_file(f).filename for f in message.pop("files", [])]
         result = {**message, "kept_files": kept}
-        if suggest is not None and (note := await suggest(source.name, uid, ctx)):
+        if suggest is not None and (note := await suggest(source.name, uid, ctx, result)):
             result["folder_suggestion"] = note
         return result
 

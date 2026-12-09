@@ -31,7 +31,13 @@ memory, a task, a home device or a coding job. The list is in the code (`ELIGIBL
 A filing rule may also fix the sender (or the sender's domain): "file the emails from
 sam@example.com in “Tenants/Sam”". The code reads the sender from the email itself, never
 from what the model wrote, and such a rule covers only that sender's emails: narrower than
-a rule for the whole folder, never wider.
+a rule for the whole folder, never wider. A From line is easy to forge, so the sender counts
+only when your provider vouched for it: one From header with one address, and the first
+`Authentication-Results` header (the one your provider adds on top) saying `dmarc=pass` for
+that domain or `dkim=pass` for a domain aligned with it. Otherwise the email is treated as
+from nobody in particular: a sender's rule doesn't apply and the filing waits for your tap.
+A provider that adds no `Authentication-Results` of its own would leave the first one to the
+sender: Gmail, iCloud, Outlook and Fastmail add theirs, a small host may not.
 
 ## How a rule is made
 
@@ -68,7 +74,11 @@ A rule never applies:
 - to a write that always waits (a connector's write, a plan).
 
 A folder suggestion the chat shows for an email whose sender has a rule is filed at once,
-under that rule and the same checks, instead of waiting as a card.
+under that rule and the same checks, instead of waiting as a card, only when the folder
+came from your own filing history (never from the model's answer about the email), the
+sender was authenticated as above, and the email itself holds no words aimed at an
+assistant (it is checked before the move, as the agent checks every result after it).
+Anything else waits for your tap.
 
 ## The Mails screen
 
@@ -82,8 +92,9 @@ With a mailbox with write access, the Lineup app (iPhone, iPad, Mac and web) has
 - **Offers**: the sender rules the code offered and you have not answered yet.
 - **Activity**: what was done under a rule in the last 30 days, with the email's subject
   and sender as the chat showed them. **Undo** puts a filed email back where it came from
-  (found again by its Message-ID, moved as `move_email` moves, nothing deleted) or takes a
-  flag off. A copy into another account, or a Gmail label added from All Mail, can't be
+  (by the UID the server gave when it filed it, checked to still be that email; else the one
+  email of the folder whose Message-ID is exactly the same, refused when there are several;
+  moved as `move_email` moves, nothing deleted) or takes a flag off. A copy into another account, or a Gmail label added from All Mail, can't be
   undone from there.
 
 There are no rules for marking an email read or archiving it: the agent has no such

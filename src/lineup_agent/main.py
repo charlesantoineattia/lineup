@@ -712,8 +712,10 @@ def build_registry(
 
         registry.on_approved.append(suggestions.approved)
 
-        async def suggest(account: str, uid: str, ctx: ToolContext) -> str:
-            return await suggestions.in_chat(account, uid, ctx, registry.get, registry.run)
+        async def suggest(account: str, uid: str, ctx: ToolContext, read: dict) -> str:
+            return await suggestions.in_chat(
+                account, uid, ctx, registry.get, registry.run, read=read
+            )
 
     registry.extend(build_email_tools(mailboxes, settings.timezone, registry.mail_told, suggest))
     registry.extend(build_draft_tools(writable, settings.language))

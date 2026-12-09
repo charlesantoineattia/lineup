@@ -2783,7 +2783,8 @@ Suggestion = {
 - **In the chat** the same suggestion is a card (§20.5) of the reply that showed the email:
   `create_email_folder` then `move_email`; declining the move dismisses the sender too.
   Under a rule the user gave for that sender (§25) it is filed at once instead, and the
-  reply lists it as done.
+  reply lists it as done, when the folder comes from the user's own filing history and the
+  email holds no words aimed at an assistant.
 - **Kept**: who is filed where in `DATA_DIR/mail-folder-index.json` (read again daily), the
   dismissals in `DATA_DIR/mail-folder-suggestions.json`.
 
@@ -2900,9 +2901,19 @@ Action = {
   with the offer's `pattern` would; nothing else creates one, and only the user's tap does.
 - **Where a rule applies** is §17's: a write the request's reads alone would park, never
   after a hostile read, never a filing in a scheduled task. A folder suggestion shown in
-  the chat for a sender with a rule is filed at once, under that rule.
+  the chat for a sender with a rule is filed at once, under that rule, only when the folder
+  comes from the user's own filing history (not the model's answer about the email) and the
+  email holds no words aimed at an assistant; otherwise it is a card.
+- **Sender.** A rule's `sender` or `domain` is matched only against a From the user's
+  provider authenticated: one From header with one address, and the first
+  `Authentication-Results` header saying `dmarc=pass` for its domain or `dkim=pass` for an
+  aligned signing domain. Any other email is matched as if it had no sender: only a rule for
+  the whole folder can apply to it.
 - **Undo** puts a filed email back where it came from (its inbox, or the user's own folder
-  it was in), found again in the folder by its Message-ID and moved as `move_email` moves:
+  it was in), found again in the folder by the UID the server gave when filing it
+  (`COPYUID`, checked against the folder's `UIDVALIDITY` and the email's Message-ID), else
+  as the one email whose Message-ID is exactly the same (several: `not_undone`), and moved
+  as `move_email` moves:
   `MOVE`, else copy then remove that one email where the server has `UIDPLUS`; a server
   with neither answers `not_undone`, as it would leave a second copy. A flag comes off.
   Nothing is deleted. The rule stays: pause or delete it to stop it.

@@ -1,6 +1,6 @@
 ---
 source: docs/mail-calendar.md
-source-sha256: c4e385c7d59c5e1b8bd4b318f02da133fd5f10acb103b45dbd925806437e32a5
+source-sha256: a05eb067a73df2f5ffd8a16dc4b68074962688059884fb324f890e89294f028e
 ---
 
 # Mails, agenda et contacts
@@ -291,7 +291,9 @@ dossiers ou un nouveau sous-dossier à côté de ceux qui existent, et elle ne s
 sur votre geste, exactement comme affichée. Dans la discussion, elle attend comme toute
 écriture après une lecture (`create_email_folder`, puis `move_email`) : jamais dans une
 tâche planifiée, au plus une par demande, et rangée tout de suite seulement sous une règle
-que vous avez donnée pour cet expéditeur (voir plus bas). Toutes les règles du classement
+que vous avez donnée pour cet expéditeur (voir plus bas), quand le dossier vient de votre
+propre historique de classement, que votre fournisseur a authentifié l'expéditeur et que le
+mail ne contient aucun mot adressé à un assistant. Toutes les règles du classement
 restent : jamais la corbeille, les indésirables, les envoyés ni les brouillons, rien n'est
 supprimé.
 

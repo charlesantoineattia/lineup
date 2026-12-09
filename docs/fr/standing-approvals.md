@@ -1,6 +1,6 @@
 ---
 source: docs/standing-approvals.md
-source-sha256: 1da76f0c8011b27c075299bb04deefeed475809a14b106327cfe8b0136fd4569
+source-sha256: 319a81e7bf36432c5524217b601b2cc64ac4a6b60fb7e8bf4f5991a895b868ca
 ---
 
 # Accords permanents : les écritures que vous approuvez toujours, faites sans demander
@@ -37,7 +37,15 @@ La liste est dans le code (`ELIGIBLE` dans `autonomy.py`) et un test la fige.
 Une règle de classement peut aussi fixer l'expéditeur (ou son domaine) : « ranger les mails
 de sam@example.com dans « Locataires/Sam » ». Le code lit l'expéditeur dans le mail lui-même,
 jamais dans ce que le modèle a écrit, et une telle règle ne couvre que les mails de cet
-expéditeur : plus étroite qu'une règle pour tout le dossier, jamais plus large.
+expéditeur : plus étroite qu'une règle pour tout le dossier, jamais plus large. Une ligne
+From se falsifie facilement, alors l'expéditeur ne compte que si votre fournisseur s'en est
+porté garant : un seul en-tête From avec une seule adresse, et le premier en-tête
+`Authentication-Results` (celui que votre fournisseur ajoute en haut) qui dit `dmarc=pass`
+pour ce domaine ou `dkim=pass` pour un domaine aligné avec lui. Sinon le mail est traité
+comme venant de personne en particulier : la règle d'un expéditeur ne s'applique pas et le
+classement attend votre geste. Un fournisseur qui n'ajoute pas son propre
+`Authentication-Results` laisserait le premier à l'expéditeur : Gmail, iCloud, Outlook et
+Fastmail ajoutent le leur, un petit hébergeur peut-être pas.
 
 ## Comment une règle naît
 
@@ -78,7 +86,11 @@ après la lecture d'un mail, l'écriture correspondante se fait, et la réponse 
 
 Une suggestion de dossier que la discussion montre pour un mail dont l'expéditeur a une
 règle est rangée tout de suite, sous cette règle et les mêmes contrôles, au lieu d'attendre
-dans une carte.
+dans une carte, seulement quand le dossier vient de votre propre historique de classement
+(jamais de la réponse du modèle sur le mail), que l'expéditeur a été authentifié comme
+ci-dessus, et que le mail lui-même ne contient aucun mot adressé à un assistant (vérifié
+avant le déplacement, comme l'agent vérifie chaque résultat après). Tout le reste attend
+votre geste.
 
 ## L'écran Mails
 
@@ -93,8 +105,10 @@ Avec une boîte mail en écriture, l'app Lineup (iPhone, iPad, Mac et web) a un 
   n'avez pas encore répondu.
 - **Activité** : ce qui a été fait sous une règle ces 30 derniers jours, avec l'objet et
   l'expéditeur du mail tels que la discussion les a montrés. **Annuler** remet un mail
-  rangé là d'où il venait (retrouvé par son Message-ID, déplacé comme le fait `move_email`,
-  rien n'est supprimé) ou retire un drapeau. Une copie dans un autre compte, ou un libellé
+  rangé là d'où il venait (par l'UID que le serveur a donné en le rangeant, vérifié comme
+  étant toujours ce mail ; sinon le seul mail du dossier dont le Message-ID est exactement
+  le même, refusé s'il y en a plusieurs ; déplacé comme le fait `move_email`, rien n'est
+  supprimé) ou retire un drapeau. Une copie dans un autre compte, ou un libellé
   Gmail ajouté depuis Tous les messages, ne s'annule pas de là.
 
 Il n'y a pas de règle pour marquer un mail lu ni pour l'archiver : l'agent n'a pas cette

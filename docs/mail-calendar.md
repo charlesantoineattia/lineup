@@ -258,7 +258,8 @@ words: the answer can only name one of your folders or a new sub-folder next to 
 ones, and it runs only on your tap, exactly as shown. In the chat it is parked like any
 write after a read (`create_email_folder`, then `move_email`): never in a scheduled task,
 at most one per request, and filed at once only under a rule you gave for that sender (see
-below). Every rule of filing stays: never the trash, the junk, the sent or the drafts,
+below), when the folder comes from your own filing history, the sender was authenticated by
+your provider and the email holds no words aimed at an assistant. Every rule of filing stays: never the trash, the junk, the sent or the drafts,
 nothing deleted.
 
 **From suggestions to rules.** Accept the same folder for a sender's emails twice (in the
