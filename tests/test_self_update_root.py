@@ -418,6 +418,7 @@ class FakeDocker:
                     },
                 },
             ),
+            "d" * 64: container("d" * 64, "kb", old, health=False),
             "b" * 64: container("b" * 64, "updater", old, health=False),
             "c" * 64: container("c" * 64, "caddy", old),
         }
@@ -507,9 +508,17 @@ def test_the_updater_recreates_the_three_services_from_the_release(tmp_path):
         "files",
         "warden",
         "agent",
+        "kb",
     ]
-    agent = created[-1]
+    agent, kb = created[2], created[3]
     assert agent["Image"] == f"{IMAGE}:1.4.0"
+    # The knowledge base moves to its own image of the same release.
+    assert kb["Image"] == f"{updater.KB_IMAGE}:1.4.0"
+    pulled = [q for _, p, q, _ in docker.calls if p == "/images/create"]
+    assert pulled == [
+        {"fromImage": IMAGE, "tag": "1.4.0"},
+        {"fromImage": updater.KB_IMAGE, "tag": "1.4.0"},
+    ]
     # What the old image gave is left to the new one; what Compose set is kept.
     assert agent["Env"] == ["DATA_DIR=/app/data"] and "Cmd" not in agent
     assert "Hostname" not in agent and "org.opencontainers.image.version" not in agent["Labels"]
@@ -523,11 +532,14 @@ def test_the_updater_recreates_the_three_services_from_the_release(tmp_path):
         "lineup-agent-1",
         "lineup-caddy-1",
         "lineup-files-1",
+        "lineup-kb-1",
         "lineup-updater-1",
         "lineup-warden-1",
     ]
     assert "b" * 64 in docker.containers and "c" * 64 in docker.containers
     assert ("POST", f"/images/{IMAGE}:1.4.0/tag", {"repo": IMAGE, "tag": "1"}, None) in docker.calls
+    kb_tag = {"repo": updater.KB_IMAGE, "tag": "1"}
+    assert ("POST", f"/images/{updater.KB_IMAGE}:1.4.0/tag", kb_tag, None) in docker.calls
     status = json.loads((tmp_path / "queue" / "status.json").read_text())
     assert status["state"] == "done" and status["from"] == "1.3.0"
 
@@ -538,6 +550,7 @@ def test_an_unhealthy_agent_brings_the_old_containers_back(tmp_path):
     assert names(docker)["lineup-agent-1"] == "a" * 64
     assert names(docker)["lineup-warden-1"] == "e" * 64
     assert names(docker)["lineup-files-1"] == "f" * 64
+    assert names(docker)["lineup-kb-1"] == "d" * 64
     assert not [c for c in docker.containers if c.startswith("9")]
     assert not [p for _, p, _, _ in docker.calls if p.endswith("/tag")]
     assert json.loads((tmp_path / "queue" / "status.json").read_text())["reason"] == "unhealthy"
@@ -551,6 +564,14 @@ def test_a_container_that_cannot_be_made_puts_every_one_back(tmp_path):
     assert names(docker)["lineup-warden-1"] == "e" * 64
     assert names(docker)["lineup-files-1"] == "f" * 64
     assert not [c for c in docker.containers if c.startswith("9")]
+
+
+def test_a_server_without_the_knowledge_base_pulls_only_the_agents_image(tmp_path):
+    docker = FakeDocker()
+    docker.containers.pop("d" * 64)
+    assert run_update(tmp_path, docker) == "done"
+    pulled = [q["fromImage"] for _, p, q, _ in docker.calls if p == "/images/create"]
+    assert pulled == [IMAGE]
 
 
 def test_a_failed_pull_touches_no_container(tmp_path):
@@ -576,6 +597,23 @@ def test_the_updater_goes_forward_in_the_major_only(tmp_path, version):
         ("POST", "/images/create", {"fromImage": "alpine", "tag": "3"}, None),
         ("POST", "/images/create", {"fromImage": IMAGE, "tag": "latest"}, None),
         ("POST", f"/images/{IMAGE}:1.4.0/tag", {"repo": "evil/image", "tag": "1"}, None),
+        ("POST", f"/images/{IMAGE}:1.4.0/tag", {"repo": updater.KB_IMAGE, "tag": "1"}, None),
+        ("POST", "/images/create", {"fromImage": updater.KB_IMAGE, "tag": "latest"}, None),
+        (
+            "POST",
+            "/containers/create",
+            None,
+            {"Image": f"{IMAGE}:1.4.0", "Labels": {"com.docker.compose.service": "kb"}},
+        ),
+        (
+            "POST",
+            "/containers/create",
+            None,
+            {
+                "Image": f"{updater.KB_IMAGE}:1.4.0",
+                "Labels": {"com.docker.compose.service": "agent"},
+            },
+        ),
         ("POST", "/containers/create", None, {"Image": "alpine:3", "Labels": {}}),
         (
             "POST",
@@ -613,6 +651,10 @@ def test_the_updater_goes_forward_in_the_major_only(tmp_path, version):
         "other-image",
         "floating-tag",
         "other-repo-tag",
+        "tag-across-images",
+        "kb-floating-tag",
+        "kb-from-the-agent-image",
+        "agent-from-the-kb-image",
         "other-image-container",
         "other-service",
         "socket",

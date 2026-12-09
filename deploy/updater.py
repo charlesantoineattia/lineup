@@ -7,17 +7,19 @@ to updates is this file, and what it takes in:
   written once the warden checked the agent's ask against the project's published releases
   (deploy/setup_drop.py, UpdateRelay). It holds ``v<MAJOR.MINOR.PATCH>``, read again here.
 - No network (``network_mode: none``): it talks to the Docker socket and nothing else.
-- ``Docker`` allows a short list of calls, checked on every one: pull the project's own image
-  (``IMAGE``) at a release's tag, read this project's containers and images, and stop, rename,
-  create, start, connect and remove containers of this project's ``SERVICES``, created only
-  from that image. No exec, no build, no volume, no other image, no other project.
+- ``Docker`` allows a short list of calls, checked on every one: pull the project's own images
+  (``IMAGES``) at a release's tag, read this project's containers and images, and stop, rename,
+  create, start, connect and remove containers of this project's ``SERVICES``, each created
+  only from its own image at that tag. No exec, no build, no volume, no other image, no other
+  project.
 
-An update: the release's image pulled; ``files``, ``warden`` and ``agent`` each recreated from
-it with their own settings, the old container kept aside under another name; then the agent
-must be healthy within ``--minutes``. If it is, the old containers go and the image is tagged
-with its major version, so that Docker Manager starting the project again keeps it. If not,
-the new containers go and the old ones come back (rolled back). Each step is written in
-``status.json`` beside the request, which the warden copies for the agent.
+An update: the release's images pulled; ``files``, ``warden``, ``agent`` and ``kb`` each
+recreated from theirs with their own settings, the old container kept aside under another
+name; then the agent must be healthy within ``--minutes``. If it is, the old containers go and
+the images are tagged with their major version, so that Docker Manager starting the project
+again keeps them. If not, the new containers go and the old ones come back (rolled back).
+Each step is written in ``status.json`` beside the request, which the warden copies for the
+agent.
 
 The updater itself is not recreated: it changes when the project is deployed again from
 Docker Manager. Standard library only.
@@ -41,8 +43,12 @@ from typing import Any
 from urllib.parse import urlencode
 
 IMAGE = "ghcr.io/robinalexandre/lineup"
-# Recreated in this order (the files the others read first), rolled back in the reverse.
-SERVICES = ("files", "warden", "agent")
+KB_IMAGE = "ghcr.io/robinalexandre/lineup-kb"
+# Each service's image, published for every release under the same tag. Recreated in this
+# order (the files the others read first), rolled back in the reverse.
+IMAGES = {"files": IMAGE, "warden": IMAGE, "agent": IMAGE, "kb": KB_IMAGE}
+SERVICES = tuple(IMAGES)
+_REPOS = "|".join(re.escape(image) for image in sorted(set(IMAGES.values())))
 RELEASE = re.compile(r"v(\d{1,4})\.(\d{1,4})\.(\d{1,4})")
 _ID = r"[0-9a-f]{12,64}"
 _NAME = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}"
@@ -52,7 +58,7 @@ ALLOWED = (
     ("GET", re.compile(rf"/containers/({_ID}|{_NAME})/json")),
     ("GET", re.compile(rf"/images/({_ID}|sha256:{_ID})/json")),
     ("POST", re.compile(r"/images/create")),
-    ("POST", re.compile(rf"/images/{re.escape(IMAGE)}:\d+\.\d+\.\d+/tag")),
+    ("POST", re.compile(rf"/images/({_REPOS}):\d+\.\d+\.\d+/tag")),
     ("POST", re.compile(r"/containers/create")),
     ("POST", re.compile(rf"/containers/{_ID}/(stop|start|rename|wait)")),
     ("POST", re.compile(rf"/networks/({_ID}|{_NAME})/connect")),
@@ -114,19 +120,26 @@ def allowed(method: str, path: str, query: dict[str, str] | None, body: Any) -> 
         raise Refused(f"{method} {path}: not a call the updater makes")
     query = query or {}
     if path == "/images/create":
-        if query.get("fromImage") != IMAGE or not re.fullmatch(
+        if query.get("fromImage") not in IMAGES.values() or not re.fullmatch(
             r"\d+\.\d+\.\d+", query.get("tag", "")
         ):
             raise Refused("a pull of another image than the project's release")
-    if path.endswith("/tag") and (query.get("repo") != IMAGE or not query.get("tag", "").isdigit()):
-        raise Refused("a tag other than the image's major version")
+    if path.endswith("/tag"):
+        repo = query.get("repo", "")
+        if (
+            repo not in IMAGES.values()
+            or not path.startswith(f"/images/{repo}:")
+            or not query.get("tag", "").isdigit()
+        ):
+            raise Refused("a tag other than the image's major version")
     if path == "/containers/create":
-        image = (body or {}).get("Image", "")
-        if not re.fullmatch(rf"{re.escape(IMAGE)}:\d+\.\d+\.\d+", image):
-            raise Refused("a container of another image than the project's release")
         labels = (body or {}).get("Labels") or {}
-        if labels.get("com.docker.compose.service") not in SERVICES:
+        service = labels.get("com.docker.compose.service")
+        if service not in IMAGES:
             raise Refused("a container of another service")
+        image = (body or {}).get("Image", "")
+        if not re.fullmatch(rf"{re.escape(IMAGES[service])}:\d+\.\d+\.\d+", image):
+            raise Refused("a container of another image than its service's release")
         # None of the services it recreates runs privileged or with the socket: a body that
         # would is not one of theirs.
         host = (body or {}).get("HostConfig") or {}
@@ -213,14 +226,14 @@ class Updater:
             raise Refused(f"the running image names no release ({version!r})")
         return version
 
-    def pull(self, version: str) -> None:
+    def pull(self, version: str, repo: str = IMAGE) -> None:
         """The release's image, pulled from the registry the project publishes to."""
         status, events = self.docker.call(
-            "POST", "/images/create", {"fromImage": IMAGE, "tag": version}
+            "POST", "/images/create", {"fromImage": repo, "tag": version}
         )
         events = events if isinstance(events, list) else [events]
         if status != 200 or any(isinstance(e, dict) and e.get("error") for e in events):
-            raise RuntimeError(f"the pull of {version} failed")
+            raise RuntimeError(f"the pull of {repo}:{version} failed")
 
     # --- Recreating ----------------------------------------------------------------------
 
@@ -337,14 +350,16 @@ class Updater:
         if new[0] != now[0] or new <= now:
             raise Refused(f"{version} is not a later release of {now[0]}.x than {current}")
         self.say("fetching", version, current)
+        # Every image first: a release one of them lacks changes nothing.
+        repos = sorted({IMAGES[service] for service in found})
         try:
-            self.pull(version)
+            for repo in repos:
+                self.pull(version, repo)
         except (RuntimeError, OSError, KeyError) as error:
             print(f"updater: {error}", flush=True)
             self.say("failed", version, current, "download")
             return "failed"
         self.say("restarting", version, current)
-        image = f"{IMAGE}:{version}"
         done: list[tuple[str, str, str, str]] = []
         ok = True
         try:
@@ -353,6 +368,7 @@ class Updater:
                     continue
                 info = found[service]
                 name = info["Name"].lstrip("/")
+                image = f"{IMAGES[service]}:{version}"
                 old_id, new_id = self.recreate(info, image, version)
                 done.append((service, name, old_id, new_id))
                 if service == "files" and not self.healthy(service, new_id):
@@ -371,7 +387,8 @@ class Updater:
         if ok:
             for _, _, old_id, _ in done:
                 self.remove(old_id)
-            self.post(f"/images/{IMAGE}:{version}/tag", {"repo": IMAGE, "tag": str(new[0])})
+            for repo in repos:
+                self.post(f"/images/{repo}:{version}/tag", {"repo": repo, "tag": str(new[0])})
             self.say("done", version, current)
             return "done"
         if self.roll_back(done):

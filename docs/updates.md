@@ -97,11 +97,12 @@ ways were weighed:
    - one input: a file of root's, written by the warden after its own checks, holding
      `v` and a version;
    - every Docker call is checked against a short list in `deploy/updater.py`: pull
-     `ghcr.io/robinalexandre/lineup` at a release's tag and nothing else; read this
-     project's containers; stop, rename, create, start and remove the containers of three
-     services (`files`, `warden`, `agent`), created only from that image, never privileged,
-     never with the socket; tag the image with its major version. No exec, no build, no
-     volume, no other image, no other project; the tests freeze the list;
+     `ghcr.io/robinalexandre/lineup` and `ghcr.io/robinalexandre/lineup-kb` at a release's
+     tag and nothing else; read this project's containers; stop, rename, create, start and
+     remove the containers of four services (`files`, `warden`, `agent` from the first
+     image, `kb` from the second), each created only from its own image at that tag, never
+     privileged, never with the socket; tag the images with their major version. No exec,
+     no build, no volume, no other image, no other project; the tests freeze the list;
    - read-only, every capability dropped, `no-new-privileges`.
 
 | Who is hostile | What it can do | What it cannot |
@@ -112,8 +113,7 @@ ways were weighed:
 | The updater, taken over | Anything root can on the server: this is why its input and its calls are kept so narrow | Be reached: it has no network and no port |
 
 The updater itself is not recreated by an update: it changes when the project is deployed
-again from Docker Manager. Neither is the knowledge base's `kb` container, which runs its
-own image (`lineup-kb:1`, kept compatible within the major version like the API).
+again from Docker Manager.
 
 ## Release notes
 

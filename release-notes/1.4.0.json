@@ -1,0 +1,37 @@
+{
+  "version": "1.4.0",
+  "notes": {
+    "en": [
+      "Lineup now speaks Spanish and Chinese too, and the iPhone and Mac app follows your device's language, English included.",
+      "Your knowledge base is kept on your own server, turned on from the start.",
+      "Each new version is offered in your chat with what's new: one tap installs it, and your server goes back by itself if anything fails.",
+      "Your ChatGPT subscription can now run the assistant just like Claude, and each email you read comes with a suggested folder.",
+      "Notifications reach your phone through a free relay, with nothing to set up.",
+      "Faster installs with ready-made images, a clearer features screen, and older apps keep working with newer servers."
+    ],
+    "fr": [
+      "Lineup parle aussi espagnol et chinois, et l’app iPhone et Mac suit la langue de ton appareil, anglais compris.",
+      "Ta base de connaissances est gardée sur ton propre serveur, allumée dès le départ.",
+      "Chaque nouvelle version t’est proposée dans la discussion avec ses nouveautés : un geste l’installe, et ton serveur revient en arrière seul si ça échoue.",
+      "Ton abonnement ChatGPT peut maintenant faire tourner l’assistant comme Claude, et chaque mail que tu lis vient avec un dossier proposé.",
+      "Les notifications arrivent sur ton téléphone par un relais gratuit, sans rien à régler.",
+      "Installations plus rapides avec des images toutes prêtes, un écran des fonctionnalités plus clair, et les anciennes apps marchent avec les nouveaux serveurs."
+    ],
+    "es": [
+      "Lineup ahora habla también español y chino, y la app de iPhone y Mac sigue el idioma de tu dispositivo, inglés incluido.",
+      "Tu base de conocimiento se guarda en tu propio servidor, activada desde el principio.",
+      "Cada nueva versión se te propone en el chat con sus novedades: un toque la instala, y tu servidor vuelve atrás solo si algo falla.",
+      "Tu suscripción de ChatGPT ya puede hacer funcionar el asistente igual que Claude, y cada correo que lees llega con una carpeta sugerida.",
+      "Las notificaciones llegan a tu teléfono por un relé gratuito, sin nada que configurar.",
+      "Instalaciones más rápidas con imágenes ya preparadas, una pantalla de funciones más clara, y las apps antiguas siguen funcionando con los servidores nuevos."
+    ],
+    "zh-Hans": [
+      "Lineup 现在也会说西班牙语和中文，iPhone 和 Mac 应用会跟随设备的语言，包括英语。",
+      "你的知识库保存在你自己的服务器上，默认开启。",
+      "每个新版本都会在聊天中连同更新内容向你提议：轻点一下即可安装，如果出了问题，服务器会自动回到之前的版本。",
+      "现在可以用你的 ChatGPT 订阅来运行助手，和 Claude 一样；你阅读的每封邮件都会附上建议的文件夹。",
+      "通知通过免费中继送达你的手机，无需任何设置。",
+      "预先构建的镜像让安装更快，功能页面更清晰，旧版应用也能继续配合新版服务器使用。"
+    ]
+  }
+}

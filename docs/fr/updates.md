@@ -1,6 +1,6 @@
 ---
 source: docs/updates.md
-source-sha256: 72673c1423f17f4a2bd3f6f4b05e8545389d9db4338571acf474855d8809c471
+source-sha256: 178e097e4d7b3436b737869c33a82b208e1afac4d8bef38b0c6fd646313ef98d
 ---
 
 # Mises à jour : votre serveur se met à jour, quand vous le dites
@@ -110,11 +110,12 @@ Docker sait faire. Deux façons ont été pesées :
    - une seule entrée : un fichier de root, écrit par le warden après ses propres
      vérifications, qui contient `v` et un numéro ;
    - chaque appel à Docker est vérifié sur une courte liste dans `deploy/updater.py` :
-     télécharger `ghcr.io/robinalexandre/lineup` au tag d'une version et rien d'autre ; lire
-     les conteneurs de ce projet ; arrêter, renommer, créer, démarrer et supprimer les
-     conteneurs de trois services (`files`, `warden`, `agent`), créés seulement à partir de
-     cette image, jamais privilégiés, jamais avec le socket ; étiqueter l'image avec sa
-     version majeure. Pas d'exec, pas de build, pas de volume, pas d'autre image, pas
+     télécharger `ghcr.io/robinalexandre/lineup` et `ghcr.io/robinalexandre/lineup-kb` au tag
+     d'une version et rien d'autre ; lire les conteneurs de ce projet ; arrêter, renommer,
+     créer, démarrer et supprimer les conteneurs de quatre services (`files`, `warden`,
+     `agent` depuis la première image, `kb` depuis la seconde), chacun créé seulement à partir
+     de sa propre image à ce tag, jamais privilégiés, jamais avec le socket ; étiqueter les
+     images avec leur version majeure. Pas d'exec, pas de build, pas de volume, pas d'autre image, pas
      d'autre projet ; les tests figent la liste ;
    - en lecture seule, toutes les capacités retirées, `no-new-privileges`.
 
@@ -126,9 +127,7 @@ Docker sait faire. Deux façons ont été pesées :
 | L'updater, piraté | Tout ce que root peut faire sur le serveur : c'est pourquoi son entrée et ses appels sont si étroits | Être atteint : il n'a ni réseau ni port |
 
 L'updater lui-même n'est pas recréé par une mise à jour : il change quand le projet est
-redéployé depuis Docker Manager. Le conteneur `kb` de la base de connaissances non plus : il
-tourne avec sa propre image (`lineup-kb:1`, compatible au sein de la version majeure, comme
-l'API).
+redéployé depuis Docker Manager.
 
 ## Les notes de version
 
