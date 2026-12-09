@@ -724,7 +724,7 @@ extension Routes {
         public static func revoke(_ id: String) -> Endpoint<NoContent> { .send(.delete, "/autonomy/grants/\(segment(id))") }
     }
 
-    /// The Mails screen (§24): the mail rules, the offers, what they did and its undo. The hub
+    /// The Mails screen (§25): the mail rules, the offers, what they did and its undo. The hub
     /// writes the sentences (`rule`, `question`, `done`) in the app's language.
     public enum MailAutomations {
         private static let language = [QueryItem("lang", "fr")]

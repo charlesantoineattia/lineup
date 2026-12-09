@@ -49,7 +49,7 @@ struct MockDatabase: Sendable {
     var sentinel = SentinelOverview(rules: [])
     var networkDevices: [NetworkDevice] = []
     var autonomy = AutonomyOverview(settings: AutonomySettings(enabled: true, threshold: 3))
-    /// The Mails screen (§24): the mail rules, the sender rules offered, and what they did.
+    /// The Mails screen (§25): the mail rules, the sender rules offered, and what they did.
     var mailRules = MailRulesPage()
     var mailActivity = MailActivityPage()
     /// What the assistant learned about the user (§21) and its nights (§22).

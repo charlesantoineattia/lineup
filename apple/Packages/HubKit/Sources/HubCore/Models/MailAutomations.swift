@@ -31,7 +31,7 @@ public struct MailRuleLast: Codable, Hashable, Sendable {
     }
 }
 
-/// A rule of the Mails screen (hub-api.md §24): a standing approval of `move_email` or
+/// A rule of the Mails screen (hub-api.md §25): a standing approval of `move_email` or
 /// `flag_email`. `rule` is the hub's sentence; the folder, account and sender inside it are the
 /// user's, shown as text only.
 public struct MailRule: Codable, Hashable, Identifiable, Sendable {

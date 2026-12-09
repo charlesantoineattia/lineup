@@ -94,7 +94,7 @@ public enum HubFeature: String, CaseIterable, Codable, Hashable, Sendable {
     case chat
     /// Choosing the main chats, where the assistant writes by itself (Réglages › Assistant).
     case mainChannels = "main_channels"
-    /// The Mails screen: the mail rules, the sender rules offered, and what they did (§24).
+    /// The Mails screen: the mail rules, the sender rules offered, and what they did (§25).
     case mailAutomations = "mail_automations"
 
     /// The feature whose list or root a request path reads (`/dev`, `/kb/graph`), or `nil` for

@@ -3,7 +3,7 @@ import HubCore
 import HubDesign
 import SwiftUI
 
-/// Mails (docs/hub-api.md §24): what the assistant does to the user's mail by itself. The sender
+/// Mails (docs/hub-api.md §25): what the assistant does to the user's mail by itself. The sender
 /// rules the code offers once a folder suggestion was accepted twice, the rules (each paused,
 /// resumed or deleted after a confirmation), and what they did in the last 30 days, a filing or a
 /// flag undone where the hub can. The hub writes the sentences; the folder, account, sender and

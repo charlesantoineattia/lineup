@@ -194,7 +194,7 @@ extension MockServer {
         }
     }
 
-    /// The Mails screen (§24): the rules paused, resumed or deleted, the offers answered, an
+    /// The Mails screen (§25): the rules paused, resumed or deleted, the offers answered, an
     /// action undone.
     func mailAutomationsRoute(_ request: MockRequest, parts: [String]) throws(APIError) -> MockResponse {
         switch (request.method, Self.shape(parts, words: ["mail", "automations", "rules", "offers", "activity", "undo"])) {
