@@ -61,6 +61,8 @@ from lineup_agent.chat import (
     Speaker,
     Transcribe,
     forwarded_note,
+    only_thanks,
+    pairing_links_apart,
     quote_note,
     reaction_note,
     send_answer,
@@ -68,6 +70,7 @@ from lineup_agent.chat import (
     voice_note,
 )
 from lineup_agent.conversations import Attachment
+from lineup_agent.hub_store import hide_pairing_codes
 from lineup_agent.i18n import strings
 
 log = logging.getLogger(__name__)
@@ -108,13 +111,79 @@ def _account(address: str) -> str:
     return address.split("@", 1)[0].split(":", 1)[0]
 
 
+# Envelopes WhatsApp puts around a message (disappearing, view once, a captioned document,
+# an edit): the message itself is inside.
+_WRAPPERS = (
+    "ephemeralMessage",
+    "viewOnceMessage",
+    "viewOnceMessageV2",
+    "viewOnceMessageV2Extension",
+    "documentWithCaptionMessage",
+    "editedMessage",
+)
+
+
+def _raw_message(message: dict[str, Any]) -> dict[str, Any] | None:
+    """The WhatsApp message itself, out of its envelopes: GOWS keeps it in
+    ``_data.Message``, NOWEB in ``_data.message``; None when there is none to read."""
+    data = message.get("_data")
+    raw = (data.get("Message") or data.get("message")) if isinstance(data, dict) else None
+    for _ in range(4):
+        if not isinstance(raw, dict):
+            return None
+        inner = next(
+            (
+                raw[w]["message"]
+                for w in _WRAPPERS
+                if isinstance(raw.get(w), dict) and isinstance(raw[w].get("message"), dict)
+            ),
+            None,
+        )
+        if inner is None:
+            break
+        raw = inner
+    return raw if isinstance(raw, dict) and raw else None
+
+
+def _context_forwarded(context: Any) -> bool:
+    return isinstance(context, dict) and (
+        context.get("isForwarded") is True or bool(context.get("forwardingScore"))
+    )
+
+
 def _forwarded(message: dict[str, Any]) -> bool:
-    """Whether WhatsApp marks the message as forwarded (GOWS keeps it in the raw message)."""
-    raw = ((message.get("_data") or {}).get("Message")) or {}
+    """Whether WhatsApp marks the message as forwarded, as any engine says it: WEBJS at
+    the top of ``_data``, GOWS and NOWEB in the raw message's context."""
+    data = message.get("_data")
+    if isinstance(data, dict) and (data.get("isForwarded") is True or data.get("forwardingScore")):
+        return True
+    raw = _raw_message(message) or {}
     return any(
-        isinstance(part, dict) and (part.get("contextInfo") or {}).get("isForwarded") is True
+        isinstance(part, dict) and _context_forwarded(part.get("contextInfo"))
         for part in raw.values()
     )
+
+
+def _surely_not_forwarded(message: dict[str, Any]) -> bool:
+    """Whether the message is known not to be forwarded: only a shape this code reads
+    says so (WEBJS's flag, or a raw text message without a forwarded context). Anything
+    else, missing details included, is not known: the caller takes the stricter case."""
+    if _forwarded(message):
+        return False
+    data = message.get("_data")
+    if isinstance(data, dict) and "isForwarded" in data:
+        return data["isForwarded"] is False
+    raw = _raw_message(message)
+    if raw is None:
+        return False
+    if isinstance(raw.get("conversation"), str):
+        # A plain text: WhatsApp sends a forwarded one as an extended text with its flag.
+        return True
+    extended = raw.get("extendedTextMessage")
+    if isinstance(extended, dict):
+        context = extended.get("contextInfo")
+        return context is None or (isinstance(context, dict) and not _context_forwarded(context))
+    return False
 
 
 class Waha:
@@ -379,8 +448,18 @@ class WhatsAppChannel:
         return text if self._own_number else f"{self._marker} {text}"
 
     async def send(self, text: str, reply_to: str | None = None) -> str | None:
-        message_id = await self._waha.send_text(self._chat_id, self._marked(text), reply_to)
-        self._sent_one(message_id, text)
+        text, links = pairing_links_apart(text)
+        message_id = None
+        if text or not links:
+            message_id = await self._waha.send_text(self._chat_id, self._marked(text), reply_to)
+            self._sent_one(message_id, text)
+        for link in links:
+            # Alone and unmarked, so copying the message copies the link the app takes. The
+            # id kept in _sent (and WAHA's "api" source) still keeps the agent from
+            # answering it.
+            sent = await self._waha.send_text(self._chat_id, link, None)
+            self._sent_one(sent, hide_pairing_codes(link))
+            message_id = message_id or sent
         return message_id
 
     async def send_voice(self, audio: bytes, reply_to: str | None, said: str) -> str | None:
@@ -526,7 +605,10 @@ class WhatsAppChannel:
         if found is None or self._handler is None:
             return
         message_id, emoji = found
-        text = reaction_note(emoji, self._texts[_short(message_id)])
+        shown = self._texts[_short(message_id)]
+        if only_thanks(emoji, shown):
+            return
+        text = reaction_note(emoji, shown)
         try:
             async with self.typing():
                 await self.send(await self._handler.answer(text, None, "own"), reply_to=message_id)
@@ -572,9 +654,10 @@ class WhatsAppChannel:
 
     async def _quoted(self, message: dict[str, Any]) -> tuple[str, str]:
         """What a reply points at, for the agent, and whose message it is ("own" for one of
-        the agent's replies, "other" for any other, "" when nothing is quoted). On its own
-        number no message carries the marker: a quote is the agent's when it sent it, or,
-        forgotten since (a restart), when the account wrote it."""
+        the agent's replies, "user" for a text the user typed in this chat, "other" for
+        any other, "" when nothing is quoted). On its own number no message carries the
+        marker: a quote is the agent's when it sent it, or, forgotten since (a restart),
+        when the account wrote it."""
         quoted = message.get("replyTo") or {}
         if not isinstance(quoted, dict) or not (quoted.get("id") or quoted.get("body")):
             return "", ""
@@ -585,13 +668,37 @@ class WhatsAppChannel:
             mine = mine or body.startswith(self._marker)
         elif not mine and short:
             mine = await self._sent_by_agent(short)
+        typed = not mine and bool(body) and await self._typed_by_user(short)
         body = body.removeprefix(self._marker)
         # A voice note has no body: what it said was kept when it was sent.
         shown = (
             body.strip() or self._polls.get(short) or self._texts.get(short) or "(a poll or a file)"
         )
-        whose = "own" if mine else "other"
+        whose = "own" if mine else "user" if typed else "other"
         return quote_note(whose, shown), whose
+
+    async def _typed_by_user(self, short: str) -> bool:
+        """Whether the quoted message is one the user typed themselves in this chat: theirs,
+        a text not forwarded, no file. Their own words then, like the request they send.
+        Unknown or unreachable is not: any other message stays the stricter case."""
+        if not short or any(_short(sent) == short for sent in self._sent):
+            return False
+        try:
+            found = await self._waha.message(self._chat_id, short)
+        except httpx.HTTPError as exc:
+            log.warning("Could not look up the quoted message: %s", exc)
+            return False
+        if not found:
+            return False
+        body = str(found.get("body") or "").strip()
+        return (
+            bool(body)
+            and self._by_user(found.get("fromMe"))
+            and found.get("source") != "api"
+            and not found.get("hasMedia")
+            and (self._own_number or not body.startswith(self._marker))
+            and _surely_not_forwarded(found)
+        )
 
     async def _sent_by_agent(self, short: str) -> bool:
         """On its own number, the agent's messages are the account's own. Unknown or
@@ -629,6 +736,12 @@ class WhatsAppChannel:
             return
         text = (message.get("body") or "").strip()
         quoted, whose = await self._quoted(message)
+        forwarded = _forwarded(message)
+        if forwarded:
+            # Someone else's words, whatever it quotes: data, never a request nor a go.
+            whose = "forwarded"
+            if text and not message.get("hasMedia"):
+                text = forwarded_note("A message", text)
         files = None
         aloud = False
         if message.get("hasMedia"):
@@ -649,11 +762,9 @@ class WhatsAppChannel:
                         reply_to=await self._quote_if_followed(message),
                     )
                     return
-                forwarded = _forwarded(message)
                 if forwarded:
                     # Someone else's words: data the user wants heard, never a request.
                     said = forwarded_note("A voice message", said)
-                    whose = whose or "other"
                 said, aloud = voice_note(said, self._speaker, forwarded)
                 text = said + (f"\n\n{text}" if text else "")
             else:

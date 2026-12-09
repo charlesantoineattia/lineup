@@ -41,6 +41,7 @@ PROPOSAL_DAYS = 14
 TAPS_ONLY_CONVERSATION = "chat-lineup"
 MAX_OPEN_QUESTIONS = 10
 MAX_CLEAN_REPLIES = 50
+MAX_EARLIER_POLLS = 10
 
 
 @dataclass
@@ -70,6 +71,36 @@ class Proposal:
     read: str = ""
     # What the apps show of the item it acts on (Tool.card): an email about to be sent.
     card: dict[str, Any] | None = None
+    # The polls it was an option of before being listed again, by poll id: the user may
+    # still tick it in one of those, as long as it waits.
+    earlier_polls: dict[str, str] = field(default_factory=dict)
+
+    def relist(self) -> None:
+        """Listed again in a new poll: the current one stays valid for a later tick."""
+        if self.poll_id:
+            self.earlier_polls[self.poll_id] = self.option
+            while len(self.earlier_polls) > MAX_EARLIER_POLLS:
+                self.earlier_polls.pop(next(iter(self.earlier_polls)))
+        self.poll_id = self.option = ""
+
+    def in_poll(self, poll_id: str) -> tuple[str, str] | None:
+        """The poll's id as this write keeps it and its option there, if it is in it."""
+        polls = {**self.earlier_polls, self.poll_id: self.option}
+        return next(
+            ((kept, option) for kept, option in polls.items() if _same_message(kept, poll_id)),
+            None,
+        )
+
+
+def inert_quote(text: str) -> str:
+    """Text shown between « and » as data, unable to close its quote: its own guillemets
+    become single ones, so a "»]" inside never ends the note it sits in."""
+    return text.replace("«", "‹").replace("»", "›")
+
+
+def _same_message(a: str, b: str) -> bool:
+    # chat.same_message, kept here so this module imports nothing of the chats.
+    return bool(a) and bool(b) and a.rsplit("_", 1)[-1] == b.rsplit("_", 1)[-1]
 
 
 @dataclass(frozen=True)
@@ -330,7 +361,10 @@ class Conversation:
     def said_cleanly(self, quote: str) -> bool:
         """Whether a quote (maybe cut short) is one of the clean replies."""
         folded = " ".join(quote.split())
-        return bool(folded) and any(reply.startswith(folded) for reply in self.clean_replies)
+        # A quote comes with its guillemets made inert (inert_quote): compared the same way.
+        return bool(folded) and any(
+            inert_quote(reply).startswith(folded) for reply in self.clean_replies
+        )
 
     def add_pending(self, **kwargs: Any) -> PendingAction:
         action = PendingAction(id=uuid.uuid4().hex[:8], created_turn=self.turn, **kwargs)
@@ -367,6 +401,9 @@ class ConversationStore:
         self._ttl = ttl_seconds
         self._clock = clock
         self._items: dict[str, Conversation] = {}
+        # The writes still waiting in conversations that expired, with their last turn:
+        # they outlive the conversation (PROPOSAL_DAYS), so a late tick still runs them.
+        self._waiting: dict[str, tuple[int, list[Proposal]]] = {}
         # Given to each conversation: told of the writes turned down (autonomy.py).
         self.on_declined: Callable[[list[Proposal]], None] | None = None
 
@@ -374,7 +411,14 @@ class ConversationStore:
         self._evict_expired()
         conv = self._items.get(conversation_id)
         if conv is None:
-            conv = Conversation(id=conversation_id, updated_at=self._clock())
+            turn, waiting = self._waiting.pop(conversation_id, (0, []))
+            # One turn past the old ones: a bare "yes" never reaches back to them.
+            conv = Conversation(
+                id=conversation_id,
+                turn=turn + 1 if waiting else 0,
+                proposals=waiting,
+                updated_at=self._clock(),
+            )
             self._items[conversation_id] = conv
         if self.on_declined is not None:
             conv.on_declined = self.on_declined
@@ -392,6 +436,7 @@ class ConversationStore:
 
     def reset(self, conversation_id: str) -> None:
         self._items.pop(conversation_id, None)
+        self._waiting.pop(conversation_id, None)
 
     def save(self, conv: Conversation, path: Path) -> None:
         """Keep a conversation's text and proposals across restarts (files are kept by
@@ -424,11 +469,19 @@ class ConversationStore:
         except (OSError, ValueError):
             return None
         age = time.time() - data["saved_at"]
+        proposals = [Proposal(**p) for p in data.get("proposals", [])]
         if age > (data.get("ttl_seconds") or self._ttl):
-            return None
+            waiting = _still_waiting(proposals)
+            if not waiting:
+                return None
+            # The talk is over, but what the user was shown still waits for their tap.
+            self._waiting[data["id"]] = (data["turn"], waiting)
+            conv = self.get(data["id"], data.get("ttl_seconds"))
+            conv.kept = True
+            return conv
         conv = self.get(data["id"], data.get("ttl_seconds"))
         conv.messages, conv.turn = data["messages"], data["turn"]
-        conv.proposals = [Proposal(**p) for p in data.get("proposals", [])]
+        conv.proposals = proposals
         conv.questions = data.get("questions", [])
         conv.clean_replies = data.get("clean_replies", [])
         conv.updated_at = self._clock() - age
@@ -441,4 +494,17 @@ class ConversationStore:
             k for k, c in self._items.items() if now - c.updated_at > (c.ttl_seconds or self._ttl)
         ]
         for key in expired:
-            del self._items[key]
+            conv = self._items.pop(key)
+            if waiting := _still_waiting(conv.open_proposals()):
+                self._waiting[key] = (conv.turn, waiting)
+        self._waiting = {
+            key: (turn, waiting)
+            for key, (turn, waiting) in self._waiting.items()
+            if _still_waiting(waiting)
+        }
+
+
+def _still_waiting(proposals: list[Proposal]) -> list[Proposal]:
+    """The writes listed to the user that have not expired yet."""
+    cutoff = time.time() - PROPOSAL_DAYS * 86400
+    return [p for p in proposals if p.shown and p.created_at >= cutoff]

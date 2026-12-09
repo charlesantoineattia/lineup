@@ -176,7 +176,9 @@ class Agent:
         ``tainted`` starts the turn as if it had read others' content: no writes at all.
         ``quoted``: the message quotes an earlier one; writes wait for the user's go. "own"
         says it quotes one of this agent's replies, which still counts as the user's own
-        request for acting on a site.
+        request for acting on a site; "user", a text the user typed themselves, which
+        counts as not quoted; "forwarded", a message the user forwarded: none of its words
+        are theirs and the turn is tainted from the start.
         ``approved_plan``: the plan the agent proposed and the user approved as shown, which
         the text carries: the writes it spells out run without another go while the turn
         reads only web pages.
@@ -205,10 +207,20 @@ class Agent:
                 turn.progress += 1
                 await send_progress(update)
 
-        own = own_words(text, approved_plan)
+        forwarded = quoted == "forwarded"
+        # A forward is someone else's words through and through: none of it is the user's,
+        # and the turn starts as after reading others' content, so nothing waiting runs on
+        # it (run_proposals refuses) and its writes wait.
+        own = "" if forwarded else own_words(text, approved_plan)
+        if forwarded:
+            quoted, tainted = "other", True
         if quoted == "own" and conv.said_cleanly(quoted_words(text)):
             # One of its replies to a request that read nothing of others': the quote holds
             # nothing the history doesn't, so the message is the user's own request.
+            quoted = False
+        if quoted == "user":
+            # A text the user typed themselves in the chat (the channel checked it): their
+            # own words, like the message that quotes it.
             quoted = False
         if context:
             text = f"{text}\n\n<phone_context>\n{context}\n</phone_context>"
