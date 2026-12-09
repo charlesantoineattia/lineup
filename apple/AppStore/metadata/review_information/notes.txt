@@ -1,12 +1,12 @@
 Lineup is the app of a personal assistant the user hosts on their own server, called their "hub" (open-source software: github.com/robinalexandre/lineup). There is no account, and no backend of ours apart from a push relay for notifications (below): the app talks only to the hub the user pairs it with. A reviewer has no hub, so the app has a built-in demo on fictional sample data that shows every screen and feature. In the demo nothing is sent over the network.
 
 HOW TO REVIEW (iPhone)
-1. Launch the app. The first screen is "Welcome" ("Bienvenue" in French).
+1. Launch the app. The first screen is "Welcome".
 2. Tap "Try the demo" ("Essayer la démo"), the text button under "Pair this device".
 3. The app opens on sample data. A banner at the top of the lists says it is a demo and that nothing is sent.
 4. Every tab can be explored: Today, Work (Pro), Personal (Perso), the assistant's chat, Places, Search. Settings is the gear button at the top of Today.
 5. Settings > About has the privacy policy and support links, and "Leave the demo", which returns to the first screen. The banner has the same button.
-The interface follows the device language: English or French.
+The interface follows the device language: English, French, Spanish or Simplified Chinese.
 
 ON THE MAC
 The same "Try the demo" button is in the welcome window. Leave the demo from the banner, or Lineup > Settings (Cmd-,) > About.

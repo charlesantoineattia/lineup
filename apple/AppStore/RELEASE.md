@@ -10,7 +10,7 @@ for your own devices or TestFlight needs none of this: see ARCHITECTURE §0 and 
 
 | Path | What |
 |---|---|
-| `metadata/<locale>/*.txt` | The store texts, one file per field, in fastlane deliver's layout. French (`fr-FR`) and English (`en-US`), Spanish (`es-ES`) and Chinese (`zh-Hans`) as drafts; a new locale is a new folder. docs/app-store.md shows them ready to paste (`--write-docs` copies them there) |
+| `metadata/<locale>/*.txt` | The store texts, one file per field, in fastlane deliver's layout. French (`fr-FR`), English (`en-US`), Spanish (`es-ES`) and Chinese (`zh-Hans`), the languages the app speaks; a new locale is a new folder. docs/app-store.md shows them ready to paste (`--write-docs` copies them there) |
 | `metadata/<locale>/name_options.txt` | The store names to try, best first, each with its subtitle |
 | `metadata/review_information/notes.txt` | The notes for App Review: how to use the demo mode |
 | `metadata/primary_category.txt`, `secondary_category.txt`, `copyright.txt` | Productivity, Utilities, the copyright line |

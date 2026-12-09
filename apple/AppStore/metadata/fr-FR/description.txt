@@ -43,7 +43,7 @@ IL SE SOUVIENT, ET IL APPREND À TE CONNAÎTRE
 FAITE POUR L’IPHONE ET LE MAC
 • Widgets, commandes du centre de contrôle, activités en direct, Raccourcis et Spotlight.
 • Sur le Mac : une vraie app, la barre des menus, des raccourcis clavier et une palette de commandes.
-• Marche hors ligne, Face ID verrouille ton espace Pro, en français et en anglais.
+• Marche hors ligne, Face ID verrouille ton espace Pro, en français, anglais, espagnol et chinois.
 
 PRIVÉE PAR CONCEPTION
 • Ton assistant tourne sur ton serveur, avec le modèle d’IA de ton choix, même un modèle chez toi.
@@ -51,7 +51,7 @@ PRIVÉE PAR CONCEPTION
 • Ses règles de sécurité sont dans son code : ce qu’il lit dans un mail ou une page web ne peut jamais le faire agir seul.
 
 COMMENT ÇA MARCHE
-• Installe le serveur, gratuit et open source, en quelques étapes sur n’importe quelle machine, ou en un clic chez Hostinger.
+• Installe le serveur, gratuit et open source, en quelques étapes sur toute machine, ou en un clic chez Hostinger.
 • Appaire l’app avec un code, un QR code ou un lien.
 • Envie de voir d’abord ? Touche « Essayer la démo » et parcours chaque écran sur des données d’exemple, sans serveur.
 

@@ -3,7 +3,7 @@
 Lineup as an installable web app (PWA), for the computers that cannot run the native app
 (a work computer without admin rights, for example). The agent serves the build at
 `https://<AGENT_DOMAIN>/lineup/` and the app talks to the Hub API at `/hub/v1` on the same
-origin. The design follows the native Lineup app's (tokens, screens, French copy, with English added); the API
+origin. The design follows the native Lineup app's (tokens, screens, French copy, with English, Spanish and Simplified Chinese added); the API
 is `docs/hub-api.md`; the operator's side, and the `GET /hub/v1/about` route the app reads
 its assistant's name and features from, are in [docs/lineup-web.md](../../docs/lineup-web.md).
 
@@ -26,22 +26,23 @@ after a switch. A demo or mock hub leaves `features` out: everything shows.
 
 ## Languages
 
-Every word is in French and English, kept in each feature's `copy.ts`: a `fr` table, an
-`en` table typed `typeof fr` (a key missing in one language does not compile), exported as
-`localized({ fr, en })` from `shared/i18n.ts`, which reads the current language's table at
+Every word is in French, English, Spanish and Simplified Chinese, kept in each feature's
+`copy.ts`: a `fr` table, and `en`, `es` and `zh` tables typed `typeof fr` (a key missing in
+one language does not compile), exported as `localized({ fr, en, es, zh })` from
+`shared/i18n.ts`, which reads the current language's table at
 each access. Never copy part of a copy object into a module-level constant: it would keep
 the first language read. The language is the device's choice (Réglages › Cet appareil ›
 Langue, `languageChoice`), else the hub's (`/about`'s first language), else the browser's;
 `AboutProvider` draws the app again when it changes. Dates, numbers, lists and plurals go
-through `locale()`, `listOf()`, `pluralFr` / `pluralEn` and `shared/format.ts`. English
+through `locale()`, `listOf()`, `pluralFr` / `pluralEn` / `pluralEs` and `shared/format.ts`. English
 names the assistant with `assistantName()` and `assistantPossessive()` ("Sam’s"); the
 French elision helpers are for the French tables only.
 
-Tests run in French (`src/test/setup.ts`). `shared/copy.test.ts` checks both tables have
-the same keys and each language's typography; each feature's `English.test.tsx` draws its
+Tests run in French (`src/test/setup.ts`). `shared/copy.test.ts` checks that every table
+has the same keys, each language's typography, and that no French is left in the others; each feature's `English.test.tsx` draws its
 screens in English (`inEnglish()`) and checks with `frenchLeft()` (`src/test/english.ts`)
 that no French is left once the hub's own data is cut out. `LINEUP_LANG=en npm run
-screenshots` takes the screenshots in English.
+screenshots` takes the screenshots in English (`es`, `zh` in Spanish and Chinese).
 
 ## Stack
 

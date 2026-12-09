@@ -1,7 +1,8 @@
-"""Builds lineup-agent.tech: the landing page and the features page in English and French,
-the docs (/docs/, site/docsite.py), the page of a shared link (/h/…), a 404, and the
-apple-app-site-association that hands /h/ links to the published app. The sponsors come
-from site/src/sponsors.json. Needs site/requirements.txt for the docs' Markdown.
+"""Builds lineup-agent.tech: the landing page in English, French, Spanish and Simplified
+Chinese, the features page in English and French, the docs (/docs/, site/docsite.py), the
+page of a shared link (/h/…), a 404, and the apple-app-site-association that hands /h/
+links to the published app. The sponsors come from site/src/sponsors.json. Needs
+site/requirements.txt for the docs' Markdown.
 
     python3 site/build.py --out site/public [--env site/site.env]
 

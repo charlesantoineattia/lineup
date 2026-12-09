@@ -41,7 +41,7 @@ anywhere else it needs HTTPS ([install.md](install.md#a-server-at-home)).
 
 **What does the publisher see of my data?** Nothing. See the [privacy policy](privacy.md).
 
-**Which languages?** French and English.
+**Which languages?** English, French, Spanish and Simplified Chinese.
 
 ## Contact
 

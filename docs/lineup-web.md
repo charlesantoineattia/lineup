@@ -48,7 +48,8 @@ The hub API is described in `docs/hub-api.md`. Beyond it, the app reads one smal
   the assistant uses it ("Sam's tasks", "Ask Sam"; "Tâches de Sam", "Demander à Sam"). The
   app keeps the last answer on the device; before the first one it says "Assistant".
 - `languages`: the languages the server speaks, its own first (the `LANGUAGE` setting the
-  setup writes). The app speaks the first one, French or English (see [Language](#language)).
+  setup writes). The app speaks the first one, French, English, Spanish or Simplified Chinese (see
+  [Language](#language)).
 - `features`: the parts of the hub this server offers. Each hides a part of the app when
   absent: `dev` (pull requests, review requests, pipelines, issues), `reminders`,
   `handoffs`, `sessions`, `knowledge`, `tasks` (the assistant's tasks), `guides`
@@ -82,14 +83,14 @@ sends them: Azure DevOps is read by a computer that has access to it, never by t
 
 ## Language
 
-The app speaks French or English, every screen in both:
+The app speaks French, English, Spanish and Simplified Chinese, every screen in all four:
 
 1. the language picked on the device, in Réglages › Cet appareil › Langue (Settings › This
    device › Language), kept in this browser only;
 2. otherwise the hub's own language, the first of `languages` in `GET /about`, so a hub set
    up in English shows English everywhere;
-3. before the hub has answered (the pairing screen) or when it speaks neither, the
-   browser's language, English when it is neither.
+3. before the hub has answered (the pairing screen) or when it speaks none of them, the
+   browser's language, English when it is none of them.
 
 Dates, times, numbers and lists follow the language and the browser's region ("26 Nov",
 "7:30 PM" in `en-US`, "19:30" in `en-GB`). The labels of Réglages › Fonctionnalités and
@@ -115,7 +116,7 @@ list it.
 
 ## Not in this version
 
-- Languages other than French and English: the app falls back to English. The install
-  manifest (the app's description and its two shortcuts) is French only.
+- Languages other than these four: the app falls back to English. The install manifest
+  (the app's description and its two shortcuts) is French only.
 - The Apple app's deep links (`hub://…`) open the same paths here; the check that both
   list the same kinds runs only where the Apple app's sources sit next to this one.

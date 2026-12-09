@@ -43,7 +43,7 @@ IT REMEMBERS, AND IT LEARNS YOU
 MADE FOR IPHONE AND MAC
 • Widgets, Control Center controls, Live Activities, Shortcuts and Spotlight.
 • On the Mac: a full app, a menu bar extra, keyboard shortcuts and a command palette.
-• Works offline, Face ID locks your work space, in English and French.
+• Works offline, Face ID locks your work space, in English, French, Spanish and Chinese.
 
 PRIVATE BY DESIGN
 • Your assistant runs on your server, with the AI model you choose, even one running at home.

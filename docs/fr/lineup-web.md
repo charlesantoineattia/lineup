@@ -1,6 +1,6 @@
 ---
 source: docs/lineup-web.md
-source-sha256: 08239b3a004d2dccc2b60ab12612de6a709ac9b877ff973f19c73dd5ee75e116
+source-sha256: 3f5b3dbc38405b63a2b96696671229f247921771badd578a819c0444f2aa515e
 ---
 
 # Lineup sur le web
@@ -57,8 +57,8 @@ L'API du hub est décrite dans `docs/hub-api.md`. En plus, l'app lit une petite 
   en anglais). L'app garde la dernière réponse sur l'appareil ; avant la première, elle
   dit « Assistant ».
 - `languages` : les langues que parle le serveur, la sienne en premier (le réglage
-  `LANGUAGE` qu'écrit l'installation). L'app parle la première, français ou anglais (voir
-  [Langue](#langue)).
+  `LANGUAGE` qu'écrit l'installation). L'app parle la première, français, anglais,
+  espagnol ou chinois simplifié (voir [Langue](#langue)).
 - `features` : les parties du hub que ce serveur propose. Chacune, quand elle est absente,
   cache une partie de l'app : `dev` (pull requests, demandes de relecture, pipelines,
   tickets), `reminders`, `handoffs`, `sessions`, `knowledge`, `tasks` (les tâches de
@@ -94,14 +94,14 @@ serveur.
 
 ## Langue
 
-L'app parle français ou anglais, chaque écran dans les deux :
+L'app parle français, anglais, espagnol et chinois simplifié, chaque écran dans les quatre :
 
 1. la langue choisie sur l'appareil, dans Réglages › Cet appareil › Langue (Settings › This
    device › Language), gardée dans ce navigateur seulement ;
 2. sinon la langue du hub, la première de `languages` dans `GET /about` : un hub installé
    en anglais montre l'anglais partout ;
-3. avant que le hub ait répondu (l'écran d'appairage), ou s'il ne parle aucune des deux,
-   la langue du navigateur, l'anglais quand ce n'est aucune des deux.
+3. avant que le hub ait répondu (l'écran d'appairage), ou s'il n'en parle aucune, la
+   langue du navigateur, l'anglais quand ce n'est aucune des quatre.
 
 Les dates, heures, nombres et listes suivent la langue et la région du navigateur
 (« 26 nov. », "7:30 PM" en `en-US`, "19:30" en `en-GB`). Les libellés de Réglages ›
@@ -130,8 +130,8 @@ native ne le listent pas.
 
 ## Pas dans cette version
 
-- Les langues autres que le français et l'anglais : l'app passe à l'anglais. Le manifeste
-  d'installation (la description de l'app et ses deux raccourcis) est en français seulement.
+- Les langues autres que ces quatre : l'app passe à l'anglais. Le manifeste d'installation
+  (la description de l'app et ses deux raccourcis) est en français seulement.
 - Les liens profonds de l'app Apple (`hub://…`) ouvrent ici les mêmes chemins ; la
   vérification que les deux listent les mêmes types ne tourne que là où les sources de
   l'app Apple sont à côté de celles-ci.
