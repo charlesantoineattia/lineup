@@ -1,6 +1,6 @@
 ---
 source: docs/install.md
-source-sha256: 3d8b6696b3977cc8f5f994a88d7f23bc94ff2bde1c8c46e1d9ac906e271302a8
+source-sha256: 1c49d41614f4b93781095634ab595f8dc008febfd0ed6f2827f35391fff38974
 ---
 
 # Installer sur un serveur, en une commande
@@ -260,8 +260,8 @@ abonnement Claude qui répond dans ce parcours, amd64.
 
 ## La page d'installation
 
-À `https://<l'adresse du serveur>/setup`, en français ou en anglais, sur téléphone ou
-ordinateur :
+À `https://<l'adresse du serveur>/setup`, en français, anglais, espagnol ou chinois simplifié
+(la langue du navigateur), sur téléphone ou ordinateur :
 
 1. **Vous** : le nom de l'assistant, votre prénom, sa langue, votre fuseau horaire.
 2. **L'IA** : une clé d'API (Anthropic, OpenAI, Mistral, Gemini, Groq, OpenRouter, avec un

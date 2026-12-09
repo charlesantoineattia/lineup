@@ -1,6 +1,6 @@
 ---
 source: docs/app-store.md
-source-sha256: 6624fb022f9afcd44968ceb6431252562979ee6e82588802db7bf3d7ba9ecb70
+source-sha256: bda89d86378ac5881d8cc91430e8da73457fbe24a134bbd3da9b65403dbcfab3
 ---
 
 # Publier Lineup sur l'App Store
@@ -48,8 +48,8 @@ Ce que seul l'éditeur peut faire, hors du dépôt :
   [support.md](support.md) fusionnées ([site.md](../site.md#deploying-it)), pour que
   `https://lineup-agent.tech/docs/privacy/`, `/docs/support/` et leurs jumelles `/fr/docs/`
   répondent : la revue d'Apple les ouvre.
-- [ ] **L'app en anglais** : la fiche sort en français et en anglais une fois l'interface
-  anglaise fusionnée, avec des captures anglaises prises dessus.
+- [ ] **L'app en quatre langues** : la fiche sort en français, anglais, espagnol et
+  chinois, les langues que parle l'interface, avec des captures prises dans chacune.
 - [ ] **Un hub de test, facultatif mais conseillé** : les notes de revue proposent à Apple un
   hub réel sur demande. Gardez-en un prêt, avec des données fictives et un code
   d'appairage que vous pouvez créer le jour même (jamais votre propre hub).
@@ -110,9 +110,8 @@ Trouvé et laissé tel quel, sans bloquer la revue :
 
 Le français est la langue principale de l'app (`developmentLanguage: fr`). Collez chaque bloc
 dans App Store Connect › l'app › la version (description, mots-clés, texte promotionnel,
-nouveautés, URL) et › Informations sur l'app (nom, sous-titre). L'espagnol et le chinois
-sont des brouillons pour plus tard : n'ajoutez ces langues qu'une fois que l'interface de
-l'app les parle.
+nouveautés, URL) et › Informations sur l'app (nom, sous-titre), en français, anglais,
+espagnol et chinois : l'interface de l'app parle les quatre.
 
 ### Nom et sous-titre
 
@@ -203,7 +202,7 @@ IL SE SOUVIENT, ET IL APPREND À TE CONNAÎTRE
 FAITE POUR L’IPHONE ET LE MAC
 • Widgets, commandes du centre de contrôle, activités en direct, Raccourcis et Spotlight.
 • Sur le Mac : une vraie app, la barre des menus, des raccourcis clavier et une palette de commandes.
-• Marche hors ligne, Face ID verrouille ton espace Pro, en français et en anglais.
+• Marche hors ligne, Face ID verrouille ton espace Pro, en français, anglais, espagnol et chinois.
 
 PRIVÉE PAR CONCEPTION
 • Ton assistant tourne sur ton serveur, avec le modèle d’IA de ton choix, même un modèle chez toi.
@@ -211,7 +210,7 @@ PRIVÉE PAR CONCEPTION
 • Ses règles de sécurité sont dans son code : ce qu’il lit dans un mail ou une page web ne peut jamais le faire agir seul.
 
 COMMENT ÇA MARCHE
-• Installe le serveur, gratuit et open source, en quelques étapes sur n’importe quelle machine, ou en un clic chez Hostinger.
+• Installe le serveur, gratuit et open source, en quelques étapes sur toute machine, ou en un clic chez Hostinger.
 • Appaire l’app avec un code, un QR code ou un lien.
 • Envie de voir d’abord ? Touche « Essayer la démo » et parcours chaque écran sur des données d’exemple, sans serveur.
 
@@ -285,7 +284,7 @@ IT REMEMBERS, AND IT LEARNS YOU
 MADE FOR IPHONE AND MAC
 • Widgets, Control Center controls, Live Activities, Shortcuts and Spotlight.
 • On the Mac: a full app, a menu bar extra, keyboard shortcuts and a command palette.
-• Works offline, Face ID locks your work space, in English and French.
+• Works offline, Face ID locks your work space, in English, French, Spanish and Chinese.
 
 PRIVATE BY DESIGN
 • Your assistant runs on your server, with the AI model you choose, even one running at home.
@@ -313,13 +312,12 @@ Lineup is here: your own assistant, on your own server. No server yet? Tap "Try 
 URL d'assistance `https://lineup-agent.tech/docs/support/`, URL de la politique de
 confidentialité `https://lineup-agent.tech/docs/privacy/`.
 
-### Brouillons espagnol et chinois
+### Espagnol et chinois
 
 Les mêmes champs sont dans [metadata/es-ES](../../apple/AppStore/metadata/es-ES) et
 [metadata/zh-Hans](../../apple/AppStore/metadata/zh-Hans), dans les limites d'Apple. Le site
-n'a pas de pages en espagnol ni en chinois : leurs URL sont les anglaises. Vérifiez le libellé
-du bouton de démo (« Probar la demo », « 试用演示 ») face à la traduction de l'app avant de
-les utiliser.
+n'a pas de pages en espagnol ni en chinois : leurs URL sont les anglaises. Le libellé du
+bouton de démo (« Probar la demo », « 试用演示 ») est celui de l'app.
 
 ### Notes pour la revue
 
@@ -332,12 +330,12 @@ la langue de la revue.
 Lineup is the app of a personal assistant the user hosts on their own server, called their "hub" (open-source software: github.com/robinalexandre/lineup). There is no account, and no backend of ours apart from a push relay for notifications (below): the app talks only to the hub the user pairs it with. A reviewer has no hub, so the app has a built-in demo on fictional sample data that shows every screen and feature. In the demo nothing is sent over the network.
 
 HOW TO REVIEW (iPhone)
-1. Launch the app. The first screen is "Welcome" ("Bienvenue" in French).
+1. Launch the app. The first screen is "Welcome".
 2. Tap "Try the demo" ("Essayer la démo"), the text button under "Pair this device".
 3. The app opens on sample data. A banner at the top of the lists says it is a demo and that nothing is sent.
 4. Every tab can be explored: Today, Work (Pro), Personal (Perso), the assistant's chat, Places, Search. Settings is the gear button at the top of Today.
 5. Settings > About has the privacy policy and support links, and "Leave the demo", which returns to the first screen. The banner has the same button.
-The interface follows the device language: English or French.
+The interface follows the device language: English, French, Spanish or Simplified Chinese.
 
 ON THE MAC
 The same "Try the demo" button is in the welcome window. Leave the demo from the banner, or Lineup > Settings (Cmd-,) > About.
@@ -458,17 +456,17 @@ l'app parle anglais (`LINEUP_SHOT_LANGUAGE=en`).
    « TestFlight and App Store »). Le build apparaît dans TestFlight après traitement ;
    installez-le une fois depuis TestFlight, touchez « Essayer la démo », et vérifiez que
    Réglages › À propos ouvre les deux pages.
-3. **Informations sur l'app** : nom et sous-titre par langue (ajoutez l'anglais avec le
-   « + » à côté de la langue), catégorie, droits sur le contenu, classification par âge
-   (plus haut).
+3. **Informations sur l'app** : nom et sous-titre par langue (ajoutez l'anglais,
+   l'espagnol et le chinois avec le « + » à côté de la langue), catégorie, droits sur le
+   contenu, classification par âge (plus haut).
 4. **Prix et disponibilité** : gratuit ; tous les pays, ou la France et l'UE d'abord.
 5. **App Privacy** : l'URL de la politique de confidentialité, puis « Oui, nous collectons
    des données » : Identifiants › Identifiant de l'appareil, non lié, pas de suivi,
    fonctionnement de l'app (plus haut).
-6. **La version (1.0)** : pour le français et l'anglais, le texte promotionnel, la
-   description, les mots-clés, l'URL d'assistance, les nouveautés ; les captures de l'iPhone
-   6,9" ; puis **Build** › choisissez le build Xcode Cloud ; Informations pour la revue : pas
-   de connexion, le contact, les notes.
+6. **La version (1.0)** : pour le français, l'anglais, l'espagnol et le chinois, le texte
+   promotionnel, la description, les mots-clés, l'URL d'assistance, les nouveautés ; les
+   captures de l'iPhone 6,9" ; puis **Build** › choisissez le build Xcode Cloud ;
+   Informations pour la revue : pas de connexion, le contact, les notes.
 7. **Publication** : « Publier manuellement cette version », la première fois.
 8. **Ajouter pour la revue**, puis **Soumettre**. La première revue prend en général d'un
    jour à quelques jours ; une question arrive dans les messages d'App Store Connect

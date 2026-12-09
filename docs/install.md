@@ -232,7 +232,8 @@ by `tests/test_hostinger.py`. Not run: a real Claude plan answering on this path
 
 ## The setup page
 
-At `https://<the server's address>/setup`, in English or French, phone or computer:
+At `https://<the server's address>/setup`, in English, French, Spanish or Simplified Chinese
+(the browser's language), phone or computer:
 
 1. **You**: the assistant's name, your first name, its language, your time zone.
 2. **The AI**: an API key (Anthropic, OpenAI, Mistral, Gemini, Groq, OpenRouter, with a

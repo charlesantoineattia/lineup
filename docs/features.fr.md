@@ -54,7 +54,7 @@ Il retient ce que vous lui dites, garde la trace de vos conversations passées e
 Une discussion dans l'app, Siri, WhatsApp, Telegram, Home Assistant Assist, Google Home et Alexa, des messages vocaux compris et répondus à voix haute, des notifications push, un point du matin, votre propre client.
 
 - **Des questions en langage courant** : demandez n'importe quoi et rebondissez sur la réponse ; les réponses sont écrites pour être dites, affichées en notification ou lues dans une discussion. _Intégré._ [En savoir plus](setup.md#5-talking-to-it)
-- **Anglais et français** : l'assistant répond dans votre langue, et chaque mot que son code écrit lui-même est traduit. _Intégré._ [En savoir plus](settings.md)
+- **Anglais, français, espagnol et chinois** : l'assistant répond dans votre langue et les apps parlent les quatre ; les mots que son code écrit lui-même sont en anglais et en français pour l'instant. _Intégré._ [En savoir plus](settings.md)
 - **Que sais-tu faire ?** : il dit ce qu'il peut vraiment faire maintenant, d'après les outils allumés, et ce qui tourne tout seul. _Intégré._ [En savoir plus](setup.md#6-check-update-back-up) <!-- tools: capabilities -->
 - **Le point du matin et le bilan du soir** : le premier rendez-vous et l'heure de partir, les mails qui attendent une réponse, les pull requests à relire, les rappels, la météo et les créneaux dehors, la pensée de la nuit ; les rubriques sont à vous. _Intégré._ [En savoir plus](tasks.md#the-briefing-and-the-recap-by-themselves)
 - **Siri et Raccourcis** : demandez depuis un iPhone, un HomePod, un Mac ou CarPlay ; Siri continue d'écouter après chaque réponse jusqu'à « non merci », et un Mac construit les Raccourcis pour vous. _En option : l'agent joignable depuis votre téléphone._ [En savoir plus](siri-shortcut.md)
@@ -80,7 +80,7 @@ Une discussion dans l'app, Siri, WhatsApp, Telegram, Home Assistant Assist, Goog
 
 <!-- category: app -->
 
-iPhone, Mac et web : Aujourd'hui, rappels, passations, tâches de l'assistant, espaces Pro et Perso, widgets, activités en direct, Raccourcis, recherche, notifications, une démo sans serveur. L'app web parle français et anglais ; les apps iPhone et Mac, français pour l'instant.
+iPhone, Mac et web : Aujourd'hui, rappels, passations, tâches de l'assistant, espaces Pro et Perso, widgets, activités en direct, Raccourcis, recherche, notifications, une démo sans serveur, en anglais, français, espagnol et chinois simplifié.
 
 - **Connecter l'app** : touchez le lien que l'assistant vous envoie, tapez un code ou scannez un QR code ; chaque téléphone ou ordinateur a sa propre clé, que vous pouvez lui reprendre. _En option : le hub allumé, l'agent joignable en HTTPS._ [En savoir plus](hub.md#pairing-the-first-device) <!-- tools: hub_pairing -->
 - **Vos appareils** : quel appareil a appairé lequel, un autre appareil appairé depuis un appareil déjà appairé, un appareil révoqué avec ceux qu'il a appairés. _En option : le hub._ [En savoir plus](hub.md#pairing-the-first-device)

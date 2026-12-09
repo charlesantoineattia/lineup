@@ -1,6 +1,6 @@
 ---
 source: docs/support.md
-source-sha256: 0dab1c4bd911f9f69f30f919ac6ba9e6a1fef3ec40681fded2bf68923f10eb63
+source-sha256: 1ab63b29d9860ddd5186034ffc7adcdda655df2e1371b916a496416c25212d91
 ---
 
 # Assistance de Lineup
@@ -50,7 +50,7 @@ comme non chiffrée ; partout ailleurs il lui faut HTTPS
 **Que voit l'éditeur de mes données ?** Rien. Voir la
 [politique de confidentialité](privacy.md).
 
-**Quelles langues ?** Français et anglais.
+**Quelles langues ?** Français, anglais, espagnol et chinois simplifié.
 
 ## Contact
 

@@ -39,8 +39,8 @@ Things only the publisher can do, outside the repository:
   [support.md](support.md) are merged ([site.md](site.md#deploying-it)), so that
   `https://lineup-agent.tech/docs/privacy/`, `/docs/support/` and their `/fr/docs/` twins
   answer: App Review opens them.
-- [ ] **The app in English**: the store page goes out in French and English once the
-  English interface is merged, with English screenshots taken from it.
+- [ ] **The app in four languages**: the store page goes out in French, English, Spanish
+  and Chinese, the languages the interface speaks, with screenshots taken in each.
 - [ ] **A test hub, optional but recommended**: the review notes offer App Review a live hub
   on request. Have one ready with fictional data and a pairing code you can make on the
   day (never your own hub).
@@ -97,8 +97,8 @@ Found and left as they are, not review blockers:
 
 French is the app's primary language (`developmentLanguage: fr`). Paste each block into App
 Store Connect › the app › the version (description, keywords, promotional text, what's new,
-URLs) and › App Information (name, subtitle). Spanish and Chinese are drafts for later: add
-those localizations only once the app's interface speaks them.
+URLs) and › App Information (name, subtitle), in French, English, Spanish and Chinese: the
+app's interface speaks all four.
 
 ### Name and subtitle
 
@@ -189,7 +189,7 @@ IL SE SOUVIENT, ET IL APPREND À TE CONNAÎTRE
 FAITE POUR L’IPHONE ET LE MAC
 • Widgets, commandes du centre de contrôle, activités en direct, Raccourcis et Spotlight.
 • Sur le Mac : une vraie app, la barre des menus, des raccourcis clavier et une palette de commandes.
-• Marche hors ligne, Face ID verrouille ton espace Pro, en français et en anglais.
+• Marche hors ligne, Face ID verrouille ton espace Pro, en français, anglais, espagnol et chinois.
 
 PRIVÉE PAR CONCEPTION
 • Ton assistant tourne sur ton serveur, avec le modèle d’IA de ton choix, même un modèle chez toi.
@@ -197,7 +197,7 @@ PRIVÉE PAR CONCEPTION
 • Ses règles de sécurité sont dans son code : ce qu’il lit dans un mail ou une page web ne peut jamais le faire agir seul.
 
 COMMENT ÇA MARCHE
-• Installe le serveur, gratuit et open source, en quelques étapes sur n’importe quelle machine, ou en un clic chez Hostinger.
+• Installe le serveur, gratuit et open source, en quelques étapes sur toute machine, ou en un clic chez Hostinger.
 • Appaire l’app avec un code, un QR code ou un lien.
 • Envie de voir d’abord ? Touche « Essayer la démo » et parcours chaque écran sur des données d’exemple, sans serveur.
 
@@ -271,7 +271,7 @@ IT REMEMBERS, AND IT LEARNS YOU
 MADE FOR IPHONE AND MAC
 • Widgets, Control Center controls, Live Activities, Shortcuts and Spotlight.
 • On the Mac: a full app, a menu bar extra, keyboard shortcuts and a command palette.
-• Works offline, Face ID locks your work space, in English and French.
+• Works offline, Face ID locks your work space, in English, French, Spanish and Chinese.
 
 PRIVATE BY DESIGN
 • Your assistant runs on your server, with the AI model you choose, even one running at home.
@@ -299,12 +299,12 @@ Lineup is here: your own assistant, on your own server. No server yet? Tap "Try 
 Support URL `https://lineup-agent.tech/docs/support/`, privacy policy URL
 `https://lineup-agent.tech/docs/privacy/`.
 
-### Spanish and Chinese drafts
+### Spanish and Chinese
 
 The same fields are in [metadata/es-ES](../apple/AppStore/metadata/es-ES) and
 [metadata/zh-Hans](../apple/AppStore/metadata/zh-Hans), within Apple's limits. The site has
-no Spanish or Chinese pages: their URLs are the English ones. Check the demo button's
-label ("Probar la demo", "试用演示") against the app's own translation before using them.
+no Spanish or Chinese pages: their URLs are the English ones. The demo button's label
+("Probar la demo", "试用演示") is the app's own.
 
 ### Review notes
 
@@ -316,12 +316,12 @@ Contact: a person who answers within a day.
 Lineup is the app of a personal assistant the user hosts on their own server, called their "hub" (open-source software: github.com/robinalexandre/lineup). There is no account, and no backend of ours apart from a push relay for notifications (below): the app talks only to the hub the user pairs it with. A reviewer has no hub, so the app has a built-in demo on fictional sample data that shows every screen and feature. In the demo nothing is sent over the network.
 
 HOW TO REVIEW (iPhone)
-1. Launch the app. The first screen is "Welcome" ("Bienvenue" in French).
+1. Launch the app. The first screen is "Welcome".
 2. Tap "Try the demo" ("Essayer la démo"), the text button under "Pair this device".
 3. The app opens on sample data. A banner at the top of the lists says it is a demo and that nothing is sent.
 4. Every tab can be explored: Today, Work (Pro), Personal (Perso), the assistant's chat, Places, Search. Settings is the gear button at the top of Today.
 5. Settings > About has the privacy policy and support links, and "Leave the demo", which returns to the first screen. The banner has the same button.
-The interface follows the device language: English or French.
+The interface follows the device language: English, French, Spanish or Simplified Chinese.
 
 ON THE MAC
 The same "Try the demo" button is in the welcome window. Leave the demo from the banner, or Lineup > Settings (Cmd-,) > About.
@@ -436,14 +436,16 @@ English pictures come from the same script once the app speaks English
 2. **Get a build**: run the App Store workflow in Xcode Cloud (distribution "TestFlight
    and App Store"). The build shows in TestFlight after processing; install it from
    TestFlight once, tap "Try the demo", and check Settings › About opens both pages.
-3. **App Information**: name and subtitle per localization (add English with the "+" next
-   to the language), category, content rights, age rating (above).
+3. **App Information**: name and subtitle per localization (add English, Spanish and
+   Chinese with the "+" next to the language), category, content rights, age rating
+   (above).
 4. **Pricing and Availability**: free; every country, or France and the EU first.
 5. **App Privacy**: privacy policy URL, then "Yes, we collect data": Identifiers › Device
    ID, not linked, not tracking, App Functionality (above).
-6. **The version (1.0)**: for French and English, the promotional text, description,
-   keywords, support URL, what's new; the screenshots of the 6.9" iPhone; then **Build** ›
-   pick the Xcode Cloud build; App Review Information: no sign-in, contact, the notes.
+6. **The version (1.0)**: for French, English, Spanish and Chinese, the promotional text,
+   description, keywords, support URL, what's new; the screenshots of the 6.9" iPhone;
+   then **Build** › pick the Xcode Cloud build; App Review Information: no sign-in,
+   contact, the notes.
 7. **Release**: "Manually release this version", the first time.
 8. **Add for Review**, then **Submit**. The first review usually takes from a day to a few
    days; a question comes back in App Store Connect's messages (Resolution Center).
