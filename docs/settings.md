@@ -116,6 +116,7 @@ All *(Compose)*; [setup.md, step 4](setup.md#4-reaching-the-agent).
 | `TELEGRAM_API_URL` | `https://api.telegram.org` | Another server speaking the Bot API. |
 | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_SESSION` | unset, unset, `default` | The WAHA gateway linked to your WhatsApp number (`compose/waha.yml` sets the URL). |
 | `WAHA_DASHBOARD_PASSWORD`, `WAHA_DASHBOARD_USERNAME`, `WAHA_ENGINE`, `WAHA_PORT` *(Compose)* | required, `admin`, `GOWS`, `3000` | The WAHA container: its dashboard's login, its engine, its port on this machine's loopback. |
+| `WAHA_IMAGE` *(Compose)* | WAHA pinned by digest | The WAHA container's image. The pinned one is built for amd64 only: on arm64 (Apple silicon, Raspberry Pi), `devlikeapro/waha:arm`. |
 | `WHATSAPP_CHAT_ID` | unset | Your number as `<digits>@c.us`: the one chat the agent talks in. WhatsApp is on with this and WAHA. |
 | `AGENT_WAHA_SESSION`, `AGENT_WAHA_URL`, `AGENT_WAHA_API_KEY` | unset | A session linked to a number of the agent's own; URL and key default to `WAHA_*`. |
 | `WHATSAPP_MARKER` | `🤖` | What the agent's WhatsApp messages start with. |

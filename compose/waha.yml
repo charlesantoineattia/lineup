@@ -3,7 +3,8 @@
 # which number to link, how to pair it, and what the agent reads there.
 # Needs in .env: WAHA_API_KEY and WAHA_DASHBOARD_PASSWORD (secrets you generate) and
 # WHATSAPP_CHAT_ID (your number, as <digits>@c.us); WAHA_URL is set here.
-# On a Raspberry Pi or another ARM machine, use the image devlikeapro/waha:arm.
+# On a Raspberry Pi, a Mac with Apple silicon or another ARM machine, set
+# WAHA_IMAGE=devlikeapro/waha:arm in .env: the pinned image below is built for amd64 only.
 services:
   agent:
     environment:
@@ -11,7 +12,7 @@ services:
     depends_on: [waha]
 
   waha:
-    image: devlikeapro/waha:latest@sha256:10269d02a020472ca6ed6d58a3a7c3a67cae6a551bb45ebdfe3492077121feaf
+    image: ${WAHA_IMAGE:-devlikeapro/waha:latest@sha256:10269d02a020472ca6ed6d58a3a7c3a67cae6a551bb45ebdfe3492077121feaf}
     environment:
       WAHA_API_KEY: ${WAHA_API_KEY:?Set WAHA_API_KEY in .env to a long random value}
       # The dashboard, where you scan the QR code that links the number.
