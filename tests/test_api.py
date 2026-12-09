@@ -1,4 +1,5 @@
 import json
+import time
 
 import httpx
 import pytest
@@ -159,6 +160,33 @@ def test_french_closing_words(make_client):
 
     assert follow_up("Non, et pour demain ?") is True
     assert follow_up("C’est tout, merci !") is None
+
+
+@pytest.mark.parametrize(
+    ("language", "goes_on", "closes"),
+    [
+        ("es", ["No, ¿y mañana?", "Más"], ["Eso es todo, ¡gracias!", "No, gracias"]),
+        ("zh", ["不用了，明天呢？", "还有吗"], ["不用了谢谢", "好的，谢谢！", "没事了再见"]),
+    ],
+)
+def test_spanish_and_chinese_closing_words(make_client, language, goes_on, closes):
+    client = make_client(LANGUAGE=language)
+
+    def follow_up(text):
+        return client.post("/v1/ask", json={"text": text}, headers=AUTH).json().get("follow_up")
+
+    assert [follow_up(text) for text in goes_on] == [True] * len(goes_on)
+    assert [follow_up(text) for text in closes] == [None] * len(closes)
+
+
+def test_a_long_word_without_spaces_is_answered_at_once_and_never_closes():
+    """Closing words run together are looked for in a short word only, and only as long as
+    the longest one: a long message without spaces costs no time."""
+    started = time.perf_counter()
+    for text in ("谢谢" * 50_000, "谢" * 200_000, "不用了谢谢" * 13):
+        assert main.closes_conversation(text, "zh") is False
+    assert time.perf_counter() - started < 0.5
+    assert main.closes_conversation("不用了谢谢" * 12, "zh") is True
 
 
 def test_the_display_is_passed_to_the_agent(client):
