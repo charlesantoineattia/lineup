@@ -207,6 +207,10 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
 }
+.shell__sync {
+  margin: 0;
+  color: var(--label-secondary);
+}
 .shell--tabbar .shell__banners {
   padding: var(--space-s) var(--space-l) 0;
 }

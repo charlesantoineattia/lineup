@@ -12,6 +12,8 @@ export interface CameFrom {
   to: string;
   /** Its name, for "‹ Aujourd'hui". */
   label: string;
+  /** Whether it belongs to the same place as this one (its list, or another of its items). */
+  samePlace: boolean;
 }
 
 const Context = createContext<CameFrom | null>(null);

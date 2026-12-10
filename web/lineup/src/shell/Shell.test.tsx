@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { devFixtures } from '../features/dev/testFixtures';
@@ -121,6 +121,19 @@ describe('Shell', () => {
     expect(router.state.location.pathname).toBe('/lineup/today');
   });
 
+  it('goes back to the list, named as such, from an item opened from another of the same place', async () => {
+    signIn();
+    mockFetch({ 'GET /hub/v1/overview': { body: fixtures.overview }, 'GET /hub/v1/dev': { body: devFixtures.dev } });
+    const { router } = renderApp('/pr/widgets-412-117f2240');
+    await screen.findByRole('heading', { level: 1, name: 'fix(importer): read the statement dates in Europe/Paris' });
+    await act(() => router.navigate('/pr/widgets-413-dd18ed08'));
+    const back = await screen.findByRole('link', { name: 'Pull requests' });
+    expect(back).toHaveClass('list-detail__back');
+    expect(back).toHaveAttribute('href', '/lineup/pr');
+    await userEvent.click(back);
+    expect(router.state.location.pathname).toBe('/lineup/pr');
+  });
+
   describe('on a phone', () => {
     function narrow() {
       const real = window.matchMedia;
@@ -142,6 +155,22 @@ describe('Shell', () => {
       expect(within(tabs).getByRole('link', { name: 'Aujourd’hui, 13' })).toHaveAttribute('aria-current', 'page');
       expect(screen.getByRole('radiogroup')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Réglages' })).toHaveAttribute('href', '/lineup/settings');
+    });
+
+    it('says on Aujourd\'hui when the sync failed, and in Réglages how fresh the data is', async () => {
+      narrow();
+      const { router } = await openToday();
+      expect(screen.queryByText(/Synchro en échec/)).toBeNull();
+      expect(screen.queryByText(/^À jour · /)).toBeNull();
+      await act(() => router.navigate('/settings'));
+      expect(await screen.findByText(/^À jour · /)).toBeInTheDocument();
+      await act(() => router.navigate('/today'));
+      mockFetch({
+        'GET /hub/v1/overview': { status: 500, body: { code: 'internal', detail: 'Boom.' } },
+        'POST /hub/v1/refresh': { status: 202, body: { refreshing: [], skipped: {}, pending: [], sources: {} } },
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
+      expect(await screen.findByText(/Synchro en échec/)).toBeInTheDocument();
     });
 
     it('opens the Pro hub on its places, with what needs you, and keeps the tab while a place is open', async () => {

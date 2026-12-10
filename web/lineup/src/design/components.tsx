@@ -375,8 +375,11 @@ export function ListDetail({
   backTo: string;
   backLabel: string;
 }) {
-  // Back goes where the item was opened from (Aujourd'hui, a hub, another item), else to the list.
-  const cameFrom = useCameFrom();
+  // Back goes where the item was opened from (Aujourd'hui, a hub, another place's item), else
+  // to the list. From another item of this same place it goes to the list, named as such: the
+  // link always says where it leads, and "‹ Pull requests" never lands on the PR before.
+  const came = useCameFrom();
+  const cameFrom = came && (!came.samePlace || came.to === backTo) ? { ...came, label: came.samePlace ? backLabel : came.label } : null;
   const navigate = useNavigate();
   return (
     <div className={`list-detail${hasSelection ? ' has-selection' : ''}`}>

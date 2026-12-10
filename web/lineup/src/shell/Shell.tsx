@@ -96,13 +96,20 @@ export function Shell() {
           : shellCopy.sync.fresh(dataTime);
 
   const params = new URLSearchParams(location.search);
-  const title = currentPlace(location.pathname, params, location.state)?.title;
+  const place = currentPlace(location.pathname, params, location.state);
+  const title = place?.title;
   const onToday = TODAY.matches(location.pathname, params, location.state);
   // On a phone the scope only changes Aujourd'hui and Recherche; elsewhere it takes a row for nothing.
   const scoped = !narrow || onToday || SEARCH.matches(location.pathname, params, location.state);
+  // A phone has no sidebar: Aujourd'hui and Réglages say what its foot says, the failed sync
+  // and the unencrypted connection, and Réglages the sync line too (#173).
+  const onSettings = SETTINGS.matches(location.pathname, params, location.state);
+  const phoneStatus = narrow && (onToday || onSettings);
+  const syncFailed = Boolean(device && dataTime && !offline && overview.isError);
+  const insecure = plainHttp(window.location);
   const content = useRef<HTMLElement>(null);
   const titleInView = useTitleInView(content, title);
-  const cameFrom = useCameFromTrail(title ?? shellCopy.appName);
+  const cameFrom = useCameFromTrail(title ?? shellCopy.appName, place?.id);
 
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const proPlaces = PRO_PLACES.filter(offered);
@@ -144,10 +151,7 @@ export function Shell() {
             </ul>
           </nav>
           <div className="sidebar__foot">
-            <Link
-              to={SETTINGS.to}
-              className={`sidebar__device${SETTINGS.matches(location.pathname, params, location.state) ? ' is-active' : ''}`}
-            >
+            <Link to={SETTINGS.to} className={`sidebar__device${onSettings ? ' is-active' : ''}`}>
               <Icon name="settings" size={14} />
               <span className="sidebar__device-name">{shellCopy.settings}</span>
               {device ? <span className="sidebar__device-detail t-caption">{device.name}</span> : null}
@@ -156,7 +160,7 @@ export function Shell() {
               {offline ? <Icon name="offline" size={12} /> : null}
               {syncLine}
             </p>
-            {plainHttp(window.location) ? (
+            {insecure ? (
               <p className="sidebar__plain-http t-caption" title={shellCopy.plainHttp.detail}>
                 <Icon name="warning" size={12} />
                 {shellCopy.plainHttp.badge}
@@ -203,9 +207,27 @@ export function Shell() {
             ) : null}
           </div>
         </header>
-        {offline ? (
+        {offline || (phoneStatus && (syncFailed || insecure || onSettings)) ? (
           <div className="shell__banners">
-            <Banner icon="offline">{dataTime ? commonCopy.banner.offline(dataTime) : commonCopy.banner.offlineShort}</Banner>
+            {offline ? (
+              <Banner icon="offline">{dataTime ? commonCopy.banner.offline(dataTime) : commonCopy.banner.offlineShort}</Banner>
+            ) : null}
+            {phoneStatus && syncFailed ? (
+              <Banner tone="amber" icon="warning" action={online ? { label: shellCopy.refresh, onClick: () => refresh.mutate() } : undefined}>
+                {syncLine}
+              </Banner>
+            ) : null}
+            {phoneStatus && insecure ? (
+              <Banner tone="amber" icon="warning">
+                <strong>{shellCopy.plainHttp.badge}</strong>
+                {` · ${shellCopy.plainHttp.detail}`}
+              </Banner>
+            ) : null}
+            {phoneStatus && onSettings && !offline && !syncFailed ? (
+              <p className="shell__sync t-caption" aria-live="polite">
+                {syncLine}
+              </p>
+            ) : null}
           </div>
         ) : null}
         <main className="shell__content" id="content" ref={content}>
