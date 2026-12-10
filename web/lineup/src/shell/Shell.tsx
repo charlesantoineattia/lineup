@@ -1,7 +1,9 @@
 /**
- * The window (DESIGN §3.3): the sidebar, the toolbar (scope picker, refresh, search,
- * Réglages), the offline banner, and the screen of the current route. Below 760 px the
- * sidebar becomes a drawer and list/detail screens show one pane.
+ * The window (DESIGN §3.3): the sidebar, the toolbar (scope picker, refresh, search), the
+ * offline banner, and the screen of the current route. Below 760 px it is the iPhone's
+ * (§3.1): the tab bar at the bottom instead of the sidebar, list/detail screens in one pane,
+ * the scope picker only where it changes what is shown (§2.2: Aujourd'hui and Recherche), and
+ * Réglages behind the gear of Aujourd'hui's toolbar.
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -38,6 +40,7 @@ import {
   TODAY,
   type Place,
 } from './places';
+import { TabBar } from './TabBar';
 import { useShortcuts } from './useShortcuts';
 import './shell.css';
 import '../design/touch.css';
@@ -52,9 +55,6 @@ export function Shell() {
   const queryClient = useQueryClient();
   const location = useLocation();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  useEffect(() => setDrawerOpen(false), [location.pathname, location.search]);
 
   const refresh = useMutation({
     mutationFn: () => refreshSources(hub),
@@ -93,7 +93,11 @@ export function Shell() {
           ? shellCopy.sync.failed(dataTime)
           : shellCopy.sync.fresh(dataTime);
 
-  const title = currentPlace(location.pathname, new URLSearchParams(location.search), location.state)?.title;
+  const params = new URLSearchParams(location.search);
+  const title = currentPlace(location.pathname, params, location.state)?.title;
+  const onToday = TODAY.matches(location.pathname, params, location.state);
+  // On a phone the scope only changes Aujourd'hui and Recherche; elsewhere it takes a row for nothing.
+  const scoped = !narrow || onToday || SEARCH.matches(location.pathname, params, location.state);
 
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const proPlaces = PRO_PLACES.filter(offered);
@@ -108,68 +112,63 @@ export function Shell() {
   }, [scope, spaces, setScope]);
 
   return (
-    <div className={`shell${narrow ? ' shell--narrow' : ''}${drawerOpen ? ' shell--drawer-open' : ''}`}>
-      <aside className="sidebar" aria-label={shellCopy.sidebar} id="sidebar">
-        <div className="sidebar__brand">
-          <img src={`${import.meta.env.BASE_URL}icons/favicon-32.png`} alt="" width={20} height={20} />
-          <span>{shellCopy.appName}</span>
-        </div>
-        <nav className="sidebar__nav">
-          <ul>
-            <SidebarItem place={TODAY} scope={scope} />
-            {offered(CHAT) ? <SidebarItem place={CHAT} scope={scope} /> : null}
-            {offered(KNOWLEDGE) ? <SidebarItem place={KNOWLEDGE} scope={scope} /> : null}
-            {offered(PORTRAIT) ? <SidebarItem place={PORTRAIT} scope={scope} /> : null}
-            {offered(DREAMS) ? <SidebarItem place={DREAMS} scope={scope} /> : null}
-            {offered(PLACES) ? <SidebarItem place={PLACES} scope={scope} /> : null}
-          </ul>
-          {proPlaces.length > 0 ? (
-            <SidebarGroup title={shellCopy.groups.pro} places={proPlaces} scope={scope} collapsed={scope === 'perso'} />
-          ) : null}
-          {persoPlaces.length > 0 ? (
-            <SidebarGroup title={shellCopy.groups.perso} places={persoPlaces} scope={scope} collapsed={scope === 'pro'} />
-          ) : null}
-          <ul>
-            <SidebarItem place={SEARCH} scope={scope} />
-          </ul>
-        </nav>
-        <div className="sidebar__foot">
-          <Link to={SETTINGS.to} className="sidebar__device" title={shellCopy.settings}>
-            <Icon name="settings" size={14} />
-            <span className="sidebar__device-name">{device?.name ?? shellCopy.settings}</span>
-          </Link>
-          <p className="sidebar__sync t-caption" aria-live="polite">
-            {offline ? <Icon name="offline" size={12} /> : null}
-            {syncLine}
-          </p>
-          {plainHttp(window.location) ? (
-            <p className="sidebar__plain-http t-caption" title={shellCopy.plainHttp.detail}>
-              <Icon name="warning" size={12} />
-              {shellCopy.plainHttp.badge}
+    <div className={`shell${narrow ? ' shell--tabbar' : ''}`}>
+      {narrow ? null : (
+        <aside className="sidebar" aria-label={shellCopy.sidebar} id="sidebar">
+          <div className="sidebar__brand">
+            <img src={`${import.meta.env.BASE_URL}icons/favicon-32.png`} alt="" width={20} height={20} />
+            <span>{shellCopy.appName}</span>
+          </div>
+          <nav className="sidebar__nav">
+            <ul>
+              <SidebarItem place={TODAY} scope={scope} />
+              {offered(CHAT) ? <SidebarItem place={CHAT} scope={scope} /> : null}
+              {offered(KNOWLEDGE) ? <SidebarItem place={KNOWLEDGE} scope={scope} /> : null}
+              {offered(PORTRAIT) ? <SidebarItem place={PORTRAIT} scope={scope} /> : null}
+              {offered(DREAMS) ? <SidebarItem place={DREAMS} scope={scope} /> : null}
+              {offered(PLACES) ? <SidebarItem place={PLACES} scope={scope} /> : null}
+            </ul>
+            {proPlaces.length > 0 ? (
+              <SidebarGroup title={shellCopy.groups.pro} places={proPlaces} scope={scope} collapsed={scope === 'perso'} />
+            ) : null}
+            {persoPlaces.length > 0 ? (
+              <SidebarGroup title={shellCopy.groups.perso} places={persoPlaces} scope={scope} collapsed={scope === 'pro'} />
+            ) : null}
+            <ul>
+              <SidebarItem place={SEARCH} scope={scope} />
+            </ul>
+          </nav>
+          <div className="sidebar__foot">
+            <Link
+              to={SETTINGS.to}
+              className={`sidebar__device${SETTINGS.matches(location.pathname, params, location.state) ? ' is-active' : ''}`}
+            >
+              <Icon name="settings" size={14} />
+              <span className="sidebar__device-name">{shellCopy.settings}</span>
+              {device ? <span className="sidebar__device-detail t-caption">{device.name}</span> : null}
+            </Link>
+            <p className="sidebar__sync t-caption" aria-live="polite">
+              {offline ? <Icon name="offline" size={12} /> : null}
+              {syncLine}
             </p>
-          ) : null}
-        </div>
-      </aside>
-      {drawerOpen ? <div className="shell__scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" /> : null}
+            {plainHttp(window.location) ? (
+              <p className="sidebar__plain-http t-caption" title={shellCopy.plainHttp.detail}>
+                <Icon name="warning" size={12} />
+                {shellCopy.plainHttp.badge}
+              </p>
+            ) : null}
+          </div>
+        </aside>
+      )}
 
       <div className="shell__main">
         <header className="toolbar">
-          {narrow ? (
-            <button
-              type="button"
-              className="button button--icon"
-              aria-controls="sidebar"
-              aria-expanded={drawerOpen}
-              aria-label={drawerOpen ? shellCopy.hideSidebar : shellCopy.showSidebar}
-              onClick={() => setDrawerOpen((open) => !open)}
-            >
-              <Icon name="sidebar" size={18} />
-            </button>
-          ) : null}
           <span className="toolbar__title t-headline">{title ?? shellCopy.appName}</span>
-          <div className="toolbar__center">
-            <ScopePicker value={scope} onChange={setScope} hidden={hidden} spaces={spaces} />
-          </div>
+          {scoped ? (
+            <div className="toolbar__center">
+              <ScopePicker value={scope} onChange={setScope} hidden={hidden} spaces={spaces} />
+            </div>
+          ) : null}
           <div className="toolbar__actions">
             <button
               type="button"
@@ -177,19 +176,26 @@ export function Shell() {
               onClick={() => refresh.mutate()}
               disabled={refresh.isPending || !online}
               aria-label={shellCopy.refresh}
-              title={`${shellCopy.refresh} (Ctrl R)`}
+              title={`${shellCopy.refresh} (Ctrl R)`}
             >
               <Icon name="refresh" size={17} />
             </button>
-            <button
-              type="button"
-              className="button button--icon"
-              onClick={() => setPaletteOpen(true)}
-              aria-label={shellCopy.search}
-              title={`${shellCopy.search} (Ctrl K)`}
-            >
-              <Icon name="search" size={17} />
-            </button>
+            {narrow ? null : (
+              <button
+                type="button"
+                className="button button--icon"
+                onClick={() => setPaletteOpen(true)}
+                aria-label={shellCopy.search}
+                title={`${shellCopy.search} (Ctrl K)`}
+              >
+                <Icon name="search" size={17} />
+              </button>
+            )}
+            {narrow && onToday ? (
+              <Link to={SETTINGS.to} className="button button--icon" aria-label={shellCopy.settings} title={shellCopy.settings}>
+                <Icon name="settings" size={19} />
+              </Link>
+            ) : null}
           </div>
         </header>
         {offline ? (
@@ -200,6 +206,7 @@ export function Shell() {
         <main className="shell__content" id="content">
           <Outlet />
         </main>
+        {narrow ? <TabBar scope={scope} spaces={spaces} /> : null}
       </div>
       {paletteOpen ? <CommandPalette onClose={closePalette} /> : null}
       <TimerAlarms />

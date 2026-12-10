@@ -35,7 +35,8 @@ describe('Shell', () => {
     expect(within(sidebar).getByRole('link', { name: /Handoffs/ })).toHaveTextContent('3');
     expect(within(sidebar).getAllByRole('link', { name: /Rappels/ })[1]).toHaveTextContent('3');
     expect(within(sidebar).getByText(/À jour/)).toBeInTheDocument();
-    expect(within(sidebar).getByText('PC')).toBeInTheDocument();
+    // Réglages by its name, the device as its detail.
+    expect(within(sidebar).getByRole('link', { name: /^Réglages/ })).toHaveTextContent('PC');
   });
 
   it('switches the scope with the picker and with Ctrl+1 2 3', async () => {
@@ -108,5 +109,47 @@ describe('Shell', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'fix(importer): read the statement dates in Europe/Paris' }),
     ).toBeInTheDocument();
+  });
+
+  describe('on a phone', () => {
+    function narrow() {
+      const real = window.matchMedia;
+      vi.stubGlobal('matchMedia', (query: string) => ({ ...real(query), matches: query === '(max-width: 760px)' }));
+    }
+
+    it('has the iPhone\'s tabs instead of the sidebar, and Réglages behind the gear of Aujourd\'hui', async () => {
+      narrow();
+      await openToday();
+      expect(screen.queryByRole('complementary', { name: 'Barre latérale' })).toBeNull();
+      const tabs = screen.getByRole('navigation', { name: 'Onglets' });
+      expect(within(tabs).getAllByRole('link').map((link) => link.querySelector('.tabbar__label')?.textContent)).toEqual([
+        'Aujourd’hui',
+        'Sam',
+        'Pro',
+        'Perso',
+        'Recherche',
+      ]);
+      expect(within(tabs).getByRole('link', { name: 'Aujourd’hui, 13' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('radiogroup')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Réglages' })).toHaveAttribute('href', '/lineup/settings');
+    });
+
+    it('opens the Pro hub on its places, with what needs you, and keeps the tab while a place is open', async () => {
+      narrow();
+      const { router } = await openToday();
+      const tabs = screen.getByRole('navigation', { name: 'Onglets' });
+      await userEvent.click(within(tabs).getByRole('link', { name: 'Pro' }));
+      expect(await screen.findByRole('heading', { level: 1, name: 'Pro' })).toBeInTheDocument();
+      // The scope picker only where it changes the content; Réglages only on Aujourd'hui.
+      expect(screen.queryByRole('radiogroup')).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Réglages' })).toBeNull();
+      const pullRequests = screen.getByRole('link', { name: /Pull requests/ });
+      expect(pullRequests).toHaveTextContent('Tes PR et leur CI');
+      expect(pullRequests).toHaveTextContent('4');
+      expect(screen.getByRole('link', { name: /Savoir/ })).toBeInTheDocument();
+      await userEvent.click(pullRequests);
+      expect(router.state.location.pathname).toBe('/lineup/pr');
+      expect(within(tabs).getByRole('link', { name: 'Pro' })).toHaveAttribute('aria-current', 'page');
+    });
   });
 });

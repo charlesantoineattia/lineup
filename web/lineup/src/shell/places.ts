@@ -370,7 +370,63 @@ export const TIMERS: Place = {
   matches: under('/timers'),
 };
 
-export const ALL_PLACES: Place[] = [TODAY, CHAT, KNOWLEDGE, PORTRAIT, DREAMS, PLACES, ...PRO_PLACES, ...PERSO_PLACES, SEARCH, SETTINGS, TIMERS];
+/** The Pro and Perso hubs (the iPhone's `HubScreen`): a phone's tabs, a page at any width. */
+export const PRO_HUB: Place = {
+  id: 'pro',
+  get title() {
+    return shellCopy.place.pro;
+  },
+  icon: 'terminal',
+  color: 'var(--tint)',
+  to: paths.hub('pro'),
+  space: 'pro',
+  matches: (pathname) => pathname === paths.hub('pro'),
+};
+
+export const PERSO_HUB: Place = {
+  id: 'perso',
+  get title() {
+    return shellCopy.place.perso;
+  },
+  icon: 'house',
+  color: 'var(--tint)',
+  to: paths.hub('perso'),
+  space: 'perso',
+  matches: (pathname) => pathname === paths.hub('perso'),
+};
+
+const byId = (ids: PlaceId[]) => ids.map((id) => ALL_PLACES.find((place) => place.id === id)!);
+
+/**
+ * The rows of a hub, in the iPhone's order (`Place.proHub`, `Place.persoHub`): the space's
+ * places, Savoir in both, and the Perso hub ends with Lieux. Without the chat, Portrait and
+ * Rêves have no card to open them from, so they close the Perso hub.
+ */
+export function hubPlaces(space: Space): Place[] {
+  const ids: PlaceId[] =
+    space === 'pro'
+      ? ['pullRequests', 'reviews', 'pipelines', 'issues', 'proReminders', 'handoffs', 'sessions', 'knowledge']
+      : ['sport', 'meals', 'activity', 'recipes', 'guides', 'persoReminders', 'tasks', 'knowledge', 'watches', 'mails', 'places'];
+  const places = byId(ids);
+  if (space === 'perso' && !offered(CHAT)) places.push(PORTRAIT, DREAMS);
+  return places.filter(offered);
+}
+
+export const ALL_PLACES: Place[] = [
+  TODAY,
+  CHAT,
+  KNOWLEDGE,
+  PORTRAIT,
+  DREAMS,
+  PLACES,
+  ...PRO_PLACES,
+  ...PERSO_PLACES,
+  SEARCH,
+  SETTINGS,
+  TIMERS,
+  PRO_HUB,
+  PERSO_HUB,
+];
 
 /** Whether the server offers what the place shows. */
 export function offered(place: Place): boolean {

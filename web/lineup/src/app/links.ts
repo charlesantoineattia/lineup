@@ -74,6 +74,9 @@ export const PAGES = {
   tasks: 'tasks',
   knowledge: 'note',
   search: 'search',
+  /** The Pro and Perso hubs: the phone's tabs, each listing its space's places. */
+  pro: 'pro',
+  perso: 'perso',
   chat: 'chat',
   /** The assistant's card, opened from the chat's title. */
   assistantCard: 'assistant',
@@ -149,6 +152,7 @@ export const paths = {
   watch: (id: string) => `/watch/${enc(id)}`,
   knowledge: () => '/note',
   search: () => '/search',
+  hub: (space: 'pro' | 'perso') => (space === 'pro' ? '/pro' : '/perso'),
   chat: () => '/chat',
   assistantCard: () => '/assistant',
   settings: () => '/settings',

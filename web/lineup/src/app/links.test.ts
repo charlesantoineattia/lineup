@@ -116,6 +116,8 @@ describe('deep links', () => {
       paths.tasks(),
       paths.knowledge(),
       paths.search(),
+      paths.hub('pro'),
+      paths.hub('perso'),
       paths.assistantCard(),
       paths.settings(),
       paths.followUps(),

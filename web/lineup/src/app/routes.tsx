@@ -31,8 +31,9 @@ import { timersRoutes } from '../features/timers/routes';
 import { todayRoutes } from '../features/today/routes';
 import { watchesRoutes } from '../features/watches/routes';
 import { shellCopy } from '../shell/copy';
+import { HubScreen } from '../shell/HubScreen';
 import { Shell } from '../shell/Shell';
-import { paths } from './links';
+import { PAGES, paths } from './links';
 
 /** Every screen of the shell needs a paired device; otherwise pairing, then back here. */
 function RequireSession({ children }: { children: ReactNode }) {
@@ -63,6 +64,8 @@ function gated(feature: Feature, routes: RouteObject[]): RouteObject[] {
 
 export const shellRoutes: RouteObject[] = [
   ...todayRoutes,
+  { path: PAGES.pro, element: <HubScreen space="pro" /> },
+  { path: PAGES.perso, element: <HubScreen space="perso" /> },
   ...gated('chat', chatRoutes),
   ...gated('dev', devRoutes),
   ...gated('reminders', remindersRoutes),

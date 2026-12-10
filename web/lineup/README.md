@@ -70,11 +70,13 @@ web/lineup/
    │  ├─ types.ts                 Space, Scope, Sources…
    │  └─ devices.ts, overview.ts, refresh.ts   one file per resource
    ├─ auth/                       token storage, session (pair, sign out, 401)
-   ├─ design/                     tokens.css, base.css, components (ItemRow, ScopePicker,
+   ├─ design/                     tokens.css, base.css, touch.css (a phone's sizes, press
+   │                              feedback, safe areas), components (ItemRow, ScopePicker,
    │                              FreshnessChip, Banner, ListDetail…), Icon, BandGauge
    ├─ shared/                     common copy, French dates and ages, freshness, scope,
    │                              toasts, hooks, useOverview
-   ├─ shell/                      sidebar, toolbar, palette, shortcuts, placeholder page
+   ├─ shell/                      sidebar, toolbar, a phone's tab bar and the Pro and Perso
+   │                              hubs, palette, shortcuts, placeholder page
    └─ features/<name>/            one folder per feature: routes.tsx, copy.ts, screens, css
 ```
 
@@ -149,7 +151,9 @@ already list every feature.
    from `src/test/responses/` (fictional data).
 
 A new sidebar entry, a new route outside a feature or a new deep link kind is a change to
-`shell/places.ts` or `app/links.ts`: keep those small and say so in the PR.
+`shell/places.ts` or `app/links.ts`: keep those small and say so in the PR. A place of a
+space is also a row of its hub on a phone (`hubPlaces` in `shell/places.ts`, in the iPhone's
+order).
 
 ## Adding an endpoint
 
