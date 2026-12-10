@@ -220,6 +220,30 @@ Each skill also found what only it looks for:
   on quotations, where it is a typographic convention, and removes it from state cards
   (U46).
 
+## Decisions taken with the owner
+
+Recorded on 2026-12-10, after round 3.
+
+- **Scope of this branch (`ui-audit-173`).** It fixes what the audit found without changing
+  the design's direction and without new features:
+  - the bugs (R1–R10, U19, U49);
+  - accessibility and contrast;
+  - the web on a phone brought to the iPhone's level;
+  - the inconsistencies;
+  - the hostile-proposal card.
+- **The UI proposals come next, as draft pull requests built on this branch.** They may
+  propose new interface, such as a new home, gestures or layouts, but no new features: no
+  new data, no new server routes, no new behaviour.
+- **Home.** One proposal should be a home that empties: a list of what waits, cleared item
+  by item until « Rien ne t'attend. ».
+- **Tout / Pro / Perso stays.** On a phone, the picker shows where it changes the content,
+  as on the iPhone.
+- **Creation stays as today.** "rappel demain 9h …" with its explicit verb, where it already
+  exists.
+- **Calendar.** Showing calendar events in the app is a feature, left for later.
+
+These decisions settle D2 (the spaces) and the open questions at the end of round 3.
+
 ## Decisions to take
 
 The code and DESIGN.md disagree here; one of them should move before the fixes start.
