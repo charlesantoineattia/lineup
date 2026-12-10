@@ -40,6 +40,7 @@ import {
 } from './places';
 import { useShortcuts } from './useShortcuts';
 import './shell.css';
+import '../design/touch.css';
 
 export function Shell() {
   const { scope, setScope } = useScope();

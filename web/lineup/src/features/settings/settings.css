@@ -331,7 +331,7 @@
 }
 .trust-command__line {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12px;
+  font-size: var(--text-caption);
   padding: var(--space-xxs) var(--space-xs);
   border-radius: 6px;
   background: var(--fill-quaternary);

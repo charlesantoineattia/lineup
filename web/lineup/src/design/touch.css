@@ -1,0 +1,122 @@
+/*
+ * The app under a finger: on a phone or any touch screen, the iPhone's sizes (U2, U3 of
+ * docs/design/ui-audit-2026-12.md). The type column and `--touch-target` move in tokens.css;
+ * here are the controls that set their own size. A control that should stay small to the eye
+ * keeps its look and gets a 44 px hit area from a transparent `::before`.
+ *
+ * Selectors start with `:root` so they win over the screens' own rules whatever the order
+ * the stylesheets load in.
+ */
+
+@media (max-width: 760px), (pointer: coarse) {
+  /* Fields: at least 16 px or iOS Safari zooms the page on focus, and a 44 px row */
+  :root input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  :root select,
+  :root textarea {
+    font-size: max(1rem, var(--text-body));
+  }
+  :root .field__input,
+  :root .form-input:not(textarea) {
+    min-height: 44px;
+  }
+  :root .form-row {
+    min-height: 44px;
+  }
+  :root .form-toggle input {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Toolbars and menus: 44 px, 8 px apart */
+  :root .toolbar__actions {
+    gap: var(--space-s);
+  }
+  :root .menu__item,
+  :root .dev-menu__item {
+    min-height: 44px;
+  }
+  :root .list-section__action {
+    min-height: 44px;
+  }
+  :root .sidebar__item {
+    min-height: 44px;
+  }
+  :root .jump-to-bottom {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* The segmented control keeps its 38 px pill; each choice reaches 44 */
+  :root .segmented__item {
+    height: 34px;
+  }
+  :root .segmented__item::before {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+
+  /* Small chips stay chips to the eye */
+  :root .runner-chip,
+  :root .kchip,
+  :root .ask-chip,
+  :root .meal-moment-chip {
+    position: relative;
+    min-height: 36px;
+  }
+  :root .runner-chip::before,
+  :root .kchip::before,
+  :root .ask-chip::before,
+  :root .meal-moment-chip::before {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  /* Buttons that set their own height */
+  :root .chat-steps__toggle,
+  :root .proposal-card__actions .button,
+  :root .places-action,
+  :root .sport-wide-button,
+  :root .meals-add .button,
+  :root .kcard__actions .button,
+  :root .editor-line__toggle,
+  :root .dev-check__rerun {
+    min-height: 44px;
+  }
+  :root .timer-row__button,
+  :root .kmap__button,
+  :root .kcard__nav .button--icon,
+  :root .editor-line__actions .button--icon,
+  :root .dev-repo .button--icon {
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+  :root .weekday-chip {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Checkboxes: a larger circle or box, a 44 px hit area, and room around it so a tap
+     meant for the row never ticks it */
+  :root .reminder-check {
+    width: 22px;
+    height: 22px;
+    margin: 5px var(--space-s) 0 var(--space-m);
+  }
+  :root .reminder-check::before {
+    width: 44px;
+    height: 44px;
+  }
+  :root .checklist__box,
+  :root .proposal-item__check {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Small type never under the 11 px floor, and in rem like the rest (U1) */
+:root .jump-to-bottom__badge {
+  font-size: var(--text-caption);
+}
