@@ -112,7 +112,8 @@
         ["site", "This site", "Ce site"],
         ["relay", "The push relay", "Le relais de push"],
         ["compat", "Compatibility between versions", "Compatibilité entre les versions"],
-        ["design-one-click-deploy", "Design: one-click deploy", "Conception : déploiement en un clic"]
+        ["design-one-click-deploy", "Design: one-click deploy", "Conception : déploiement en un clic"],
+        ["design-ui-audit-2026-12", "Design: UI/UX audit of the apps", "Conception : audit UI/UX des apps"]
       ]
     }
   ],
