@@ -492,3 +492,12 @@ a.row__link[aria-current='page'] {
     display: none;
   }
 }
+
+/* On a phone the list is the screen: its title is the large title of a root (U29, DESIGN §3.1) */
+@media (max-width: 760px) {
+  .list-detail__list h1.t-title2 {
+    font-size: var(--text-large-title);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+}

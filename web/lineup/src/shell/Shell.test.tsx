@@ -111,6 +111,16 @@ describe('Shell', () => {
     ).toBeInTheDocument();
   });
 
+  it('goes back from an item to where it was opened from', async () => {
+    const { router } = await openToday();
+    mockFetch({ 'GET /hub/v1/overview': { body: fixtures.overview }, 'GET /hub/v1/dev': { body: devFixtures.dev } });
+    await userEvent.click(screen.getAllByRole('link', { name: /Release/ })[0]!);
+    const back = await screen.findByRole('link', { name: 'Aujourd’hui' });
+    expect(back).toHaveClass('list-detail__back');
+    await userEvent.click(back);
+    expect(router.state.location.pathname).toBe('/lineup/today');
+  });
+
   describe('on a phone', () => {
     function narrow() {
       const real = window.matchMedia;

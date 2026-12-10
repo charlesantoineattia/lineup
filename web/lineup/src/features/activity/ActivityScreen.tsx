@@ -80,7 +80,7 @@ export function ActivityScreen() {
     <section className="activity" aria-labelledby="activity-title">
       <header className="activity__header">
         <div>
-          <h1 className="t-title2" id="activity-title">
+          <h1 className="t-large-title" id="activity-title">
             {copy.title}
           </h1>
           <p className="t-footnote t-secondary">{copy.subtitle}</p>

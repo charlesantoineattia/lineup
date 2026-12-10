@@ -7,13 +7,14 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { hub } from '../api/hub';
 import { refreshSources } from '../api/refresh';
 import { useSession } from '../auth/session';
 import { Banner, ScopePicker } from '../design/components';
 import { Icon } from '../design/Icon';
+import { CameFromProvider } from '../shared/cameFrom';
 import { commonCopy, errorMessage } from '../shared/copy';
 import { clock, parseInstant } from '../shared/format';
 import { useNarrow, useOnline } from '../shared/hooks';
@@ -41,6 +42,7 @@ import {
   type Place,
 } from './places';
 import { TabBar } from './TabBar';
+import { useCameFromTrail, useTitleInView } from './titleInView';
 import { useShortcuts } from './useShortcuts';
 import './shell.css';
 import '../design/touch.css';
@@ -98,6 +100,9 @@ export function Shell() {
   const onToday = TODAY.matches(location.pathname, params, location.state);
   // On a phone the scope only changes Aujourd'hui and Recherche; elsewhere it takes a row for nothing.
   const scoped = !narrow || onToday || SEARCH.matches(location.pathname, params, location.state);
+  const content = useRef<HTMLElement>(null);
+  const titleInView = useTitleInView(content, title);
+  const cameFrom = useCameFromTrail(title ?? shellCopy.appName);
 
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const proPlaces = PRO_PLACES.filter(offered);
@@ -163,7 +168,7 @@ export function Shell() {
 
       <div className="shell__main">
         <header className="toolbar">
-          <span className="toolbar__title t-headline">{title ?? shellCopy.appName}</span>
+          <span className={`toolbar__title t-headline${titleInView ? ' is-quiet' : ''}`}>{title ?? shellCopy.appName}</span>
           {scoped ? (
             <div className="toolbar__center">
               <ScopePicker value={scope} onChange={setScope} hidden={hidden} spaces={spaces} />
@@ -203,8 +208,10 @@ export function Shell() {
             <Banner icon="offline">{dataTime ? commonCopy.banner.offline(dataTime) : commonCopy.banner.offlineShort}</Banner>
           </div>
         ) : null}
-        <main className="shell__content" id="content">
-          <Outlet />
+        <main className="shell__content" id="content" ref={content}>
+          <CameFromProvider value={cameFrom}>
+            <Outlet />
+          </CameFromProvider>
         </main>
         {narrow ? <TabBar scope={scope} spaces={spaces} /> : null}
       </div>

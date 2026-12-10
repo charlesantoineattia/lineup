@@ -5,8 +5,9 @@
  */
 
 import type { KeyboardEvent, ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { Scope, Space } from '../api/types';
+import { useCameFrom } from '../shared/cameFrom';
 import { commonCopy } from '../shared/copy';
 import { chipText, detailText, level, type Freshness } from '../shared/freshness';
 import { Icon, type IconName } from './Icon';
@@ -374,6 +375,9 @@ export function ListDetail({
   backTo: string;
   backLabel: string;
 }) {
+  // Back goes where the item was opened from (Aujourd'hui, a hub, another item), else to the list.
+  const cameFrom = useCameFrom();
+  const navigate = useNavigate();
   return (
     <div className={`list-detail${hasSelection ? ' has-selection' : ''}`}>
       <div className="list-detail__list" aria-label={backLabel}>
@@ -381,9 +385,17 @@ export function ListDetail({
       </div>
       <div className="list-detail__detail">
         {hasSelection ? (
-          <Link to={backTo} className="list-detail__back button button--plain">
+          <Link
+            to={cameFrom?.to ?? backTo}
+            className="list-detail__back button button--plain"
+            onClick={(event) => {
+              if (!cameFrom || event.metaKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              void navigate(-1);
+            }}
+          >
             <Icon name="back" size={14} />
-            {backLabel}
+            {cameFrom?.label ?? backLabel}
           </Link>
         ) : null}
         {detail}

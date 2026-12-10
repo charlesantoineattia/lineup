@@ -152,6 +152,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The screen's large title says it already: the toolbar's comes once it scrolls away (U29) */
+.toolbar__title {
+  transition: opacity var(--duration) var(--ease);
+}
+.toolbar__title.is-quiet {
+  opacity: 0;
+}
 .toolbar__actions {
   display: flex;
   justify-content: flex-end;

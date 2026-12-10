@@ -69,7 +69,7 @@ export function TimersScreen() {
   return (
     <div className="timers" data-list>
       <header className="timers__header">
-        <h1 className="t-title2">{copy.title}</h1>
+        <h1 className="t-large-title">{copy.title}</h1>
         <button
           type="button"
           className="button button--icon"
