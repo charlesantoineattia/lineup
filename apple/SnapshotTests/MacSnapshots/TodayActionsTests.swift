@@ -162,6 +162,28 @@ final class TodayActionsTests: XCTestCase {
         XCTAssertEqual(writes.map { "\($0.method) \($0.path)" }, ["PUT /dev/builds/run-1/ack"])
     }
 
+    /// R4 (WN1): a PR to look at is acknowledged at once behind the undo toast, as in the PR
+    /// list, and "Reporter" opens the snooze sheet, not the ack form.
+    func testAPullRequestIsAcknowledgedAtOnceAndSnoozedInItsSheet() async throws {
+        let (model, client, actions, _) = try await make()
+        let attention = try XCTUnwrap(model.overview.state.value).attention
+        let pr = try XCTUnwrap(attention.first { $0.kind == .pr && $0.tone == .attention }, "the fixtures have a PR to look at")
+        let both = actions.itemActions(for: pr)
+        try XCTUnwrap(both.snooze)()
+        XCTAssertEqual(model.router.sheet, .dev(.snoozePullRequest(id: pr.itemID)))
+        try XCTUnwrap(both.acknowledge)()
+        XCTAssertTrue(model.overview.isHidden(pr), "the row leaves at once")
+        XCTAssertEqual(model.toasts.current?.message, TodayCopy.string("today.toast.acknowledged_pr"))
+        XCTAssertNotNil(model.toasts.current?.action, "with Annuler")
+        model.toasts.commit()
+        var writes: [MockServer.RecordedRequest] = []
+        for _ in 0..<60 where writes.isEmpty {
+            writes = await client.recordedRequests().filter { $0.method != "GET" }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(writes.map { "\($0.method) \($0.path)" }, ["PUT /dev/prs/\(pr.itemID)/ack"])
+    }
+
     func testToutMarquerLuTakesTheRowsAwayThenSendsOneWrite() async throws {
         let (model, client, actions, _) = try await make()
         let news = try news(model)

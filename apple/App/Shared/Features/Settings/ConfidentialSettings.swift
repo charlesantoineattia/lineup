@@ -20,22 +20,43 @@ struct ConfidentialSettings: View {
             } footer: {
                 SettingsFooter(SettingsCopy.string("settings.confidential.intro"))
             }
-            list(.hosts, key: "hosts", in: current)
-            list(.repos, key: "repos", in: current)
-            list(.machines, key: "machines", in: current)
+            list(.hosts, in: current)
+            list(.repos, in: current)
+            list(.machines, in: current)
             if let saveError {
                 Section { SettingsErrorRow(error: saveError) { self.saveError = nil } }
             }
         }
     }
 
-    private func list(_ list: SettingsStore.ConfidentialList, key: String, in current: HubSettings) -> some View {
-        ConfidentialNames(
-            title: SettingsCopy.string("settings.confidential.\(key)"),
-            help: SettingsCopy.string("settings.confidential.\(key).help"),
-            placeholder: SettingsCopy.string("settings.confidential.\(key).placeholder"),
+    private func list(_ list: SettingsStore.ConfidentialList, in current: HubSettings) -> some View {
+        let words = Self.words(list)
+        return ConfidentialNames(
+            title: words.title, help: words.help, placeholder: words.placeholder,
             names: list.names(in: current)
         ) { names in save(list, names) }
+    }
+
+    /// Static keys: a key built by interpolation is looked up as a format ("settings.confidential.%@")
+    /// and never finds its translation.
+    static func words(_ list: SettingsStore.ConfidentialList) -> (title: String, help: String, placeholder: String) {
+        switch list {
+        case .hosts:
+            (
+                SettingsCopy.string("settings.confidential.hosts"),
+                SettingsCopy.string("settings.confidential.hosts.help"),
+                SettingsCopy.string("settings.confidential.hosts.placeholder"))
+        case .repos:
+            (
+                SettingsCopy.string("settings.confidential.repos"),
+                SettingsCopy.string("settings.confidential.repos.help"),
+                SettingsCopy.string("settings.confidential.repos.placeholder"))
+        case .machines:
+            (
+                SettingsCopy.string("settings.confidential.machines"),
+                SettingsCopy.string("settings.confidential.machines.help"),
+                SettingsCopy.string("settings.confidential.machines.placeholder"))
+        }
     }
 
     /// What is confidential decides what the Pro lock hides: changing it asks for the owner

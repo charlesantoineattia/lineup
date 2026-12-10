@@ -106,11 +106,11 @@ struct TodayActions {
         case .pr:
             if item.tone == .attention {
                 return (
-                    [sheet(.acknowledge, "today.action.acknowledge", "bell.slash", key: "a", .dev(.ackPullRequest(id: item.itemID)), primary: true)],
+                    // As in the PR list: "Acquitter" at once behind the undo toast, "Reporter" in
+                    // its own sheet (the date to come back on).
+                    [quick(.acknowledge, .acknowledgePullRequest, on: item, primary: true)],
                     [
-                        // The ack sheet carries the "until" date; DevRoute has no way yet to open it
-                        // on that field (reported to A7 and A9).
-                        sheet(.snooze, "today.action.snooze", "clock.arrow.circlepath", key: "s", .dev(.ackPullRequest(id: item.itemID))),
+                        sheet(.snooze, "today.action.snooze", "clock.arrow.circlepath", key: "s", .dev(.snoozePullRequest(id: item.itemID))),
                         sheet(.park, "today.action.park", "moon", key: "p", .dev(.park(pullRequest: item.itemID))),
                         // A red CI is diagnosed, the rest fixed (DESIGN §6.3).
                         delegate(item, kind: .pr, mode: item.hasFailingCI ? .diagnose : .fix),
@@ -391,7 +391,7 @@ struct TodayActions {
         case .reminderSnooze: TodayCopy.string("today.action.snooze")
         case .reminderDelete: CommonCopy.delete
         case .markRead: TodayCopy.string("today.action.read")
-        case .acknowledgeRun: TodayCopy.string("today.action.acknowledge")
+        case .acknowledgeRun, .acknowledgePullRequest: TodayCopy.string("today.action.acknowledge")
         case .skipTask: TodayCopy.string("today.action.skip")
         case .cancelTask, .handoffCancel: CommonCopy.cancel
         case .handoffDone: TodayCopy.string("today.action.finish")
@@ -406,7 +406,7 @@ struct TodayActions {
         case .reminderSnooze: "clock.arrow.circlepath"
         case .reminderDelete: "trash"
         case .markRead: "envelope.open"
-        case .acknowledgeRun: "bell.slash"
+        case .acknowledgeRun, .acknowledgePullRequest: "bell.slash"
         case .skipTask: "forward.end"
         case .cancelTask, .handoffCancel: "xmark.circle"
         case .unfollow: "eye.slash"
@@ -421,6 +421,7 @@ struct TodayActions {
         case .reminderDelete: TodayCopy.string("today.toast.deleted")
         case .markRead: TodayCopy.string("today.toast.read")
         case .acknowledgeRun: TodayCopy.string("today.toast.acknowledged")
+        case .acknowledgePullRequest: TodayCopy.string("today.toast.acknowledged_pr")
         case .skipTask: TodayCopy.string("today.toast.skipped")
         case .cancelTask: TodayCopy.string("today.toast.task_canceled")
         case .handoffDone: TodayCopy.string("today.toast.handoff_done")

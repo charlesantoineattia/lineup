@@ -4,6 +4,18 @@ import Testing
 
 @Suite("Markdown")
 struct MarkdownTests {
+    @Test("Plain text for a quote: no marks left")
+    func plainText() {
+        let document = MarkdownDocument("""
+        ## Samedi
+
+        On va au **marché de Noël**, `10 h` *si* il fait beau.
+
+        - [lien](https://example.com)
+        """)
+        #expect(document.plainText == "Samedi On va au marché de Noël, 10 h si il fait beau. lien")
+    }
+
     @Test("Blocks of a handoff body")
     func blocks() {
         let document = MarkdownDocument("""

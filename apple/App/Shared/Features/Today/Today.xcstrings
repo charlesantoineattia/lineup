@@ -2479,6 +2479,35 @@
         }
       }
     },
+    "today.toast.acknowledged_pr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR acknowledged"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR confirmada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR acquittée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR 已确认"
+          }
+        }
+      }
+    },
     "today.toast.deleted" : {
       "extractionState" : "manual",
       "localizations" : {

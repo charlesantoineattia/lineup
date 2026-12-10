@@ -29,6 +29,8 @@ final class OverviewStore {
         case markRead
         /// A failed pipeline run.
         case acknowledgeRun
+        /// A PR that needs attention: acknowledged with no date, as the PR list's "Acquitter".
+        case acknowledgePullRequest
         /// An assistant task: skip today's run.
         case skipTask
         case cancelTask
@@ -272,6 +274,8 @@ final class OverviewStore {
             return try await repository.send(Routes.Dev.ack(build: id), label: label).queuedEntry
         case .markRead:
             return try await repository.send(Routes.Dev.markRead(pr: id), label: label).queuedEntry
+        case .acknowledgePullRequest:
+            return try await repository.send(Routes.Dev.ack(pr: id), label: label).queuedEntry
         case .skipTask:
             return try await repository.send(Routes.Tasks.skip(id), label: label).queuedEntry
         case .cancelTask:

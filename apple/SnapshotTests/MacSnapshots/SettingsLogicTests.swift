@@ -14,6 +14,16 @@ final class SettingsLogicTests: XCTestCase {
         XCTAssertEqual(SettingsStore.cleanGroups([" Work ", "work", "", "Maison", "MAISON"]), ["work", "maison"])
     }
 
+    /// R7: each list's title, help and placeholder are found in the catalogue, never shown as keys.
+    func testConfidentialListsShowTheirWordsNotTheirKeys() {
+        for list in [SettingsStore.ConfidentialList.hosts, .repos, .machines] {
+            let words = ConfidentialSettings.words(list)
+            for word in [words.title, words.help, words.placeholder] {
+                XCTAssertFalse(word.hasPrefix("settings.confidential."), word)
+            }
+        }
+    }
+
     func testProGroupsAreSaved() async throws {
         let model = AppModel.preview()
         await model.settings.refresh()

@@ -55,8 +55,10 @@ struct ChatMessageRow: View {
 
 extension ChatMessage {
     /// What a quote of this message shows: its words, else what it said aloud, else what its card holds.
+    /// The assistant's words are Markdown: the quote shows them as plain text (R6), never `**`.
     var quoteText: String {
-        let words = [text, transcript ?? "", items.map(\.summary).joined(separator: " ")]
+        let said = isFromUser ? text : MarkdownDocument(text, links: .disabled).plainText
+        let words = [said, transcript ?? "", items.map(\.summary).joined(separator: " ")]
             .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
             .first { !$0.isEmpty }
         return words ?? ChatCopy.string("chat.reply.file")

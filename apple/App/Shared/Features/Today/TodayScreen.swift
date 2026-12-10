@@ -384,10 +384,11 @@ struct TodayInbox: View {
     /// "Nouveautés", with "Tout marquer lu" at its end while a PR, an issue or a run is listed.
     private func newsHeader(_ items: [AttentionItem]) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-            header("today.section.news")
+            headerText("today.section.news")
             Spacer(minLength: 0)
             TodayReadAllButton(items: items, actions: actions)
         }
+        .todayPinnedHeader()
     }
 
     private func shown(_ items: [AttentionItem], section: TodaySection) -> [AttentionItem] {
@@ -610,6 +611,10 @@ struct TodayInbox: View {
     // MARK: Pieces
 
     private func header(_ key: String.LocalizationValue) -> some View {
+        headerText(key).todayPinnedHeader()
+    }
+
+    private func headerText(_ key: String.LocalizationValue) -> some View {
         Text(TodayCopy.string(key))
             .hubSectionHeaderStyle()
             .accessibilityAddTraits(.isHeader)
@@ -1043,6 +1048,27 @@ extension View {
     func todayRowInsets(_ insets: EdgeInsets) -> some View {
         #if os(iOS)
         listRowInsets(insets)
+        #else
+        self
+        #endif
+    }
+
+    /// A section header stays pinned at the top of the plain list while its rows scroll: it gets
+    /// the list's own background, edge to edge, so the rows pass under it instead of printing
+    /// through it (R10). The Mac's list draws its own.
+    @ViewBuilder
+    func todayPinnedHeader() -> some View {
+        #if os(iOS)
+        frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                Rectangle()
+                    .fill(Color(uiColor: .systemBackground))
+                    // The header's own insets: the fill reaches the list's edges and the rows'
+                    // separators above and below the title.
+                    .padding(.horizontal, -Spacing.xl * 2)
+                    .padding(.vertical, -Spacing.s)
+                    .accessibilityHidden(true)
+            }
         #else
         self
         #endif

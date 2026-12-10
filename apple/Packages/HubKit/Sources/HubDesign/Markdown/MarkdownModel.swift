@@ -54,6 +54,26 @@ public struct MarkdownDocument: Sendable, Equatable {
         blocks = document.children.compactMap { converter.block($0) }
     }
 
+    /// The words only, for a one-line excerpt (a reply's quote): no stars, backticks or heading
+    /// marks; blocks run together with a space.
+    public var plainText: String {
+        Self.plain(blocks).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    private static func plain(_ blocks: [Block]) -> String {
+        blocks.map { block -> String in
+            switch block {
+            case .heading(_, let text), .paragraph(let text): String(text.characters)
+            case .list(_, _, let items): items.map { plain($0.blocks) }.joined(separator: " ")
+            case .quote(let inner): plain(inner)
+            case .code(_, let code): code
+            case .table(let header, let rows):
+                ([header] + rows).map { $0.map { String($0.characters) }.joined(separator: " ") }.joined(separator: " ")
+            case .rule: ""
+            }
+        }.joined(separator: " ")
+    }
+
     static let wikiScheme = "hub-wiki"
 
     /// `[[name|alias]]` becomes `[alias](hub-wiki:name)` outside fenced code, so the parser sees
