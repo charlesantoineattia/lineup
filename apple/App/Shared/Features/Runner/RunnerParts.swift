@@ -72,6 +72,22 @@ struct RunnerRing: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathing = false
     @State private var beatScale: CGFloat = 1
+    /// The floors of the ring's small words, with Dynamic Type (U38): they grow with the text
+    /// size, and shrinking to fit never takes them under `RunnerRing.smallest`.
+    @ScaledMetric(relativeTo: .footnote) private var phaseFloor: CGFloat = 13
+    @ScaledMetric(relativeTo: .subheadline) private var unitFloor: CGFloat = 14
+    @ScaledMetric(relativeTo: .caption) private var chronoFloor: CGFloat = 12
+
+    /// The smallest size a word of the ring is drawn at (DESIGN §14: 11 pt).
+    static let smallest: CGFloat = 11
+
+    /// The scale factor that keeps a word of `size` at `smallest` or more.
+    static func floorScale(_ size: CGFloat) -> CGFloat { min(1, smallest / size) }
+
+    private var phaseSize: CGFloat { max(phaseFloor, diameter * 0.058) }
+    private var pausedSize: CGFloat { max(chronoFloor, diameter * 0.05) }
+    private var unitSize: CGFloat { max(unitFloor, diameter * 0.065) }
+    private var chronoSize: CGFloat { max(chronoFloor, diameter * 0.05) }
 
     private var step: Timeline.Step? { live.timeline[live.run.index] }
     private var kind: Timeline.Step.Kind { step?.kind ?? .prepare }
@@ -104,12 +120,12 @@ struct RunnerRing: View {
         let paused = engine.isPaused && !frozen
         VStack(spacing: diameter * 0.02) {
             Text(kind.label)
-                .font(.system(size: max(13, diameter * 0.058), weight: .semibold))
+                .font(.system(size: phaseSize, weight: .semibold))
                 .textCase(.uppercase)
                 .tracking(1.2)
                 .foregroundStyle(Color.hub.runnerText.opacity(0.72))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(Self.floorScale(phaseSize))
             if isReps, let exercise {
                 reps(exercise, at: date)
             } else {
@@ -122,13 +138,13 @@ struct RunnerRing: View {
                 if paused {
                     Label(RunnerCopy.string("runner.paused"), systemImage: "pause.fill")
                         .labelStyle(.titleAndIcon)
-                        .font(.system(size: max(12, diameter * 0.05), weight: .semibold))
+                        .font(.system(size: pausedSize, weight: .semibold))
                         .foregroundStyle(Color.hub.runnerText.opacity(0.8))
                         .padding(.horizontal, diameter * 0.04)
                         .padding(.vertical, diameter * 0.012)
                         .background(Color.hub.runnerText.opacity(0.12), in: .capsule)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(Self.floorScale(pausedSize))
                 }
             }
         }
@@ -146,14 +162,14 @@ struct RunnerRing: View {
             .minimumScaleFactor(0.5)
         if !display.unit.isEmpty {
             Text(display.unit)
-                .font(.system(size: max(14, diameter * 0.065), weight: .medium))
+                .font(.system(size: unitSize, weight: .medium))
                 .foregroundStyle(Color.hub.runnerText.opacity(0.8))
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(Self.floorScale(unitSize))
         }
         if let started = engine.stepStartedAt, !frozen {
             Text(Formatters.clock(date.timeIntervalSince(started).rounded(.down)))
-                .font(.system(size: max(12, diameter * 0.05), weight: .regular, design: .rounded).monospacedDigit())
+                .font(.system(size: chronoSize, weight: .regular, design: .rounded).monospacedDigit())
                 .foregroundStyle(Color.hub.runnerText.opacity(0.5))
                 .padding(.top, diameter * 0.01)
         }
@@ -312,9 +328,10 @@ struct ThenLine: View {
         }
         .font(.subheadline)
         .foregroundStyle(Color.hub.runnerText.opacity(0.62))
-        // One line that shrinks, then truncates, so the transport controls below never cut it.
+        // One line that shrinks, never under 11 pt (U38), then truncates, so the transport
+        // controls below never cut it.
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(0.75)
         .truncationMode(.tail)
         .fixedSize(horizontal: false, vertical: true)
     }

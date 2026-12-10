@@ -361,19 +361,8 @@ struct ReminderDetailView: View {
 
     @ToolbarContentBuilder
     private func toolbar(_ reminder: Reminder, offer: ReminderActions.Offer) -> some ToolbarContent {
-        if offer.complete {
-            ToolbarItem(placement: .primaryAction) {
-                Button { actions.complete(reminder) } label: {
-                    Label(actions.completeTitle(reminder, short: true), systemImage: "checkmark.circle")
-                }
-            }
-        } else if offer.restore {
-            ToolbarItem(placement: .primaryAction) {
-                Button { actions.restore(reminder) } label: {
-                    Label(RemindersCopy.string("reminders.action.restore"), systemImage: "arrow.uturn.backward.circle")
-                }
-            }
-        }
+        // "Marquer comme fait" and "Restaurer" are the filled button under the title: never a
+        // second time in the bar.
         if !offer.isEmpty {
             #if os(iOS)
             // The system folds secondary actions into its own "…" menu: a "Plus" menu there

@@ -61,17 +61,19 @@ struct LineupCommands: Commands {
     @CommandsBuilder private var editMenu: some Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
+            // ⌘C on a focused row copies its link through `CommandKeyMonitor`, which leaves it to
+            // the text everywhere else; ⌥⌘C stays the system's Copy Style (U34).
             Button(SearchCopy.string("menu.edit.copy_link")) { item?.copyLink?() }
                 .disabled(item?.copyLink == nil)
             Button(SearchCopy.string("menu.edit.copy_prompt")) { item?.copyAsPrompt?() }
-                .keyboardShortcut("c", modifiers: [.command, .option])
+                .keyboardShortcut("c", modifiers: [.command, .option, .shift])
                 .disabled(item?.copyAsPrompt == nil)
             Button(SearchCopy.string("menu.edit.delete")) { item?.delete?() }
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(item?.delete == nil)
         }
+        // The system's own separator comes before this group: a Divider here drew a second one.
         CommandGroup(after: .textEditing) {
-            Divider()
             Button(SearchCopy.string("menu.edit.find")) { section?.find?() }
                 .keyboardShortcut("f", modifiers: .command)
                 .disabled(section?.find == nil)
@@ -117,7 +119,6 @@ struct LineupCommands: Commands {
                 map?.toggleExpired?()
             })
             .disabled(map?.toggleExpired == nil)
-            Divider()
         }
     }
 
@@ -139,8 +140,9 @@ struct LineupCommands: Commands {
             }
                 .keyboardShortcut("k", modifiers: .command)
                 .disabled(palette == nil)
+            // ⌘T is the window's New Tab; ⇧⌘H is Finder's Aller › Départ, the home place (U34).
             Button(SearchCopy.string("search.place.today")) { SearchNavigation.go(to: .today(.inbox), model: model) }
-                .keyboardShortcut("t", modifiers: .command)
+                .keyboardShortcut("h", modifiers: [.command, .shift])
             Divider()
             ForEach(PalettePlace.all(scope: model.scope, missing: model.capabilities.missing).dropFirst(), id: \.id) { place in
                 Button {

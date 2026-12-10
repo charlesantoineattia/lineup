@@ -60,6 +60,9 @@ struct HandoffsListScreen: View {
         .environment(\.defaultMinListRowHeight, Spacing.l)
         .tint(Color.hub.tint)
         .navigationTitle(HandoffsCopy.string("handoffs.title"))
+        #if os(iOS)
+        // The Mac's window bar already has "+" (the compose menu, "Nouveau handoff" in it) and
+        // File › Nouveau (⌘N) calls `newItem`: a second "+" would be a duplicate.
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(action: newHandoff) {
@@ -69,6 +72,7 @@ struct HandoffsListScreen: View {
                 .disabled(store.isReadOnly)
             }
         }
+        #endif
         .refreshable { await store.refresh() }
         .task { await store.refresh() }
         .measuresWidth($measured)

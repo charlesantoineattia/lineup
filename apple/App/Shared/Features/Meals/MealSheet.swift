@@ -25,6 +25,7 @@ struct MealSheet: View {
     @State private var confirmsDiscard = false
     @State private var didOfferCapture = false
     @State private var validationTrigger = 0
+    @FocusState private var textFocused: Bool
 
     var body: some View {
         Group {
@@ -50,49 +51,15 @@ struct MealSheet: View {
     private var today: LocalDay { MealsClock.today(mode: model.mode) }
 
     @ViewBuilder private func form(_ draft: MealDraft) -> some View {
-        @Bindable var draft = draft
         Form {
-            Section {
-                PhotoWell(draft: draft, camera: openCamera, library: { showsLibrary = true })
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
-
-            Section {
-                DatePicker(selection: $draft.time, displayedComponents: .hourAndMinute) {
-                    Label(MealsCopy.string("meals.sheet.time"), systemImage: "clock")
-                }
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    Label(MealsCopy.string("meals.sheet.moment"), systemImage: "fork.knife")
-                    MomentPicker(selection: draft.moment) { draft.choose($0) }
-                }
-                .padding(.vertical, Spacing.xs)
-            }
-
-            Section {
-                TextField(
-                    MealsCopy.string("meals.sheet.text.label"), text: $draft.text,
-                    prompt: Text(MealsCopy.string("meals.sheet.text.placeholder")), axis: .vertical
-                )
-                    .labelsHidden()
-                    .lineLimit(3...10)
-                    .accessibilityLabel(MealsCopy.string("meals.sheet.text.label"))
-                if draft.text.count > MealDraft.textLimit - 100 {
-                    Text(MealsCopy.string("meals.sheet.count \(draft.text.count)"))
-                        .font(.hub.meta)
-                        .foregroundStyle(draft.text.count >= MealDraft.textLimit ? Color.hub.statusPendingText : .secondary)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-            } footer: {
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    if draft.showsValidation, !draft.isValid {
-                        Label(MealsCopy.string("meals.sheet.validation"), systemImage: "exclamationmark.circle.fill")
-                            .foregroundStyle(Color.hub.statusAttentionText)
-                            .font(.hub.footnote.weight(.medium))
-                            .transition(.opacity)
-                    }
-                    Text(MealsCopy.string("meals.sheet.footnote"))
-                }
+            // "Noter un repas" (`capture: .text`) opens on the words, focused; every other way in
+            // opens on the photo well (DESIGN §7.10).
+            if writesFirst {
+                textSection(draft)
+                photoSection(draft)
+            } else {
+                photoSection(draft)
+                textSection(draft)
             }
         }
         .formStyle(.grouped)
@@ -138,12 +105,74 @@ struct MealSheet: View {
             }
         #endif
         .onAppear(perform: offerCapture)
+        .task {
+            // Once the sheet has settled: a field focused during the presentation is dropped.
+            guard writesFirst else { return }
+            try? await Task.sleep(for: .milliseconds(450))
+            textFocused = true
+        }
         .sensoryFeedback(.error, trigger: validationTrigger)
         .tint(Color.hub.tint)
         .presentationDetents([.large])
         #if os(macOS)
             .frame(minWidth: 460, idealWidth: 520, minHeight: 560, idealHeight: 680)
         #endif
+    }
+
+    private var writesFirst: Bool {
+        if case .new(_, .text?) = mode { true } else { false }
+    }
+
+    /// The photo well, then the time and the moment.
+    @ViewBuilder private func photoSection(_ draft: MealDraft) -> some View {
+        @Bindable var draft = draft
+        Section {
+            PhotoWell(draft: draft, camera: openCamera, library: { showsLibrary = true })
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        }
+
+        Section {
+            DatePicker(selection: $draft.time, displayedComponents: .hourAndMinute) {
+                Label(MealsCopy.string("meals.sheet.time"), systemImage: "clock")
+            }
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Label(MealsCopy.string("meals.sheet.moment"), systemImage: "fork.knife")
+                MomentPicker(selection: draft.moment) { draft.choose($0) }
+            }
+            .padding(.vertical, Spacing.xs)
+        }
+    }
+
+    /// The few words, with their count and the footnote.
+    @ViewBuilder private func textSection(_ draft: MealDraft) -> some View {
+        @Bindable var draft = draft
+        Section {
+            TextField(
+                MealsCopy.string("meals.sheet.text.label"), text: $draft.text,
+                prompt: Text(MealsCopy.string("meals.sheet.text.placeholder")), axis: .vertical
+            )
+                .labelsHidden()
+                .lineLimit(3...10)
+                .focused($textFocused)
+                .accessibilityLabel(MealsCopy.string("meals.sheet.text.label"))
+            if draft.text.count > MealDraft.textLimit - 100 {
+                Text(MealsCopy.string("meals.sheet.count \(draft.text.count)"))
+                    .font(.hub.meta)
+                    .foregroundStyle(draft.text.count >= MealDraft.textLimit ? Color.hub.statusPendingText : .secondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        } footer: {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                if draft.showsValidation, !draft.isValid {
+                    Label(MealsCopy.string("meals.sheet.validation"), systemImage: "exclamationmark.circle.fill")
+                        .foregroundStyle(Color.hub.statusAttentionText)
+                        .font(.hub.footnote.weight(.medium))
+                        .transition(.opacity)
+                }
+                Text(MealsCopy.string("meals.sheet.footnote"))
+            }
+        }
     }
 
     /// The camera quick action and "Photo du repas" open the camera straight away; without a

@@ -55,7 +55,12 @@ struct LineupApp: App {
             }
             .defaultSize(width: 1280, height: 800)
             .windowToolbarStyle(.unified)
-            .commands { LineupCommands(model: model) }
+            .commands {
+                // Afficher / Masquer la barre latérale (⌃⌘S) in Présentation, in the system's
+                // words: without it the toggle lands under Aide (U33).
+                SidebarCommands()
+                LineupCommands(model: model)
+            }
 
             Window(ShellCopy.appName, id: CoverWindow.id) {
                 CoverWindow()

@@ -286,7 +286,7 @@ Single-letter keys act only when a list has focus, never while a text field does
 |---|---|
 | ⌘K | Command palette |
 | ⌘1 / ⌘2 / ⌘3 | Scope Tout / Pro / Perso |
-| ⌘T | Aujourd'hui |
+| ⇧⌘H | Aujourd'hui (⌘T stays the window's New Tab) |
 | ⌘F | Find in the current list or transcript. ⇧⌘F global search |
 | ⌘N | New item for the current section (reminder in Rappels, handoff in Handoffs, meal in Journal). ⇧⌘N opens the compose menu |
 | ⌘R | Refresh (GitHub and the config repo; Azure DevOps excluded, §4.4) |
@@ -297,7 +297,7 @@ Single-letter keys act only when a list has focus, never while a text field does
 | P | Mettre de côté / Reprendre (park) |
 | S | Reporter (snooze a reminder; ack until a date for a PR) |
 | O or ⌘↩ | Open in the browser |
-| ⌘C | Copy link. ⌥⌘C copy as prompt |
+| ⌘C | Copy link (on a focused row; text keeps its Copy). ⌥⇧⌘C copy as prompt (⌥⌘C stays the system's Copy Style) |
 | ⌘⌫ | Delete, with undo toast |
 | ⌘Z | Undo the last write while its toast is alive |
 | ⌥⌘I | Inspector. ⌥⌘0 transcript outline |
@@ -1480,7 +1480,7 @@ has focus)
 | Space | Peek: unfold the list row (first lines of the fiche) |
 | ⌘F | Focus "Filtrer les fiches". ⇧⌘F stays global search |
 | ⌥⌘I | Show or hide the fiche inspector |
-| ⌘C / ⌥⌘C | Copy link / copy `kb show <id>` |
+| ⌘C / ⌥⇧⌘C | Copy link / copy `kb show <id>` |
 | Esc | Deselect, then clear the search |
 | ⌘1 / ⌘2 / ⌘3 | Scope Tout / Pro / Perso (the existing keys; the map's space filter follows the toolbar `ScopePicker` on Mac) |
 

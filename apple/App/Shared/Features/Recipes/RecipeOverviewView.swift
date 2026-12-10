@@ -68,7 +68,9 @@ struct RecipeOverviewView: View {
             .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
-            if let guide, !guide.steps.isEmpty {
+            // ▶ only once "Commencer pas à pas" has scrolled away with the title: never twice
+            // on screen.
+            if let guide, !guide.steps.isEmpty, titleInBar {
                 ToolbarItem(placement: .primaryAction) {
                     Button(engine.savedStep(for: guide.id) == nil ? RecipesCopy.startShort : RecipesCopy.resumeShort, systemImage: "play.fill") {
                         openStepper(at: nil)

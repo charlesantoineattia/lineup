@@ -67,6 +67,10 @@ struct SearchScreen: View {
         .searchFocused($searchFocused)
         .onSubmit(of: .search) { submit(engine) }
         .safeAreaBar(edge: .top) { scopeBar }
+        // A large title would sit in the scroll edge effect of the scope bar under it and print
+        // blurred, barely readable (seen on iOS 26.3): the inline title stays sharp in the bar,
+        // as on Aujourd'hui.
+        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await PalettePerformer.refreshEverything(model) }
         #else
         .listStyle(.inset)

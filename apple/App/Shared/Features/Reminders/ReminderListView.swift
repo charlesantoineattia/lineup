@@ -32,6 +32,9 @@ struct ReminderListView: View {
     var body: some View {
         content
             .navigationTitle(RemindersCopy.title)
+            #if os(iOS)
+            // The Mac's window bar already has "+" (the compose menu, "Nouveau rappel" in it) and
+            // File › Nouveau (⌘N) calls `newItem` below: a second "+" would be a duplicate.
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { newReminder() } label: { Label(RemindersCopy.new, systemImage: "plus") }
@@ -39,6 +42,7 @@ struct ReminderListView: View {
                         .disabled(store.isReadOnly)
                 }
             }
+            #endif
             .task {
                 await store.refresh()
                 demo?.prompt(prompts, store: store)
