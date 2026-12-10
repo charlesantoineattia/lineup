@@ -18,6 +18,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { scrollBehavior } from '../../shared/motion';
 
 export type RowKey = string | number;
 
@@ -219,7 +220,7 @@ export const VirtualList = forwardRef<VirtualListHandle, Props>(function Virtual
           setMeasured((n) => n + 1);
         };
         element.addEventListener('scrollend', hold);
-        element.scrollTo({ top: element.scrollHeight, behavior: 'smooth' });
+        element.scrollTo({ top: element.scrollHeight, behavior: scrollBehavior() });
       },
       topKey: () => lastTop.current,
     }),

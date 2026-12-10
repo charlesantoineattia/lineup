@@ -24,6 +24,7 @@ import { hub } from '../../api/hub';
 import { LinkGuardContext } from '../handoffs/Markdown';
 import { AssistantCardTitle } from './AssistantCard';
 import { useChatLinks } from './ChatLinks';
+import { scrollBehavior } from '../../shared/motion';
 import './chat.css';
 
 export function ChatScreen() {
@@ -87,7 +88,7 @@ export function ChatScreen() {
 
   const toEnd = () => {
     const element = list.current;
-    if (element) element.scrollTo({ top: element.scrollHeight, behavior: 'smooth' });
+    if (element) element.scrollTo({ top: element.scrollHeight, behavior: scrollBehavior() });
   };
 
   const older = async () => {

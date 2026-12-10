@@ -33,7 +33,14 @@
   background:
     radial-gradient(circle at 30% 45%, color-mix(in srgb, var(--phase) 12%, transparent), transparent 65%),
     var(--bg);
-  transition: background 400ms var(--ease);
+  /* The wash cross-fades with the phase (DESIGN §13.1, 400 ms): a gradient cannot transition,
+     its registered colour can (#173, U20). */
+  transition: --phase var(--duration-wash) var(--ease);
+}
+@property --phase {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8e8e93;
 }
 .runner[data-phase='work'] {
   --phase: #ff7a1a;
@@ -58,8 +65,10 @@
 .runner__progress span {
   display: block;
   height: 100%;
+  border-radius: inherit;
   background: var(--phase);
-  transition: width 300ms var(--ease);
+  transform: translateX(calc(var(--progress, 0%) - 100%));
+  transition: transform 300ms var(--ease);
 }
 .runner__text-button {
   min-height: var(--touch-target);
@@ -231,22 +240,28 @@
   opacity: 0.8;
 }
 .phase-ring--reps svg {
-  animation: runner-breathe 3.2s ease-in-out infinite;
+  animation: runner-breathe 4s ease-in-out infinite;
 }
 .phase-ring--beat .phase-ring__value {
-  animation: runner-beat 1s ease-out infinite;
+  animation: runner-beat 1s linear infinite;
 }
+/* DESIGN §13.1: the reps ring breathes 1.00 to 1.02 at 0.25 Hz; the 3, 2, 1 digits scale
+   1.0 → 1.06 → 1.0 in 180 ms, once a second. */
 @keyframes runner-breathe {
   50% {
-    transform: scale(1.03);
+    transform: scale(1.02);
   }
 }
 @keyframes runner-beat {
-  0% {
-    transform: scale(1.12);
-  }
+  0%,
+  18%,
   100% {
     transform: scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  9% {
+    transform: scale(1.06);
+    animation-timing-function: ease-in-out;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -319,9 +334,12 @@
   position: absolute;
   left: 0;
   bottom: 0;
+  width: 100%;
   height: 2px;
   background: var(--label-secondary);
-  transition: width 250ms linear;
+  transform-origin: left;
+  transform: scaleX(var(--left, 1));
+  transition: transform 250ms linear;
 }
 
 /* The controls */

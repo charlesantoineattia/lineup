@@ -37,12 +37,7 @@
   border-radius: 50%;
   border: 2px solid var(--fill-tertiary);
   border-top-color: var(--domain-recipes);
-  animation: recipes-spin 0.9s linear infinite;
-}
-@keyframes recipes-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: hub-spin 0.9s linear infinite;
 }
 
 /* Overview */
@@ -444,6 +439,16 @@
   from {
     opacity: 0;
     transform: translateX(16px);
+  }
+}
+@keyframes stepper-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stepper__content {
+    animation-name: stepper-fade;
   }
 }
 .stepper__text {

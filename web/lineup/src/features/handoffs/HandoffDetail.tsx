@@ -30,6 +30,7 @@ import { Markdown } from './Markdown';
 import { ReplyComposer } from './ReplyComposer';
 import { offers } from '../../shared/assistant';
 import { language } from '../../shared/i18n';
+import { scrollBehavior } from '../../shared/motion';
 
 export interface HandoffDetailActions {
   done: () => void;
@@ -122,7 +123,7 @@ export function HandoffDetail({
         sendingToAssistant={sendingToAssistant}
         hasReport={lastReport !== undefined}
         command={offersCommand ? resumeCommand(handoff) : null}
-        onReadReport={() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        onReadReport={() => reportRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })}
         onCopyCommand={actions.copyCommand}
         onRestore={readOnly ? null : actions.restore}
         onSendToAssistant={offersAssistant ? actions.sendToAssistant : null}

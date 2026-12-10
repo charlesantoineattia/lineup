@@ -57,6 +57,28 @@
   }
 }
 
+/* A spinner turns; with reduced motion it pulses instead, so "loading" still shows. Spinners
+   use `hub-spin` and get the pulse from the rule below (`:root` outranks the features' own
+   rules, which load later). */
+@keyframes hub-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hub-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .button.is-spinning .icon,
+  :root .is-spinning-icon,
+  :root .assistant-banner__spinner,
+  :root .meal-spinner {
+    animation: hub-pulse 1.6s ease-in-out infinite;
+  }
+}
+
 /* Status colours */
 .glyph {
   display: inline-flex;
@@ -243,6 +265,11 @@ a.row__link[aria-current='page'] {
   background: var(--fill-tertiary);
   animation: shimmer 1.6s ease-in-out infinite;
 }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
 .skeleton--dot {
   width: 14px;
   height: 14px;
@@ -357,13 +384,27 @@ a.row__link[aria-current='page'] {
   bottom: 0;
   background: var(--gauge-band);
 }
+/* The fill is the gauge's width, slid in from the left (a transform, not `width`: #173,
+   U21), from 0 on first appearance, then on change (DESIGN §13.1). */
 .gauge__fill {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
+  width: 100%;
   border-radius: var(--radius-capsule);
-  transition: width 600ms ease-out;
+  transform: translateX(calc(var(--gauge-value, 0%) - 100%));
+  transition: transform var(--duration-gauge) var(--ease-out);
+}
+@starting-style {
+  .gauge__fill {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gauge__fill {
+    transition: none;
+  }
 }
 .gauge__fill--under {
   background: var(--gauge-under);

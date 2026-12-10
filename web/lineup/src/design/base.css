@@ -212,12 +212,6 @@ button {
   color: var(--status-attention-text);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+/* Reduced motion is handled where things move (DESIGN §13.1: cross-fades for slides, no
+   beat, breathing, wiggle or shimmer, spinners that pulse instead of turning), not by one
+   rule that stopped everything, the "loading" signal included (#173, U17). */

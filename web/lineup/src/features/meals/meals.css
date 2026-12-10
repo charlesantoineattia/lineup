@@ -433,22 +433,12 @@
   border-radius: 50%;
   border: 2px solid currentColor;
   border-right-color: transparent;
-  animation: meal-spin 0.9s linear infinite;
+  animation: hub-spin 0.9s linear infinite;
 }
 .meal-spinner--large {
   width: 28px;
   height: 28px;
   color: #fff;
-}
-@keyframes meal-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .meal-spinner {
-    animation-duration: 2.4s;
-  }
 }
 
 /* Skeleton */

@@ -146,12 +146,7 @@
   gap: var(--space-xs);
 }
 .button.is-spinning .icon {
-  animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: hub-spin 0.9s linear infinite;
 }
 .shell__banners {
   display: grid;
@@ -176,6 +171,11 @@
   transform: translateX(-100%);
   transition: transform var(--duration) var(--ease);
   box-shadow: var(--shadow-float);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell--narrow .sidebar {
+    transition: none;
+  }
 }
 .shell--narrow.shell--drawer-open .sidebar {
   transform: none;

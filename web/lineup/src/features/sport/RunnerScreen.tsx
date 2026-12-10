@@ -6,7 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { guideQuery, isWorkout, type Circuit, type Exercise, type WorkoutGuide, type WorkoutSession } from '../../api/guides';
 import { guideImagePath } from '../../api/images';
@@ -182,7 +182,7 @@ function Runner({ guide, sessionIndex }: { guide: WorkoutGuide; sessionIndex: nu
           aria-valuemax={steps.length}
           aria-valuenow={index}
         >
-          <span style={{ width: `${(index / steps.length) * 100}%` }} />
+          <span style={{ '--progress': `${(index / steps.length) * 100}%` } as CSSProperties} />
         </div>
         <button type="button" className="runner__icon-button" aria-label={copy.run.outline} title={copy.run.outline} onClick={() => setSheet({ kind: 'outline' })}>
           <Icon name="list" size={20} />
@@ -262,7 +262,7 @@ function Runner({ guide, sessionIndex }: { guide: WorkoutGuide; sessionIndex: nu
                 onCommit={rate}
                 label={copy.effort.track}
               />
-              <span className="effort-bar__drain" style={{ width: `${engine.promptLeft(now) * 100}%` }} aria-hidden="true" />
+              <span className="effort-bar__drain" style={{ '--left': engine.promptLeft(now) } as CSSProperties} aria-hidden="true" />
             </div>
           ) : null}
 

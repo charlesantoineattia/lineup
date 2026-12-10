@@ -109,23 +109,26 @@
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 0;
   width: 32%;
   border-radius: var(--radius-capsule);
   background: var(--status-pending);
   animation: dev-sweep 1.8s linear infinite;
 }
+/* A transform, not `left` (#173, U21): from just off the left edge to just off the right,
+   100% / 32% = 3.125 of its own widths. */
 @keyframes dev-sweep {
   from {
-    left: -32%;
+    transform: translateX(-100%);
   }
   to {
-    left: 100%;
+    transform: translateX(312.5%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .dev-progress__segment {
     left: 30%;
-    animation: none;
+    animation: hub-pulse 1.6s ease-in-out infinite;
   }
 }
 

@@ -3,6 +3,8 @@
  * secondary under it, green in it, amber over it. `mini` is the Today line's size.
  */
 
+import type { CSSProperties } from 'react';
+
 export type GaugeState = 'under' | 'within' | 'over';
 
 export function gaugeState(value: number, low: number, high: number): GaugeState {
@@ -31,7 +33,7 @@ export function BandGauge({
   return (
     <span className={`gauge gauge--${size}`} role="img" aria-label={label}>
       <span className="gauge__band" style={{ left: pct(low), width: `calc(${pct(high)} - ${pct(low)})` }} />
-      <span className={`gauge__fill gauge__fill--${state}`} style={{ width: pct(value) }} />
+      <span className={`gauge__fill gauge__fill--${state}`} style={{ '--gauge-value': pct(value) } as CSSProperties} />
     </span>
   );
 }

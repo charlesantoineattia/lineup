@@ -649,6 +649,11 @@ button.effort-pill {
   object-fit: contain;
   transition: transform var(--duration) var(--ease);
 }
+@media (prefers-reduced-motion: reduce) {
+  .exercise-sheet__image .hub-image {
+    transition: none;
+  }
+}
 .exercise-sheet__image.is-zoomed {
   cursor: zoom-out;
 }
