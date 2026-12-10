@@ -14,10 +14,15 @@
 
   /* System colours, light */
   --label: #000000;
-  --label-secondary: rgba(60, 60, 67, 0.6);
+  /* Secondary at 0.76, not the system's 0.6 (3.4:1): 5.3 / 5.0 / 4.8:1 on white, grouped and
+     sidebar backgrounds, as DESIGN §14 promises for text (#173, U12). Tertiary is for glyphs
+     and rules only, never for text people read (U13). */
+  --label-secondary: rgba(60, 60, 67, 0.76);
   --label-tertiary: rgba(60, 60, 67, 0.3);
   --separator: rgba(60, 60, 67, 0.18);
   --separator-strong: rgba(60, 60, 67, 0.29);
+  /* The outline of a field or a checkbox: at least 3:1 on its background (U15). */
+  --field-border: rgba(60, 60, 67, 0.6);
   --bg: #ffffff;
   --bg-grouped: #f2f2f7;
   --bg-elevated: #ffffff;
@@ -115,6 +120,7 @@
     --label-tertiary: rgba(235, 235, 245, 0.3);
     --separator: rgba(84, 84, 88, 0.45);
     --separator-strong: rgba(84, 84, 88, 0.65);
+    --field-border: rgba(235, 235, 245, 0.4);
     --bg: #1e1e1e;
     --bg-grouped: #161618;
     --bg-elevated: #2c2c2e;
@@ -125,7 +131,8 @@
     --fill-selected: rgba(125, 122, 255, 0.24);
 
     --tint: #7d7aff;
-    --tint-contrast: #ffffff;
+    /* A dark label on the tint, as native `onTint`: 5.5:1 where white gave 3.4:1 (U14). */
+    --tint-contrast: #0e0d24;
     --status-attention: #ff453a;
     --status-attention-text: #ff6961;
     --status-pending: #ffd60a;
@@ -166,7 +173,9 @@
     --domain-handoffs: #8944ab;
     --assistant-text: #3634a3;
     --label-secondary: rgba(60, 60, 67, 0.85);
+    --label-tertiary: rgba(60, 60, 67, 0.7);
     --separator: rgba(60, 60, 67, 0.5);
+    --field-border: rgba(60, 60, 67, 0.76);
     --gauge-band: rgba(0, 0, 0, 0.3);
   }
 }
@@ -174,6 +183,8 @@
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root {
     --tint: #a5a3ff;
+    /* White on #A5A3FF is 2.3:1; the dark label is 8.4:1 (U14). */
+    --tint-contrast: #0e0d24;
     --status-attention: #ff6961;
     --status-attention-text: #ff6961;
     --status-pending: #ffd426;
@@ -188,7 +199,9 @@
     --domain-handoffs: #da8fff;
     --assistant-text: #c4c2ff;
     --label-secondary: rgba(235, 235, 245, 0.85);
+    --label-tertiary: rgba(235, 235, 245, 0.55);
     --separator: rgba(235, 235, 245, 0.4);
+    --field-border: rgba(235, 235, 245, 0.55);
     --gauge-band: rgba(255, 255, 255, 0.3);
   }
 }

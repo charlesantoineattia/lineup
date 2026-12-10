@@ -26,7 +26,7 @@
   padding: 0 5px;
   border-radius: var(--radius-capsule);
   background: var(--tint);
-  color: #fff;
+  color: var(--tint-contrast);
   font-size: 11px;
   font-weight: 600;
   line-height: 18px;
@@ -66,10 +66,10 @@
   color: var(--status-attention);
 }
 .glyph--pending {
-  color: var(--status-pending);
+  color: var(--status-pending-text);
 }
 .glyph--ok {
-  color: var(--status-ok);
+  color: var(--status-ok-text);
 }
 .glyph--quiet {
   color: var(--status-quiet);

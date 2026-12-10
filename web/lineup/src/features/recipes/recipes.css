@@ -216,7 +216,7 @@
   height: 20px;
   margin: 0;
   border-radius: 50%;
-  border: 1.5px solid var(--separator-strong);
+  border: 1.5px solid var(--field-border);
   display: grid;
   place-items: center;
   cursor: pointer;

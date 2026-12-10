@@ -140,7 +140,7 @@
 .form-input::placeholder,
 .form-textarea::placeholder,
 .field__input::placeholder {
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
 }
 .form-chips {
   justify-content: flex-start;

@@ -186,7 +186,7 @@
   color: var(--status-attention);
 }
 .segment-card--ok .segment-card__header .icon {
-  color: var(--status-ok);
+  color: var(--status-ok-text);
 }
 .segment-card--reply .segment-card__header .icon {
   color: var(--tint);

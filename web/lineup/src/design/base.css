@@ -194,7 +194,7 @@ button {
 .field__input {
   min-height: 36px;
   padding: 0 var(--space-m);
-  border: 1px solid var(--separator-strong);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
 }

@@ -91,7 +91,7 @@
 }
 .dev-row__detail {
   font-size: var(--text-subheadline);
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

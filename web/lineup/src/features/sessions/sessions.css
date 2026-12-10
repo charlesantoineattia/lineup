@@ -513,7 +513,7 @@ a.capsule--tint:hover,
   color: var(--status-ok-text);
 }
 .meta-chip--ok .icon {
-  color: var(--status-ok);
+  color: var(--status-ok-text);
 }
 .meta-chip--tint {
   background: var(--fill-selected);
@@ -792,7 +792,7 @@ a.meta-chip--tint:hover {
   flex: none;
 }
 .tool-row__mark--ok {
-  color: var(--status-ok);
+  color: var(--status-ok-text);
 }
 .tool-row__mark--failed {
   color: var(--status-attention);

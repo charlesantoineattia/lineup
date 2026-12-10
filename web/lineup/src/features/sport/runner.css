@@ -7,6 +7,7 @@
   --label-tertiary: rgba(235, 235, 245, 0.3);
   --separator: rgba(84, 84, 88, 0.45);
   --separator-strong: rgba(84, 84, 88, 0.65);
+  --field-border: rgba(235, 235, 245, 0.4);
   --bg: #0b0c10;
   --bg-grouped: #15161b;
   --bg-elevated: #1d1e24;
@@ -14,6 +15,7 @@
   --fill-tertiary: rgba(118, 118, 128, 0.24);
   --fill-selected: rgba(125, 122, 255, 0.24);
   --tint: #7d7aff;
+  --tint-contrast: #0e0d24;
   --status-pending-text: #ffd60a;
   --status-attention: #ff453a;
   --status-attention-text: #ff6961;
@@ -139,7 +141,7 @@
 }
 .runner-chip--tint {
   justify-self: start;
-  color: #fff;
+  color: var(--tint-contrast);
   background: var(--tint);
 }
 
@@ -367,7 +369,7 @@
   margin: 0;
   text-align: center;
   font-size: var(--text-caption);
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
 }
 @media (max-width: 760px) {
   .runner__keys {
