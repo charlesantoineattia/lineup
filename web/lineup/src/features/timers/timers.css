@@ -56,28 +56,11 @@
 }
 .timer-row.is-ringing {
   background: color-mix(in srgb, var(--timer-alarm) 14%, transparent);
-  animation: timer-wiggle 2.5s var(--ease) infinite;
+  animation: hub-wiggle 2.5s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .timer-row.is-ringing {
     animation: none;
-  }
-}
-@keyframes timer-wiggle {
-  0%,
-  40%,
-  100% {
-    transform: none;
-  }
-  3%,
-  15%,
-  27% {
-    transform: rotate(0.6deg);
-  }
-  9%,
-  21%,
-  33% {
-    transform: rotate(-0.6deg);
   }
 }
 .timer-row__ring {

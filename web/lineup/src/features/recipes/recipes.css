@@ -341,14 +341,11 @@
 }
 .timer-live.is-ringing .timer-live__main {
   background: color-mix(in srgb, var(--timer-alarm) 18%, transparent);
-  animation: timer-wiggle 0.5s ease-in-out 3;
+  animation: hub-wiggle 2.5s linear infinite;
 }
-@keyframes timer-wiggle {
-  25% {
-    transform: rotate(-1.5deg);
-  }
-  75% {
-    transform: rotate(1.5deg);
+@media (prefers-reduced-motion: reduce) {
+  .timer-live.is-ringing .timer-live__main {
+    animation: none;
   }
 }
 .timer-ring {

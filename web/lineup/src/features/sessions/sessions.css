@@ -897,11 +897,28 @@ a.meta-chip--tint:hover {
   color: var(--label-secondary);
 }
 
-.prompt-chevrons {
+/* The prompt chevrons and the jump to the newest message share the bottom-right corner,
+   stacked, so neither hides the other. */
+.transcript__float {
   position: absolute;
   right: var(--space-l);
   bottom: var(--space-l);
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-s);
+  pointer-events: none;
+}
+.transcript__float > * {
+  pointer-events: auto;
+}
+.transcript__float .jump-to-bottom {
+  position: relative;
+  right: auto;
+  bottom: auto;
+}
+.prompt-chevrons {
   display: grid;
   overflow: hidden;
   border: 1px solid var(--separator);
@@ -1006,25 +1023,12 @@ a.meta-chip--tint:hover {
   gap: var(--space-s);
 }
 
-/* « Confier à Claude » */
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 45;
-  display: grid;
-  place-items: center;
-  padding: var(--space-l);
-  background: rgba(0, 0, 0, 0.25);
-}
-.dialog {
-  display: flex;
-  flex-direction: column;
+/* « Confier à Claude »: the shared dialog (design/dialog.css), wider, with its own head,
+   body and foot. Scoped to this dialog: unscoped, these rules re-styled every dialog of the
+   app (#173, R2). */
+.dialog.dialog--delegate {
   width: min(640px, 100%);
-  max-height: min(820px, 100%);
-  border: 1px solid var(--separator);
-  border-radius: var(--radius-lg);
   background: var(--bg-elevated);
-  box-shadow: var(--shadow-float);
 }
 .dialog__head {
   display: flex;
@@ -1038,10 +1042,9 @@ a.meta-chip--tint:hover {
   align-items: center;
   gap: var(--space-s);
 }
-.dialog__body {
+.dialog--delegate .dialog__body {
   display: grid;
   gap: var(--space-l);
-  overflow: auto;
   padding: var(--space-l);
 }
 .dialog__choices {

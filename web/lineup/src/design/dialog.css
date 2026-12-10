@@ -100,7 +100,27 @@
   padding: var(--space-s) 0;
   border: 0;
   background: transparent;
+}
+/* A borderless field in a grouped card: the keyboard focus rings its whole row, as the
+   other rows of the card (#173, R3: the ring was removed with nothing in its place). */
+.form-input:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.form-card .form-input:focus-visible {
   outline: none;
+}
+.form-card > :has(.form-input:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--tint);
+}
+.form-card > :first-child:has(.form-input:focus-visible) {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.form-card > :last-child:has(.form-input:focus-visible) {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }
 .form-input--title {
   font-weight: 500;

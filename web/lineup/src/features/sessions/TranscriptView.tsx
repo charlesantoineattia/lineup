@@ -703,31 +703,35 @@ export function TranscriptView({ sessionId, stream, message, keep, findSignal }:
       <div className="transcript__body">
         <div className="transcript__main">
           {content}
-          <JumpToBottom visible={!atEnd && messages.length > 0} unread={unread} label={commonCopy.jumpToLatest} onClick={toEnd} />
-          {stops.length > 1 && messages.length > 0 ? (
-            <div className="prompt-chevrons">
-              <button
-                type="button"
-                className="button button--icon"
-                disabled={previousPrompt === undefined}
-                onClick={() => previousPrompt !== undefined && void reveal(previousPrompt)}
-                aria-label={sessionsCopy.transcript.previousPrompt}
-                title={`${sessionsCopy.transcript.previousPrompt} (Alt ↑)`}
-              >
-                <Glyph name="chevronUp" size={15} />
-              </button>
-              <button
-                type="button"
-                className="button button--icon"
-                disabled={nextPrompt === undefined}
-                onClick={() => nextPrompt !== undefined && void reveal(nextPrompt)}
-                aria-label={sessionsCopy.transcript.nextPrompt}
-                title={`${sessionsCopy.transcript.nextPrompt} (Alt ↓)`}
-              >
-                <Glyph name="chevronUp" size={15} className="is-flipped" />
-              </button>
-            </div>
-          ) : null}
+          {/* One corner for the floating controls, stacked: the prompt chevrons above, the
+              jump to the newest message below (#173, R1: it was hidden under them). */}
+          <div className="transcript__float">
+            {stops.length > 1 && messages.length > 0 ? (
+              <div className="prompt-chevrons">
+                <button
+                  type="button"
+                  className="button button--icon"
+                  disabled={previousPrompt === undefined}
+                  onClick={() => previousPrompt !== undefined && void reveal(previousPrompt)}
+                  aria-label={sessionsCopy.transcript.previousPrompt}
+                  title={`${sessionsCopy.transcript.previousPrompt} (Alt ↑)`}
+                >
+                  <Glyph name="chevronUp" size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="button button--icon"
+                  disabled={nextPrompt === undefined}
+                  onClick={() => nextPrompt !== undefined && void reveal(nextPrompt)}
+                  aria-label={sessionsCopy.transcript.nextPrompt}
+                  title={`${sessionsCopy.transcript.nextPrompt} (Alt ↓)`}
+                >
+                  <Glyph name="chevronUp" size={15} className="is-flipped" />
+                </button>
+              </div>
+            ) : null}
+            <JumpToBottom visible={!atEnd && messages.length > 0} unread={unread} label={commonCopy.jumpToLatest} onClick={toEnd} />
+          </div>
         </div>
         {panel === 'outline' ? (
           <OutlinePanel

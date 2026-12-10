@@ -33,6 +33,30 @@
   text-align: center;
 }
 
+/* An expired timer wiggles ±3°, three cycles, each time the alarm repeats (every 2.5 s),
+   as native `Wiggle` (DESIGN §13.1): 80 ms out, five 160 ms swings, 80 ms back, then still.
+   Users who ask for less motion keep the orange state and the bell. */
+@keyframes hub-wiggle {
+  0%,
+  38.4%,
+  100% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  3.2%,
+  16%,
+  28.8% {
+    transform: rotate(3deg);
+    animation-timing-function: ease-in-out;
+  }
+  9.6%,
+  22.4%,
+  35.2% {
+    transform: rotate(-3deg);
+    animation-timing-function: ease-in-out;
+  }
+}
+
 /* Status colours */
 .glyph {
   display: inline-flex;

@@ -1,9 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './app/App';
+// The design CSS first: a feature's own rules refine it instead of losing to it, rule for
+// rule, at equal specificity (#173, U49).
 import './design/tokens.css';
 import './design/base.css';
 import './design/components.css';
+import './design/dialog.css';
+import { App } from './app/App';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
