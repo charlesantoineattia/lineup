@@ -98,6 +98,7 @@ private struct TabPanes<Root: View>: View {
     let tab: Router.Tab
     @ViewBuilder let root: Root
     @Environment(Router.self) private var router
+    @Environment(ToastCenter.self) private var toasts
 
     var body: some View {
         AdaptivePanes(path: router.stack(for: tab), isList: \.isList, companion: Self.companion) {
@@ -107,6 +108,7 @@ private struct TabPanes<Root: View>: View {
             PaneRouteView(route: route)
         }
         .proLock(space: tab.space == .pro ? .pro : nil)
+        .undoToastInTab(toasts)
     }
 
     /// Savoir in the list pane: the groups, or the fiche of the selected node, beside it

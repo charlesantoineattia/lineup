@@ -151,6 +151,7 @@ struct IssueDetailView: View {
                 .padding(Spacing.cardPadding)
             }
         }
+        .devBarKeepsBottomEdge()
         .navigationTitle(issue.ref)
         .toolbar {
             ToolbarItem(placement: barPlacement) {

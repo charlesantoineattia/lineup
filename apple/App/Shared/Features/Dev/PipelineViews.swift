@@ -140,6 +140,7 @@ struct RunDetailView: View {
                     .padding(.horizontal, Spacing.xs)
             }
         }
+        .devBarKeepsBottomEdge()
         .navigationTitle(run.runTitle)
         .toolbar { toolbar(run) }
         .confirmationDialog(DevCopy.string("dev.confirm.rerun_run \(run.runTitle)"), isPresented: $confirmsRerun, titleVisibility: .visible) {

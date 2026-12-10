@@ -165,19 +165,37 @@ extension View {
     /// it never slides under the Duo's side strip (DESIGN §19.2 rule 7). The pending write is
     /// sent when the toast expires, when the app leaves the foreground or when this view goes.
     public func undoToast(_ center: ToastCenter) -> some View {
-        modifier(UndoToastPresenter(center: center))
+        modifier(UndoToastPresenter(center: center, shows: true, ownsWrite: true))
+    }
+
+    /// The toast drawn inside one tab of the iPhone's tab view: that tab's safe area ends above
+    /// the floating tab bar, the Now bar and Recherche's search field, so the toast never
+    /// covers them nor takes their first tap (R9). Switching tabs keeps the toast and its
+    /// write: `undoToastLifecycle` at the root sends it.
+    public func undoToastInTab(_ center: ToastCenter) -> some View {
+        modifier(UndoToastPresenter(center: center, shows: true, ownsWrite: false))
+    }
+
+    /// Around the tab view: sends the pending write when the app leaves the foreground or the
+    /// view goes, and gives the light haptic, but draws nothing (each tab draws the toast).
+    public func undoToastLifecycle(_ center: ToastCenter) -> some View {
+        modifier(UndoToastPresenter(center: center, shows: false, ownsWrite: true))
     }
 }
 
 struct UndoToastPresenter: ViewModifier {
     let center: ToastCenter
+    /// Draws the toast.
+    let shows: Bool
+    /// Sends the write on leaving the foreground or on disappearing, and gives the haptic.
+    let ownsWrite: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .bottom) {
-                if let current = center.current {
+                if shows, let current = center.current {
                     UndoToast(current, startedAt: center.startedAt) { center.performAction() }
                         .padding(.horizontal, Spacing.l)
                         .padding(.bottom, Spacing.m)
@@ -187,9 +205,9 @@ struct UndoToastPresenter: ViewModifier {
             }
             .animation(HubMotion.adapted(HubMotion.spring, reduceMotion: reduceMotion), value: center.current?.id)
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { center.commit() }
+                if ownsWrite, phase == .background { center.commit() }
             }
-            .onDisappear { center.commit() }
-            .sensoryFeedback(.impact(weight: .light), trigger: center.current?.id) { _, new in new != nil }
+            .onDisappear { if ownsWrite { center.commit() } }
+            .sensoryFeedback(.impact(weight: .light), trigger: center.current?.id) { _, new in ownsWrite && new != nil }
     }
 }

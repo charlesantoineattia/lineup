@@ -151,7 +151,30 @@ enum DevBar {
         besideList ? .topBarTrailing : .bottomBar
     }
 }
+
+/// While a Dev item's actions sit in the bottom bar, the tab bar steps aside: a bottom toolbar
+/// and the tab bar share the bottom edge, and the floating tab bar is drawn over the toolbar
+/// (R8, seen on iOS 26.3). Back to the list, the tab bar returns.
+private struct DevBarTabBar: ViewModifier {
+    @Environment(\.paneContext) private var paneContext
+
+    func body(content: Content) -> some View {
+        content.toolbarVisibility(paneContext.isDetailPane ? .automatic : .hidden, for: .tabBar)
+    }
+}
 #endif
+
+extension View {
+    /// On iPhone, hides the tab bar while the item's bottom bar is shown (`DevBar`); nothing on
+    /// the Mac.
+    func devBarKeepsBottomEdge() -> some View {
+        #if os(iOS)
+        modifier(DevBarTabBar())
+        #else
+        self
+        #endif
+    }
+}
 
 enum DevPasteboard {
     @MainActor

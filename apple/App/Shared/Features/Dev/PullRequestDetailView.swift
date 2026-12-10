@@ -67,6 +67,7 @@ struct PullRequestDetailView: View {
             infos(pr)
         }
         .measuresWidth($width)
+        .devBarKeepsBottomEdge()
         .navigationTitle(pr.ref)
         .toolbar { toolbar(pr) }
         .confirmationDialog(

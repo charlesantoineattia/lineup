@@ -113,7 +113,12 @@ struct ShellRoot: View {
         }
         .shellPresentations()
         .inAppLinks()
+        #if os(iOS)
+        // Each tab draws the toast above its own bars (RootTabView).
+        .undoToastLifecycle(model.toasts)
+        #else
         .undoToast(model.toasts)
+        #endif
         .tint(Color.hub.tint)
         .onOpenURL { url in Task { await model.open(url) } }
         // A universal link (https://<LINEUP_LINK_HOST>/lineup/…) tapped in Messages, WhatsApp, Safari.

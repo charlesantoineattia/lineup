@@ -112,6 +112,7 @@ struct ReviewDetailView: View {
                 }
             }
         }
+        .devBarKeepsBottomEdge()
         .navigationTitle(review.ref)
         .toolbar {
             ToolbarItem(placement: barPlacement) {
