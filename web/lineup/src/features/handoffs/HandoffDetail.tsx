@@ -90,7 +90,7 @@ export function HandoffDetail({
 
   return (
     <article className="handoff-detail" aria-labelledby="handoff-title">
-      <div className="handoff-detail__toolbar">
+      <div className="handoff-detail__toolbar detail-bar">
         <button
           type="button"
           className="button"

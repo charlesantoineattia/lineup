@@ -85,7 +85,7 @@ export function ReminderDetail({
           </p>
         ) : null}
         {offer.complete || offer.restore || offer.snooze ? (
-          <div className="reminder-detail__primary">
+          <div className="reminder-detail__primary detail-bar">
             {offer.complete ? (
               <button type="button" className="button button--primary" onClick={onComplete} title={`${repeats(reminder) ? copy.action.doneToday : copy.action.done} (E)`}>
                 <Icon name="check" size={15} />

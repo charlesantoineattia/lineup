@@ -106,6 +106,7 @@
   --dot: 6px;
   --touch-target: 32px;
   --tabbar-height: 49px;
+  --detail-bar-height: 61px;
 
   /* Elevation (§12.3): one soft shadow for floating elements */
   --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.12);

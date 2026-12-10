@@ -501,3 +501,46 @@ a.row__link[aria-current='page'] {
     letter-spacing: -0.01em;
   }
 }
+
+/*
+ * A detail's actions on a phone (WP2, the iPhone PR's bottom bar): the main verb and "Plus" in
+ * a bar at the bottom, above the tab bar, within the thumb's reach; destructive actions stay
+ * last or inside "Plus". The screen ends above the bar. A detail marks its bar `.detail-bar`;
+ * on a desktop it stays where the screen puts it.
+ */
+@media (max-width: 760px) {
+  :root .detail-bar {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+    left: 0;
+    z-index: 6;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: stretch;
+    gap: var(--space-s);
+    height: var(--detail-bar-height);
+    margin: 0;
+    padding: var(--space-s) max(var(--space-l), env(safe-area-inset-right)) var(--space-s)
+      max(var(--space-l), env(safe-area-inset-left));
+    border-top: 1px solid var(--separator);
+    border-bottom: 0;
+    background: var(--bg-toolbar);
+  }
+  :root .detail-bar > .button,
+  :root .detail-bar .dev-bar__actions > .button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  :root .detail-bar .dev-bar__title {
+    display: none;
+  }
+  :root .detail-bar .dev-bar__actions {
+    flex: 1;
+  }
+  :root .shell__content:has(.detail-bar) {
+    margin-bottom: var(--detail-bar-height);
+  }
+}

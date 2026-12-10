@@ -69,7 +69,7 @@ export function WatchDetailPane({
             .filter(Boolean)
             .join(' · ')}
         </p>
-        <div className="watch-detail__actions">
+        <div className="watch-detail__actions detail-bar">
           <button type="button" className="button" onClick={onEdit} disabled={busy}>
             <Icon name="pencil" size={14} />
             {copy.action.edit}
