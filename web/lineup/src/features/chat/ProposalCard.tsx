@@ -3,7 +3,8 @@
  * what it will do, then Accepter la sélection, Tout accepter, Refuser la sélection
  * (docs/hub-api.md §20.5). Only these buttons approve; each action goes by its number and
  * rev, so what runs is exactly what is shown. After a hostile read nothing is ticked, and
- * approving everything asks a second click. An email to send has its own buttons instead.
+ * every approval (the selection, everything, Ctrl Entrée) asks a second click, as on the
+ * iPhone. An email to send has its own buttons instead.
  */
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -44,8 +45,9 @@ export function ProposalCard({ items, onDecide, note, title }: CardProps) {
   const warning = cardRead(items);
   const pendingKey = pending.map((i) => `${i.number}:${i.rev}`).join(',');
   const [selected, setSelected] = useState<Set<number>>(() => defaultSelection(plain));
-  const [busy, setBusy] = useState<Decision | 'all' | null>(null);
-  const [confirmAll, setConfirmAll] = useState(false);
+  const [busy, setBusy] = useState<Decision | 'all' | 'declineAll' | null>(null);
+  // The approval waiting for its second click after a hostile read.
+  const [confirm, setConfirm] = useState<'all' | 'selected' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const headingId = useId();
   const seen = useRef(pendingKey);
@@ -55,12 +57,12 @@ export function ProposalCard({ items, onDecide, note, title }: CardProps) {
     seen.current = pendingKey;
     // The list changed under the card (a 409, an expiry): keep only what still waits.
     setSelected((current) => new Set(pending.filter((i) => current.has(i.number)).map((i) => i.number)));
-    setConfirmAll(false);
+    setConfirm(null);
   }, [pendingKey, pending]);
 
   const chosen = useMemo(() => pending.filter((i) => selected.has(i.number)), [pending, selected]);
 
-  async function run(decision: Decision, which: CardItem[], label: Decision | 'all') {
+  async function run(decision: Decision, which: CardItem[], label: Decision | 'all' | 'declineAll') {
     if (!which.length || busy) return;
     setBusy(label);
     setProblem(null);
@@ -69,7 +71,7 @@ export function ProposalCard({ items, onDecide, note, title }: CardProps) {
         decision,
         which.map((i) => ({ number: i.number, rev: i.rev })),
       );
-      setConfirmAll(false);
+      setConfirm(null);
     } catch (error) {
       if (isHubError(error, 'proposal_changed')) setProblem(chatCopy.card.changed);
       else if (isHubError(error, 'busy')) setProblem(chatCopy.card.busy(assistantName()));
@@ -81,27 +83,39 @@ export function ProposalCard({ items, onDecide, note, title }: CardProps) {
   }
 
   function approveAll() {
-    if (read === 'hostile' && !confirmAll) {
-      setConfirmAll(true);
+    if (read === 'hostile' && confirm !== 'all') {
+      setConfirm('all');
       return;
     }
     void run('approve', pending, 'all');
   }
 
+  function approveSelected() {
+    if (!chosen.length) return;
+    if (read === 'hostile' && confirm !== 'selected') {
+      setConfirm('selected');
+      return;
+    }
+    void run('approve', chosen, 'approve');
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      void run('approve', chosen, 'approve');
+      approveSelected();
     }
   }
 
-  const toggle = (number: number) =>
+  const toggle = (number: number) => {
+    // What a second click would confirm changed: ask again.
+    if (confirm === 'selected') setConfirm(null);
     setSelected((current) => {
       const next = new Set(current);
       if (next.has(number)) next.delete(number);
       else next.add(number);
       return next;
     });
+  };
 
   return (
     <section
@@ -199,37 +213,48 @@ export function ProposalCard({ items, onDecide, note, title }: CardProps) {
         })}
       </ul>
       {pending.length && read === 'hostile' ? (
-        // After a hostile read, refusing everything is the easy path (#173, U39): "Tout
-        // refuser" is the one solid button; accepting stays possible, plain, and "Tout
-        // accepter" still asks a second click.
+        // After a hostile read, refusing is the easy path (#173, U39): "Tout refuser" is the
+        // one solid button, "Refuser la sélection" is there once something is ticked, and
+        // each approval stays possible, plain, behind a second click (the iPhone's
+        // confirmation).
         <div className="proposal-card__actions">
           <button
             type="button"
             className="button button--primary"
-            onClick={() => void run('decline', pending, 'decline')}
+            onClick={() => void run('decline', pending, 'declineAll')}
             disabled={busy !== null}
           >
-            {busy === 'decline' ? <Icon name="running" size={14} /> : null}
+            {busy === 'declineAll' ? <Icon name="running" size={14} /> : null}
             {chatCopy.card.declineAll}
           </button>
+          {chosen.length ? (
+            <button
+              type="button"
+              className="button"
+              onClick={() => void run('decline', chosen, 'decline')}
+              disabled={busy !== null}
+            >
+              {chatCopy.card.decline}
+            </button>
+          ) : null}
           <button
             type="button"
-            className="button"
-            onClick={() => void run('approve', chosen, 'approve')}
+            className={`button button--plain${confirm === 'selected' ? ' button--confirm' : ''}`}
+            onClick={approveSelected}
             disabled={!chosen.length || busy !== null}
             aria-keyshortcuts="Control+Enter Meta+Enter"
           >
             {busy === 'approve' ? <Icon name="running" size={14} /> : null}
-            {chatCopy.card.approveSelected(chosen.length)}
+            {confirm === 'selected' ? chatCopy.card.confirmSelected(chosen.length) : chatCopy.card.approveSelected(chosen.length)}
           </button>
           <button
             type="button"
-            className={`button button--plain proposal-card__approve-all${confirmAll ? ' button--confirm' : ''}`}
+            className={`button button--plain proposal-card__approve-all${confirm === 'all' ? ' button--confirm' : ''}`}
             onClick={approveAll}
             disabled={busy !== null}
           >
             {busy === 'all' ? <Icon name="running" size={14} /> : null}
-            {confirmAll ? chatCopy.card.confirmAll : chatCopy.card.approveAll}
+            {confirm === 'all' ? chatCopy.card.confirmAll : chatCopy.card.approveAll}
           </button>
         </div>
       ) : pending.length ? (
@@ -246,12 +271,12 @@ export function ProposalCard({ items, onDecide, note, title }: CardProps) {
           </button>
           <button
             type="button"
-            className={`button${confirmAll ? ' button--confirm' : ''}`}
+            className="button"
             onClick={approveAll}
             disabled={busy !== null}
           >
             {busy === 'all' ? <Icon name="running" size={14} /> : null}
-            {confirmAll ? chatCopy.card.confirmAll : chatCopy.card.approveAll}
+            {chatCopy.card.approveAll}
           </button>
           <button
             type="button"

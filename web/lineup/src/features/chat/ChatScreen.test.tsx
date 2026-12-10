@@ -159,6 +159,9 @@ describe('Discussion', () => {
     const region = card();
     await userEvent.click(within(region).getByRole('checkbox', { name: /attacker@example.com/ }));
     await userEvent.click(within(region).getByRole('button', { name: 'Accepter la sélection (1)' }));
+    // After a hostile read, accepting the selection asks a second click too, as on the iPhone.
+    expect(calls.some((c) => c.path.endsWith('/approve'))).toBe(false);
+    await userEvent.click(within(region).getByRole('button', { name: 'Confirmer\u202f: accepter la sélection (1)' }));
     await waitFor(() => expect(calls.some((c) => c.path === '/hub/v1/chat/proposals/approve')).toBe(true));
     const sent = calls.find((c) => c.path === '/hub/v1/chat/proposals/approve')!;
     expect(sent.body).toEqual({ thread: 'lineup', items: [{ number: 1, rev: hostileCard.items[0]!.rev }] });
@@ -186,7 +189,31 @@ describe('Discussion', () => {
     const region = card();
     await userEvent.click(within(region).getByRole('checkbox', { name: /Backups/ }));
     fireEvent.keyDown(within(region).getByRole('checkbox', { name: /Backups/ }), { key: 'Enter', ctrlKey: true });
+    fireEvent.keyDown(within(region).getByRole('checkbox', { name: /Backups/ }), { key: 'Enter', ctrlKey: true });
     expect(await within(region).findByRole('alert')).toHaveTextContent(/ont changé depuis/);
+  });
+
+  it('never approves with Ctrl Entrée alone after a hostile read, and offers to refuse the selection', async () => {
+    const { calls } = open({
+      'POST /hub/v1/chat/proposals/decline': {
+        body: { outcome: { thread: 'lineup', done: [], failed: [], declined: [2], message: null } },
+      },
+    });
+    await screen.findByText('Read the offer');
+    const region = card();
+    expect(within(region).queryByRole('button', { name: 'Refuser la sélection' })).not.toBeInTheDocument();
+    const box = within(region).getByRole('checkbox', { name: /Backups/ });
+    await userEvent.click(box);
+    fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true });
+    expect(calls.some((c) => c.path.endsWith('/approve'))).toBe(false);
+    expect(within(region).getByRole('button', { name: 'Confirmer\u202f: accepter la sélection (1)' })).toBeInTheDocument();
+    await userEvent.click(within(region).getByRole('button', { name: 'Refuser la sélection' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/decline'))).toBe(true));
+    expect(calls.find((c) => c.path.endsWith('/decline'))!.body).toEqual({
+      thread: 'lineup',
+      items: [{ number: 2, rev: hostileCard.items[1]!.rev }],
+    });
+    expect(calls.some((c) => c.path.endsWith('/approve'))).toBe(false);
   });
 
   it('makes declining everything the one solid button after a hostile read', async () => {

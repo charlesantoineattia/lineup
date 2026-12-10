@@ -116,6 +116,7 @@ const fr = {
     approveAll: 'Tout accepter',
     declineAll: 'Tout refuser',
     confirmAll: 'Confirmer : tout accepter',
+    confirmSelected: (count: number) => `Confirmer : accepter la sélection (${count})`,
     decline: 'Refuser la sélection',
     shortcut: 'Ctrl Entrée accepte la sélection',
     status: {
@@ -314,6 +315,7 @@ const en: typeof fr = {
     approveAll: 'Accept all',
     declineAll: 'Decline all',
     confirmAll: 'Confirm: accept all',
+    confirmSelected: (count: number) => `Confirm: accept selected (${count})`,
     decline: 'Decline selected',
     shortcut: 'Ctrl Enter accepts the selection',
     status: {
@@ -511,6 +513,7 @@ const es: typeof fr = {
     approveAll: 'Aceptar todo',
     declineAll: 'Rechazar todo',
     confirmAll: 'Confirmar: aceptar todo',
+    confirmSelected: (count: number) => `Confirmar: aceptar selección (${count})`,
     decline: 'Rechazar selección',
     shortcut: 'Ctrl Intro acepta la selección',
     status: {
@@ -703,6 +706,7 @@ const zh: typeof fr = {
     approveAll: '全部接受',
     declineAll: '全部拒绝',
     confirmAll: '确认：全部接受',
+    confirmSelected: (count: number) => `确认：接受所选（${count}）`,
     decline: '拒绝所选',
     shortcut: 'Ctrl Enter 接受所选',
     status: {
