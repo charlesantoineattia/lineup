@@ -87,6 +87,7 @@ export function MealSheet({
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const key = useRef(newIdempotencyKey());
+  const [textFirst] = useState(() => capture === 'text' && !meal && !initialPhoto);
 
   const update = (change: Partial<Draft>) => setDraft((current) => ({ ...current, ...change }));
   const valid = draft.photo.kind !== 'none' || draft.text.trim() !== '';
@@ -159,6 +160,35 @@ export function MealSheet({
     void takePhoto(file);
   };
 
+  // « Noter sans photo »: the sheet opens on the words, the photo below in case (WP7).
+  const textSection = (
+    <section className="form-section">
+      <div className="form-card">
+        <label className="visually-hidden" htmlFor={ids.text}>
+          {copy.sheet.text}
+        </label>
+        <textarea
+          id={ids.text}
+          className="form-input form-textarea"
+          rows={4}
+          placeholder={copy.sheet.placeholder}
+          maxLength={TEXT_LIMIT}
+          value={draft.text}
+          data-autofocus={capture === 'photo' ? undefined : true}
+          onChange={(event) => update({ text: event.target.value })}
+        />
+        {draft.text.length > TEXT_LIMIT - 100 ? (
+          <span className={`form-counter meal-counter${draft.text.length >= TEXT_LIMIT ? ' form-counter--full' : ''}`}>
+            {copy.sheet.count(draft.text.length)}
+          </span>
+        ) : null}
+        <FieldProblem text={problems.text} />
+      </div>
+      {showsValidation && !valid ? <FieldProblem text={copy.sheet.validation} /> : null}
+      <p className="t-subheadline t-secondary form-footnote">{copy.sheet.footnote}</p>
+    </section>
+  );
+
   return (
     <>
       <Dialog
@@ -207,6 +237,7 @@ export function MealSheet({
               event.target.value = '';
             }}
           />
+          {textFirst ? textSection : null}
           <div
             className={`meal-photo-well${draft.photo.kind === 'none' ? ' is-empty' : ''}${dragging ? ' is-dragging' : ''}`}
             onDragOver={(event) => {
@@ -295,31 +326,7 @@ export function MealSheet({
             </div>
           </div>
 
-          <section className="form-section">
-            <div className="form-card">
-              <label className="visually-hidden" htmlFor={ids.text}>
-                {copy.sheet.text}
-              </label>
-              <textarea
-                id={ids.text}
-                className="form-input form-textarea"
-                rows={4}
-                placeholder={copy.sheet.placeholder}
-                maxLength={TEXT_LIMIT}
-                value={draft.text}
-                data-autofocus={capture === 'photo' ? undefined : true}
-                onChange={(event) => update({ text: event.target.value })}
-              />
-              {draft.text.length > TEXT_LIMIT - 100 ? (
-                <span className={`form-counter meal-counter${draft.text.length >= TEXT_LIMIT ? ' form-counter--full' : ''}`}>
-                  {copy.sheet.count(draft.text.length)}
-                </span>
-              ) : null}
-              <FieldProblem text={problems.text} />
-            </div>
-            {showsValidation && !valid ? <FieldProblem text={copy.sheet.validation} /> : null}
-            <p className="t-subheadline t-secondary form-footnote">{copy.sheet.footnote}</p>
-          </section>
+          {textFirst ? null : textSection}
         </form>
       </Dialog>
       {asksDiscard ? (

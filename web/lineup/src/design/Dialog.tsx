@@ -1,11 +1,13 @@
 /**
  * A sheet over the window (the native app's sheets and alerts, DESIGN §3.2): centred, focus
  * trapped inside and given back on close, Escape and a click outside close it unless the
- * caller says no (a dirty form asks first). Styles in `dialog.css`.
+ * caller says no (a dirty form asks first). On a phone a form is a full-height sheet with
+ * « Annuler · title · action » in its top bar, above the keyboard. Styles in `dialog.css`.
  */
 
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { useVisibleViewport } from './visibleViewport';
 import './dialog.css';
 
 const FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href]';
@@ -28,8 +30,10 @@ export function Dialog({
   role?: 'dialog' | 'alertdialog';
   describedBy?: string;
 }) {
+  const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  useVisibleViewport(backdrop);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -60,7 +64,7 @@ export function Dialog({
   };
 
   return (
-    <div className="dialog-backdrop" onMouseDown={onClose}>
+    <div ref={backdrop} className={`dialog-backdrop dialog-backdrop--${size}`} onMouseDown={onClose}>
       <div
         ref={panel}
         className={`dialog dialog--${size}`}

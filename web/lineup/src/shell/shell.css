@@ -196,7 +196,7 @@
   display: grid;
   padding-bottom: var(--space-xs);
 }
-.shell--tabbar .segmented {
+.shell--tabbar .toolbar .segmented {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
 }

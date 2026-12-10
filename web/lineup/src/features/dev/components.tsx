@@ -14,6 +14,7 @@ import {
 import { Link } from 'react-router';
 import type { Host } from '../../api/types';
 import { SkeletonRow, StatusGlyph, statusTone, type ItemStatus } from '../../design/components';
+import { useVisibleViewport } from '../../design/visibleViewport';
 import { commonCopy } from '../../shared/copy';
 import { devCopy } from './copy';
 import { DevIcon, type DevIconName } from './DevIcon';
@@ -416,9 +417,11 @@ export function Modal({
   role?: 'dialog' | 'alertdialog';
   wide?: boolean;
 }) {
+  const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const cancel = useRef(onCancel);
+  useVisibleViewport(backdrop);
   cancel.current = onCancel;
 
   useEffect(() => {
@@ -454,7 +457,7 @@ export function Modal({
   };
 
   return (
-    <div className="dev-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
+    <div ref={backdrop} className="dev-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
       <div
         ref={panel}
         className={`dev-modal${wide ? ' dev-modal--wide' : ''}`}

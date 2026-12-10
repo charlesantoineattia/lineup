@@ -129,6 +129,11 @@ describe('Journal alimentaire', () => {
     await loaded();
     await userEvent.click(screen.getByRole('button', { name: 'Noter sans photo' }));
     const dialog = await screen.findByRole('dialog', { name: 'Nouveau repas' });
+    // The sheet opens on the words, focused, the photo below them.
+    const words = within(dialog).getByLabelText('Description du repas');
+    expect(words).toHaveFocus();
+    const photo = within(dialog).getByRole('button', { name: 'Choisir une photo' });
+    expect(words.compareDocumentPosition(photo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(dialog).getByRole('radio', { name: 'Collation' })).toHaveAttribute('aria-checked', 'true');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     expect(within(dialog).getByText('Une photo ou quelques mots, au moins.')).toBeInTheDocument();

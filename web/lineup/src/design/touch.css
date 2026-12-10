@@ -26,6 +26,10 @@
     width: 22px;
     height: 22px;
   }
+  :where(input[type='checkbox'], input[type='radio']) {
+    width: 20px;
+    height: 20px;
+  }
 
   /* Toolbars and menus: 44 px, 8 px apart */
   :root .toolbar__actions {

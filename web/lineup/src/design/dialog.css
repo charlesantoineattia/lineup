@@ -232,3 +232,125 @@
   background: var(--status-attention);
   filter: brightness(1.08);
 }
+
+/* A form on a desktop never outgrows the window: its actions stay on screen. */
+.dialog {
+  max-height: min(84vh, calc(100dvh - 8vh - var(--space-l)));
+}
+
+/*
+ * A form on a phone (D4 of the 2026-12 audit, the iPhone's sheets): full height, with
+ * « Annuler · title · action » in its top bar, so the action is never under the keyboard.
+ * Dialog.tsx and the Dev sheets keep --visible-top and --visible-height at the part of the
+ * page the keyboard leaves. The footer's first button goes left, the others right; with one
+ * button only ("Fermer"), it goes right. Alerts stay centred.
+ */
+@media (max-width: 760px) {
+  :root .dialog-backdrop--form,
+  :root .dev-modal-backdrop:has(> .dev-modal[role='dialog']) {
+    inset: var(--visible-top, 0px) 0 auto;
+    height: var(--visible-height, 100dvh);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: max(var(--space-m), env(safe-area-inset-top)) 0 0;
+    overflow: hidden;
+  }
+  :root .dialog--form,
+  :root .dev-modal[role='dialog'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--bg-grouped);
+    animation: phone-sheet-in 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  :root .dialog--form > .dialog__title,
+  :root .dev-modal[role='dialog'] > .dev-modal__title {
+    z-index: 1;
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: center;
+    max-width: 40%;
+    padding: 0;
+    overflow: hidden;
+    line-height: 52px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  :root .dialog--form > .dialog__footer,
+  :root .dev-modal[role='dialog'] > .dev-modal__footer {
+    grid-row: 1;
+    grid-column: 1;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0;
+    min-height: 52px;
+    padding: var(--space-xs);
+    border-top: 0;
+    border-bottom: 1px solid var(--separator);
+  }
+  :root .dialog--form > .dialog__footer > :first-child:not(:only-child),
+  :root .dev-modal[role='dialog'] > .dev-modal__footer > :first-child:not(:only-child) {
+    margin-right: auto;
+  }
+  :root .dialog--form > .dialog__footer .button,
+  :root .dev-modal[role='dialog'] > .dev-modal__footer .button {
+    display: inline-block;
+    max-width: 30%;
+    overflow: hidden;
+    padding: 0 var(--space-s);
+    background: transparent;
+    color: var(--tint);
+    line-height: 44px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    filter: none;
+  }
+  :root .dialog--form > .dialog__footer .button--primary,
+  :root .dev-modal[role='dialog'] > .dev-modal__footer .button--primary {
+    font-weight: 600;
+  }
+  :root .dialog--form > .dialog__footer .button--destructive,
+  :root .dev-modal[role='dialog'] > .dev-modal__footer .button--destructive {
+    color: var(--status-attention-text);
+  }
+  :root .dialog--form > .dialog__footer .button .icon,
+  :root .dev-modal[role='dialog'] > .dev-modal__footer .button .icon {
+    vertical-align: -0.15em;
+  }
+  :root .dialog--form > .dialog__body,
+  :root .dev-modal[role='dialog'] > .dev-modal__body {
+    grid-row: 2;
+    grid-column: 1;
+    align-content: start;
+    overflow: auto;
+    padding: var(--space-l) var(--space-l) calc(var(--space-xxl) + env(safe-area-inset-bottom));
+  }
+
+  /* Fields fit the width: a row's input takes the room its label leaves, never more */
+  :root .form-row > input:not([type='checkbox']):not([type='radio']),
+  :root .form-row > select {
+    flex: 0 1 auto;
+    max-width: 62%;
+  }
+  :root .form-row > label,
+  :root .form-row > span:first-child {
+    flex: 1 1 auto;
+  }
+}
+@keyframes phone-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
