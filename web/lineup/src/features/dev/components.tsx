@@ -309,7 +309,16 @@ export function Menu({
         {value ? <span className="dev-menu__dot" aria-hidden="true" /> : null}
       </button>
       {open ? (
-        <ul ref={list} id={id} className="dev-menu__list" role="menu" aria-label={label} onKeyDown={onKey}>
+        <ul
+          ref={list}
+          id={id}
+          className="dev-menu__list"
+          role="menu"
+          aria-label={label}
+          onKeyDown={onKey}
+          // On a phone the list is a sheet over a scrim that belongs to it: a tap there closes it.
+          onClick={(event) => event.target === event.currentTarget && setOpen(false)}
+        >
           {entries.map((entry, index) =>
             entry === 'separator' ? (
               <li key={`sep-${index}`} role="separator" className="dev-menu__separator" />

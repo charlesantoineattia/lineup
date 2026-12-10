@@ -120,3 +120,116 @@
 :root .jump-to-bottom__badge {
   font-size: var(--text-caption);
 }
+
+/*
+ * Press feedback and taps (U7). Hover itself only applies with a real pointer: vite.config.ts
+ * puts every `:hover` rule under `(hover: hover) and (pointer: fine)`, so it never sticks
+ * after a tap. `:where` keeps these at zero specificity: a control's own rules win.
+ */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button, .button, a[href], [role='button'], [role='tab'], [role='radio'], [role='menuitem'], summary) {
+  transition-property: opacity;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease);
+}
+:where(button, .button, a[href], [role='button'], [role='tab'], [role='radio'], [role='menuitem'], summary):where(
+    :not(:disabled):not([aria-disabled='true'])
+  ):active {
+  opacity: 0.6;
+  transition-duration: 0s;
+}
+@media (pointer: coarse) {
+  /* A long press on a control opens nothing and selects nothing */
+  :where(button, .button, [role='button'], [role='tab'], [role='radio'], [role='menuitem'], .row__link, .tabbar, .segmented) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+/* Scrolling stays in the pane it started in: no pull-to-refresh reloading the app (U10) */
+html,
+body {
+  overscroll-behavior: none;
+}
+:where(
+    .shell__content,
+    .sidebar__nav,
+    .list-detail__list,
+    .list-detail__detail,
+    .dialog-backdrop,
+    .dialog__body,
+    .dev-modal-backdrop,
+    .palette__results,
+    .menu__list,
+    .dev-menu__list,
+    .runner,
+    .stepper,
+    .photo-viewer
+  ) {
+  overscroll-behavior: contain;
+}
+
+/* Safe areas: nothing under the notch, the rounded corners or the home indicator (U8) */
+:root .runner,
+:root .stepper,
+:root .photo-viewer {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+:root .knowledge.is-fullscreen.has-fiche .knowledge__side {
+  top: calc(var(--space-l) + env(safe-area-inset-top));
+  right: calc(var(--space-l) + env(safe-area-inset-right));
+  bottom: calc(var(--space-l) + env(safe-area-inset-bottom));
+}
+:root .palette-backdrop {
+  padding-left: max(var(--space-l), env(safe-area-inset-left));
+  padding-right: max(var(--space-l), env(safe-area-inset-right));
+}
+
+/*
+ * On a phone, "Plus" and the list filters open as a sheet at the bottom, within the thumb's
+ * reach, over a scrim (WP4). The scrim is the list's own `::before`, so a tap on it reaches
+ * the menu, which closes, and never the row under it.
+ */
+@media (max-width: 760px) {
+  :root .menu__list,
+  :root .dev-menu__list {
+    position: fixed;
+    top: auto;
+    left: max(var(--space-s), env(safe-area-inset-left));
+    right: max(var(--space-s), env(safe-area-inset-right));
+    bottom: calc(var(--space-s) + env(safe-area-inset-bottom));
+    z-index: 60;
+    min-width: 0;
+    max-height: 70dvh;
+    overflow: auto;
+    padding: var(--space-xs);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.3);
+  }
+  :root .menu__list::before,
+  :root .dev-menu__list::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+  }
+  :root .menu__item,
+  :root .dev-menu__item {
+    padding: 0 var(--space-m);
+    font-size: var(--text-body);
+  }
+  /* The Dev detail is a size container for its wide layout only; on a phone that would hold
+     the sheet and the action bar inside it instead of the screen. */
+  :root .dev-detail {
+    container-type: normal;
+  }
+}
+@media (pointer: coarse) {
+  /* No keyboard, no key hints */
+  :root .dev-menu__hint {
+    display: none;
+  }
+}

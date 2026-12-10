@@ -64,7 +64,9 @@ describe('PWA', () => {
   it('links the manifest and the icons from the page', () => {
     const html = read('index.html').toString('utf8');
     expect(html).toContain('<link rel="manifest" href="/lineup/manifest.webmanifest"');
-    expect(html).toContain('name="theme-color"');
+    // One theme colour per appearance, so the status bar matches the toolbar in both.
+    expect(html).toMatch(/<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="#[0-9A-F]{6}"/);
+    expect(html).toMatch(/<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="#[0-9A-F]{6}"/);
     expect(html).toContain('lang="fr"');
     // The CSP forbids inline scripts and styles: the page has none.
     expect(html).not.toMatch(/<script>(?!\s*<\/script>)/);

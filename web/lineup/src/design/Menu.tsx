@@ -66,7 +66,14 @@ export function Menu({ label, items }: { label: string; items: (MenuItem | 'divi
         <Icon name="more" size={18} />
       </button>
       {open ? (
-        <div className="menu__list" role="menu" id={id} aria-label={label}>
+        <div
+          className="menu__list"
+          role="menu"
+          id={id}
+          aria-label={label}
+          // On a phone the list is a sheet over a scrim that belongs to it: a tap there closes it.
+          onClick={(event) => event.target === event.currentTarget && setOpen(false)}
+        >
           {items.map((item, index) =>
             item === 'divider' ? (
               <div key={`divider-${index}`} className="menu__divider" role="separator" />

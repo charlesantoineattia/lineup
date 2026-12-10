@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
+import type { AtRule, Plugin as CssPlugin, Rule } from 'postcss';
 import { defineConfig, type Plugin } from 'vite';
 
 const BASE = '/lineup/';
@@ -32,9 +33,53 @@ function serviceWorker(): Plugin {
   };
 }
 
+/**
+ * Puts every `:hover` rule of the app's CSS under `@media (hover: hover) and (pointer: fine)`,
+ * so a tap on a phone never leaves a control looking hovered (U7 of the 2026-12 audit). The
+ * stylesheets keep writing `:hover` plainly; a rule that also lists other selectors keeps them
+ * where they were.
+ */
+function hoverWithAPointer(): CssPlugin {
+  const query = '(hover: hover) and (pointer: fine)';
+  const gated = (rule: Rule) => {
+    type Container = { type: string; params?: string; parent?: unknown };
+    for (let parent = rule.parent as Container | undefined; parent; parent = parent.parent as Container | undefined) {
+      if (parent.type === 'atrule' && parent.params?.includes('hover: hover')) return true;
+    }
+    return false;
+  };
+  return {
+    postcssPlugin: 'lineup-hover-with-a-pointer',
+    Once(root, { postcss }) {
+      const rules: Rule[] = [];
+      root.walkRules((rule) => {
+        const parent = rule.parent;
+        if (parent?.type === 'atrule' && (parent as AtRule).name.endsWith('keyframes')) return;
+        if (rule.selector.includes(':hover') && !gated(rule)) rules.push(rule);
+      });
+      for (const rule of rules) {
+        const media = postcss.atRule({ name: 'media', params: query });
+        const hover = rule.selectors.filter((selector) => selector.includes(':hover'));
+        const others = rule.selectors.filter((selector) => !selector.includes(':hover'));
+        if (others.length === 0) {
+          rule.replaceWith(media);
+          media.append(rule);
+        } else {
+          media.append(rule.clone({ selectors: hover }));
+          rule.selectors = others;
+          rule.after(media);
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig({
   base: BASE,
   plugins: [react(), serviceWorker()],
+  css: {
+    postcss: { plugins: [hoverWithAPointer()] },
+  },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

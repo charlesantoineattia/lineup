@@ -216,6 +216,32 @@
   padding: var(--space-s) var(--space-s) 0;
 }
 
+/* Safe areas (U8): the toolbar clears the status bar and the notch, the screens the
+   rounded corners in landscape, the toast the home indicator. */
+.toolbar {
+  height: calc(var(--toolbar-height) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  padding-right: max(var(--space-m), env(safe-area-inset-right));
+}
+.sidebar {
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+}
+.shell__content {
+  padding-right: env(safe-area-inset-right);
+}
+.shell--narrow .shell__content {
+  padding-left: env(safe-area-inset-left);
+}
+.shell--narrow .toolbar {
+  padding-top: calc(var(--space-s) + env(safe-area-inset-top));
+  padding-left: max(var(--space-s), env(safe-area-inset-left));
+  padding-right: max(var(--space-s), env(safe-area-inset-right));
+}
+.toast-region {
+  bottom: calc(var(--space-xl) + env(safe-area-inset-bottom));
+}
+
 /* Command palette (DESIGN §3.5) */
 .palette-backdrop {
   position: fixed;
