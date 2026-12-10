@@ -195,8 +195,10 @@ function ChoiceView({ message, onAnswer }: { message: ChatMessage; onAnswer: (id
 
 /** What a reply shows of the message it quotes: its words, else its transcript, else what it holds. */
 export function quoteText(message: ChatMessage): string {
-  // Its text as the reader saw it: the markdown's marks dropped (#173, R6).
-  const words = ((message.text ? plainText(message.text) : '') || message.transcript || message.items.map((item) => item.summary).join(' '))
+  // Its text as the reader saw it: the assistant's markdown without its marks (#173, R6); the
+  // user's own words as written, since they were never rendered as markdown.
+  const said = message.role === 'user' ? message.text : message.text ? plainText(message.text) : '';
+  const words = (said || message.transcript || message.items.map((item) => item.summary).join(' '))
     .replace(/\s+/g, ' ')
     .trim();
   return words || chatCopy.composer.quotedOther;

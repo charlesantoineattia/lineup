@@ -15,6 +15,7 @@ import { hubPlaces, type Place, type PlaceId } from './places';
 export function HubScreen({ space }: { space: Space }) {
   const titleId = useId();
   const places = hubPlaces(space);
+  const data = useOverview().data?.data;
   return (
     <section className={`hub hub--${space}`} aria-labelledby={titleId}>
       <h1 className={`t-large-title${space === 'perso' ? ' t-rounded' : ''}`} id={titleId}>
@@ -22,16 +23,14 @@ export function HubScreen({ space }: { space: Space }) {
       </h1>
       <ul className="hub__list">
         {places.map((place) => (
-          <HubRow key={place.id} place={place} />
+          <HubRow key={place.id} place={place} count={data && place.count ? place.count(data, place.space ?? 'all') : 0} />
         ))}
       </ul>
     </section>
   );
 }
 
-function HubRow({ place }: { place: Place }) {
-  const data = useOverview().data?.data;
-  const count = data && place.count ? place.count(data, place.space ?? 'all') : 0;
+function HubRow({ place, count }: { place: Place; count: number }) {
   const about = (shellCopy.about as Partial<Record<PlaceId, string>>)[place.id];
   return (
     <li>

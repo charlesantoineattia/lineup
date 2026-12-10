@@ -4,27 +4,31 @@
  * it loads only once near the screen; a failed one says so and offers to try again (#173, U43).
  */
 
-import { useEffect, useRef, useState, type ImgHTMLAttributes, type RefObject } from 'react';
+import { useEffect, useState, type ImgHTMLAttributes } from 'react';
 import { useHubImage } from '../api/images';
 import { commonCopy } from '../shared/copy';
 import { Icon } from './Icon';
 
-/** Whether the element is within a screen of the viewport (always, without an observer). */
-function useNearScreen<T extends Element>(): [RefObject<T | null>, boolean] {
-  const ref = useRef<T>(null);
+/**
+ * Whether the element is within a screen of the viewport (always, without an observer). A
+ * callback ref, so the element is observed whenever it mounts: the well may come later than
+ * the first render (a path that arrives, an image swapped for one not yet loaded).
+ */
+function useNearScreen<T extends Element>(): [(element: T | null) => void, boolean] {
+  const [element, setElement] = useState<T | null>(null);
   const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
   useEffect(() => {
-    if (near || !ref.current) return;
+    if (near || !element) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) setNear(true);
       },
       { rootMargin: '100% 0px' },
     );
-    observer.observe(ref.current);
+    observer.observe(element);
     return () => observer.disconnect();
-  }, [near]);
-  return [ref, near];
+  }, [near, element]);
+  return [setElement, near];
 }
 
 export function HubImage({
