@@ -312,6 +312,9 @@ struct ExerciseBlock: View {
 /// "Ensuite · Pompes · 30 s", or "Dernier exercice · On termine fort".
 struct ThenLine: View {
     let live: WorkoutEngine.Live
+    /// The line's size with Dynamic Type, for its floor (U38): shrinking never takes it under
+    /// `RunnerRing.smallest`, whatever the text size.
+    @ScaledMetric(relativeTo: .subheadline) private var lineSize: CGFloat = 15
 
     var body: some View {
         let focus = live.timeline.focus(at: live.run.index)
@@ -331,7 +334,7 @@ struct ThenLine: View {
         // One line that shrinks, never under 11 pt (U38), then truncates, so the transport
         // controls below never cut it.
         .lineLimit(1)
-        .minimumScaleFactor(0.75)
+        .minimumScaleFactor(RunnerRing.floorScale(lineSize))
         .truncationMode(.tail)
         .fixedSize(horizontal: false, vertical: true)
     }
