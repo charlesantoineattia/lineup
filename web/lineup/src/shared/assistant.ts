@@ -48,11 +48,24 @@ export function before(word: 'que' | 'de' | 'le' | 'la', name: string): string {
   return elides(name) ? `${word.slice(0, -1)}’${name}` : `${word} ${name}`;
 }
 
-/** « d’Assistant », « de Sam ». */
-export const ofAssistant = (): string => before('de', assistantName());
+/**
+ * The assistant in a French sentence: its own name, or « l’assistant » while it has none
+ * (the default "Assistant" reads as a common noun: « à Assistant » was wrong; #173, U41).
+ * Native catalogs say « l’assistant » too.
+ */
+export const assistantInSentence = (): string => {
+  const name = assistantName();
+  return name === DEFAULT_ABOUT.assistant_name ? 'l’assistant' : name;
+};
 
-/** « qu’Assistant », « que Sam ». */
-export const thatAssistant = (): string => before('que', assistantName());
+/** « de l’assistant », « d’Alma », « de Sam ». */
+export const ofAssistant = (): string => before('de', assistantInSentence());
+
+/** « que l’assistant », « qu’Alma », « que Sam ». */
+export const thatAssistant = (): string => before('que', assistantInSentence());
+
+/** « à l’assistant », « à Sam ». */
+export const toAssistant = (): string => `à ${assistantInSentence()}`;
 
 /** English possessive: "Sam’s", "Alma’s", "James’s". */
 export const possessive = (name: string): string => `${name}’s`;

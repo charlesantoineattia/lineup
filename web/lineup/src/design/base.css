@@ -131,6 +131,11 @@ button {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+/* Han characters are not tracked (U45). */
+:lang(zh) .t-section-header,
+:lang(zh) .phase-ring__label {
+  letter-spacing: normal;
+}
 
 /* Controls */
 .button {

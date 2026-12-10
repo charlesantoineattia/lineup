@@ -3,7 +3,7 @@
  * `NNBSP` is the narrow no-break space before ? ! : ; and inside « ».
  */
 
-import { assistantName } from '../../shared/assistant';
+import { assistantName, toAssistant } from '../../shared/assistant';
 import { localized } from '../../shared/i18n';
 
 const NNBSP = ' ';
@@ -12,13 +12,13 @@ export type AssistantItemKind = 'reminder' | 'handoff';
 
 const fr = {
   get action() {
-    return `Envoyer à ${assistantName()}…`;
+    return `Envoyer ${toAssistant()}…`;
   },
   get title() {
-    return `Envoyer à ${assistantName()}`;
+    return `Envoyer ${toAssistant()}`;
   },
   get message() {
-    return `Message à ${assistantName()}`;
+    return `Message ${toAssistant()}`;
   },
   send: 'Envoyer',
   get footnote() {
@@ -30,7 +30,7 @@ const fr = {
       : `Le texte du rappel a été raccourci pour tenir en ${limit} caractères.`,
   counter: (n: string, limit: string) => `${n} sur ${limit}`,
   get sent() {
-    return `Envoyé à ${assistantName()}`;
+    return `Envoyé ${toAssistant()}`;
   },
   /** The server has no chat to answer in (`503 disabled`). */
   get disabled() {

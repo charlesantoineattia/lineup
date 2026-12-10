@@ -5,7 +5,7 @@ import { chatFile, type ChatFile, type ChatMessage, type Chosen, type Decision }
 import { hub } from '../../api/hub';
 import { Icon } from '../../design/Icon';
 import { clock, parseInstant } from '../../shared/format';
-import { Markdown } from '../handoffs/Markdown';
+import { Markdown, plainText } from '../handoffs/Markdown';
 import { clockOf, size } from './chatModel';
 import { chatCopy } from './copy';
 import { ProposalCard } from './ProposalCard';
@@ -195,7 +195,10 @@ function ChoiceView({ message, onAnswer }: { message: ChatMessage; onAnswer: (id
 
 /** What a reply shows of the message it quotes: its words, else its transcript, else what it holds. */
 export function quoteText(message: ChatMessage): string {
-  const words = (message.text || message.transcript || message.items.map((item) => item.summary).join(' ')).replace(/\s+/g, ' ').trim();
+  // Its text as the reader saw it: the markdown's marks dropped (#173, R6).
+  const words = ((message.text ? plainText(message.text) : '') || message.transcript || message.items.map((item) => item.summary).join(' '))
+    .replace(/\s+/g, ' ')
+    .trim();
   return words || chatCopy.composer.quotedOther;
 }
 

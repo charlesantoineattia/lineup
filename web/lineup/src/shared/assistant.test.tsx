@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fixtures } from '../test/fixtures';
 import { mockFetch, renderApp, signIn } from '../test/renderApp';
-import { aboutStore, before, DEFAULT_ABOUT, offers, ofAssistant, readAbout, thatAssistant } from './assistant';
+import { aboutStore, before, DEFAULT_ABOUT, offers, ofAssistant, readAbout, thatAssistant, toAssistant } from './assistant';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -11,8 +11,13 @@ afterEach(() => {
 describe('the assistant', () => {
   it('elides before a vowel or a mute h only', () => {
     aboutStore.set({ assistant_name: 'Assistant', languages: ['fr'] });
-    expect(ofAssistant()).toBe('d’Assistant');
-    expect(thatAssistant()).toBe('qu’Assistant');
+    // The default name is a common noun in a sentence.
+    expect(ofAssistant()).toBe('de l’assistant');
+    expect(thatAssistant()).toBe('que l’assistant');
+    expect(toAssistant()).toBe('à l’assistant');
+    aboutStore.set({ assistant_name: 'Alma', languages: ['fr'] });
+    expect(ofAssistant()).toBe('d’Alma');
+    expect(toAssistant()).toBe('à Alma');
     aboutStore.set({ assistant_name: 'Hugo', languages: ['fr'] });
     expect(ofAssistant()).toBe('d’Hugo');
     aboutStore.set({ assistant_name: 'Sam', languages: ['fr'] });

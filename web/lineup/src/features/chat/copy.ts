@@ -1,6 +1,6 @@
 /** The words of the chat (docs/hub-api.md §20). */
 
-import { assistantName, assistantPossessive, before } from '../../shared/assistant';
+import { assistantName, assistantPossessive, before, toAssistant } from '../../shared/assistant';
 import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 const counted = (count: number, one: string, many: string) => `${count} ${pluralFr(count, one, many)}`;
@@ -14,7 +14,7 @@ const fr = {
   place: 'Discussion',
   empty: {
     get title() {
-      return `Écris à ${assistantName()}`;
+      return `Écris ${toAssistant()}`;
     },
     body: 'Une question, une photo, un message vocal. Ce qui doit agir t’est d’abord proposé ici, et ne part qu’avec ton accord.',
   },
@@ -67,7 +67,7 @@ const fr = {
   steps: (count: number) => `${count} ${pluralFr(count,'étape', 'étapes')}`,
   composer: {
     get placeholder() {
-      return `Message à ${assistantName()}`;
+      return `Message ${toAssistant()}`;
     },
     label: 'Message',
     send: 'Envoyer',
@@ -114,6 +114,7 @@ const fr = {
     plan: 'Plan en plusieurs étapes',
     approveSelected: (count: number) => (count > 0 ? `Accepter la sélection (${count})` : 'Accepter la sélection'),
     approveAll: 'Tout accepter',
+    declineAll: 'Tout refuser',
     confirmAll: 'Confirmer : tout accepter',
     decline: 'Refuser la sélection',
     shortcut: 'Ctrl Entrée accepte la sélection',
@@ -145,7 +146,7 @@ const fr = {
     noSubject: '(sans objet)',
     noText: '(sans texte)',
     attachments: 'Pièces jointes',
-    more: 'Afficher plus',
+    more: 'Tout afficher',
     less: 'Afficher moins',
     send: 'Envoyer',
     dontSend: 'Ne pas envoyer',
@@ -311,6 +312,7 @@ const en: typeof fr = {
     plan: 'Multi-step plan',
     approveSelected: (count: number) => (count > 0 ? `Accept selected (${count})` : 'Accept selected'),
     approveAll: 'Accept all',
+    declineAll: 'Decline all',
     confirmAll: 'Confirm: accept all',
     decline: 'Decline selected',
     shortcut: 'Ctrl Enter accepts the selection',
@@ -341,7 +343,7 @@ const en: typeof fr = {
     noSubject: '(no subject)',
     noText: '(no text)',
     attachments: 'Attachments',
-    more: 'Show more',
+    more: 'Show all',
     less: 'Show less',
     send: 'Send',
     dontSend: 'Don’t send',
@@ -507,6 +509,7 @@ const es: typeof fr = {
     plan: 'Plan de varios pasos',
     approveSelected: (count: number) => (count > 0 ? `Aceptar selección (${count})` : 'Aceptar selección'),
     approveAll: 'Aceptar todo',
+    declineAll: 'Rechazar todo',
     confirmAll: 'Confirmar: aceptar todo',
     decline: 'Rechazar selección',
     shortcut: 'Ctrl Intro acepta la selección',
@@ -537,7 +540,7 @@ const es: typeof fr = {
     noSubject: '(sin asunto)',
     noText: '(sin texto)',
     attachments: 'Adjuntos',
-    more: 'Mostrar más',
+    more: 'Mostrar todo',
     less: 'Mostrar menos',
     send: 'Enviar',
     dontSend: 'No enviar',
@@ -698,6 +701,7 @@ const zh: typeof fr = {
     plan: '多步骤计划',
     approveSelected: (count: number) => (count > 0 ? `接受所选（${count}）` : '接受所选'),
     approveAll: '全部接受',
+    declineAll: '全部拒绝',
     confirmAll: '确认：全部接受',
     decline: '拒绝所选',
     shortcut: 'Ctrl Enter 接受所选',
@@ -728,7 +732,7 @@ const zh: typeof fr = {
     noSubject: '（无主题）',
     noText: '（无正文）',
     attachments: '附件',
-    more: '显示更多',
+    more: '全部显示',
     less: '收起',
     send: '发送',
     dontSend: '不发送',

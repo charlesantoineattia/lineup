@@ -17,6 +17,7 @@ import { settingsCopy as copy } from './copy';
 import { ConfidentialSection } from './ConfidentialSection';
 import { MainChannelsSection } from './MainChannelsSection';
 import { UpdatesSection } from './UpdatesSection';
+import { machineDisplayName } from '../../shared/format';
 import './settings.css';
 
 export function SettingsScreen() {
@@ -47,7 +48,7 @@ export function SettingsScreen() {
         <h2 className="t-section-header">{copy.thisDevice}</h2>
         <div className="settings__card">
           <p className="t-headline">{device?.name}</p>
-          <p className="t-subheadline">{device?.machine ? copy.machine(device.machine) : copy.noMachine}</p>
+          <p className="t-subheadline">{device?.machine ? copy.machine(machineDisplayName(device.machine)) : copy.noMachine}</p>
           <p className="t-subheadline">{copy.version(__APP_VERSION__)}</p>
         </div>
         <LanguagePicker />

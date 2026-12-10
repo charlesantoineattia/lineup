@@ -58,7 +58,7 @@ function open(items: CardItem[] = card().items, routes: MockRoutes = {}) {
 }
 
 const emailRegion = () => screen.findByRole('region', { name: 'E-mail à envoyer : Commande 1042 à la librairie' });
-const unfold = (email: HTMLElement) => userEvent.click(within(email).getByRole('button', { name: 'Afficher plus' }));
+const unfold = (email: HTMLElement) => userEvent.click(within(email).getByRole('button', { name: 'Tout afficher' }));
 const outcome = (fields: Record<string, unknown>) => ({
   body: { outcome: { thread: 'lineup', done: [], failed: [], declined: [], message: null, ...fields } },
 });
@@ -67,10 +67,12 @@ describe('an email to send in the card', () => {
   it('shows the email as it will go: who, the subject, the text and its files', async () => {
     open();
     const email = await emailRegion();
-    const fields = within(email).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+    // Every address on its own line.
+    const lines = (term: Element) => [...(term.nextElementSibling?.children ?? [])].map((line) => line.textContent).join(' | ');
+    const fields = within(email).getAllByRole('term').map((term) => [term.textContent, lines(term) || term.nextElementSibling?.textContent]);
     expect(fields).toEqual([
       ['De', 'Sam Lee <sam@example.com>'],
-      ['À', 'max@example.com, lea@example.com'],
+      ['À', 'max@example.com | lea@example.com'],
       ['Cc', 'kim@example.com'],
       ['Cci', 'archives@example.com'],
       ['Objet', 'Commande 1042 à la librairie'],
@@ -82,7 +84,7 @@ describe('an email to send in the card', () => {
     expect(text.textContent).toBe(emailOf(mailItem())!.preview);
     expect(text.textContent).toContain('Bonjour Max,\n\nMerci');
     expect(text).toHaveClass('email-view__text--clamped');
-    await userEvent.click(within(email).getByRole('button', { name: 'Afficher plus' }));
+    await userEvent.click(within(email).getByRole('button', { name: 'Tout afficher' }));
     expect(text).not.toHaveClass('email-view__text--clamped');
     expect(within(email).getByRole('button', { name: 'Afficher moins' })).toHaveAttribute('aria-expanded', 'true');
     const files = within(email).getByRole('list', { name: 'Pièces jointes' });
@@ -138,7 +140,7 @@ describe('an email to send in the card', () => {
   it('keeps Send open on a folded text the user asked for themselves, or a short one', async () => {
     open([{ ...mailItem(), read: 'none' }]);
     const asked = await emailRegion();
-    expect(within(asked).getByRole('button', { name: 'Afficher plus' })).toHaveAttribute('aria-expanded', 'false');
+    expect(within(asked).getByRole('button', { name: 'Tout afficher' })).toHaveAttribute('aria-expanded', 'false');
     expect(within(asked).getByRole('button', { name: 'Envoyer' })).toBeEnabled();
     expect(within(asked).queryByText(/Affiche tout l’e-mail/)).toBeNull();
   });
@@ -147,7 +149,7 @@ describe('an email to send in the card', () => {
     const short = { ...(mailItem().email as Record<string, unknown>), preview: 'Bonjour Max,\n\nÀ jeudi.' };
     open([{ ...mailItem(), email: short }]);
     const email = await emailRegion();
-    expect(within(email).queryByRole('button', { name: 'Afficher plus' })).toBeNull();
+    expect(within(email).queryByRole('button', { name: 'Tout afficher' })).toBeNull();
     expect(within(email).getByRole('button', { name: 'Envoyer' })).toBeEnabled();
   });
 

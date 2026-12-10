@@ -740,6 +740,9 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+.email-view__address {
+  display: block;
+}
 .email-view__field--subject dd {
   font-weight: 600;
 }

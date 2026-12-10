@@ -1,6 +1,7 @@
 /** The words of Handoffs (the native `Handoffs.xcstrings`). */
 
 import { assistantName } from '../../shared/assistant';
+import { sentenceStart } from '../../shared/format';
 import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 const NNBSP = ' ';
@@ -55,7 +56,7 @@ const fr = {
     fromElsewhereDetail: `Reprends-le dans une session sur un ordinateur${NNBSP}:`,
     running: (machine: string) => `En cours sur ${machine}`,
     since: (when: string) => `Lancé ${when}`,
-    needsYou: (machine: string) => `${machine} attend ta réponse`,
+    needsYou: (machine: string) => `${sentenceStart(machine)} attend ta réponse`,
     needsYouDetail: `Le run s’est arrêté sur une question. Réponds en bas${NNBSP}: ta réponse est ajoutée à la note.`,
     failed: (machine: string) => `Échoué sur ${machine}`,
     failedDetail: `Lis le rapport, puis réponds en bas${NNBSP}: ta réponse est ajoutée à la note.`,
@@ -245,7 +246,7 @@ const en: typeof fr = {
     fromElsewhereDetail: 'Pick it up in a session on a computer:',
     running: (machine: string) => `Running on ${machine}`,
     since: (when: string) => `Started ${when}`,
-    needsYou: (machine: string) => `${machine} is waiting for your answer`,
+    needsYou: (machine: string) => `${sentenceStart(machine)} is waiting for your answer`,
     needsYouDetail: 'The run stopped on a question. Answer below: your answer is added to the note.',
     failed: (machine: string) => `Failed on ${machine}`,
     failedDetail: 'Read the report, then answer below: your answer is added to the note.',
@@ -435,7 +436,7 @@ const es: typeof fr = {
     fromElsewhereDetail: 'Retómalo en una sesión en un ordenador:',
     running: (machine: string) => `En curso en ${machine}`,
     since: (when: string) => `Iniciado ${when}`,
-    needsYou: (machine: string) => `${machine} espera tu respuesta`,
+    needsYou: (machine: string) => `${sentenceStart(machine)} espera tu respuesta`,
     needsYouDetail: 'La ejecución se detuvo en una pregunta. Responde abajo: tu respuesta se añade a la nota.',
     failed: (machine: string) => `Falló en ${machine}`,
     failedDetail: 'Lee el informe y luego responde abajo: tu respuesta se añade a la nota.',

@@ -239,3 +239,15 @@ export function elapsed(ms: number): string {
   const mm = String(m).padStart(h > 0 ? 2 : 1, '0');
   return h > 0 ? `${h}:${mm}:${String(s).padStart(2, '0')}` : `${mm}:${String(s).padStart(2, '0')}`;
 }
+
+/** The name of a computer as people write it: "Mac", "Windows", not the hub's "mac", "windows" (#173, U41). */
+const MACHINES: Record<string, string> = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad' };
+
+export function machineDisplayName(name: string): string {
+  return MACHINES[name.trim().toLowerCase()] ?? name;
+}
+
+/** A sentence that starts with a name the hub wrote in lower case: its first letter capitalised. */
+export function sentenceStart(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}

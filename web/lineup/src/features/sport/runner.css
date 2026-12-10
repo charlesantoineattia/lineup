@@ -303,6 +303,12 @@
   width: auto;
   object-fit: contain;
 }
+/* Meanwhile, a well of the image's height, so the exercise does not move when it lands. */
+.runner-exercise__image.hub-image--loading,
+.runner-exercise__image.hub-image--failed {
+  width: auto;
+  height: 180px;
+}
 .runner__then {
   margin: 0;
   color: var(--label-secondary);

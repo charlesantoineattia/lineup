@@ -69,7 +69,7 @@ describe('Handoffs', () => {
     expect(importer).toHaveTextContent('attend ta réponse');
     expect(importer).toHaveTextContent('à signer sur un ordinateur');
     expect(within(forYou).getByRole('link', { name: /Stabiliser/ })).toHaveTextContent('échoué');
-    expect(within(forYou).getByRole('link', { name: /Continuer la revue/ })).toHaveTextContent('de windows');
+    expect(within(forYou).getByRole('link', { name: /Continuer la revue/ })).toHaveTextContent('de Windows');
 
     const open_ = section(/Ouverts/);
     expect(within(open_).getByRole('link', { name: /dépendances de test/ })).toHaveTextContent('en cours');
@@ -92,10 +92,10 @@ describe('Handoffs', () => {
   it('shows a plain note: chips, markdown body, the resume command and "Envoyer à Sam"', async () => {
     await openNote(PLAIN);
     const article = screen.getByRole('article');
-    expect(article).toHaveTextContent('De windows');
+    expect(article).toHaveTextContent('De Windows');
     expect(article.textContent).toContain(`Écrit le 25 nov. à 18${NBSP}h${NBSP}40`);
     expect(within(article).getByLabelText('Dépôt contoso/shop-api')).toBeInTheDocument();
-    expect(stateCard()).toHaveTextContent('À reprendre, écrit sur windows');
+    expect(stateCard()).toHaveTextContent('À reprendre, écrit sur Windows');
     expect(stateCard()).toHaveTextContent(`claude "pick up the handoff ${PLAIN}"`);
     expect(within(article).getByRole('heading', { level: 3, name: 'Goal' })).toBeInTheDocument();
     expect(within(article).getByRole('heading', { level: 3, name: 'Next steps' })).toBeInTheDocument();
@@ -109,9 +109,9 @@ describe('Handoffs', () => {
     const article = screen.getByRole('article');
     expect(within(article).queryByRole('button', { name: 'Modifier' })).toBeNull();
     expect(article.textContent).toContain(`Ce handoff s’exécute seul sur un ordinateur${NNBSP}: il se change là-bas.`);
-    expect(stateCard()).toHaveTextContent('windows attend ta réponse');
+    expect(stateCard()).toHaveTextContent('Windows attend ta réponse');
     expect(stateCard()).toHaveTextContent('Non signé');
-    expect(within(article).getByRole('region', { name: 'Rapport de windows' })).toHaveTextContent(
+    expect(within(article).getByRole('region', { name: 'Rapport de Windows' })).toHaveTextContent(
       'Should the old statements be imported again',
     );
     expect(within(article).getByRole('button', { name: 'Lire le rapport' })).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe('Handoffs', () => {
     const { calls } = await openNote(IMPORTER, {
       [`POST /hub/v1/handoffs/${IMPORTER}/reply`]: { body: fixtures.handoffReplied },
     });
-    const field = screen.getByRole('textbox', { name: 'Réponse pour windows' });
+    const field = screen.getByRole('textbox', { name: 'Réponse pour Windows' });
     expect(screen.getByText(/Ta réponse est ajoutée à la note\. Pour relancer le run/)).toBeInTheDocument();
     await userEvent.type(field, 'Only the new ones, from November.');
     await userEvent.keyboard('{Control>}{Enter}{/Control}');
@@ -137,14 +137,14 @@ describe('Handoffs', () => {
   it('jumps to the reply field with R', async () => {
     await openNote(IMPORTER);
     await userEvent.keyboard('r');
-    expect(screen.getByRole('textbox', { name: 'Réponse pour windows' })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Réponse pour Windows' })).toHaveFocus();
   });
 
   it('says why a reply was refused on a run that has not come back', async () => {
     await openNote(IMPORTER, {
       [`POST /hub/v1/handoffs/${IMPORTER}/reply`]: { status: 409, body: fixtures.errorRunsByItself },
     });
-    await userEvent.type(screen.getByRole('textbox', { name: 'Réponse pour windows' }), 'Go on.');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Réponse pour Windows' }), 'Go on.');
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Ce handoff s’exécute seul');
   });
@@ -311,7 +311,7 @@ describe('Handoffs', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Plus' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Supprimer le handoff' }));
     const alert = screen.getByRole('alertdialog', { name: `Supprimer le handoff${NNBSP}?` });
-    expect(alert).toHaveTextContent('Ce handoff tourne (ou va tourner) sur windows.');
+    expect(alert).toHaveTextContent('Ce handoff tourne (ou va tourner) sur Windows.');
     await userEvent.click(within(alert).getByRole('button', { name: 'Supprimer quand même' }));
     expect(toastText()).toContain('Handoff supprimé');
     expect(screen.queryByRole('link', { name: /dépendances de test/ })).toBeNull();

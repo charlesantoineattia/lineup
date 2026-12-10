@@ -4,7 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import type { HubClient } from './client';
 import { hub } from './hub';
 
@@ -26,15 +26,19 @@ export function fetchImage(client: HubClient, path: string): Promise<Blob> {
 }
 
 /**
- * The object URL of an image of the hub, or null while it loads (and when `path` is null).
+ * The object URL of an image of the hub, or null while it loads (and when `path` is null, or
+ * `enabled` is false: an image not yet near the screen).
  * Images never change for a name (they are named by their hash), so they are kept for the
  * session.
  */
-export function useHubImage(path: string | null): { url: string | null; failed: boolean } {
+export function useHubImage(
+  path: string | null,
+  { enabled = true }: { enabled?: boolean } = {},
+): { url: string | null; failed: boolean; retry: () => void } {
   const query = useQuery({
     queryKey: ['image', path],
     queryFn: () => fetchImage(hub, path!),
-    enabled: path !== null,
+    enabled: path !== null && enabled,
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: 1,
@@ -43,5 +47,7 @@ export function useHubImage(path: string | null): { url: string | null; failed: 
   const canLink = typeof URL.createObjectURL === 'function';
   const url = useMemo(() => (query.data && canLink ? URL.createObjectURL(query.data) : null), [query.data, canLink]);
   useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
-  return { url, failed: query.isError };
+  const { refetch } = query;
+  const retry = useCallback(() => void refetch(), [refetch]);
+  return { url, failed: query.isError, retry };
 }

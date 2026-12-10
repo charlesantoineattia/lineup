@@ -288,15 +288,21 @@ a.row__link[aria-current='page'] {
 /* Segmented control */
 .segmented {
   display: inline-flex;
+  max-width: 100%;
   padding: 2px;
   border-radius: var(--radius-sm);
   background: var(--fill-tertiary);
 }
+/* One line whatever the language: a long label is cut with an ellipsis, never wrapped into
+   a clipped second line (#173, U45). */
 .segmented__item {
   position: relative;
   min-width: 56px;
-  height: 26px;
+  min-height: 26px;
+  overflow: hidden;
   padding: 0 var(--space-m);
+  white-space: nowrap;
+  text-overflow: ellipsis;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -460,7 +466,29 @@ a.row__link[aria-current='page'] {
   border-radius: var(--radius-md);
   background: var(--fill-quaternary);
 }
-.hub-image--loading {
+.hub-image--loading,
+.hub-image--failed {
   aspect-ratio: 16 / 10;
   width: 100%;
+}
+/* A failed image says so and tries again on a click, in the image's own box. */
+.hub-image--failed {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border: 0;
+  color: var(--label-secondary);
+  font-size: var(--text-footnote);
+  cursor: pointer;
+}
+.hub-image--failed:hover {
+  background: var(--fill-tertiary);
+}
+@container (max-width: 140px) {
+  .hub-image__failed-text {
+    display: none;
+  }
 }

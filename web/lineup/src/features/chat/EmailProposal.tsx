@@ -198,7 +198,7 @@ function EmailState({
           <Icon name="waiting" size={13} />
           {chatCopy.email.countdown(left)}
         </span>
-        <button type="button" className="button email-proposal__cancel" onClick={onCancel} disabled={busy}>
+        <button type="button" className="button button--destructive email-proposal__cancel" onClick={onCancel} disabled={busy}>
           {busy ? <Icon name="running" size={14} /> : null}
           {busy ? chatCopy.email.cancelling : chatCopy.email.cancel}
         </button>
@@ -238,11 +238,12 @@ export function EmailView({ email, onUnfold }: { email: EmailPreview; onUnfold?:
   const [unfolded, setUnfolded] = useState(false);
   const textId = useId();
   const long = foldsText(email);
-  const rows: [string, string][] = [
-    [chatCopy.email.from, email.from],
-    ...(email.to.length ? ([[chatCopy.email.to, email.to.join(', ')]] as [string, string][]) : []),
-    ...(email.cc.length ? ([[chatCopy.email.cc, email.cc.join(', ')]] as [string, string][]) : []),
-    ...(email.bcc.length ? ([[chatCopy.email.bcc, email.bcc.join(', ')]] as [string, string][]) : []),
+  // Every address on its own line, never folded nor cut (DESIGN, the email card; #173, R5).
+  const rows: [string, string[]][] = [
+    [chatCopy.email.from, [email.from]],
+    ...(email.to.length ? ([[chatCopy.email.to, email.to]] as [string, string[]][]) : []),
+    ...(email.cc.length ? ([[chatCopy.email.cc, email.cc]] as [string, string[]][]) : []),
+    ...(email.bcc.length ? ([[chatCopy.email.bcc, email.bcc]] as [string, string[]][]) : []),
   ];
   return (
     <div className="email-view">
@@ -251,7 +252,13 @@ export function EmailView({ email, onUnfold }: { email: EmailPreview; onUnfold?:
         {rows.map(([label, value]) => (
           <div key={label} className="email-view__field">
             <dt className="t-footnote">{label}</dt>
-            <dd data-hub-content>{value}</dd>
+            <dd data-hub-content>
+              {value.map((address, index) => (
+                <span key={`${address}-${index}`} className="email-view__address">
+                  {address}
+                </span>
+              ))}
+            </dd>
           </div>
         ))}
         <div className="email-view__field email-view__field--subject">

@@ -189,20 +189,25 @@ describe('Discussion', () => {
     expect(await within(region).findByRole('alert')).toHaveTextContent(/ont changé depuis/);
   });
 
-  it('declines the selection', async () => {
+  it('makes declining everything the one solid button after a hostile read', async () => {
     const { calls } = open({
       'POST /hub/v1/chat/proposals/decline': {
-        body: { outcome: { thread: 'lineup', done: [], failed: [], declined: [2], message: null } },
+        body: { outcome: { thread: 'lineup', done: [], failed: [], declined: [1, 2], message: null } },
       },
     });
     await screen.findByText('Read the offer');
     const region = card();
-    await userEvent.click(within(region).getByRole('checkbox', { name: /Backups/ }));
-    await userEvent.click(within(region).getByRole('button', { name: 'Refuser la sélection' }));
+    const declineAll = within(region).getByRole('button', { name: 'Tout refuser' });
+    expect(declineAll).toHaveClass('button--primary');
+    expect(within(region).getByRole('button', { name: 'Tout accepter' })).not.toHaveClass('button--primary');
+    await userEvent.click(declineAll);
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/decline'))).toBe(true));
     expect(calls.find((c) => c.path.endsWith('/decline'))!.body).toEqual({
       thread: 'lineup',
-      items: [{ number: 2, rev: hostileCard.items[1]!.rev }],
+      items: [
+        { number: 1, rev: hostileCard.items[0]!.rev },
+        { number: 2, rev: hostileCard.items[1]!.rev },
+      ],
     });
   });
 

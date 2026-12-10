@@ -1,6 +1,6 @@
 /** The words of the assistant's tasks (the native `Tasks` table). */
 
-import { assistantName, assistantPossessive, ofAssistant } from '../../shared/assistant';
+import { assistantName, assistantPossessive, ofAssistant, toAssistant } from '../../shared/assistant';
 import { localized, pluralEn, pluralEs, pluralFr } from '../../shared/i18n';
 
 const fr = {
@@ -29,11 +29,11 @@ const fr = {
   },
   empty: 'Aucune tâche prévue.',
   get emptyDetail() {
-    return `Demande à ${assistantName()} de s’en charger : la tâche s’écrit ici.`;
+    return `Demande ${toAssistant()} de s’en charger : la tâche s’écrit ici.`;
   },
   footer: {
     get askAssistant() {
-      return `Les tâches s’écrivent en les demandant à ${assistantName()}.`;
+      return `Les tâches s’écrivent en les demandant ${toAssistant()}.`;
     },
     synced: (age: string) => `Synchronisé · ${age}`,
   },

@@ -1,13 +1,13 @@
 /** The words of the pairing screen (the native app's `Onboarding` table, adapted to a browser). */
 
-import { assistantName } from '../../shared/assistant';
+import { assistantName, toAssistant } from '../../shared/assistant';
 import { localized } from '../../shared/i18n';
 
 const fr = {
   title: 'Appairer cet appareil',
   tagline: 'Tout ce qui t’attend, au même endroit.',
   get help() {
-    return `Demande un code d’appairage à ${assistantName()} dans le chat, ou crée-le depuis un appareil déjà appairé, dans Réglages › Appareils.`;
+    return `Demande un code d’appairage ${toAssistant()} dans le chat, ou crée-le depuis un appareil déjà appairé, dans Réglages › Appareils.`;
   },
   codeLabel: 'Code d’appairage',
   codePlaceholder: 'Le code à 10 caractères ou le lien hub://pair',

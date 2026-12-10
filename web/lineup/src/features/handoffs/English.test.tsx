@@ -62,9 +62,9 @@ describe('Handoffs in English', () => {
   it('shows a plain note with its chips, state and actions', async () => {
     await openNote(PLAIN);
     const article = screen.getByRole('article');
-    expect(article).toHaveTextContent('From windows');
+    expect(article).toHaveTextContent('From Windows');
     expect(within(article).getByLabelText('Repo contoso/shop-api')).toBeInTheDocument();
-    expect(stateCard()).toHaveTextContent('To pick up, written on windows');
+    expect(stateCard()).toHaveTextContent('To pick up, written on Windows');
     expect(within(stateCard()).getByRole('button', { name: 'Send to Sam' })).toBeInTheDocument();
     expect(within(article).getByRole('button', { name: 'Edit' })).toBeInTheDocument();
     expect(frenchLeft(main(), data())).toEqual([]);
@@ -77,9 +77,9 @@ describe('Handoffs in English', () => {
   it('shows a run waiting for an answer, its report and the reply composer', async () => {
     await openNote(IMPORTER);
     const article = screen.getByRole('article');
-    expect(stateCard()).toHaveTextContent('windows is waiting for your answer');
-    expect(within(article).getByRole('region', { name: 'Report from windows' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Answer for windows' })).toHaveAttribute('placeholder', 'Answer…');
+    expect(stateCard()).toHaveTextContent('Windows is waiting for your answer');
+    expect(within(article).getByRole('region', { name: 'Report from Windows' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Answer for Windows' })).toHaveAttribute('placeholder', 'Answer…');
     expect(screen.getByRole('button', { name: 'Send the answer' })).toHaveAttribute('title', 'Send the answer (Ctrl Enter)');
     expect(frenchLeft(main(), data())).toEqual([]);
   });

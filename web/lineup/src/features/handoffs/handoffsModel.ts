@@ -7,7 +7,7 @@
 
 import type { Handoff } from '../../api/handoffs';
 import type { ItemStatus } from '../../design/components';
-import { shortDate, timeOfDay } from '../../shared/format';
+import { machineDisplayName, shortDate, timeOfDay } from '../../shared/format';
 import { locale } from '../../shared/i18n';
 import { handoffsCopy as copy } from './copy';
 
@@ -74,10 +74,10 @@ export function noteDate(text: string | null | undefined): Date | null {
   return parse(text)?.date ?? null;
 }
 
-/** "mac", "windows", and "l’iPhone" for a note written from the app. */
+/** "Mac", "Windows", and "l’iPhone" for a note written from the app. */
 export function machineName(name: string | null | undefined): string {
   if (!name) return '?';
-  return name.toLowerCase() === 'iphone' ? copy.iphone : name;
+  return name.toLowerCase() === 'iphone' ? copy.iphone : machineDisplayName(name);
 }
 
 // --- Cases and sections --------------------------------------------------------------------

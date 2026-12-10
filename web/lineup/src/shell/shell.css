@@ -287,7 +287,9 @@
   gap: var(--space-m);
   max-width: min(560px, calc(100vw - 32px));
   padding: var(--space-s) var(--space-l);
-  border-radius: var(--radius-capsule);
+  /* A capsule on one line (the radius is clamped to half the height); a toast that wraps
+     keeps rounded corners instead of a pill's ends (U45). */
+  border-radius: var(--radius-xl);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-float);
   border: 1px solid var(--separator);

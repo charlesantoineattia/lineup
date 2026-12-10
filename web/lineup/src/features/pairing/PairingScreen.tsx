@@ -21,6 +21,7 @@ import { PasskeyEnrollment } from '../passkeys/PasskeyEnrollment';
 import { offerFollowedRepos } from '../repos/entry';
 import { pairingCopy as copy } from './copy';
 import { defaultMachine, detectPlatform, parsePairingInput } from './pairingInput';
+import { machineDisplayName } from '../../shared/format';
 import './pairing.css';
 
 const MACHINES = ['windows', 'mac'] as const;
@@ -186,7 +187,7 @@ export function PairingScreen() {
             >
               {MACHINES.map((value) => (
                 <option key={value} value={value}>
-                  {value}
+                  {machineDisplayName(value)}
                 </option>
               ))}
               <option value="">{copy.machineNone}</option>

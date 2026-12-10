@@ -201,7 +201,7 @@ export const CHAT_SCREENS = [
     variant: 'email',
     narrow: true,
     act: async (page) => {
-      await page.getByRole('button', { name: 'Afficher plus' }).click();
+      await page.getByRole('button', { name: 'Tout afficher' }).click();
       await page.evaluate(() => document.querySelector('.email-proposal__actions')?.scrollIntoView({ block: 'end' }));
     },
   },

@@ -198,7 +198,41 @@ export function ProposalCard({ items, onDecide, note, title }: CardProps) {
           );
         })}
       </ul>
-      {pending.length ? (
+      {pending.length && read === 'hostile' ? (
+        // After a hostile read, refusing everything is the easy path (#173, U39): "Tout
+        // refuser" is the one solid button; accepting stays possible, plain, and "Tout
+        // accepter" still asks a second click.
+        <div className="proposal-card__actions">
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => void run('decline', pending, 'decline')}
+            disabled={busy !== null}
+          >
+            {busy === 'decline' ? <Icon name="running" size={14} /> : null}
+            {chatCopy.card.declineAll}
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={() => void run('approve', chosen, 'approve')}
+            disabled={!chosen.length || busy !== null}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+          >
+            {busy === 'approve' ? <Icon name="running" size={14} /> : null}
+            {chatCopy.card.approveSelected(chosen.length)}
+          </button>
+          <button
+            type="button"
+            className={`button button--plain proposal-card__approve-all${confirmAll ? ' button--confirm' : ''}`}
+            onClick={approveAll}
+            disabled={busy !== null}
+          >
+            {busy === 'all' ? <Icon name="running" size={14} /> : null}
+            {confirmAll ? chatCopy.card.confirmAll : chatCopy.card.approveAll}
+          </button>
+        </div>
+      ) : pending.length ? (
         <div className="proposal-card__actions">
           <button
             type="button"

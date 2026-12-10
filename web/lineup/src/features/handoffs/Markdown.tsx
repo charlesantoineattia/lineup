@@ -155,6 +155,28 @@ export function inline(text: string, links: boolean, key = ''): ReactNode[] {
   return nodes;
 }
 
+/** The words of a line of markdown without its marks: what `inline` draws, as plain text. */
+function plainInline(text: string): string {
+  return text.replace(INLINE, (whole: string, code?: string, strong?: string, em?: string, link?: string) => {
+    if (code) return code.slice(1, -1);
+    if (strong) return plainInline(strong.slice(2, -2));
+    if (em) return plainInline(em.slice(1, -1));
+    if (link) return /^\[([^\]]+)\]/.exec(link)?.[1] ?? link;
+    return whole;
+  });
+}
+
+/** Markdown as the plain text a reader sees (a reply's quote; #173, R6): no `**`, `#` or `[]()`. */
+export function plainText(source: string): string {
+  return parseBlocks(source)
+    .map((block) => {
+      if (block.kind === 'code') return block.text;
+      if (block.kind === 'list') return block.items.map(plainInline).join(' ');
+      return plainInline(block.text);
+    })
+    .join(' ');
+}
+
 function lines(text: string, links: boolean): ReactNode {
   return text.split('\n').map((line, index) => (
     <Fragment key={index}>
