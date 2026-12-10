@@ -22,7 +22,7 @@ public struct JumpToBottomButton: View {
                     if unread > 0 {
                         Text(unread > 99 ? "99+" : "\(unread)")
                             .font(.hub.meta.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.hub.onTint)
                             .padding(.horizontal, Spacing.xs)
                             .frame(minWidth: 18, minHeight: 18)
                             .background(Color.hub.tint, in: .capsule)

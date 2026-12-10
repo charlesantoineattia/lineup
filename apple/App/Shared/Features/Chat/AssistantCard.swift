@@ -163,11 +163,11 @@ struct AssistantAvatar: View {
                 if let initial = name.trimmingCharacters(in: .whitespaces).first {
                     Text(String(initial).uppercased())
                         .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.hub.onTint)
                 } else {
                     Image(systemName: "sparkles")
                         .font(.system(size: size * 0.45, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.hub.onTint)
                 }
             }
             .accessibilityHidden(true)

@@ -105,7 +105,7 @@ struct PairDeviceView: View {
             } label: {
                 Text(CommonCopy.done).frame(maxWidth: 320)
             }
-            .buttonStyle(.borderedProminent)
+            .hubProminentButton()
             .controlSize(.large)
         }
         .padding(.top, Spacing.l)
@@ -180,7 +180,7 @@ struct PairDeviceView: View {
                 Label(SettingsCopy.string("settings.pair.new"), systemImage: "arrow.clockwise")
                     .frame(maxWidth: 320)
             }
-            .buttonStyle(.borderedProminent)
+            .hubProminentButton()
             .controlSize(.large)
         } else {
             ViewThatFits(in: .horizontal) {
@@ -200,7 +200,7 @@ struct PairDeviceView: View {
                 Label(SettingsCopy.string("settings.pair.share"), systemImage: "square.and.arrow.up")
                     .frame(minWidth: 150)
             }
-            .buttonStyle(.borderedProminent)
+            .hubProminentButton()
             .controlSize(.large)
         }
         Button {

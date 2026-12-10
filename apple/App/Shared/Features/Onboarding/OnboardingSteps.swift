@@ -108,10 +108,9 @@ struct OnboardingPrimaryButton: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.xs)
         }
-        .buttonStyle(.borderedProminent)
+        .hubProminentButton()
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Color.hub.tint)
         .keyboardShortcut(.defaultAction)
         .disabled(!isEnabled || isWorking)
     }

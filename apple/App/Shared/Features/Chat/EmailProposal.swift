@@ -75,7 +75,7 @@ struct EmailProposalRow: View {
             Button(action: send) {
                 Label(ChatCopy.string("chat.email.send"), systemImage: "paperplane.fill")
             }
-            .buttonStyle(.borderedProminent)
+            .hubProminentButton()
             .disabled(mustUnfold)
             .accessibilityIdentifier("EmailSend")
             .accessibilityHint(mustUnfold ? ChatCopy.string("chat.email.unfold_first") : "")

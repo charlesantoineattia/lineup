@@ -50,10 +50,9 @@ struct SessionCard: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Spacing.xs)
             }
-            .buttonStyle(.borderedProminent)
+            .hubProminentButton()
             .buttonBorderShape(.roundedRectangle(radius: Radius.control))
             .controlSize(.large)
-            .tint(Color.hub.tint)
             .accessibilityLabel(SportCopy.string(isRunning ? "sport.programme.resume.named \(session.name)" : "sport.programme.start.named \(session.name)"))
             .confirmationDialog(SportCopy.string("sport.programme.running.title"), isPresented: asksToRestart, titleVisibility: .visible) {
                 Button(SportCopy.string("sport.programme.running.resume"), action: resume)

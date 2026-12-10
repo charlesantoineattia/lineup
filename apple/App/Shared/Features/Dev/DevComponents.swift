@@ -420,7 +420,7 @@ extension View {
         #if os(macOS)
         tint(Color.hub.tint)
         #else
-        buttonStyle(.borderedProminent).tint(Color.hub.tint)
+        hubProminentButton()
         #endif
     }
 

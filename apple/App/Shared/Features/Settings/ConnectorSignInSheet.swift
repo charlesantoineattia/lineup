@@ -145,8 +145,7 @@ struct ConnectorSignInSheet: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.hub.tint)
+                    .hubProminentButton()
                     .disabled(working || !ready)
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier("connector.form.go")

@@ -262,9 +262,8 @@ struct BilanScreen: View {
                 .font(.body.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .buttonStyle(.borderedProminent)
+            .hubProminentButton()
             .buttonBorderShape(.capsule)
-            .tint(Color.hub.tint)
             .disabled(model.phase == .saving)
             .keyboardShortcut("s", modifiers: .command)
             Button(role: .destructive) {

@@ -170,8 +170,7 @@ struct AccountSetupView: View {
                     } label: {
                         working ? AnyView(ProgressView().frame(maxWidth: .infinity)) : AnyView(Text(AccountsCopy.string("accounts.password.add")).frame(maxWidth: .infinity))
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.hub.tint)
+                    .hubProminentButton()
                     .disabled(working || !form.isComplete(for: provider) || choices.isEmpty)
                     .listRowBackground(Color.clear)
                 } footer: {
@@ -194,8 +193,7 @@ struct AccountSetupView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.hub.tint)
+                    .hubProminentButton()
                     .disabled(working || choices.isEmpty)
                     .listRowBackground(Color.clear)
                     if provider.takesPassword {
@@ -446,8 +444,7 @@ struct DeviceCodeView: View {
                         .buttonStyle(.bordered)
                         if let page = flow.verificationURI {
                             Button(AccountsCopy.string("accounts.code.open"), systemImage: "safari") { openURL(page) }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Color.hub.tint)
+                                .hubProminentButton()
                         }
                     }
                     .font(.hub.rowContext.weight(.semibold))

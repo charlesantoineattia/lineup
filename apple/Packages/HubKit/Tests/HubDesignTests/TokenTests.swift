@@ -77,6 +77,20 @@ struct TokenTests {
         }
     }
 
+    /// U14: the label of a filled button (`hubProminentButton`) on the tint, in the four
+    /// appearances, increased contrast included.
+    @Test("onTint keeps 4.5:1 on the tint in every appearance")
+    func onTintContrast() throws {
+        let tint = try #require(NSColor(named: "tint", bundle: .hubDesign))
+        let onTint = try #require(NSColor(named: "onTint", bundle: .hubDesign))
+        let appearances: [NSAppearance.Name] = [
+            .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,
+        ]
+        for appearance in appearances {
+            #expect(rgb(onTint, appearance).contrast(with: rgb(tint, appearance)) >= 4.5, "\(appearance.rawValue)")
+        }
+    }
+
     @Test("Section headers keep 4.5:1 on the plain and grouped backgrounds")
     func sectionHeaderContrast() {
         let backgrounds: [(RGB, [RGB])] = [

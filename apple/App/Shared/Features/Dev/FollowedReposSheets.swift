@@ -424,8 +424,7 @@ struct DeviceCodePanel: View {
                         .buttonStyle(.bordered)
                         if let page = shown.pageURL {
                             Button(ReposCopy.string("dev.repos.signin.open \(hostName)"), systemImage: "safari") { openURL(page) }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Color.hub.tint)
+                                .hubProminentButton()
                         }
                     }
                     .controlSize(.large)

@@ -67,7 +67,7 @@ struct NightAnswerButtons: View {
         let chosen = self.answer == answer
         if chosen {
             Button { choose(answer) } label: { Label(title, systemImage: symbol) }
-                .buttonStyle(.borderedProminent)
+                .hubProminentButton()
                 .accessibilityAddTraits(.isSelected)
         } else {
             Button { choose(answer) } label: { Label(title, systemImage: symbol) }

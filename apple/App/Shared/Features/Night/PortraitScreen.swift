@@ -216,7 +216,7 @@ struct PortraitScreen: View {
                 } label: {
                     Label(NightCopy.string("night.waiting.adopt"), systemImage: "checkmark.seal")
                 }
-                .buttonStyle(.borderedProminent)
+                .hubProminentButton()
                 .disabled(busy || waiting.sections.flatMap(\.items).allSatisfy { dropped.contains($0.id) })
                 Button(role: .destructive) {
                     refusing = true

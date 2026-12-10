@@ -73,8 +73,7 @@ struct MailAutomationsScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: Spacing.m) {
                         Button(SettingsCopy.string("settings.mails.offer.always")) { Task { await answer(offer, accept: true) } }
-                            .buttonStyle(.borderedProminent)
-                            .tint(Color.hub.tint)
+                            .hubProminentButton()
                         Button(SettingsCopy.string("settings.mails.offer.no")) { Task { await answer(offer, accept: false) } }
                             .buttonStyle(.bordered)
                     }

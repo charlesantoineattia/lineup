@@ -30,7 +30,7 @@ struct ProLockView: View {
                 Label(SettingsCopy.unlockTitle(lock.biometry), systemImage: SettingsCopy.biometrySymbol(lock.biometry))
                     .padding(.horizontal, Spacing.s)
             }
-            .buttonStyle(.borderedProminent)
+            .hubProminentButton()
             .controlSize(.large)
             .disabled(lock.isAuthenticating)
             if failed {

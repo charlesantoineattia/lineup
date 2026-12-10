@@ -519,7 +519,7 @@ private struct AddRow: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: HubSize.touchTarget)
             }
-            .buttonStyle(.borderedProminent)
+            .hubProminentButton()
             Button(action: write) {
                 Label(MealsCopy.string("meals.action.write"), systemImage: "pencil")
                     .labelStyle(AdaptiveLabelStyle(showsTitle: typeSize.isAccessibilitySize))

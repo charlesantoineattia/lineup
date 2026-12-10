@@ -490,7 +490,7 @@ private struct PositionsLockView: View {
                     Label(SettingsCopy.unlockTitle(biometry), systemImage: SettingsCopy.biometrySymbol(biometry))
                         .padding(.horizontal, Spacing.s)
                 }
-                .buttonStyle(.borderedProminent)
+                .hubProminentButton()
                 .controlSize(.large)
                 .disabled(gate.isAuthenticating)
             }

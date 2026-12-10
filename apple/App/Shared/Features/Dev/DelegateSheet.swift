@@ -243,8 +243,7 @@ struct DelegateSheet: View {
                 Label(launchTitle, systemImage: launchSymbol)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Color.hub.tint)
+            .hubProminentButton()
             .controlSize(.large)
             .disabled(!canLaunch)
         } header: {

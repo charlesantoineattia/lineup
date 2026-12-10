@@ -113,7 +113,10 @@ struct ProposalPoll: View {
             isPresented: Binding { confirming != nil } set: { if !$0 { confirming = nil } },
             titleVisibility: .visible
         ) {
-            Button(ChatCopy.string("chat.card.confirm.accept")) {
+            Button(
+                read == .hostile ? ChatCopy.string("chat.card.confirm.accept_anyway") : ChatCopy.string("chat.card.confirm.accept"),
+                role: read == .hostile ? .destructive : nil
+            ) {
                 guard let items = confirming else { return }
                 confirming = nil
                 selected = []
@@ -155,17 +158,38 @@ struct ProposalPoll: View {
         .controlSize(.large)
     }
 
+    /// On a card warning that what it holds may come from an attacker (`hostile`), refusing is
+    /// the easy path: "Tout refuser" comes first and filled, accepting is a plain button that
+    /// still asks (U39).
     @ViewBuilder private var buttonSet: some View {
-        if chosen.isEmpty {
+        if read == .hostile {
+            if chosen.isEmpty {
+                Button(ChatCopy.string("chat.card.decline_all")) {
+                    Task { await decline(pending) }
+                }
+                .hubProminentButton()
+                Button(ChatCopy.string("chat.card.approve_all")) { confirming = pending }
+                    .buttonStyle(.bordered)
+            } else {
+                Button(ChatCopy.text("chat.card.decline_selected \(chosen.count)")) {
+                    let items = chosen
+                    selected = []
+                    Task { await decline(items) }
+                }
+                .hubProminentButton()
+                Button(ChatCopy.text("chat.card.approve_selected \(chosen.count)")) { confirming = chosen }
+                    .buttonStyle(.bordered)
+            }
+        } else if chosen.isEmpty {
             Button(ChatCopy.string("chat.card.approve_all")) { confirming = pending }
-                .buttonStyle(.borderedProminent)
+                .hubProminentButton()
             Button(ChatCopy.string("chat.card.decline_all"), role: .destructive) {
                 Task { await decline(pending) }
             }
             .buttonStyle(.bordered)
         } else {
             Button(ChatCopy.text("chat.card.approve_selected \(chosen.count)")) { confirming = chosen }
-                .buttonStyle(.borderedProminent)
+                .hubProminentButton()
             if chosen.count < pending.count {
                 Button(ChatCopy.string("chat.card.approve_all")) { confirming = pending }
                     .buttonStyle(.bordered)
@@ -334,7 +358,7 @@ struct ChoiceCard: View {
                         }
                     }
                     Button(ChatCopy.string("chat.choice.send")) { send(choice, Array(ticked)) }
-                        .buttonStyle(.borderedProminent)
+                        .hubProminentButton()
                         .disabled(ticked.isEmpty)
                 } else {
                     FlowLayout(spacing: Spacing.s, lineSpacing: Spacing.s) {

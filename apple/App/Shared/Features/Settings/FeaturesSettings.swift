@@ -774,7 +774,7 @@ struct FeatureOffView: View {
         } actions: {
             if state?.switchable == true {
                 Button(SettingsCopy.string("settings.feature_off.turn_on")) { Task { await turnOn() } }
-                    .buttonStyle(.borderedProminent)
+                    .hubProminentButton()
                     .disabled(working)
             }
             Button(SettingsCopy.string("settings.feature_off.all")) {
